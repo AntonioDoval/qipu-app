@@ -152,7 +152,11 @@
     "noProjects": "Sin proyectos",
     "created": "Creado",
     "modified": "Modificado",
-    "inTrash": "En la papelera"
+    "inTrash": "En la papelera",
+    "pdfNotProcessed": "PDF sin procesar",
+    "process": "Procesar",
+    "processing": "Procesando…",
+    "processHint": "Lee el texto del PDF para poder buscar dentro de él, y guarda una copia en texto plano en tu Drive."
   },
   "types": {
     "book": "Libro",
@@ -194,15 +198,24 @@
     "pickerTitle": "Elegí dónde crear la carpeta de Qipu",
     "create": "Crear carpeta",
     "newFolderNote": "Qipu siempre crea una carpeta nueva y no toca nada de lo que ya tenés. Si ya existe una carpeta con el mismo nombre, Drive no la reemplaza: vas a ver dos.",
-    "changeNote": "Los archivos nuevos van a ir a la carpeta nueva. Lo que ya está en «{name}» se queda ahí y sigue funcionando."
+    "changeNote": "Los archivos nuevos van a ir a la carpeta nueva. Lo que ya está en «{name}» se queda ahí y sigue funcionando.",
+    "textFolder": "textoplano"
   },
   "upload": {
     "title": "Subiendo a Google Drive",
-    "finished": "Subida terminada",
+    "finished": "Listo",
     "close": "Cerrar",
     "waiting": "En espera",
     "notPdf": "Por ahora solo PDFs",
     "driveNotConnected": "Google Drive no está conectado.",
-    "connect": "Conectar"
+    "connect": "Conectar",
+    "processingTitle": "Procesando PDFs",
+    "reading": "Leyendo el texto… página {done} de {total}",
+    "saving": "Guardando el texto…",
+    "processedPages": "{count} páginas · texto guardado para buscar",
+    "noText": "Escaneado: no tiene texto para buscar (el reconocimiento de texto llega más adelante)",
+    "copyFailed": "No se pudo guardar la copia en texto plano en Drive; la búsqueda funciona igual",
+    "processFailed": "Se subió, pero no se pudo procesar: {error}",
+    "processAgain": "Reintentar"
   }
 }

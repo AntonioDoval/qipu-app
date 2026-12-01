@@ -56,6 +56,9 @@ export interface CslData {
   [field: string]: unknown;
 }
 
+/** Names of the plain-text subfolder inside the Qipu folder (one per language). */
+export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
+
 export interface DriveFile {
   fileId: string;
   fileName: string | null;

@@ -9,12 +9,13 @@ import { foldText } from '@/lib/format';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
-import { createFolder, downloadFile, uploadFile } from './drive';
+import { createFolder, downloadFile, DriveError, findFolder, replaceFileContent, uploadFile } from './drive';
 import type { QipuData } from './repository';
 import {
   ConflictError,
   DataError,
   StorageNotSetUpError,
+  TEXT_FOLDER_NAMES,
   type Annotation,
   type AnnotationDraft,
   type AnnotationKind,
@@ -173,6 +174,7 @@ export function createSupabaseData(
   options: { userId?: string; driveToken?: () => Promise<string> } = {},
 ): QipuData {
   // Drive access tokens come from our server (lib/google/driveAuth); tests can pass their own.
+  const textFolders = new Map<string, { id: string; name: string }>();
   const driveToken = options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken());
   // `userId` is only passed by tests (their database has no sign-in service); the app asks Supabase.
   let userId: string | null = options.userId ?? null;
@@ -360,6 +362,37 @@ export function createSupabaseData(
 
     async readFile(file) {
       return downloadFile(await driveToken(), file.fileId);
+    },
+
+    async storeTextCopy(text, name, opts) {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const token = await driveToken();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const done = (f: { id: string; name: string; size: number }) => ({ fileId: f.id, fileName: f.name, fileSize: f.size, sha256: null });
+      if (opts.replace) {
+        try {
+          return done(await replaceFileContent(token, opts.replace.fileId, blob));
+        } catch (e) {
+          // The old copy was deleted or moved out of reach: make a new one below.
+          if (!(e instanceof DriveError) || (e.status !== 404 && e.status !== 403)) throw e;
+        }
+      }
+      const parent = profile.storage.folderId;
+      // Remember the subfolder for this session, so a batch of uploads looks it up only once.
+      let folder = textFolders.get(parent);
+      if (!folder) {
+        folder =
+          (await findFolder(token, parent, [...TEXT_FOLDER_NAMES, opts.folderName])) ??
+          (await createFolder(token, opts.folderName, parent));
+        textFolders.set(parent, folder);
+      }
+      try {
+        return done(await uploadFile(token, folder.id, blob, name));
+      } catch (e) {
+        textFolders.delete(parent); // the subfolder may have been removed meanwhile; look again next time
+        throw e;
+      }
     },
 
     // ── Items ────────────────────────────────────────────────────────────────

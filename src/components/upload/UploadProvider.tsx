@@ -1,19 +1,21 @@
 'use client';
 
-// Adding PDFs (step 4, part 2): pick files → (first time) choose the Qipu folder → upload each
-// file to Drive with a progress bar → create a bibliography item for it.
-// Parts 3–5 add text extraction, automatic details and the full upload dialog on top of this.
+// Adding PDFs (step 4): pick files → (first time) choose the Qipu folder → upload each file to
+// Drive with a progress bar → create a bibliography item → process it (read its text for search,
+// keep a plain-text copy in Drive, note DOI/ISBN for part 4).
+// Parts 4–5 add automatic details and the full upload dialog on top of this.
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from 'lucide-react';
 import { useLibrary } from '@/components/library/LibraryProvider';
-import { getData, StorageNotSetUpError, type StorageLocation } from '@/data';
+import { getData, StorageNotSetUpError, type Item, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
+import { processPdf } from '@/lib/pdf/process';
 import { StorageSetupDialog } from './StorageSetupDialog';
 
-type UploadStatus = 'waiting' | 'uploading' | 'done' | 'error' | 'drive' | 'notPdf';
+type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf';
 interface Upload {
   key: string;
   name: string;
@@ -21,6 +23,10 @@ interface Upload {
   status: UploadStatus;
   error?: string;
   itemId?: string;
+  /** While processing: which page is being read. */
+  pages?: { done: number; total: number } | null;
+  /** After processing. */
+  result?: { pageCount: number; hasText: boolean; copyFailed: boolean } | { failed: string };
 }
 
 interface UploadApi {
@@ -33,6 +39,10 @@ interface UploadApi {
   /** Where files go (undefined = not loaded yet). */
   storage: StorageLocation | null | undefined;
   refreshStorage: () => Promise<StorageLocation | null>;
+  /** Process a PDF that is already in the library (the "Process" button). */
+  process: (item: Item) => Promise<void>;
+  /** Items being processed right now. */
+  processing: ReadonlySet<string>;
 }
 
 const UploadContext = createContext<UploadApi | null>(null);
@@ -40,12 +50,15 @@ const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name
 
 export function UploadProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('upload');
+  const tStorage = useTranslations('storage');
   const lib = useLibrary();
   const pathname = usePathname();
   const input = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<Upload[]>([]);
   const [storage, setStorage] = useState<StorageLocation | null | undefined>(undefined);
   const [setup, setSetup] = useState<{ pending: File[] } | null>(null);
+  const [processing, setProcessing] = useState<ReadonlySet<string>>(new Set());
+  const textFolderName = tStorage('textFolder');
 
   const patch = (key: string, change: Partial<Upload>) =>
     setQueue((q) => q.map((u) => (u.key === key ? { ...u, ...change } : u)));
@@ -55,6 +68,36 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     setStorage(profile.storage);
     return profile.storage;
   }, []);
+
+  /** Read the text of one PDF item, showing progress in the panel row `key`. */
+  const processInto = useCallback(
+    async (key: string, item: Item, file?: Blob) => {
+      setProcessing((s) => new Set(s).add(item.id));
+      patch(key, { status: 'processing', pages: null, itemId: item.id });
+      try {
+        const done = await processPdf(item, {
+          file,
+          textFolderName,
+          onProgress: (stage, d, total) => patch(key, { pages: stage === 'reading' ? { done: d, total } : null }),
+        });
+        lib.upsertItem(done.item);
+        patch(key, {
+          status: 'done',
+          result: { pageCount: done.extraction.pageCount, hasText: done.extraction.hasTextLayer, copyFailed: done.copyFailed },
+        });
+      } catch (e) {
+        if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
+        else patch(key, { status: 'done', result: { failed: e instanceof Error ? e.message : String(e) } });
+      } finally {
+        setProcessing((s) => {
+          const next = new Set(s);
+          next.delete(item.id);
+          return next;
+        });
+      }
+    },
+    [lib, textFolderName],
+  );
 
   const run = useCallback(
     async (files: File[]) => {
@@ -77,7 +120,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             drive,
           });
           lib.upsertItem(item);
-          patch(key, { status: 'done', progress: 1, itemId: item.id });
+          patch(key, { progress: 1 });
+          await processInto(key, item, file);
         } catch (e) {
           if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
           else patch(key, { status: 'error', error: e instanceof Error ? e.message : String(e) });
@@ -85,7 +129,20 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [lib],
+    [lib, processInto],
+  );
+
+  const process = useCallback(
+    async (item: Item) => {
+      if (processing.has(item.id)) return;
+      const key = `${Date.now()}-process-${item.id}`;
+      setQueue((q) => [
+        ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
+        { key, name: item.drive?.fileName ?? item.title, progress: 0, status: 'processing', itemId: item.id },
+      ]);
+      await processInto(key, item);
+    },
+    [processing, processInto],
   );
 
   const upload = useCallback(
@@ -114,12 +171,15 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       openStorageSetup: () => setSetup({ pending: [] }),
       storage,
       refreshStorage,
+      process,
+      processing,
     }),
-    [upload, storage, refreshStorage],
+    [upload, storage, refreshStorage, process, processing],
   );
 
   const active = queue.length > 0;
-  const finished = queue.every((u) => u.status !== 'waiting' && u.status !== 'uploading');
+  const finished = queue.every((u) => u.status !== 'waiting' && u.status !== 'uploading' && u.status !== 'processing');
+  const uploading = queue.some((u) => u.status === 'waiting' || u.status === 'uploading');
 
   return (
     <UploadContext.Provider value={api}>
@@ -158,7 +218,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         >
           <header className="flex items-center gap-2">
             <h2 className="flex-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">
-              {finished ? t('finished') : t('title')}
+              {finished ? t('finished') : uploading ? t('title') : t('processingTitle')}
               {storage && <span className="normal-case"> · {storage.folderName}</span>}
             </h2>
             {finished && (
@@ -173,7 +233,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 <div className="flex items-center gap-2">
                   {u.status === 'done' ? (
                     <Check size={14} className="shrink-0 text-kind-source" />
-                  ) : u.status === 'uploading' ? (
+                  ) : u.status === 'uploading' || u.status === 'processing' ? (
                     <Loader2 size={14} className="shrink-0 animate-spin text-sage" />
                   ) : null}
                   <span className="truncate" title={u.name}>
@@ -185,6 +245,12 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                     <div className="h-full bg-accent transition-[width]" style={{ width: `${Math.round(u.progress * 100)}%` }} />
                   </div>
                 )}
+                {u.status === 'processing' && (
+                  <span className="text-[12px] text-stone">
+                    {u.pages ? t('reading', { done: u.pages.done, total: u.pages.total }) : t('saving')}
+                  </span>
+                )}
+                {u.status === 'done' && u.result && <ResultLine result={u.result} />}
                 {u.status === 'waiting' && <span className="text-[12px] text-stone">{t('waiting')}</span>}
                 {u.status === 'notPdf' && <span className="text-[12px] text-danger">{t('notPdf')}</span>}
                 {u.status === 'error' && <span className="text-[12px] text-danger">{u.error}</span>}
@@ -202,6 +268,18 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         </section>
       )}
     </UploadContext.Provider>
+  );
+}
+
+function ResultLine({ result }: { result: NonNullable<Upload['result']> }) {
+  const t = useTranslations('upload');
+  if ('failed' in result) return <span className="text-[12px] text-danger">{t('processFailed', { error: result.failed })}</span>;
+  if (!result.hasText) return <span className="text-[12px] text-stone">{t('noText')}</span>;
+  return (
+    <span className="flex flex-col text-[12px] text-stone">
+      {t('processedPages', { count: result.pageCount })}
+      {result.copyFailed && <span className="text-danger">{t('copyFailed')}</span>}
+    </span>
   );
 }
 

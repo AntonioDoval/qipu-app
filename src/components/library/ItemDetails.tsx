@@ -5,10 +5,12 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { FileText, Loader2, RotateCcw, Trash2 } from 'lucide-react';
 import { getData, type CslName, type Item } from '@/data';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { useToast } from '@/components/ui/Toaster';
+import { useUploads } from '@/components/upload/UploadProvider';
+import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
@@ -31,6 +33,9 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   const { toast } = useToast();
   const tCommon = useTranslations('common');
   const router = useRouter();
+  const uploads = useUploads();
+  const needsProcessing = item.contentSource === 'drive_pdf' && !!item.drive && !isProcessed(item);
+  const busy = uploads.processing.has(item.id);
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
@@ -56,7 +61,9 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
           [
             t('content'),
             item.contentSource === 'drive_pdf'
-              ? item.hasTextLayer === false
+              ? !isProcessed(item)
+                ? t('pdfNotProcessed')
+                : item.hasTextLayer === false
                 ? t('pdfNoText')
                 : t('pdfPages', { count: item.pageCount ?? 0 })
               : item.contentSource === 'pasted'
@@ -118,6 +125,21 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
               </div>
             ))}
         </dl>
+      )}
+
+      {needsProcessing && !inTrash && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-paper p-3">
+          <p className="text-[12.5px] text-sage">{t('processHint')}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void uploads.process(item)}
+            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone disabled:opacity-60"
+          >
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} strokeWidth={1.7} />}
+            {busy ? t('processing') : t('process')}
+          </button>
+        </div>
       )}
 
       {item.kind === 'note' && item.body && (

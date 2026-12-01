@@ -197,6 +197,13 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       opts?.onProgress?.(1);
       return { fileId, fileName: name, fileSize: file.size, sha256: null };
     },
+    async storeTextCopy(text, name, opts) {
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const fileId = opts.replace?.fileId ?? newId();
+      files.set(fileId, blob);
+      return { fileId, fileName: opts.replace?.fileName ?? name, fileSize: blob.size, sha256: null };
+    },
     async readFile(file) {
       const blob = files.get(file.fileId);
       if (!blob) throw new DataError('This file is not in the sample library.');

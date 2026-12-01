@@ -86,3 +86,32 @@ export async function downloadFile(token: string, fileId: string): Promise<Blob>
   if (!res.ok) await fail(res, 'download the file');
   return res.blob();
 }
+
+/** Find a folder (not in the trash) with one of these names directly inside `parentId`. */
+export async function findFolder(token: string, parentId: string, names: string[]): Promise<{ id: string; name: string } | null> {
+  const quote = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  const q = [
+    `${quote(parentId)} in parents`,
+    `mimeType = ${quote(FOLDER_MIME)}`,
+    'trashed = false',
+    `(${names.map((n) => `name = ${quote(n)}`).join(' or ')})`,
+  ].join(' and ');
+  const res = await fetch(`${API}/files?${new URLSearchParams({ q, fields: 'files(id,name)', pageSize: '10' })}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) await fail(res, 'look for the folder');
+  const { files } = (await res.json()) as { files: { id: string; name: string }[] };
+  return files[0] ?? null;
+}
+
+/** Replace the content of a file Qipu made earlier (keeps its id, name and place). */
+export async function replaceFileContent(token: string, fileId: string, file: Blob): Promise<{ id: string; name: string; size: number }> {
+  const res = await fetch(`${UPLOAD}/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,name,size`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  });
+  if (!res.ok) await fail(res, 'update the file');
+  const raw = (await res.json()) as { id: string; name: string; size?: string };
+  return { id: raw.id, name: raw.name, size: Number(raw.size ?? file.size) };
+}

@@ -152,7 +152,11 @@
     "noProjects": "No projects",
     "created": "Created",
     "modified": "Modified",
-    "inTrash": "In the trash"
+    "inTrash": "In the trash",
+    "pdfNotProcessed": "PDF not processed",
+    "process": "Process",
+    "processing": "Processing…",
+    "processHint": "Reads the PDF’s text so you can search inside it, and keeps a plain-text copy in your Drive."
   },
   "types": {
     "book": "Book",
@@ -194,15 +198,24 @@
     "pickerTitle": "Choose where to create the Qipu folder",
     "create": "Create folder",
     "newFolderNote": "Qipu always creates a new folder and never touches what you already have. If a folder with the same name exists, Drive does not replace it: you will see two.",
-    "changeNote": "New files will go to the new folder. What is already in “{name}” stays there and keeps working."
+    "changeNote": "New files will go to the new folder. What is already in “{name}” stays there and keeps working.",
+    "textFolder": "plaintext"
   },
   "upload": {
     "title": "Uploading to Google Drive",
-    "finished": "Upload finished",
+    "finished": "Done",
     "close": "Close",
     "waiting": "Waiting",
     "notPdf": "Only PDFs for now",
     "driveNotConnected": "Google Drive is not connected.",
-    "connect": "Connect"
+    "connect": "Connect",
+    "processingTitle": "Processing PDFs",
+    "reading": "Reading the text… page {done} of {total}",
+    "saving": "Saving the text…",
+    "processedPages": "{count} pages · text saved for search",
+    "noText": "Scanned: no text to search (text recognition comes later)",
+    "copyFailed": "Could not save the plain-text copy to Drive; search works anyway",
+    "processFailed": "Uploaded, but could not be processed: {error}",
+    "processAgain": "Try again"
   }
 }

@@ -42,6 +42,12 @@ export interface QipuData {
   storeFile(file: Blob, name: string, options?: { onProgress?: (fraction: number) => void }): Promise<DriveFile>;
   /** Read a stored file back (e.g. a PDF for the reader). */
   readFile(file: DriveFile): Promise<Blob>;
+  /**
+   * Keep a plain-text copy of a document in the user's own storage, inside the Qipu folder's
+   * "textoplano" / "plaintext" subfolder (either name is recognised; a missing one is created
+   * as `folderName`). Pass `replace` to overwrite the copy made earlier for the same item.
+   */
+  storeTextCopy(text: string, name: string, options: { folderName: string; replace?: DriveFile | null }): Promise<DriveFile>;
 
   // ── Items (bibliography, sources, notes) ──────────────────────────────────
   /** Everything not in the trash, or only what is in the trash. */
