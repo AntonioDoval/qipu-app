@@ -80,4 +80,6 @@ code, kbd, samp, pre {
 @container (max-width: 820px) { .qipu-col-has { display: none !important; } }
 @container (max-width: 760px) { .qipu-col-modified { display: none !important; } }
 @container (max-width: 690px) { .qipu-col-year { display: none !important; } }
-@container (max-width: 600px) { .qipu-col-tags { display: none !important; } }
+@container (max-width: 700px) { .qipu-col-tags { display: none !important; } }
+@container (max-width: 500px) { .qipu-col-created { display: none !important; } }
+@container (max-width: 420px) { .qipu-col-authors { display: none !important; } }

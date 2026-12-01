@@ -101,7 +101,10 @@
     "addNew": "Agregar nuevo",
     "addNote": "Nota",
     "addPdf": "PDF…",
-    "addPdfHint": "Se guarda en tu carpeta de Google Drive"
+    "addPdfHint": "Se guarda en tu carpeta de Google Drive",
+    "rowHeight": "Alto de las filas",
+    "compact": "Compacto",
+    "spacious": "Amplio"
   },
   "auth": {
     "signIn": "Iniciar sesión",

@@ -15,10 +15,33 @@ import { useToast } from '@/components/ui/Toaster';
 import { authorsShort, splitSnippet } from '@/lib/format';
 import { filterItems, sortItems, type HasFilter, type KindFilter, type SortKey } from '@/lib/libraryQuery';
 import { useUploads } from '@/components/upload/UploadProvider';
+import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
+
+/** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
+const COLUMN_WIDTH: Record<Column, string> = {
+  kind: 'w-[104px] md:w-[112px]',
+  title: '',
+  authors: 'w-[136px]',
+  year: 'w-[60px]',
+  created: 'w-[96px]',
+  modified: 'w-[96px]',
+  tags: 'w-[136px]',
+  has: 'w-[76px]',
+};
+
+/** Row height steps (the slider under Columns): space above and below each row, and text size. */
+const DENSITY = [
+  { pad: 2, size: 12.5, titleLines: 1 },
+  { pad: 4, size: 13, titleLines: 1 },
+  { pad: 6, size: 13.5, titleLines: 1 },
+  { pad: 8, size: 14, titleLines: 2 },
+  { pad: 11, size: 14.5, titleLines: 2 },
+] as const;
+const DEFAULT_DENSITY = 1;
 
 const KINDS: KindFilter[] = ['all', 'bibliography', 'source', 'note'];
 const HAS: HasFilter[] = ['pdf', 'annotations', 'notes'];
@@ -38,6 +61,8 @@ export function LibraryView() {
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const ui = useLibraryUI();
+  const [density, setDensity] = useStored<number>('qipu.library.density', DEFAULT_DENSITY);
+  const rows = DENSITY[Math.min(DENSITY.length - 1, Math.max(0, Math.round(density)))] ?? DENSITY[DEFAULT_DENSITY];
   const router = useRouter();
   const typeLabel = useTypeLabel();
   const dates = useDates();
@@ -230,7 +255,7 @@ export function LibraryView() {
             buttonLabel={t('columns')}
             buttonClassName="hidden rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink md:block"
             align="right"
-            panelClassName="w-48"
+            panelClassName="w-52"
           >
             <fieldset className="flex flex-col gap-1 text-[13px]">
               <legend className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('columns')}</legend>
@@ -247,6 +272,22 @@ export function LibraryView() {
                 </label>
               ))}
             </fieldset>
+            <label className="mt-3 flex flex-col gap-1.5 border-t border-sand pt-2.5 text-[13px]">
+              <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('rowHeight')}</span>
+              <input
+                type="range"
+                min={0}
+                max={DENSITY.length - 1}
+                step={1}
+                value={density}
+                onChange={(e) => setDensity(Number(e.target.value))}
+                className="w-full accent-accent"
+              />
+              <span className="flex justify-between text-[11.5px] text-stone">
+                <span>{t('compact')}</span>
+                <span>{t('spacious')}</span>
+              </span>
+            </label>
           </Popover>
         </div>
       )}
@@ -330,7 +371,10 @@ export function LibraryView() {
         )}
 
         {lib.status === 'ready' && visible.length > 0 && (
-          <table className="w-full border-collapse text-[13.5px]">
+          <table
+            className="w-full table-fixed border-collapse"
+            style={{ fontSize: rows.size, ['--row-pad' as string]: `${rows.pad}px` }}
+          >
             <thead>
               <tr>
                 {ALL_COLUMNS.filter(show).map((c) => {
@@ -342,7 +386,7 @@ export function LibraryView() {
                       key={c}
                       scope="col"
                       aria-sort={active ? (query.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                      className={`qipu-col-${c} sticky top-0 z-10 whitespace-nowrap border-b border-dust bg-paper px-1.5 py-1.5 text-left font-normal first:pl-5 md:first:pl-6 ${hideSmall ? 'hidden md:table-cell' : ''}`}
+                      className={`qipu-col-${c} ${COLUMN_WIDTH[c]} sticky top-0 z-10 overflow-hidden whitespace-nowrap border-b border-dust bg-paper px-1.5 py-1.5 text-left font-normal first:pl-5 md:first:pl-6 ${hideSmall ? 'hidden md:table-cell' : ''}`}
                     >
                       {key ? (
                         <button
@@ -379,6 +423,7 @@ export function LibraryView() {
                   annotationCount={lib.facts.annotationCount.get(item.id) ?? 0}
                   noteCount={lib.facts.noteCount.get(item.id) ?? 0}
                   snippet={query.fullText ? ui.fullTextHits?.get(item.id) : undefined}
+                  titleLines={rows.titleLines}
                 />
               ))}
             </tbody>
@@ -427,37 +472,39 @@ function Row(props: {
   annotationCount: number;
   noteCount: number;
   snippet?: { page: number | null; snippet: string };
+  titleLines: 1 | 2;
 }) {
   const t = useTranslations('library');
   const { item } = props;
-  const cell = 'border-b border-sand px-1.5 py-2 align-top first:pl-5 md:first:pl-6';
+  const cell = 'border-b border-sand px-1.5 py-[var(--row-pad)] align-top first:pl-5 md:first:pl-6';
   const small = 'hidden md:table-cell';
+  const clamp = props.titleLines === 1 ? 'block truncate' : 'line-clamp-2';
 
   const cells: Record<Column, React.ReactNode> = {
     kind: (
-      <td key="kind" className={`qipu-col-kind ${cell} w-[84px]`}>
-        <span className="flex flex-col items-start gap-0.5" title={props.typeLabel}>
+      <td key="kind" className={`qipu-col-kind ${cell}`}>
+        <span className="flex min-w-0 items-center gap-1.5 leading-snug" title={props.typeLabel}>
           <KindIcon kind={item.kind} size={14} />
-          <span className="font-mono text-[10px] leading-tight text-sage">{props.typeLabel}</span>
+          <span className="truncate font-mono text-[0.76em] text-sage">{props.typeLabel}</span>
         </span>
       </td>
     ),
     title: (
-      <td key="title" className={`qipu-col-title ${cell} min-w-[190px]`}>
+      <td key="title" className={`qipu-col-title ${cell}`} title={item.title}>
         {props.trash ? (
-          <span className="font-medium leading-snug">{item.title}</span>
+          <span className={`${clamp} font-medium leading-snug`}>{item.title}</span>
         ) : (
           <Link
             href={`/item/${item.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="font-medium leading-snug hover:text-accent hover:underline hover:underline-offset-2"
+            className={`${clamp} font-medium leading-snug hover:text-accent hover:underline hover:underline-offset-2`}
           >
             {item.title}
           </Link>
         )}
         {props.snippet && (
-          <p className="mt-1 text-[12.5px] text-sage">
-            {props.snippet.page != null && <span className="mr-1.5 font-mono text-[11px]">{t('page', { page: props.snippet.page })}</span>}
+          <p className="mt-1 text-[0.92em] text-sage">
+            {props.snippet.page != null && <span className="mr-1.5 font-mono text-[0.85em]">{t('page', { page: props.snippet.page })}</span>}
             {splitSnippet(props.snippet.snippet).map((part, k) =>
               part.match ? (
                 <mark key={k} className="rounded-sm bg-soft px-0.5 text-ink">
@@ -472,29 +519,29 @@ function Row(props: {
       </td>
     ),
     authors: (
-      <td key="authors" className={`qipu-col-authors ${cell} ${small} max-w-[130px] truncate`} title={item.creatorsText}>
+      <td key="authors" className={`qipu-col-authors ${cell} ${small} truncate leading-snug`} title={item.creatorsText}>
         {item.kind === 'note' ? '' : authorsShort(item.csl)}
       </td>
     ),
     year: (
-      <td key="year" className={`qipu-col-year ${cell} ${small} font-mono text-[11.5px] text-sage`}>
+      <td key="year" className={`qipu-col-year ${cell} ${small} font-mono text-[0.85em] leading-snug text-sage`}>
         {item.kind === 'note' ? '' : item.year ?? ''}
       </td>
     ),
     created: (
-      <td key="created" className={`qipu-col-created ${cell} ${small} whitespace-nowrap font-mono text-[11.5px] text-sage`} title={props.fullDate(item.createdAt)}>
+      <td key="created" className={`qipu-col-created ${cell} ${small} truncate font-mono text-[0.85em] leading-snug text-sage`} title={props.fullDate(item.createdAt)}>
         {props.smartDate(item.createdAt)}
       </td>
     ),
     modified: (
-      <td key="modified" className={`qipu-col-modified ${cell} ${small} whitespace-nowrap font-mono text-[11.5px] text-sage`} title={props.fullDate(item.updatedAt)}>
+      <td key="modified" className={`qipu-col-modified ${cell} ${small} truncate font-mono text-[0.85em] leading-snug text-sage`} title={props.fullDate(item.updatedAt)}>
         {props.smartDate(item.updatedAt)}
       </td>
     ),
     tags: (
       <td key="tags" className={`qipu-col-tags ${cell} ${small}`}>
-        <div className="flex flex-wrap gap-1">
-          {props.tagPaths.slice(0, 3).map((path) => (
+        <div className="flex items-center gap-1 overflow-hidden">
+          {props.tagPaths.slice(0, 2).map((path) => (
             <button
               key={path}
               type="button"
@@ -503,18 +550,18 @@ function Row(props: {
                 props.onTag(path);
               }}
               title={path}
-              className="max-w-[112px] truncate whitespace-nowrap rounded-full bg-sand px-2 py-px text-[11.5px] hover:bg-dust"
+              className="min-w-0 max-w-full shrink truncate whitespace-nowrap rounded-full bg-sand px-2 py-px text-[0.85em] leading-snug hover:bg-dust"
             >
               {path}
             </button>
           ))}
-          {props.tagPaths.length > 3 && <span className="font-mono text-[11px] text-stone">+{props.tagPaths.length - 3}</span>}
+          {props.tagPaths.length > 2 && <span className="shrink-0 font-mono text-[0.8em] text-stone">+{props.tagPaths.length - 2}</span>}
         </div>
       </td>
     ),
     has: (
       <td key="has" className={`qipu-col-has ${cell} ${small}`}>
-        <span className="flex items-center gap-2 font-mono text-[11px] text-stone">
+        <span className="flex items-center gap-2 font-mono text-[0.8em] leading-snug text-stone">
           {props.annotationCount > 0 && (
             <span className="inline-flex items-center gap-0.5" title={t('annotationsCount', { count: props.annotationCount })}>
               <Highlighter size={12} /> {props.annotationCount}

@@ -101,7 +101,10 @@
     "addNew": "Add new",
     "addNote": "Note",
     "addPdf": "PDF…",
-    "addPdfHint": "Saved in your Google Drive folder"
+    "addPdfHint": "Saved in your Google Drive folder",
+    "rowHeight": "Row height",
+    "compact": "Compact",
+    "spacious": "Spacious"
   },
   "auth": {
     "signIn": "Sign in",
