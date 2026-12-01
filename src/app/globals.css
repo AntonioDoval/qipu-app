@@ -83,3 +83,12 @@ code, kbd, samp, pre {
 @container (max-width: 700px) { .qipu-col-tags { display: none !important; } }
 @container (max-width: 500px) { .qipu-col-created { display: none !important; } }
 @container (max-width: 420px) { .qipu-col-authors { display: none !important; } }
+
+/* The ⋯ button of a library row: shown on hover/selection with a mouse, always on touch screens. */
+@media (hover: hover) {
+  .qipu-row .qipu-row-menu { opacity: 0; }
+  .qipu-row:hover .qipu-row-menu,
+  .qipu-row[aria-selected='true'] .qipu-row-menu,
+  .qipu-row .qipu-row-menu:focus-visible,
+  .qipu-row .qipu-row-menu[aria-expanded='true'] { opacity: 1; }
+}

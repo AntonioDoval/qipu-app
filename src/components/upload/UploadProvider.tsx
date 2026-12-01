@@ -1,22 +1,30 @@
 'use client';
 
-// Adding PDFs (step 4): pick files → (first time) choose the Qipu folder → upload each file to
-// Drive with a progress bar → create a bibliography item → process it (read its text for search,
-// keep a plain-text copy in Drive, note DOI/ISBN for part 4).
-// Parts 4–5 add automatic details and the full upload dialog on top of this.
+// Adding PDFs (step 4): pick files → (first time) choose the Qipu folder → say whether they are
+// Bibliography or Sources → each file is uploaded to Drive, becomes an item and is processed
+// (text for search, plain-text copy, DOI/ISBN) → for Bibliography, details are looked up online →
+// the upload dialog shows a form per file to check and save (which also renames the file in Drive).
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from 'lucide-react';
 import { useLibrary } from '@/components/library/LibraryProvider';
-import { getData, StorageNotSetUpError, type Item, type StorageLocation } from '@/data';
+import { getData, saveItemDetails, StorageNotSetUpError, type Item, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
+import { lookupDetails, type Candidate } from '@/lib/lookup';
 import { processPdf } from '@/lib/pdf/process';
+import { applyCandidate, draftFromItem, draftToInput, type DetailsDraft } from '@/components/details/detailsDraft';
+import type { LookupState } from '@/components/details/DetailsForm';
+import { cluesFor } from '@/components/details/useDetails';
+import { useToast } from '@/components/ui/Toaster';
 import { StorageSetupDialog } from './StorageSetupDialog';
+import { UploadDialog } from './UploadDialog';
 
 type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf';
-interface Upload {
+export type UploadKind = 'bibliography' | 'source';
+
+export interface Upload {
   key: string;
   name: string;
   progress: number;
@@ -27,12 +35,32 @@ interface Upload {
   pages?: { done: number; total: number } | null;
   /** After processing. */
   result?: { pageCount: number; hasText: boolean; copyFailed: boolean } | { failed: string };
+  // ── Review (upload dialog) ──
+  item?: Item;
+  /** Text of the first pages: only used here, to check that a found DOI belongs to this PDF. */
+  frontText?: string;
+  draft?: DetailsDraft;
+  /** The user changed the form: suggestions no longer overwrite it. */
+  dirty?: boolean;
+  candidates?: Candidate[] | null;
+  lookup?: LookupState;
+  saving?: boolean;
+  saved?: boolean;
+  saveError?: string;
+}
+
+interface Review {
+  files: File[];
+  kind: UploadKind | null;
+  keys: string[];
+  selected: string | null;
+  open: boolean;
 }
 
 interface UploadApi {
   /** Open the file chooser for PDFs. */
   addPdfs: () => void;
-  /** Start uploading these files (also used for drag & drop later). */
+  /** Start adding these files (also used for drag & drop later). */
   upload: (files: File[]) => Promise<void>;
   /** Choose or change the Qipu folder. */
   openStorageSetup: () => void;
@@ -47,21 +75,31 @@ interface UploadApi {
 
 const UploadContext = createContext<UploadApi | null>(null);
 const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const titleFromFile = (name: string) => name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || name;
 
 export function UploadProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('upload');
   const tStorage = useTranslations('storage');
+  const tDetails = useTranslations('details');
   const lib = useLibrary();
+  const { toast } = useToast();
   const pathname = usePathname();
   const input = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<Upload[]>([]);
+  const queueRef = useRef<Upload[]>([]);
   const [storage, setStorage] = useState<StorageLocation | null | undefined>(undefined);
   const [setup, setSetup] = useState<{ pending: File[] } | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
   const [processing, setProcessing] = useState<ReadonlySet<string>>(new Set());
   const textFolderName = tStorage('textFolder');
 
-  const patch = (key: string, change: Partial<Upload>) =>
-    setQueue((q) => q.map((u) => (u.key === key ? { ...u, ...change } : u)));
+  useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
+
+  const patch = useCallback((key: string, change: Partial<Upload> | ((u: Upload) => Partial<Upload>)) => {
+    setQueue((q) => q.map((u) => (u.key === key ? { ...u, ...(typeof change === 'function' ? change(u) : change) } : u)));
+  }, []);
 
   const refreshStorage = useCallback(async () => {
     const profile = await getData().getProfile();
@@ -69,9 +107,26 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     return profile.storage;
   }, []);
 
+  /** Look up details online (Bibliography only). The best match fills the form unless it was edited. */
+  const lookupFor = useCallback(
+    async (key: string, item: Item, frontText?: string) => {
+      patch(key, { lookup: 'searching' });
+      const found = await lookupDetails(cluesFor(item, null, frontText));
+      patch(key, (u) => ({
+        lookup: 'done',
+        candidates: found,
+        draft:
+          u.draft && !u.dirty && u.draft.kind === 'bibliography' && found[0] && found[0].confidence !== 'low'
+            ? applyCandidate(u.draft, found[0])
+            : u.draft,
+      }));
+    },
+    [patch],
+  );
+
   /** Read the text of one PDF item, showing progress in the panel row `key`. */
   const processInto = useCallback(
-    async (key: string, item: Item, file?: Blob) => {
+    async (key: string, item: Item, file?: Blob): Promise<{ item: Item; frontText: string } | null> => {
       setProcessing((s) => new Set(s).add(item.id));
       patch(key, { status: 'processing', pages: null, itemId: item.id });
       try {
@@ -81,13 +136,18 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           onProgress: (stage, d, total) => patch(key, { pages: stage === 'reading' ? { done: d, total } : null }),
         });
         lib.upsertItem(done.item);
+        const frontText = done.extraction.pages.slice(0, 2).join('\n').slice(0, 6000);
         patch(key, {
           status: 'done',
+          item: done.item,
+          frontText,
           result: { pageCount: done.extraction.pageCount, hasText: done.extraction.hasTextLayer, copyFailed: done.copyFailed },
         });
+        return { item: done.item, frontText };
       } catch (e) {
         if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
         else patch(key, { status: 'done', result: { failed: e instanceof Error ? e.message : String(e) } });
+        return null;
       } finally {
         setProcessing((s) => {
           const next = new Set(s);
@@ -96,16 +156,11 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [lib, textFolderName],
+    [lib, patch, textFolderName],
   );
 
   const run = useCallback(
-    async (files: File[]) => {
-      const jobs = files.map((file, k) => ({ file, key: `${Date.now()}-${k}-${file.name}` }));
-      setQueue((q) => [
-        ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting'),
-        ...jobs.map(({ file, key }) => ({ key, name: file.name, progress: 0, status: (isPdf(file) ? 'waiting' : 'notPdf') as UploadStatus })),
-      ]);
+    async (jobs: { file: File; key: string }[], kind: UploadKind) => {
       // One at a time: keeps the connection steady for large books.
       for (const { file, key } of jobs) {
         if (!isPdf(file)) continue;
@@ -113,15 +168,20 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         try {
           const drive = await getData().storeFile(file, file.name, { onProgress: (p) => patch(key, { progress: p }) });
           const item = await getData().createItem({
-            kind: 'bibliography',
-            type: 'document',
-            title: file.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || file.name,
+            kind,
+            type: kind === 'bibliography' ? 'article-journal' : 'document',
+            title: titleFromFile(file.name),
             contentSource: 'drive_pdf',
             drive,
           });
           lib.upsertItem(item);
-          patch(key, { progress: 1 });
-          await processInto(key, item, file);
+          patch(key, (u) => ({ progress: 1, item, itemId: item.id, draft: u.draft ?? draftFromItem(item) }));
+          const processed = await processInto(key, item, file);
+          // Only Bibliography is looked up online; the current choice in the form decides.
+          const current = queueRef.current.find((u) => u.key === key);
+          const wantsLookup = (current?.draft?.kind ?? kind) === 'bibliography';
+          if (wantsLookup) void lookupFor(key, processed?.item ?? item, processed?.frontText);
+          else if (processed) patch(key, { lookup: 'idle' });
         } catch (e) {
           if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
           else patch(key, { status: 'error', error: e instanceof Error ? e.message : String(e) });
@@ -129,20 +189,32 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [lib, processInto],
+    [lib, patch, processInto, lookupFor],
   );
 
-  const process = useCallback(
-    async (item: Item) => {
-      if (processing.has(item.id)) return;
-      const key = `${Date.now()}-process-${item.id}`;
+  /** Start: ask Bibliography or Sources first (nothing is looked up online before that). */
+  const begin = useCallback((files: File[]) => {
+    setReview({ files, kind: null, keys: [], selected: null, open: true });
+  }, []);
+
+  const chooseKind = useCallback(
+    (kind: UploadKind) => {
+      if (!review) return;
+      const jobs = review.files.map((file, k) => ({ file, key: `${Date.now()}-${k}-${file.name}` }));
       setQueue((q) => [
         ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
-        { key, name: item.drive?.fileName ?? item.title, progress: 0, status: 'processing', itemId: item.id },
+        ...jobs.map(({ file, key }) => ({
+          key,
+          name: file.name,
+          progress: 0,
+          status: (isPdf(file) ? 'waiting' : 'notPdf') as UploadStatus,
+        })),
       ]);
-      await processInto(key, item);
+      const keys = jobs.filter(({ file }) => isPdf(file)).map((j) => j.key);
+      setReview({ files: [], kind, keys, selected: keys[0] ?? null, open: true });
+      void run(jobs, kind);
     },
-    [processing, processInto],
+    [review, run],
   );
 
   const upload = useCallback(
@@ -159,9 +231,68 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         setSetup({ pending: files }); // first time: ask where the Qipu folder goes, then continue
         return;
       }
-      await run(files);
+      begin(files);
     },
-    [storage, refreshStorage, run],
+    [storage, refreshStorage, begin],
+  );
+
+  const changeDraft = useCallback(
+    (key: string, draft: DetailsDraft) => {
+      const entry = queueRef.current.find((u) => u.key === key);
+      patch(key, { draft, dirty: true });
+      // Switched to Bibliography after upload: look up now (never for sources).
+      if (entry?.item && entry.status === 'done' && draft.kind === 'bibliography' && (!entry.lookup || entry.lookup === 'idle')) {
+        void lookupFor(key, entry.item, entry.frontText);
+      }
+    },
+    [patch, lookupFor],
+  );
+
+  const lookupAgain = useCallback(
+    async (key: string) => {
+      const entry = queueRef.current.find((u) => u.key === key);
+      if (!entry?.item || !entry.draft) return;
+      patch(key, { lookup: 'searching' });
+      const found = await lookupDetails(cluesFor(entry.item, entry.draft, entry.frontText));
+      patch(key, { lookup: 'done', candidates: found });
+    },
+    [patch],
+  );
+
+  const saveEntry = useCallback(
+    async (key: string) => {
+      const entry = queueRef.current.find((u) => u.key === key);
+      if (!entry?.item || !entry.draft || entry.status !== 'done') return;
+      patch(key, { saving: true, saveError: undefined });
+      try {
+        const { item, renameFailed } = await saveItemDetails(getData(), entry.item, draftToInput(entry.draft, entry.item));
+        lib.upsertItem(item);
+        patch(key, { saving: false, saved: true, item, dirty: false });
+        if (renameFailed) toast(tDetails('renameFailed'));
+        // Move on to the next file still to review.
+        setReview((r) => {
+          if (!r) return r;
+          const next = r.keys.find((k) => k !== key && !queueRef.current.find((u) => u.key === k)?.saved);
+          return { ...r, selected: next ?? r.selected };
+        });
+      } catch (e) {
+        patch(key, { saving: false, saveError: e instanceof Error ? e.message : String(e) });
+      }
+    },
+    [lib, patch, toast, tDetails],
+  );
+
+  const process = useCallback(
+    async (item: Item) => {
+      if (processing.has(item.id)) return;
+      const key = `${Date.now()}-process-${item.id}`;
+      setQueue((q) => [
+        ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
+        { key, name: item.drive?.fileName ?? item.title, progress: 0, status: 'processing', itemId: item.id },
+      ]);
+      await processInto(key, item);
+    },
+    [processing, processInto],
   );
 
   const api = useMemo<UploadApi>(
@@ -177,7 +308,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     [upload, storage, refreshStorage, process, processing],
   );
 
-  const active = queue.length > 0;
+  const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
+  const toReview = reviewEntries.filter((u) => !u.saved && u.status !== 'error' && u.status !== 'drive').length;
+  const dialogOpen = !!review?.open;
+  const active = queue.length > 0 && !dialogOpen;
   const finished = queue.every((u) => u.status !== 'waiting' && u.status !== 'uploading' && u.status !== 'processing');
   const uploading = queue.some((u) => u.status === 'waiting' || u.status === 'uploading');
 
@@ -206,8 +340,23 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             setStorage(location);
             const pending = setup.pending;
             setSetup(null);
-            if (pending.length) void run(pending);
+            if (pending.length) begin(pending);
           }}
+        />
+      )}
+
+      {review?.open && (
+        <UploadDialog
+          fileCount={review.kind ? reviewEntries.length : review.files.length}
+          kind={review.kind}
+          entries={reviewEntries}
+          selected={review.selected}
+          onChooseKind={chooseKind}
+          onSelect={(key) => setReview((r) => (r ? { ...r, selected: key } : r))}
+          onDraftChange={changeDraft}
+          onLookup={(key) => void lookupAgain(key)}
+          onSave={(key) => void saveEntry(key)}
+          onClose={() => setReview((r) => (r && r.kind ? { ...r, open: false } : null))}
         />
       )}
 
@@ -222,11 +371,29 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
               {storage && <span className="normal-case"> · {storage.folderName}</span>}
             </h2>
             {finished && (
-              <button type="button" onClick={() => setQueue([])} aria-label={t('close')} className="text-stone hover:text-ink">
+              <button
+                type="button"
+                onClick={() => {
+                  setQueue([]);
+                  setReview(null);
+                }}
+                aria-label={t('close')}
+                className="text-stone hover:text-ink"
+              >
                 <X size={15} />
               </button>
             )}
           </header>
+          {review && toReview > 0 && (
+            <button
+              type="button"
+              onClick={() => setReview((r) => (r ? { ...r, open: true } : r))}
+              className="flex items-center justify-between rounded-md bg-accent px-2.5 py-1 text-[13px] text-paper hover:opacity-90"
+            >
+              {t('review')}
+              <span className="text-[12px] opacity-80">{t('pending', { count: toReview })}</span>
+            </button>
+          )}
           <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
             {queue.map((u) => (
               <li key={u.key} className="flex flex-col gap-1 text-[13px]">
@@ -237,7 +404,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                     <Loader2 size={14} className="shrink-0 animate-spin text-sage" />
                   ) : null}
                   <span className="truncate" title={u.name}>
-                    {u.name}
+                    {u.item?.drive?.fileName ?? u.name}
                   </span>
                 </div>
                 {u.status === 'uploading' && (
@@ -271,7 +438,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ResultLine({ result }: { result: NonNullable<Upload['result']> }) {
+export function ResultLine({ result }: { result: NonNullable<Upload['result']> }) {
   const t = useTranslations('upload');
   if ('failed' in result) return <span className="text-[12px] text-danger">{t('processFailed', { error: result.failed })}</span>;
   if (!result.hasText) return <span className="text-[12px] text-stone">{t('noText')}</span>;

@@ -197,6 +197,12 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       opts?.onProgress?.(1);
       return { fileId, fileName: name, fileSize: file.size, sha256: null };
     },
+    async renameStoredFile(file, name) {
+      return { ...file, fileName: name };
+    },
+    async freeCitekey(base) {
+      return nextCitekey(base, new Set(items.map((i) => i.citekey).filter((k): k is string => !!k)));
+    },
     async storeTextCopy(text, name, opts) {
       if (!profile.storage) throw new StorageNotSetUpError();
       const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });

@@ -9,7 +9,7 @@ import { foldText } from '@/lib/format';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
-import { createFolder, downloadFile, DriveError, findFolder, replaceFileContent, uploadFile } from './drive';
+import { createFolder, downloadFile, DriveError, findFolder, renameFile, replaceFileContent, uploadFile } from './drive';
 import type { QipuData } from './repository';
 import {
   ConflictError,
@@ -362,6 +362,17 @@ export function createSupabaseData(
 
     async readFile(file) {
       return downloadFile(await driveToken(), file.fileId);
+    },
+
+    async renameStoredFile(file, name) {
+      const renamed = await renameFile(await driveToken(), file.fileId, name);
+      return { ...file, fileName: renamed.name, fileSize: renamed.size ?? file.fileSize };
+    },
+
+    async freeCitekey(base) {
+      const { data, error } = await client.rpc('next_citekey', { base });
+      check(error, 'choose a citekey');
+      return data as string;
     },
 
     async storeTextCopy(text, name, opts) {

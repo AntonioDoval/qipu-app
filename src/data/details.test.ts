@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { citekeyFits, saveItemDetails } from './details';
+import { createMemoryData } from './memory';
+
+async function setup() {
+  const data = createMemoryData({ sample: false });
+  await data.createStorageFolder('Qipu', null);
+  const drive = await data.storeFile(new Blob(['%PDF']), 'scan_0001.pdf');
+  const item = await data.createItem({ kind: 'bibliography', type: 'document', title: 'scan 0001', contentSource: 'drive_pdf', drive });
+  return { data, item };
+}
+
+describe('saveItemDetails', () => {
+  it('sets details, a fitting citekey and renames the file', async () => {
+    const { data, item } = await setup();
+    expect(item.citekey).toBe('scannd');
+    const { item: saved } = await saveItemDetails(data, item, {
+      kind: 'bibliography',
+      type: 'book',
+      title: 'The Articulated Peasant',
+      csl: { author: [{ family: 'Mayer', given: 'Enrique' }], issued: { 'date-parts': [[2002]] } },
+      metadata: {},
+    });
+    expect(saved.title).toBe('The Articulated Peasant');
+    expect(saved.citekey).toBe('mayer2002');
+    expect(saved.year).toBe(2002);
+    expect(saved.drive?.fileName).toBe('Mayer_2002.pdf');
+    expect(saved.metadata.fileNamePlain).toBe('Mayer_2002.pdf');
+  });
+
+  it('second item with the same author and year gets the b letter in citekey and file name', async () => {
+    const { data, item } = await setup();
+    const csl = { author: [{ family: 'Peña' }], issued: { 'date-parts': [[2003]] } };
+    await saveItemDetails(data, item, { kind: 'bibliography', type: 'book', title: 'Uno', csl, metadata: {} });
+    const drive = await data.storeFile(new Blob(['%PDF']), 'b.pdf');
+    const other = await data.createItem({ kind: 'bibliography', type: 'book', title: 'b', contentSource: 'drive_pdf', drive });
+    const { item: saved } = await saveItemDetails(data, other, { kind: 'bibliography', type: 'book', title: 'Dos', csl, metadata: {} });
+    expect(saved.citekey).toBe('pena2003b');
+    expect(saved.drive?.fileName).toBe('Peña_2003b.pdf');
+    expect(saved.metadata.fileNamePlain).toBe('Pena_2003b.pdf');
+    // Saving again keeps the same citekey.
+    const again = await saveItemDetails(data, saved, { kind: 'bibliography', type: 'book', title: 'Dos', csl, metadata: {} });
+    expect(again.item.citekey).toBe('pena2003b');
+  });
+
+  it('turning it into a source drops the citekey and uses title_year', async () => {
+    const { data, item } = await setup();
+    const { item: saved } = await saveItemDetails(data, item, {
+      kind: 'source',
+      type: 'interview',
+      title: 'Entrevista a Doña R.',
+      csl: { issued: { 'date-parts': [[2026, 3, 14]] } },
+      metadata: { interviewee: 'Doña R.', empty: '' },
+    });
+    expect(saved.kind).toBe('source');
+    expect(saved.citekey).toBeNull();
+    expect(saved.drive?.fileName).toBe('Entrevista a Doña R._2026.pdf');
+    expect(saved.metadata.interviewee).toBe('Doña R.');
+    expect('empty' in saved.metadata).toBe(false);
+  });
+
+  it('citekeyFits', () => {
+    expect(citekeyFits('mayer2002', 'mayer2002')).toBe(true);
+    expect(citekeyFits('mayer2002b', 'mayer2002')).toBe(true);
+    expect(citekeyFits('mayer2002', 'mayer2003')).toBe(false);
+    expect(citekeyFits('mayer20021', 'mayer2002')).toBe(false);
+  });
+});

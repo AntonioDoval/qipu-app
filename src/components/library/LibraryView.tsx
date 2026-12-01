@@ -2,7 +2,7 @@
 
 // The library: search bar, kind switch, filters, columns, the sortable list, and details on the right.
 
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -17,6 +17,9 @@ import { filterItems, sortItems, type HasFilter, type KindFilter, type SortKey }
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
+import { RowMenu } from './RowMenu';
+import { useItemActions } from './itemActions';
+import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
@@ -69,6 +72,8 @@ export function LibraryView() {
   const { query } = ui;
   const { toast } = useToast();
   const uploads = useUploads();
+  const actions = useItemActions();
+  const [editing, setEditing] = useState<Item | null>(null);
 
   const newNote = async () => {
     try {
@@ -403,6 +408,9 @@ export function LibraryView() {
                     </th>
                   );
                 })}
+                <th scope="col" className="sticky top-0 z-10 w-[40px] border-b border-dust bg-paper pr-3">
+                  <span className="sr-only">{t('actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -424,12 +432,23 @@ export function LibraryView() {
                   noteCount={lib.facts.noteCount.get(item.id) ?? 0}
                   snippet={query.fullText ? ui.fullTextHits?.get(item.id) : undefined}
                   titleLines={rows.titleLines}
+                  menu={
+                    <RowMenu
+                      item={item}
+                      trash={ui.trash}
+                      onEdit={() => setEditing(item)}
+                      onProcess={() => void uploads.process(item)}
+                      onTrash={() => void actions.trash(item)}
+                      onRestore={() => void actions.restore(item)}
+                    />
+                  }
                 />
               ))}
             </tbody>
           </table>
         )}
       </div>
+      {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
     </ViewWithPanel>
   );
 }
@@ -473,6 +492,7 @@ function Row(props: {
   noteCount: number;
   snippet?: { page: number | null; snippet: string };
   titleLines: 1 | 2;
+  menu: React.ReactNode;
 }) {
   const t = useTranslations('library');
   const { item } = props;
@@ -583,9 +603,10 @@ function Row(props: {
       onClick={props.onSelect}
       onDoubleClick={props.onOpen}
       aria-selected={props.selected}
-      className="cursor-default hover:bg-softer aria-selected:bg-soft"
+      className="qipu-row cursor-default hover:bg-softer aria-selected:bg-soft"
     >
       {props.columns.map((c) => cells[c])}
+      <td className="border-b border-sand py-[var(--row-pad)] pr-3 align-top">{props.menu}</td>
     </tr>
   );
 }

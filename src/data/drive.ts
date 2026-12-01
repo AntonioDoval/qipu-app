@@ -115,3 +115,15 @@ export async function replaceFileContent(token: string, fileId: string, file: Bl
   const raw = (await res.json()) as { id: string; name: string; size?: string };
   return { id: raw.id, name: raw.name, size: Number(raw.size ?? file.size) };
 }
+
+/** Rename a file Qipu made (only the name changes; the id, content and place stay). */
+export async function renameFile(token: string, fileId: string, name: string): Promise<{ id: string; name: string; size: number | null }> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id,name,size`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) await fail(res, 'rename the file');
+  const raw = (await res.json()) as { id: string; name: string; size?: string };
+  return { id: raw.id, name: raw.name, size: raw.size !== undefined ? Number(raw.size) : null };
+}

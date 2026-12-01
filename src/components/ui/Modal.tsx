@@ -4,7 +4,17 @@
 
 import { useEffect, useId } from 'react';
 
-export function Modal(props: { title: string; onClose: () => void; busy?: boolean; children: React.ReactNode; footer?: React.ReactNode }) {
+export function Modal(props: {
+  title: string;
+  onClose: () => void;
+  busy?: boolean;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  /** Wider dialog (e.g. the upload dialog). */
+  width?: string;
+  /** The body handles its own padding and scrolling. */
+  bare?: boolean;
+}) {
   const titleId = useId();
   const { onClose, busy } = props;
   useEffect(() => {
@@ -15,14 +25,18 @@ export function Modal(props: { title: string; onClose: () => void; busy?: boolea
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-ink/30 px-4 pb-6 pt-[12vh]"
+      className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-ink/30 px-4 pb-6 pt-[8vh]"
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-[480px] rounded-xl border border-dust bg-paper shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`flex max-h-[86vh] w-full flex-col ${props.width ?? 'max-w-[480px]'} rounded-xl border border-dust bg-paper shadow-2xl`}>
         <h2 id={titleId} className="border-b border-dust px-5 py-3.5 font-display text-[19px] font-medium">
           {props.title}
         </h2>
-        <div className="flex flex-col gap-4 px-5 py-4">{props.children}</div>
+        {props.bare ? (
+          <div className="flex min-h-0 flex-1 flex-col">{props.children}</div>
+        ) : (
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4">{props.children}</div>
+        )}
         {props.footer && <div className="flex justify-end gap-2 border-t border-dust px-5 py-3">{props.footer}</div>}
       </div>
     </div>

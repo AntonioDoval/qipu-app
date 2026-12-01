@@ -1,0 +1,246 @@
+'use client';
+
+// The details form, shared by the upload dialog and "Edit details".
+// Bibliography: type, title, authors, date and the fields of that type, with suggestions found
+// online. Source: type (built-in or the user's own), title, creator, source date, type fields.
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Loader2, Plus, Search, X } from 'lucide-react';
+import { BIBLIOGRAPHY_TYPES, BUILTIN_SOURCE_TYPES } from '@/data';
+import type { Candidate } from '@/lib/lookup';
+import { applyCandidate, fieldsFor, metaFor, type DetailsDraft } from './detailsDraft';
+
+export type LookupState = 'idle' | 'searching' | 'done';
+
+const input =
+  'w-full min-w-0 rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[13.5px] outline-none placeholder:text-stone focus:border-accent2';
+const label = 'font-mono text-[10.5px] uppercase tracking-wider text-sage';
+
+export function DetailsForm(props: {
+  draft: DetailsDraft;
+  onChange: (draft: DetailsDraft) => void;
+  /** The user's own source types. */
+  sourceTypes: string[];
+  onAddSourceType: (label: string) => void;
+  candidates?: Candidate[] | null;
+  lookup?: LookupState;
+  /** Look up details again from what the form has now (bibliography only). */
+  onLookup?: () => void;
+  /** e.g. "Mayer_2002.pdf" */
+  fileName?: string | null;
+}) {
+  const t = useTranslations('form');
+  const tTypes = useTranslations('types');
+  const { draft, onChange } = props;
+  const set = (patch: Partial<DetailsDraft>) => onChange({ ...draft, ...patch });
+  const [newType, setNewType] = useState<string | null>(null);
+  const [applied, setApplied] = useState<Candidate | null>(null);
+
+  const typeLabel = (type: string) => (tTypes.has(type) ? tTypes(type) : type);
+  const types: string[] =
+    draft.kind === 'bibliography'
+      ? [...BIBLIOGRAPHY_TYPES]
+      : [...BUILTIN_SOURCE_TYPES, ...props.sourceTypes.filter((s) => !(BUILTIN_SOURCE_TYPES as readonly string[]).includes(s))];
+  if (draft.type && !types.includes(draft.type)) types.push(draft.type);
+
+  const switchKind = (kind: DetailsDraft['kind']) => {
+    if (kind === draft.kind) return;
+    set({ kind, type: kind === 'bibliography' ? 'article-journal' : 'document' });
+  };
+
+  const authorsLabel =
+    draft.kind === 'bibliography' ? t('authors') : draft.type === 'document' || draft.type === 'archival' ? t('issuer') : t('creator');
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      {/* Kind and type */}
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <span className={label}>{t('kind')}</span>
+          <div className="flex gap-0.5 rounded-md bg-sand p-0.5" role="radiogroup" aria-label={t('kind')}>
+            {(['bibliography', 'source'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={draft.kind === k}
+                onClick={() => switchKind(k)}
+                className="rounded px-2.5 py-1 text-[13px] text-sage aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+              >
+                {t(k)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="flex min-w-[160px] flex-1 flex-col gap-1">
+          <span className={label}>{t('type')}</span>
+          <select
+            value={newType !== null ? '__new' : draft.type}
+            onChange={(e) => {
+              if (e.target.value === '__new') setNewType('');
+              else {
+                setNewType(null);
+                set({ type: e.target.value });
+              }
+            }}
+            className={input}
+          >
+            {types.map((type) => (
+              <option key={type} value={type}>
+                {typeLabel(type)}
+              </option>
+            ))}
+            {draft.kind === 'source' && <option value="__new">{t('newType')}</option>}
+          </select>
+        </label>
+      </div>
+      {newType !== null && (
+        <form
+          className="-mt-1.5 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = newType.trim();
+            if (!name) return;
+            props.onAddSourceType(name);
+            set({ type: name });
+            setNewType(null);
+          }}
+        >
+          <input autoFocus value={newType} onChange={(e) => setNewType(e.target.value)} placeholder={t('newTypePlaceholder')} className={input} />
+          <button type="submit" className="shrink-0 rounded-md bg-accent px-3 text-[13px] text-paper hover:opacity-90">
+            {t('addType')}
+          </button>
+        </form>
+      )}
+
+      {/* Suggestions found online (bibliography only) */}
+      {draft.kind === 'bibliography' ? (
+        (props.lookup === 'searching' || props.candidates?.length || props.onLookup) && (
+          <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-cream/60 p-2.5">
+            <div className="flex items-center gap-2">
+              <span className={label}>{t('suggestions')}</span>
+              {props.lookup === 'searching' && (
+                <span className="flex items-center gap-1.5 text-[12.5px] text-sage">
+                  <Loader2 size={13} className="animate-spin" /> {t('searching')}
+                </span>
+              )}
+              {props.onLookup && props.lookup !== 'searching' && (
+                <button type="button" onClick={props.onLookup} className="ml-auto flex items-center gap-1 text-[12.5px] text-accent hover:underline">
+                  <Search size={13} /> {t('searchAgain')}
+                </button>
+              )}
+            </div>
+            {props.lookup === 'done' && !props.candidates?.some((c) => c.source !== 'pdf') && (
+              <p className="text-[12.5px] text-sage">{t('noSuggestions')}</p>
+            )}
+            {props.candidates
+              // The PDF's own guess is offered only when it says something the form does not have yet.
+              ?.filter((c) => c.source !== 'pdf' || (c.title && c.title !== draft.title) || !!c.csl.author?.length)
+              .map((c, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    onChange(applyCandidate(draft, c));
+                    setApplied(c);
+                  }}
+                  className="flex items-start gap-2 rounded-md border border-transparent bg-surface px-2.5 py-1.5 text-left text-[13px] hover:border-dust"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 font-medium">{c.title || '—'}</span>
+                    <span className="block truncate text-[12px] text-sage">
+                      {[
+                        c.csl.author?.map((a) => a.family ?? a.literal).join(', '),
+                        c.csl.issued?.['date-parts']?.[0]?.[0],
+                        c.csl['container-title'] ?? c.csl.publisher,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                    <span className="block font-mono text-[10.5px] text-stone">
+                      {t(`from_${c.source}`)} · {t(`confidence_${c.confidence}`)}
+                    </span>
+                  </span>
+                  <span className={`shrink-0 text-[12px] ${applied === c ? 'text-kind-source' : 'text-accent'}`}>{applied === c ? t('using') : t('use')}</span>
+                </button>
+              ))}
+          </div>
+        )
+      ) : (
+        <p className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-sage">{t('sourcesPrivate')}</p>
+      )}
+
+      <label className="flex flex-col gap-1">
+        <span className={label}>{t('title')}</span>
+        <textarea value={draft.title} onChange={(e) => set({ title: e.target.value })} rows={2} className={`${input} resize-y`} />
+      </label>
+
+      {/* Authors */}
+      <div className="flex flex-col gap-1">
+        <span className={label}>{authorsLabel}</span>
+        {draft.authors.map((a, i) => (
+          <div key={i} className="flex gap-1.5">
+            <input
+              value={a.family}
+              onChange={(e) => set({ authors: draft.authors.map((x, k) => (k === i ? { ...x, family: e.target.value } : x)) })}
+              placeholder={t('family')}
+              aria-label={t('family')}
+              className={input}
+            />
+            {draft.kind === 'bibliography' && (
+              <input
+                value={a.given}
+                onChange={(e) => set({ authors: draft.authors.map((x, k) => (k === i ? { ...x, given: e.target.value } : x)) })}
+                placeholder={t('given')}
+                aria-label={t('given')}
+                className={input}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => set({ authors: draft.authors.filter((_, k) => k !== i) })}
+              aria-label={t('removeAuthor')}
+              className="shrink-0 rounded-md px-1.5 text-stone hover:bg-sand hover:text-ink"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => set({ authors: [...draft.authors, { family: '', given: '' }] })}
+          className="flex items-center gap-1 self-start text-[12.5px] text-accent hover:underline"
+        >
+          <Plus size={13} /> {t('addAuthor')}
+        </button>
+      </div>
+
+      <label className="flex flex-col gap-1">
+        <span className={label}>{draft.kind === 'bibliography' ? t('date') : t('sourceDate')}</span>
+        <input value={draft.date} onChange={(e) => set({ date: e.target.value })} placeholder={t('datePlaceholder')} className={`${input} max-w-[220px]`} />
+      </label>
+
+      {/* Fields of this type */}
+      {(fieldsFor(draft).length > 0 || metaFor(draft).length > 0) && (
+        <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
+          {metaFor(draft).map((f) => (
+            <label key={f} className="flex flex-col gap-1">
+              <span className={label}>{t(`meta.${f}`)}</span>
+              <input value={draft.meta[f] ?? ''} onChange={(e) => set({ meta: { ...draft.meta, [f]: e.target.value } })} className={input} />
+              {f === 'interviewee' && <span className="text-[11.5px] text-stone">{t('aliasOnly')}</span>}
+            </label>
+          ))}
+          {fieldsFor(draft).map((f) => (
+            <label key={f} className={`flex flex-col gap-1 ${f === 'container-title' ? 'sm:col-span-2' : ''}`}>
+              <span className={label}>{t(`fields.${f}`)}</span>
+              <input value={draft.fields[f] ?? ''} onChange={(e) => set({ fields: { ...draft.fields, [f]: e.target.value } })} className={input} />
+            </label>
+          ))}
+        </div>
+      )}
+
+      {props.fileName && <p className="truncate font-mono text-[11.5px] text-stone">{t('fileWillBe', { name: props.fileName })}</p>}
+    </div>
+  );
+}

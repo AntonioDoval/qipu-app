@@ -48,6 +48,10 @@ export interface QipuData {
    * as `folderName`). Pass `replace` to overwrite the copy made earlier for the same item.
    */
   storeTextCopy(text: string, name: string, options: { folderName: string; replace?: DriveFile | null }): Promise<DriveFile>;
+  /** Give a stored file a new name (never moves or deletes it). */
+  renameStoredFile(file: DriveFile, name: string): Promise<DriveFile>;
+  /** The first free citekey for this base: base, base+b, base+c… */
+  freeCitekey(base: string): Promise<string>;
 
   // ── Items (bibliography, sources, notes) ──────────────────────────────────
   /** Everything not in the trash, or only what is in the trash. */

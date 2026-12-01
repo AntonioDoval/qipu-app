@@ -2,18 +2,20 @@
 
 // Right panel of the library: details of the selected item.
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { FileText, Loader2, RotateCcw, Trash2 } from 'lucide-react';
-import { getData, type CslName, type Item } from '@/data';
+import { FileText, Loader2, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import type { CslName, Item } from '@/data';
 import { KindIcon } from '@/components/shell/KindIcon';
-import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
+import { useItemActions } from './itemActions';
+import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 
 const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
 
@@ -28,12 +30,12 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   const tLib = useTranslations('library');
   const typeLabel = useTypeLabel();
   const dates = useDates();
-  const { items, facts, projects, reload } = useLibrary();
+  const { items, facts, projects } = useLibrary();
   const ui = useLibraryUI();
-  const { toast } = useToast();
-  const tCommon = useTranslations('common');
   const router = useRouter();
   const uploads = useUploads();
+  const actions = useItemActions();
+  const [editing, setEditing] = useState(false);
   const needsProcessing = item.contentSource === 'drive_pdf' && !!item.drive && !isProcessed(item);
   const busy = uploads.processing.has(item.id);
 
@@ -73,21 +75,11 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         ];
 
   const moveToTrash = async () => {
-    await getData().trashItems([item.id]);
-    ui.select(null);
-    await reload();
+    await actions.trash(item);
     router.push('/library');
-    toast(tLib('movedToTrash', { title: item.title }), {
-      label: tCommon('undo'),
-      onClick: () => void getData().restoreItems([item.id]).then(reload),
-    });
   };
 
-  const restore = async () => {
-    await getData().restoreItems([item.id]);
-    await Promise.all([reload(), ui.showTrash()]);
-    toast(tLib('restored'));
-  };
+  const restore = () => actions.restore(item);
 
   return (
     <div className="flex flex-col gap-5">
@@ -106,12 +98,24 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
             <RotateCcw size={14} strokeWidth={1.7} /> {tLib('restore')}
           </button>
         ) : (
-          showOpen && (
-            <Link href={`/item/${item.id}`} className="self-start rounded-md bg-accent px-3 py-1 text-[13px] text-paper hover:opacity-90">
-              {tLib('open')}
-            </Link>
-          )
+          <div className="flex flex-wrap gap-2">
+            {showOpen && (
+              <Link href={`/item/${item.id}`} className="rounded-md bg-accent px-3 py-1 text-[13px] text-paper hover:opacity-90">
+                {tLib('open')}
+              </Link>
+            )}
+            {item.kind !== 'note' && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone"
+              >
+                <Pencil size={13} strokeWidth={1.7} /> {tLib('editDetails')}
+              </button>
+            )}
+          </div>
         )}
+        {editing && <EditDetailsDialog item={item} onClose={() => setEditing(false)} />}
       </section>
 
       {rows.some(([, v]) => v) && (
