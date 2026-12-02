@@ -78,13 +78,13 @@ code, kbd, samp, pre {
    (e.g. both side panels open on a small laptop). They return when there is room. */
 .qipu-list { container-type: inline-size; }
 /* Columns hide in this order as the list gets narrower, so the title keeps at least ~240px
-   (widths are set in LibraryView: kind 112, authors 204, year 60, created/modified 96, tags 136, has 56). */
-@container (max-width: 1040px) { .qipu-col-modified { display: none !important; } }
-@container (max-width: 944px) { .qipu-col-year { display: none !important; } }
-@container (max-width: 884px) { .qipu-col-tags { display: none !important; } }
-@container (max-width: 748px) { .qipu-col-created { display: none !important; } }
-@container (max-width: 652px) { .qipu-col-has { display: none !important; } }
-@container (max-width: 596px) { .qipu-col-authors { display: none !important; } }
+   (widths are set in LibraryView: checkbox 44, kind 112, authors 204, year 60, created/modified 96, tags 136, has 56). */
+@container (max-width: 1084px) { .qipu-col-modified { display: none !important; } }
+@container (max-width: 988px) { .qipu-col-year { display: none !important; } }
+@container (max-width: 928px) { .qipu-col-tags { display: none !important; } }
+@container (max-width: 792px) { .qipu-col-created { display: none !important; } }
+@container (max-width: 696px) { .qipu-col-has { display: none !important; } }
+@container (max-width: 640px) { .qipu-col-authors { display: none !important; } }
 
 /* The ⋯ button of a library row: shown on hover/selection with a mouse, always on touch screens. */
 @media (hover: hover) {

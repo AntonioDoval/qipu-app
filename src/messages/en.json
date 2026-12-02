@@ -115,7 +115,9 @@
     "pdfNoText": "Scanned PDF: no text to search",
     "keyword": "Keyword",
     "anyKeyword": "Any (type to search)",
-    "keywordBadge": "Keyword: {keyword}"
+    "keywordBadge": "Keyword: {keyword}",
+    "selectAll": "Select everything shown",
+    "selectItem": "Select “{title}”"
   },
   "auth": {
     "signIn": "Sign in",
@@ -375,5 +377,25 @@
     "selectNone": "None",
     "dupAttach": "the PDF “{file}” is added to the existing item",
     "attachedCount": "{count, plural, one {# existing item got its PDF} other {# existing items got their PDF}}"
+  },
+  "batch": {
+    "toolbar": "Actions on the selection",
+    "selected": "{count} selected",
+    "restore": "Restore",
+    "tag": "Tag",
+    "tagLabel": "Tag",
+    "tagPlaceholder": "andes/ayni",
+    "add": "Add",
+    "project": "Add to project",
+    "noProjects": "No projects yet.",
+    "process": "Process {count, plural, one {# PDF} other {# PDFs}}",
+    "exportBibtex": "Export BibTeX",
+    "trash": "Move to trash",
+    "clear": "Clear selection",
+    "tagged": "“{tag}” added to {count, plural, one {# item} other {# items}}",
+    "addedToProject": "{count, plural, one {# item added} other {# items added}} to “{project}”",
+    "trashed": "{count, plural, one {# item moved} other {# items moved}} to the trash",
+    "restored": "{count, plural, one {# item restored} other {# items restored}}",
+    "exported": "{count, plural, one {# reference exported} other {# references exported}} (qipu.bib)"
   }
 }

@@ -115,7 +115,9 @@
     "pdfNoText": "PDF escaneado: sin texto para buscar",
     "keyword": "Palabra clave",
     "anyKeyword": "Cualquiera (escribí para buscar)",
-    "keywordBadge": "Palabra clave: {keyword}"
+    "keywordBadge": "Palabra clave: {keyword}",
+    "selectAll": "Seleccionar todo lo visible",
+    "selectItem": "Seleccionar «{title}»"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -375,5 +377,25 @@
     "selectNone": "Ninguno",
     "dupAttach": "se agrega el PDF «{file}» al ítem que ya está",
     "attachedCount": "{count, plural, one {# ítem existente recibió su PDF} other {# ítems existentes recibieron su PDF}}"
+  },
+  "batch": {
+    "toolbar": "Acciones con lo seleccionado",
+    "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",
+    "restore": "Restaurar",
+    "tag": "Etiquetar",
+    "tagLabel": "Etiqueta",
+    "tagPlaceholder": "andes/ayni",
+    "add": "Agregar",
+    "project": "Agregar a proyecto",
+    "noProjects": "Todavía no hay proyectos.",
+    "process": "Procesar {count, plural, one {# PDF} other {# PDFs}}",
+    "exportBibtex": "Exportar BibTeX",
+    "trash": "Mover a la papelera",
+    "clear": "Quitar la selección",
+    "tagged": "«{tag}» agregada a {count, plural, one {# ítem} other {# ítems}}",
+    "addedToProject": "{count, plural, one {# ítem agregado} other {# ítems agregados}} a «{project}»",
+    "trashed": "{count, plural, one {# ítem movido} other {# ítems movidos}} a la papelera",
+    "restored": "{count, plural, one {# ítem restaurado} other {# ítems restaurados}}",
+    "exported": "{count, plural, one {# referencia exportada} other {# referencias exportadas}} (qipu.bib)"
   }
 }

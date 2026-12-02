@@ -19,6 +19,7 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
+import { BatchBar } from './BatchBar';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
@@ -80,6 +81,9 @@ export function LibraryView() {
   const tagColor = useTagColor();
   const [editing, setEditing] = useState<Item | null>(null);
   const [importing, setImporting] = useState(false);
+  // Checked rows (batch actions). Only rows still visible count as selected.
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [lastChecked, setLastChecked] = useState<string | null>(null);
   const tImport = useTranslations('import');
 
   const newNote = async () => {
@@ -97,6 +101,26 @@ export function LibraryView() {
     const filtered = filterItems(lib.items, query, { ...lib.facts, fullTextHits: ui.fullTextHits });
     return sortItems(filtered, query.sort);
   }, [ui.trash, ui.trashItems, lib.items, lib.facts, query, ui.fullTextHits]);
+
+  const checkedItems = visible.filter((i) => checked.has(i.id));
+  const allChecked = visible.length > 0 && checkedItems.length === visible.length;
+  /** Check or uncheck a row; with Shift, the whole range from the last one clicked. */
+  const toggleCheck = (id: string, range: boolean) => {
+    const next = new Set(checked);
+    const on = !checked.has(id);
+    const from = range && lastChecked ? visible.findIndex((i) => i.id === lastChecked) : -1;
+    const to = visible.findIndex((i) => i.id === id);
+    if (from >= 0 && to >= 0) {
+      for (const i of visible.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+        if (on) next.add(i.id);
+        else next.delete(i.id);
+      }
+    } else if (on) next.add(id);
+    else next.delete(id);
+    setChecked(next);
+    setLastChecked(id);
+  };
+  const toggleAll = () => setChecked(allChecked ? new Set() : new Set(visible.map((i) => i.id)));
 
   const selected =
     (ui.trash ? ui.trashItems.find((i) => i.id === ui.selectedId) : lib.itemById(ui.selectedId ?? '')) ?? null;
@@ -342,6 +366,8 @@ export function LibraryView() {
         </div>
       )}
 
+      {checkedItems.length > 0 && <BatchBar items={checkedItems} onClear={() => setChecked(new Set())} />}
+
       {/* Active filters as removable badges */}
       {!ui.trash && (activeFilters || query.fullText) && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
@@ -428,6 +454,19 @@ export function LibraryView() {
           >
             <thead>
               <tr>
+                <th scope="col" className="sticky top-0 z-10 w-[40px] border-b border-dust bg-paper py-1.5 pl-5 text-left md:w-[44px] md:pl-6">
+                  <input
+                    type="checkbox"
+                    checked={allChecked}
+                    ref={(el) => {
+                      if (el) el.indeterminate = checkedItems.length > 0 && !allChecked;
+                    }}
+                    onChange={toggleAll}
+                    aria-label={t('selectAll')}
+                    title={t('selectAll')}
+                    className="accent-accent"
+                  />
+                </th>
                 {ALL_COLUMNS.filter(show).map((c) => {
                   const key = SORTABLE[c];
                   const active = key && query.sort.key === key;
@@ -437,7 +476,7 @@ export function LibraryView() {
                       key={c}
                       scope="col"
                       aria-sort={active ? (query.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                      className={`qipu-col-${c} ${COLUMN_WIDTH[c]} sticky top-0 z-10 overflow-hidden whitespace-nowrap border-b border-dust bg-paper px-1.5 py-1.5 text-left font-normal first:pl-5 md:first:pl-6 ${hideSmall ? 'hidden md:table-cell' : ''}`}
+                      className={`qipu-col-${c} ${COLUMN_WIDTH[c]} sticky top-0 z-10 overflow-hidden whitespace-nowrap border-b border-dust bg-paper px-1.5 py-1.5 text-left font-normal  ${hideSmall ? 'hidden md:table-cell' : ''}`}
                     >
                       {key ? (
                         <button
@@ -467,6 +506,8 @@ export function LibraryView() {
                   columns={ALL_COLUMNS.filter(show)}
                   selected={item.id === ui.selectedId}
                   onSelect={() => ui.select(item.id)}
+                  checked={checked.has(item.id)}
+                  onCheck={(range) => toggleCheck(item.id, range)}
                   onOpen={() => !ui.trash && router.push(`/item/${item.id}`)}
                   trash={ui.trash}
                   typeLabel={typeLabel(item)}
@@ -529,6 +570,9 @@ function Row(props: {
   columns: Column[];
   selected: boolean;
   onSelect: () => void;
+  checked: boolean;
+  /** range: Shift was held (select everything since the last checked row). */
+  onCheck: (range: boolean) => void;
   onOpen: () => void;
   trash: boolean;
   typeLabel: string;
@@ -545,7 +589,7 @@ function Row(props: {
 }) {
   const t = useTranslations('library');
   const { item } = props;
-  const cell = 'border-b border-sand px-1.5 py-[var(--row-pad)] align-top first:pl-5 md:first:pl-6';
+  const cell = 'border-b border-sand px-1.5 py-[var(--row-pad)] align-top ';
   const small = 'hidden md:table-cell';
   const clamp = props.titleLines === 1 ? 'block truncate' : 'line-clamp-2';
 
@@ -661,11 +705,28 @@ function Row(props: {
 
   return (
     <tr
-      onClick={props.onSelect}
+      onClick={(e) => {
+        // Cmd/Ctrl-click or Shift-click checks rows, like in a file manager.
+        if (e.metaKey || e.ctrlKey || e.shiftKey) {
+          e.preventDefault();
+          props.onCheck(e.shiftKey);
+        } else props.onSelect();
+      }}
       onDoubleClick={props.onOpen}
       aria-selected={props.selected}
-      className="qipu-row cursor-default hover:bg-softer aria-selected:bg-soft"
+      data-checked={props.checked || undefined}
+      className="qipu-row cursor-default hover:bg-softer aria-selected:bg-soft data-[checked]:bg-softer"
     >
+      <td className="w-[40px] border-b border-sand py-[var(--row-pad)] pl-5 align-top md:pl-6" onClick={(e) => e.stopPropagation()}>
+        <input
+          type="checkbox"
+          checked={props.checked}
+          onChange={() => undefined}
+          onClick={(e) => props.onCheck((e as React.MouseEvent).shiftKey)}
+          aria-label={t('selectItem', { title: item.title })}
+          className="accent-accent"
+        />
+      </td>
       {props.columns.map((c) => cells[c])}
       <td className="border-b border-sand py-[var(--row-pad)] pr-3 align-top">{props.menu}</td>
     </tr>
