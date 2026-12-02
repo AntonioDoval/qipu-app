@@ -12,7 +12,7 @@ import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { Modal } from '@/components/ui/Modal';
 import { Popover } from '@/components/ui/Popover';
 import { useToast } from '@/components/ui/Toaster';
-import { isTagUnder, normalizeTagPath } from '@/lib/tags';
+import { isTagUnder, tagLabel, toTagPath } from '@/lib/tags';
 import { TAG_COLORS } from '@/lib/tokens';
 
 type Dialog = 'rename' | 'move' | 'delete' | 'deleteSure' | null;
@@ -29,7 +29,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
   const parts = props.path.split('/');
   const name = parts.at(-1) ?? props.path;
   const parent = parts.slice(0, -1).join('/');
-  const [newName, setNewName] = useState(name);
+  const [newName, setNewName] = useState(tagLabel(name));
   const [newParent, setNewParent] = useState(parent);
   const subTags = props.allPaths.filter((p) => p !== props.path && isTagUnder(p, props.path)).length;
 
@@ -55,19 +55,19 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
   /** Rename or move: both change the tag's path (and its sub-tags', and the #tags in notes). */
   const moveTo = (target: string) =>
     act(async () => {
-      const path = normalizeTagPath(target);
+      const path = toTagPath(target);
       if (!path) throw new Error(t('invalid'));
       if (path.toLowerCase() === props.path.toLowerCase()) return;
       await getData().renameTag(props.path, path);
       if (ui.query.tag && isTagUnder(ui.query.tag, props.path)) ui.setTag(path + ui.query.tag.slice(props.path.length));
-      toast(t('moved', { tag: path }));
+      toast(t('moved', { tag: tagLabel(path) }));
     });
 
   const remove = () =>
     act(async () => {
       await getData().deleteTag(props.path);
       if (ui.query.tag && isTagUnder(ui.query.tag, props.path)) ui.setTag(null);
-      toast(t('deleted', { tag: props.path }));
+      toast(t('deleted', { tag: tagLabel(props.path) }));
     });
 
   const setColor = (color: string | null) =>
@@ -88,14 +88,14 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
     <>
       <Popover
         align="right"
-        buttonLabel={t('menu', { tag: props.path })}
+        buttonLabel={t('menu', { tag: tagLabel(props.path) })}
         button={() => <MoreHorizontal size={14} strokeWidth={1.8} />}
         buttonClassName="grid h-5 w-5 place-items-center rounded text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 aria-expanded:opacity-100 group-hover/tag:opacity-100"
         panelClassName="w-[200px] p-1"
       >
         {(closeMenu) => (
           <div role="menu" className="flex flex-col">
-            <button type="button" role="menuitem" className={entry} onClick={() => (closeMenu(), setNewName(name), setDialog('rename'))}>
+            <button type="button" role="menuitem" className={entry} onClick={() => (closeMenu(), setNewName(tagLabel(name)), setDialog('rename'))}>
               <Pencil size={14} strokeWidth={1.7} /> {t('rename')}
             </button>
             <button type="button" role="menuitem" className={entry} onClick={() => (closeMenu(), setNewParent(parent), setDialog('move'))}>
@@ -130,7 +130,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
 
       {dialog === 'rename' && (
         <Modal
-          title={t('renameTitle', { tag: props.path })}
+          title={t('renameTitle', { tag: tagLabel(props.path) })}
           onClose={close}
           busy={busy}
           footer={
@@ -144,7 +144,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
         >
           <label className="flex flex-col gap-1">
             <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('newName')}</span>
-            <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value.replace(/[\s#/]+/g, '-'))} className={input} />
+            <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value.replace(/[#/]+/g, ''))} className={input} />
           </label>
           <p className="text-[12.5px] text-sage">{t('renameNote')}</p>
           {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
@@ -153,7 +153,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
 
       {dialog === 'move' && (
         <Modal
-          title={t('moveTitle', { tag: props.path })}
+          title={t('moveTitle', { tag: tagLabel(props.path) })}
           onClose={close}
           busy={busy}
           footer={
@@ -168,21 +168,21 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
           <label className="flex flex-col gap-1">
             <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('inside')}</span>
             <select value={newParent} onChange={(e) => setNewParent(e.target.value)} className={input}>
-              {parent && <option value={parent}>{parent} ({t('current')})</option>}
+              {parent && <option value={parent}>{tagLabel(parent)} ({t('current')})</option>}
               <option value="">{t('topLevel')}</option>
               {destinations.filter((p) => p !== '').map((p) => (
-                <option key={p} value={p}>{p}</option>
+                <option key={p} value={p}>{tagLabel(p)}</option>
               ))}
             </select>
           </label>
-          <p className="text-[12.5px] text-sage">{t('moveResult', { path: newParent ? `${newParent}/${name}` : name })}</p>
+          <p className="text-[12.5px] text-sage">{t('moveResult', { path: tagLabel(newParent ? `${newParent}/${name}` : name) })}</p>
           {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
         </Modal>
       )}
 
       {(dialog === 'delete' || dialog === 'deleteSure') && (
         <Modal
-          title={t('deleteTitle', { tag: props.path })}
+          title={t('deleteTitle', { tag: tagLabel(props.path) })}
           onClose={close}
           busy={busy}
           footer={
@@ -200,7 +200,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
         >
           <p className="text-[13.5px]">{t('deleteWhat', { count: props.itemCount, sub: subTags })}</p>
           <p className="text-[12.5px] text-sage">{t('deleteKeeps')}</p>
-          {dialog === 'deleteSure' && <p className="rounded-md bg-cream px-3 py-2 text-[13.5px] font-medium text-danger">{t('deleteAgain', { tag: props.path })}</p>}
+          {dialog === 'deleteSure' && <p className="rounded-md bg-cream px-3 py-2 text-[13.5px] font-medium text-danger">{t('deleteAgain', { tag: tagLabel(props.path) })}</p>}
           {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
         </Modal>
       )}

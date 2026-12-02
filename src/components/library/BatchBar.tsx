@@ -12,8 +12,7 @@ import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { toBibtex } from '@/lib/export/bibtex';
 import { isProcessed } from '@/lib/pdf/process';
-import { normalizeTagPath } from '@/lib/tags';
-import { labelToTag } from '@/lib/import/run';
+import { tagLabel, toTagPath } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
 
@@ -54,13 +53,13 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
 
   const addTag = (close: () => void) =>
     run(async () => {
-      const path = normalizeTagPath(tag) ?? labelToTag(tag);
+      const path = toTagPath(tag);
       if (!path) return;
       await getData().addTagToItems(ids, path);
       await lib.reload();
       setTag('');
       close();
-      toast(t('tagged', { tag: path, count: ids.length }));
+      toast(t('tagged', { tag: tagLabel(path), count: ids.length }));
     });
 
   const addToProject = (projectId: string, name: string, close: () => void) =>
@@ -137,7 +136,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
                   />
                   <datalist id="qipu-batch-tags">
                     {tagOptions.map((p) => (
-                      <option key={p} value={p} />
+                      <option key={p} value={tagLabel(p)} />
                     ))}
                   </datalist>
                 </label>

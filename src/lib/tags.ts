@@ -34,3 +34,23 @@ export function effectiveTagColor(path: string, colorByPath: Map<string, string 
   }
   return null;
 }
+
+// Tags cannot contain spaces (in notes a #tag ends at the first space), so a space is stored as
+// "_" and shown as a space everywhere: the user sees "Tesis grado"; in a note it is #Tesis_grado.
+
+/** How a tag (or one level of it) is shown: "Tesis_grado" → "Tesis grado". */
+export function tagLabel(path: string): string {
+  return path.replace(/_/g, ' ');
+}
+
+/** What the user typed (or an imported label) → a valid tag path: "Tesis grado" → "Tesis_grado". */
+export function toTagPath(input: string): string | null {
+  const path = input
+    .trim()
+    .replace(/^#+/, '')
+    .replace(/\s*\/\s*/g, '/')
+    .replace(/[\s#]+/g, '_')
+    .replace(/\/{2,}/g, '/')
+    .replace(/^\/|\/$/g, '');
+  return path && isValidTagPath(path) ? path : null;
+}

@@ -16,7 +16,7 @@ import { ProjectMenu } from './ProjectMenu';
 import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
-import { tagAndParents } from '@/lib/tags';
+import { tagAndParents, tagLabel } from '@/lib/tags';
 import { useStored } from '@/lib/useStored';
 import { KindIcon } from './KindIcon';
 import { SettingsMenu } from './SettingsMenu';
@@ -89,7 +89,7 @@ export function Sidebar() {
     return {
       items: items.filter((i) => match(`${i.title} ${i.creatorsText} ${i.citekey ?? ''}`)).slice(0, 12),
       projects: projects.filter((p) => match(p.name)).slice(0, 6),
-      tags: tagTree.filter((tg) => match(tg.path)).slice(0, 6),
+      tags: tagTree.filter((tg) => match(tagLabel(tg.path))).slice(0, 6),
     };
   }, [query, items, projects, tagTree]);
 
@@ -178,7 +178,7 @@ export function Sidebar() {
             {results.tags.map((tg) => (
               <button key={tg.path} type="button" onClick={() => showTag(tg.path)} className={rowClass}>
                 <Hash size={14} strokeWidth={1.7} className="text-sage" />
-                <span className="truncate">{tg.path}</span>
+                <span className="truncate">{tagLabel(tg.path)}</span>
               </button>
             ))}
             {!results.items.length && !results.projects.length && !results.tags.length && (

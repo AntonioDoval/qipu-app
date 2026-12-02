@@ -15,7 +15,7 @@ import { pickDrivePdfs } from '@/lib/google/picker';
 import { parseBibtex, type BibParseResult } from '@/lib/import/bibtex';
 import { looksLikePaperpileJson, parsePaperpileJson } from '@/lib/import/paperpile';
 import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match } from '@/lib/import/match';
-import { runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
+import { guessFolderNames, runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
 import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
 import { processPdf } from '@/lib/pdf/process';
 
@@ -51,6 +51,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   /** Duplicates whose PDF is added to the item already in the library (it has none). */
   const [attach, setAttach] = useState<Set<number>>(new Set());
   const [report, setReport] = useState<ImportReport | null>(null);
+  /** Folder paths whose "/" is part of the name (one project), not a subfolder. */
+  const [folderNames, setFolderNames] = useState<Set<string>>(new Set());
   const stop = useRef(false);
 
   const bibInput = useRef<HTMLInputElement>(null);
@@ -69,6 +71,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       return;
     }
     setBib({ ...parsed, name: file.name });
+    setFolderNames(guessFolderNames([...new Set(parsed.entries.flatMap((e) => e.folders ?? []))]));
   };
 
   // ── Step 2: the PDFs ──
@@ -194,6 +197,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     const result = await runImport(getData(), plan, {
       onProgress: (done, total, label) => setProgress({ done, total, label }),
       shouldStop: () => stop.current,
+      folderNames,
       process: async (item: Item, source, extraction) =>
         (
           await processPdf(item, {
@@ -261,6 +265,29 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   {t('folders', { count: folderPaths.length })}: {folderPaths.slice(0, 8).join(' · ')}
                   {folderPaths.length > 8 ? ' …' : ''}
                 </span>
+              )}
+              {folderPaths.some((p) => p.includes('/')) && (
+                <div className="mt-1.5 flex flex-col gap-1.5 border-t border-dust pt-2">
+                  <span className="text-[12.5px] text-sage">{t('slashQuestion')}</span>
+                  {folderPaths
+                    .filter((p) => p.includes('/'))
+                    .map((p) => {
+                      const oneName = folderNames.has(p);
+                      return (
+                        <div key={p} className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                          <span className="font-medium">{p}</span>
+                          <span className="flex gap-0.5 rounded-md bg-sand p-0.5">
+                            <button type="button" aria-pressed={!oneName} onClick={() => setFolderNames(toggleTo(folderNames, p, false))} className="rounded px-2 py-0.5 text-sage aria-pressed:bg-surface aria-pressed:text-ink">
+                              {t('slashSub', { parent: p.slice(0, p.lastIndexOf('/')), child: p.slice(p.lastIndexOf('/') + 1) })}
+                            </button>
+                            <button type="button" aria-pressed={oneName} onClick={() => setFolderNames(toggleTo(folderNames, p, true))} className="rounded px-2 py-0.5 text-sage aria-pressed:bg-surface aria-pressed:text-ink">
+                              {t('slashName')}
+                            </button>
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
               )}
               {bib.entries.some((e) => e.addedAt) && <span className="text-sage">{t('keepsDates')}</span>}
               {bib.problems.length > 0 && <span className="text-danger">{t('problems', { count: bib.problems.length })}</span>}
@@ -372,6 +399,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
     </Modal>
   );
+}
+
+function toggleTo<T>(set: Set<T>, value: T, on: boolean): Set<T> {
+  const next = new Set(set);
+  if (on) next.add(value);
+  else next.delete(value);
+  return next;
 }
 
 function toggle<T>(set: Set<T>, value: T): Set<T> {

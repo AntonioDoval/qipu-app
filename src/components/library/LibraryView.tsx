@@ -14,6 +14,7 @@ import { getData, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort, foldText, splitSnippet } from '@/lib/format';
 import { itemKeywords } from '@/lib/keywords';
+import { tagLabel } from '@/lib/tags';
 import { filterItems, sortItems, type HasFilter, type KindFilter, type SortKey } from '@/lib/libraryQuery';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
@@ -282,7 +283,7 @@ export function LibraryView() {
                 >
                   <option value="">{t('anyTag')}</option>
                   {tagOptions.map((path) => (
-                    <option key={path} value={path}>
+                    <option key={tagLabel(path)} value={path}>
                       {path}
                     </option>
                   ))}
@@ -372,7 +373,7 @@ export function LibraryView() {
       {!ui.trash && (activeFilters || query.fullText) && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
-          {query.tag && <Badge onRemove={() => ui.setTag(null)}>#{query.tag}</Badge>}
+          {query.tag && <Badge onRemove={() => ui.setTag(null)}>#{tagLabel(query.tag)}</Badge>}
           {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
           {query.has.map((h) => (
             <Badge key={h} onRemove={() => ui.toggleHas(h)}>

@@ -98,7 +98,7 @@
     "untitledNote": "Untitled note",
     "moveToTrash": "Move to trash",
     "movedToTrash": "“{title}” moved to the trash",
-    "addNew": "Add new",
+    "addNew": "Add",
     "addNote": "Note",
     "addPdf": "PDF…",
     "addPdfHint": "Saved in your Google Drive folder",
@@ -379,7 +379,10 @@
     "attachedCount": "{count, plural, one {# existing item got its PDF} other {# existing items got their PDF}}",
     "folders": "{count, plural, one {# folder} other {# folders}} → projects",
     "keepsDates": "The date each reference was added is kept.",
-    "byDrive": "same file in Drive"
+    "byDrive": "same file in Drive",
+    "slashQuestion": "These folders have “/” in their name. Is it a subfolder or part of the name?",
+    "slashSub": "“{child}” inside “{parent}”",
+    "slashName": "One project"
   },
   "batch": {
     "toolbar": "Actions on the selection",
@@ -410,7 +413,7 @@
     "delete": "Delete…",
     "renameTitle": "Rename “{tag}”",
     "newName": "New name",
-    "renameNote": "Changes on every item, highlight and note (#tag), and its sub-tags.",
+    "renameNote": "Changes on every item, highlight and note, and its sub-tags. In note text, spaces are written as underscores: #Tesis_grado.",
     "invalid": "That name does not work as a tag.",
     "moveTitle": "Move “{tag}”",
     "inside": "Inside",

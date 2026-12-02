@@ -7,7 +7,7 @@ import { useCallback, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { readableOn } from '@/lib/color';
-import { effectiveTagColor } from '@/lib/tags';
+import { effectiveTagColor, tagLabel } from '@/lib/tags';
 
 /** Look up the color a tag shows with (own or inherited). */
 export function useTagColor(): (path: string) => string | null {
@@ -37,10 +37,10 @@ export function TagBadge(props: {
     props.active ? 'ring-2 ring-accent2 ring-offset-1 ring-offset-paper' : '',
     props.className ?? '',
   ].join(' ');
-  const text = props.label ?? props.path;
+  const text = tagLabel(props.label ?? props.path);
   if (props.onRemove) {
     return (
-      <span title={props.path} className={`${cls} gap-0.5 pr-1`} style={style}>
+      <span title={tagLabel(props.path)} className={`${cls} gap-0.5 pr-1`} style={style}>
         <button type="button" onClick={props.onClick} className="truncate">
           {text}
         </button>
@@ -51,11 +51,11 @@ export function TagBadge(props: {
     );
   }
   return props.onClick ? (
-    <button type="button" onClick={props.onClick} title={props.path} className={cls} style={style}>
+    <button type="button" onClick={props.onClick} title={tagLabel(props.path)} className={cls} style={style}>
       <span className="truncate">{text}</span>
     </button>
   ) : (
-    <span title={props.path} className={cls} style={style}>
+    <span title={tagLabel(props.path)} className={cls} style={style}>
       <span className="truncate">{text}</span>
     </span>
   );

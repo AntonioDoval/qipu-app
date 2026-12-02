@@ -5,6 +5,7 @@
 import type { QipuData } from '@/data/repository';
 import type { CslData, Item, Project } from '@/data/types';
 import { foldText } from '@/lib/format';
+import { toTagPath } from '@/lib/tags';
 import { storedFileName } from '@/lib/fileName';
 import type { PdfExtraction } from '@/lib/pdf/extract';
 import type { BibEntry } from './bibtex';
@@ -30,16 +31,9 @@ export interface ImportReport {
   stopped: boolean;
 }
 
-/** Paperpile labels may contain spaces; Qipu tags cannot: "Tesis grado" → "Tesis-grado". */
+/** Paperpile labels may contain spaces; Qipu stores them as "_" and shows them as spaces. */
 export function labelToTag(label: string): string | null {
-  const tag = label
-    .trim()
-    .replace(/^#+/, '')
-    .replace(/\s*\/\s*/g, '/')
-    .replace(/[\s#]+/g, '-')
-    .replace(/\/{2,}/g, '/')
-    .replace(/^\/|\/$/g, '');
-  return tag && tag.length <= 200 ? tag : null;
+  return toTagPath(label);
 }
 
 /**
@@ -61,6 +55,21 @@ export function detailsFromFileName(name: string): { title: string; csl: CslData
 }
 
 /**
+ * Paperpile writes subfolders and names that contain "/" the same way. Guess: "A/B" is a
+ * subfolder when "A" is itself one of the export's folders; otherwise "/" is part of the name.
+ */
+export function guessFolderNames(paths: string[]): Set<string> {
+  const all = new Set(paths.map((p) => foldText(p)));
+  const names = new Set<string>();
+  for (const p of paths) {
+    if (!p.includes('/')) continue;
+    const parent = p.slice(0, p.lastIndexOf('/'));
+    if (!all.has(foldText(parent))) names.add(p);
+  }
+  return names;
+}
+
+/**
  * Projects for folder paths ("🍎 sem grado/Unidad tecnologias" → "Unidad tecnologias" inside
  * "🍎 sem grado"), reusing projects with the same name at the same level.
  */
@@ -68,13 +77,15 @@ export function projectResolver(data: QipuData) {
   let known: Project[] | null = null;
   const key = (name: string, parentId: string | null) => `${parentId ?? ''}\u0000${foldText(name)}`;
   const byKey = new Map<string, Project>();
-  return async (path: string): Promise<string | null> => {
+  /** `asOneName`: the "/" is part of the folder's name ("Sem doc Palermo/Perelman"), not a level. */
+  return async (path: string, asOneName = false): Promise<string | null> => {
     if (!known) {
       known = await data.listProjects();
       for (const p of known) byKey.set(key(p.name, p.parentId), p);
     }
     let parentId: string | null = null;
-    for (const name of path.split('/').map((s) => s.trim()).filter(Boolean)) {
+    const names = asOneName ? [path.trim()] : path.split('/').map((s) => s.trim()).filter(Boolean);
+    for (const name of names) {
       let p = byKey.get(key(name, parentId));
       if (!p) {
         p = await data.createProject({ name, parentId });
@@ -92,6 +103,8 @@ export async function runImport(
   options: {
     /** Read the PDF's text (left out in tests). */
     process?: (item: Item, source: ImportSource, extraction?: PdfExtraction) => Promise<Item>;
+    /** Folder paths whose "/" belongs to the name (not a subfolder). */
+    folderNames?: ReadonlySet<string>;
     onProgress?: (done: number, total: number, current: string) => void;
     shouldStop?: () => boolean;
   } = {},
@@ -125,7 +138,7 @@ export async function runImport(
       if (row.entry?.folders?.length && !row.attachTo) {
         const ids: string[] = [];
         for (const f of row.entry.folders) {
-          const id = await project(f);
+          const id = await project(f, options.folderNames?.has(f) ?? false);
           if (id && !ids.includes(id)) ids.push(id);
         }
         if (ids.length) await data.setItemProjects(item.id, ids);

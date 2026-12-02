@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryData } from '@/data/memory';
 import { parseBibtex } from './bibtex';
-import { detailsFromFileName, labelToTag, runImport } from './run';
+import { detailsFromFileName, guessFolderNames, labelToTag, projectResolver, runImport } from './run';
 
 describe('runImport', () => {
   it('creates items, tags and stored PDFs named Author_Year', async () => {
@@ -31,7 +31,7 @@ describe('runImport', () => {
     expect(c.csl.author).toEqual([{ family: 'de la Cadena' }]);
     expect(c.drive?.fileName).toBe('de la Cadena_2015.pdf');
     const tags = await data.listTags();
-    expect(tags.map((t) => t.path).sort()).toEqual(['Tesis-grado', 'andes/ayni']);
+    expect(tags.map((t) => t.path).sort()).toEqual(['Tesis_grado', 'andes/ayni']);
     expect(seen.at(-1)).toBe(3);
   });
 
@@ -47,7 +47,7 @@ describe('runImport', () => {
 
 describe('helpers', () => {
   it('labelToTag', () => {
-    expect(labelToTag(' Tesis grado ')).toBe('Tesis-grado');
+    expect(labelToTag(' Tesis grado ')).toBe('Tesis_grado');
     expect(labelToTag('Andes / ayni')).toBe('Andes/ayni');
     expect(labelToTag('  ')).toBeNull();
   });
@@ -93,5 +93,19 @@ describe('Paperpile JSON import', () => {
     expect(links).toHaveLength(2);
     expect(report.created[0].createdAt).toBe(entries[0].addedAt);
     expect((await data.listTags()).map((t) => t.path)).toEqual(['teoría']);
+  });
+});
+
+describe('folders with "/" in their name', () => {
+  it('guesses: subfolder when the parent folder exists on its own', () => {
+    expect([...guessFolderNames(['🍎 sem grado', '🍎 sem grado/Unidad tecnologias', 'Sem doc Palermo/Perelman'])]).toEqual(['Sem doc Palermo/Perelman']);
+  });
+  it('a name with "/" becomes one project', async () => {
+    const data = createMemoryData({ sample: false });
+    const project = projectResolver(data);
+    await project('Sem doc Palermo/Perelman', true);
+    await project('🍎 sem grado/Unidad tecnologias');
+    const names = (await data.listProjects()).map((p) => p.name).sort();
+    expect(names).toEqual(['Sem doc Palermo/Perelman', 'Unidad tecnologias', '🍎 sem grado']);
   });
 });

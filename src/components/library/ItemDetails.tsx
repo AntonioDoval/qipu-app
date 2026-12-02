@@ -10,7 +10,7 @@ import { FileText, Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react
 import { getData, type CslName, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
-import { labelToTag } from '@/lib/import/run';
+import { tagLabel, toTagPath } from '@/lib/tags';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { isProcessed } from '@/lib/pdf/process';
@@ -52,7 +52,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
     try {
       await getData().setItemTags(item.id, tagPaths.filter((p) => p !== path));
       await reload();
-      toast(t('tagRemoved', { tag: path }), {
+      toast(t('tagRemoved', { tag: tagLabel(path) }), {
         label: tCommon('undo'),
         onClick: () => void getData().setItemTags(item.id, tagPaths).then(reload),
       });
@@ -62,12 +62,12 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   };
   // Turn a document keyword into one of the user's tags, on this item.
   const promote = async (k: string) => {
-    const tag = labelToTag(k);
+    const tag = toTagPath(k);
     if (!tag || tagPaths.some((p) => p.toLowerCase() === tag.toLowerCase())) return;
     try {
       await getData().setItemTags(item.id, [...tagPaths, tag]);
       await reload();
-      toast(t('keywordPromoted', { tag }));
+      toast(t('keywordPromoted', { tag: tagLabel(tag) }));
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     }
@@ -198,7 +198,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
                 size="md"
                 onClick={() => ui.setTag(path)}
                 onRemove={item.kind !== 'note' && !inTrash ? () => void removeTag(path) : undefined}
-                removeLabel={t('removeTag', { tag: path })}
+                removeLabel={t('removeTag', { tag: tagLabel(path) })}
               />
             ))}
           </div>

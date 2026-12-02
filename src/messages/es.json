@@ -98,7 +98,7 @@
     "untitledNote": "Nota sin título",
     "moveToTrash": "Mover a la papelera",
     "movedToTrash": "«{title}» se movió a la papelera",
-    "addNew": "Agregar nuevo",
+    "addNew": "Agregar",
     "addNote": "Nota",
     "addPdf": "PDF…",
     "addPdfHint": "Se guarda en tu carpeta de Google Drive",
@@ -379,7 +379,10 @@
     "attachedCount": "{count, plural, one {# ítem existente recibió su PDF} other {# ítems existentes recibieron su PDF}}",
     "folders": "{count, plural, one {# carpeta} other {# carpetas}} → proyectos",
     "keepsDates": "Se conserva la fecha en que agregaste cada referencia.",
-    "byDrive": "mismo archivo en Drive"
+    "byDrive": "mismo archivo en Drive",
+    "slashQuestion": "Estas carpetas tienen «/» en el nombre. ¿Es una subcarpeta o parte del nombre?",
+    "slashSub": "«{child}» dentro de «{parent}»",
+    "slashName": "Un solo proyecto"
   },
   "batch": {
     "toolbar": "Acciones con lo seleccionado",
@@ -410,7 +413,7 @@
     "delete": "Eliminar…",
     "renameTitle": "Renombrar «{tag}»",
     "newName": "Nuevo nombre",
-    "renameNote": "Cambia en todos los ítems, resaltados y notas (#etiqueta), y en sus subetiquetas.",
+    "renameNote": "Cambia en todos los ítems, resaltados y notas, y en sus subetiquetas. En el texto de las notas los espacios se escriben con guion bajo: #Tesis_grado.",
     "invalid": "Ese nombre no sirve como etiqueta.",
     "moveTitle": "Mover «{tag}»",
     "inside": "Dentro de",
