@@ -1,11 +1,11 @@
 'use client';
 
 // What a click on a highlight opens: change color, tags (own + inherited from the item),
-// copy with citation, delete. (Notes on highlights come with step 6.4.)
+// add a note (or open the notes attached to it), copy with citation, delete.
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Copy, Trash2, X } from 'lucide-react';
+import { Copy, PenLine, Trash2, X } from 'lucide-react';
 import type { Annotation, ColorSlot, PaletteSlot } from '@/data';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { tagLabel, toTagPath } from '@/lib/tags';
@@ -21,6 +21,9 @@ export function AnnotationPopover(props: {
   onColor: (slot: ColorSlot) => void;
   onTags: (paths: string[]) => void;
   onCopy: () => void;
+  notes: { id: string; title: string }[];
+  onNewNote: () => void;
+  onOpenNote: (id: string) => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
@@ -97,7 +100,21 @@ export function AnnotationPopover(props: {
         </datalist>
       </form>
 
+      {props.notes.length > 0 && (
+        <div className="flex flex-col gap-0.5">
+          {props.notes.map((n) => (
+            <button key={n.id} type="button" onClick={() => props.onOpenNote(n.id)} className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-[12.5px] hover:bg-softer">
+              <PenLine size={12} className="shrink-0 text-kind-note" />
+              <span className="truncate">{n.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="flex gap-1 border-t border-sand pt-2">
+        <button type="button" onClick={props.onNewNote} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand">
+          <PenLine size={13} strokeWidth={1.7} /> {t('note')}
+        </button>
         <button type="button" onClick={props.onCopy} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand">
           <Copy size={13} strokeWidth={1.7} /> {t('copy')}
         </button>

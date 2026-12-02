@@ -5,12 +5,14 @@
 // (Info · Annotations · Search).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, ChevronUp, Loader2, Minus, Palette, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Minus, Palette, PenLine, Plus, Search, X } from 'lucide-react';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
+import { NoteEditor } from '@/components/note/NoteEditor';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
@@ -59,6 +61,11 @@ export function Reader({ item }: { item: Item }) {
   const [found, setFound] = useState<{ current: number; total: number } | null>(null);
   const [annotationTags, setAnnotationTags] = useState<{ annotationId: string; tagId: string; inherited: boolean }[]>([]);
   const undo = useRef<UndoStep[]>([]);
+  // Notes from reading: the one open in the panel, which highlights each note is attached to,
+  // and highlights ticked in the list for "Note on these".
+  const [noteId, setNoteId] = useState<string | null>(null);
+  const [noteLinks, setNoteLinks] = useState<Map<string, string[]>>(new Map());
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
 
   const annotations = useMemo(
     () =>
@@ -88,6 +95,48 @@ export function Reader({ item }: { item: Item }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadTags().catch(() => undefined);
   }, [loadTags]);
+
+  const readingNotes = useMemo(
+    () => lib.items.filter((n) => n.kind === 'note' && n.anchorItemId === item.id && !n.deletedAt),
+    [lib.items, item.id],
+  );
+  const noteIdsKey = readingNotes.map((n) => n.id).join(',');
+  const loadLinks = useCallback(async () => {
+    const ids = noteIdsKey ? noteIdsKey.split(',') : [];
+    const pairs = await Promise.all(ids.map(async (id) => [id, await getData().listNoteAnnotations(id)] as const));
+    setNoteLinks(new Map(pairs));
+  }, [noteIdsKey]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetched from outside
+    void loadLinks().catch(() => undefined);
+  }, [loadLinks]);
+  /** Notes attached to one highlight. */
+  const notesOn = (annotationId: string) => readingNotes.filter((n) => noteLinks.get(n.id)?.includes(annotationId));
+
+  /** A new reading note on the whole text, or on some highlights (their quotes go in, with citations). */
+  const newNote = async (annotationIds: string[]) => {
+    const quotes = annotationIds
+      .map((id) => annotations.find((a) => a.id === id))
+      .filter((a): a is Annotation => !!a)
+      .map((a) => `> ${a.text ?? ''}\n> — ${citationFor(item, a.locator)}`);
+    try {
+      const note = await getData().createItem({
+        kind: 'note',
+        type: 'note',
+        title: t('noteTitle', { title: item.title.length > 60 ? `${item.title.slice(0, 57)}…` : item.title }),
+        body: quotes.length ? `${quotes.join('\n\n')}\n\n` : '',
+        anchorItemId: item.id,
+      });
+      lib.upsertItem(note);
+      if (annotationIds.length) await getData().attachNoteToAnnotations(note.id, annotationIds);
+      setNoteLinks((m) => new Map(m).set(note.id, annotationIds));
+      setTicked(new Set());
+      setOpen(null);
+      setNoteId(note.id);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   // ── Actions ──
   const create = useCallback(
@@ -239,7 +288,40 @@ export function Reader({ item }: { item: Item }) {
     </button>
   );
 
-  const panel = (
+  const notePanel = noteId && (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2 text-[12.5px]">
+        <button type="button" onClick={() => setNoteId(null)} className="flex items-center gap-1 text-sage hover:text-ink">
+          <ArrowLeft size={13} /> {t('backToPanel')}
+        </button>
+        <Link href={`/item/${noteId}`} className="ml-auto text-accent hover:underline">
+          {t('openAsNote')} →
+        </Link>
+      </div>
+      {(noteLinks.get(noteId) ?? []).length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {(noteLinks.get(noteId) ?? [])
+            .map((id) => annotations.find((a) => a.id === id))
+            .filter((a): a is Annotation => !!a)
+            .map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => select(a)}
+                title={a.text ?? ''}
+                className="flex items-center gap-1 rounded-full border border-dust px-2 py-px text-[11.5px] text-sage hover:text-ink"
+              >
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: colors[a.color - 1] }} />
+                {a.locator}
+              </button>
+            ))}
+        </div>
+      )}
+      <NoteEditor key={noteId} id={noteId} compact />
+    </div>
+  );
+
+  const panel = notePanel || (
     <div className="flex flex-col gap-4">
       <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
         {tabButton('info', t('tabInfo'))}
@@ -251,6 +333,28 @@ export function Reader({ item }: { item: Item }) {
 
       {tab === 'annotations' && (
         <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1 border-b border-sand pb-2">
+            <button type="button" onClick={() => void newNote([])} className="flex items-center gap-1.5 self-start rounded-md px-1.5 py-1 text-[12.5px] text-accent hover:bg-softer">
+              <Plus size={13} /> {t('noteWhole')}
+            </button>
+            {readingNotes.map((n) => (
+              <button key={n.id} type="button" onClick={() => setNoteId(n.id)} className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[12.5px] hover:bg-softer">
+                <PenLine size={13} className="shrink-0 text-kind-note" />
+                <span className="truncate">{n.title}</span>
+                {(noteLinks.get(n.id) ?? []).length > 0 && <span className="ml-auto font-mono text-[10.5px] text-stone">{(noteLinks.get(n.id) ?? []).length}</span>}
+              </button>
+            ))}
+          </div>
+          {ticked.size > 0 && (
+            <div className="flex items-center gap-2 rounded-md bg-soft px-2 py-1 text-[12.5px]">
+              <button type="button" onClick={() => void newNote([...ticked])} className="flex items-center gap-1 font-medium text-accent hover:underline">
+                <PenLine size={13} /> {t('noteOnThese', { count: ticked.size })}
+              </button>
+              <button type="button" onClick={() => setTicked(new Set())} aria-label={t('clearTicks')} className="ml-auto text-stone hover:text-ink">
+                <X size={13} />
+              </button>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-1.5">
             {palette.map((p, i) => {
               const slot = (i + 1) as ColorSlot;
@@ -278,19 +382,36 @@ export function Reader({ item }: { item: Item }) {
               {shown.map((a) => {
                 const { own } = tagsOf(a.id);
                 return (
-                  <li key={a.id}>
+                  <li key={a.id} className="group/ann flex items-start gap-1">
+                    <input
+                      type="checkbox"
+                      checked={ticked.has(a.id)}
+                      onChange={() => setTicked((s) => {
+                        const next = new Set(s);
+                        if (next.has(a.id)) next.delete(a.id);
+                        else next.add(a.id);
+                        return next;
+                      })}
+                      aria-label={t('tick', { text: (a.text ?? '').slice(0, 40) })}
+                      className={`mt-2 accent-accent ${ticked.size ? '' : 'opacity-0 focus:opacity-100 group-hover/ann:opacity-100'}`}
+                    />
                     <button
                       type="button"
                       onClick={() => select(a)}
                       aria-current={a.id === selectedId || undefined}
-                      className="flex w-full gap-2 rounded-md border border-transparent p-1.5 text-left hover:bg-softer aria-[current]:border-dust aria-[current]:bg-softer"
+                      className="flex min-w-0 flex-1 gap-2 rounded-md border border-transparent p-1.5 text-left hover:bg-softer aria-[current]:border-dust aria-[current]:bg-softer"
                     >
                       <span className="w-1 shrink-0 rounded-full" style={{ background: colors[a.color - 1] }} />
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="line-clamp-4 text-[12.5px]">{a.text}</span>
-                        <span className="font-mono text-[10.5px] text-stone">
+                        <span className="flex items-center gap-1 font-mono text-[10.5px] text-stone">
                           {a.locator}
                           {own.length ? ` · ${own.map(tagLabel).join(', ')}` : ''}
+                          {notesOn(a.id).length > 0 && (
+                            <span className="ml-1 inline-flex items-center gap-0.5 text-kind-note">
+                              <PenLine size={10} /> {notesOn(a.id).length}
+                            </span>
+                          )}
                         </span>
                       </span>
                     </button>
@@ -456,6 +577,12 @@ export function Reader({ item }: { item: Item }) {
           onColor={(slot) => void recolor(openAnnotation, slot)}
           onTags={(paths) => void setTags(openAnnotation, paths)}
           onCopy={() => void copy(openAnnotation)}
+          notes={notesOn(openAnnotation.id).map((n) => ({ id: n.id, title: n.title }))}
+          onNewNote={() => void newNote([openAnnotation.id])}
+          onOpenNote={(id) => {
+            setOpen(null);
+            setNoteId(id);
+          }}
           onDelete={() => void remove(openAnnotation)}
           onClose={() => setOpen(null)}
         />

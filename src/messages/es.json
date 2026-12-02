@@ -486,6 +486,14 @@
     "notFound": "Sin resultados",
     "previous": "Anterior",
     "next": "Siguiente",
-    "searchHint": "Enter va al siguiente resultado y lo selecciona: apretá 1–5 o elegí un color para resaltarlo."
+    "searchHint": "Enter va al siguiente resultado y lo selecciona: apretá 1–5 o elegí un color para resaltarlo.",
+    "noteWhole": "Nota sobre todo el texto",
+    "noteOnThese": "Nota sobre {count, plural, one {este resaltado} other {estos # resaltados}}",
+    "clearTicks": "Desmarcar",
+    "tick": "Marcar «{text}…»",
+    "noteTitle": "Notas sobre {title}",
+    "backToPanel": "Volver",
+    "openAsNote": "Abrir como nota",
+    "note": "Nota"
   }
 }

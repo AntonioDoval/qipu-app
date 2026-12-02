@@ -486,6 +486,14 @@
     "notFound": "No results",
     "previous": "Previous",
     "next": "Next",
-    "searchHint": "Enter goes to the next result and selects it: press 1–5 or pick a color to highlight it."
+    "searchHint": "Enter goes to the next result and selects it: press 1–5 or pick a color to highlight it.",
+    "noteWhole": "Note on the whole text",
+    "noteOnThese": "Note on {count, plural, one {this highlight} other {these # highlights}}",
+    "clearTicks": "Untick",
+    "tick": "Tick “{text}…”",
+    "noteTitle": "Notes on {title}",
+    "backToPanel": "Back",
+    "openAsNote": "Open as note",
+    "note": "Note"
   }
 }

@@ -16,7 +16,8 @@ import { timeAgo } from '@/lib/format';
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 const AUTOSAVE_MS = 800;
 
-export function NoteEditor({ id }: { id: string }) {
+/** `compact`: inside the reader's right panel (no page layout of its own). */
+export function NoteEditor({ id, compact = false }: { id: string; compact?: boolean }) {
   const t = useTranslations('note');
   const tCommon = useTranslations('common');
   const locale = useLocale();
@@ -121,10 +122,8 @@ export function NoteEditor({ id }: { id: string }) {
           ? t('saveError')
           : t('saved', { ago: timeAgo(note.updatedAt, locale, now) });
 
-  return (
-    <ViewWithPanel panelLabel={t('details')} panel={<ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />}>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[720px] flex-col gap-2 px-5 pb-24 pt-8 md:px-8">
+  const form = (
+        <div className={compact ? 'flex flex-col gap-1.5' : 'mx-auto flex max-w-[720px] flex-col gap-2 px-5 pb-24 pt-8 md:px-8'}>
           {saveState === 'conflict' && (
             <div role="alert" className="mb-2 flex flex-wrap items-center gap-3 rounded-lg border border-dust bg-cream px-4 py-3 text-[13.5px]">
               <span className="flex-1">{t('conflict')}</span>
@@ -146,7 +145,7 @@ export function NoteEditor({ id }: { id: string }) {
             aria-label={t('titleLabel')}
             placeholder={t('untitled')}
             maxLength={1000}
-            className="w-full bg-transparent font-display text-[30px] font-medium tracking-tight outline-none placeholder:text-stone"
+            className={`w-full bg-transparent font-display font-medium tracking-tight outline-none placeholder:text-stone ${compact ? 'text-[18px]' : 'text-[30px]'}`}
           />
           <p aria-live="polite" className={`text-[12px] ${saveState === 'error' ? 'text-danger' : 'text-stone'}`}>
             {status}
@@ -159,10 +158,15 @@ export function NoteEditor({ id }: { id: string }) {
             }}
             aria-label={t('bodyLabel')}
             placeholder={t('placeholder')}
-            className="mt-3 min-h-[60vh] w-full resize-none bg-transparent font-mono text-[13.5px] leading-[1.75] outline-none placeholder:text-stone"
+            className={`w-full resize-none bg-transparent font-mono leading-[1.75] outline-none placeholder:text-stone ${compact ? 'mt-1 min-h-[45vh] text-[12.5px]' : 'mt-3 min-h-[60vh] text-[13.5px]'}`}
           />
         </div>
-      </div>
+  );
+
+  if (compact) return form;
+  return (
+    <ViewWithPanel panelLabel={t('details')} panel={<ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />}>
+      <div className="min-h-0 flex-1 overflow-y-auto">{form}</div>
     </ViewWithPanel>
   );
 }
