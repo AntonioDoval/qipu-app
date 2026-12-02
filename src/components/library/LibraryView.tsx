@@ -28,7 +28,7 @@ import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
 const COLUMN_WIDTH: Record<Column, string> = {
   kind: 'w-[104px] md:w-[112px]',
   title: '',
-  authors: 'w-[136px]',
+  authors: 'w-[204px]',
   year: 'w-[60px]',
   created: 'w-[96px]',
   modified: 'w-[96px]',

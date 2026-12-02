@@ -81,7 +81,7 @@ code, kbd, samp, pre {
 @container (max-width: 760px) { .qipu-col-modified { display: none !important; } }
 @container (max-width: 690px) { .qipu-col-year { display: none !important; } }
 @container (max-width: 700px) { .qipu-col-tags { display: none !important; } }
-@container (max-width: 500px) { .qipu-col-created { display: none !important; } }
+@container (max-width: 640px) { .qipu-col-created { display: none !important; } }
 @container (max-width: 420px) { .qipu-col-authors { display: none !important; } }
 
 /* The ⋯ button of a library row: shown on hover/selection with a mouse, always on touch screens. */
