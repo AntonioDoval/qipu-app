@@ -7,14 +7,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronDown, ChevronUp, Link2, Loader2, Minus, Palette, PenLine, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Link2, Loader2, Minus, Palette, PenLine, Plus, Search, Trash2, X } from 'lucide-react';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { NoteEditor } from '@/components/note/NoteEditor';
 import { useToast } from '@/components/ui/Toaster';
-import { authorsShort } from '@/lib/format';
+import { authorsShort, foldText } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
@@ -24,6 +24,17 @@ import { PdfView, type PageInfo, type PdfHandle, type PendingHighlight, type Sea
 import { usePalette } from './usePalette';
 
 type Tab = 'info' | 'annotations' | 'search';
+
+/** Quotes longer than this get a "Show more" arrow in the Annotations list. */
+const LONG_QUOTE = 220;
+
+/** Add or remove a value (or force it with `on`). */
+function toggleIn<T>(set: Set<T>, value: T, on?: boolean): Set<T> {
+  const next = new Set(set);
+  if (on ?? !next.has(value)) next.add(value);
+  else next.delete(value);
+  return next;
+}
 interface UndoStep {
   run: () => Promise<void>;
 }
@@ -72,6 +83,10 @@ export function Reader({ item }: { item: Item }) {
   const [noteId, setNoteId] = useState<string | null>(null);
   const [noteLinks, setNoteLinks] = useState<Map<string, string[]>>(new Map());
   const [ticked, setTicked] = useState<Set<string>>(new Set());
+  /** Two-click delete in the Annotations list: the id waiting for "Delete?" (or 'batch'). */
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [annQuery, setAnnQuery] = useState('');
 
   const annotations = useMemo(
     () =>
@@ -282,6 +297,8 @@ export function Reader({ item }: { item: Item }) {
   };
 
   const remove = async (a: Annotation) => {
+    setConfirmDelete(null);
+    setTicked((set) => toggleIn(set, a.id, false));
     setOpen(null);
     setSelectedId(null);
     const restore = async () => {
@@ -293,6 +310,30 @@ export function Reader({ item }: { item: Item }) {
       lib.removeAnnotation(a.id);
       undo.current.push({ run: restore });
       toast(t('deleted'), { label: tCommon('undo'), onClick: () => void restore() });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const removeMany = async (ids: string[]) => {
+    const gone = annotations.filter((a) => ids.includes(a.id));
+    setConfirmDelete(null);
+    setTicked(new Set());
+    setOpen(null);
+    setSelectedId(null);
+    const restore = async () => {
+      for (const a of gone) {
+        await getData().restoreAnnotation(a.id);
+        lib.upsertAnnotation({ ...a, deletedAt: null });
+      }
+    };
+    try {
+      for (const a of gone) {
+        await getData().deleteAnnotation(a.id);
+        lib.removeAnnotation(a.id);
+      }
+      undo.current.push({ run: restore });
+      toast(t('deletedMany', { count: gone.length }), { label: tCommon('undo'), onClick: () => void restore() });
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     }
@@ -370,7 +411,14 @@ export function Reader({ item }: { item: Item }) {
     return { own, inherited };
   };
   const openAnnotation = open ? annotations.find((a) => a.id === open.id) : undefined;
-  const shown = filter ? annotations.filter((a) => a.color === filter) : annotations;
+  const annWords = foldText(annQuery).split(/\s+/).filter(Boolean);
+  const shown = annotations.filter((a) => {
+    if (filter && a.color !== filter) return false;
+    if (!annWords.length) return true;
+    const { own, inherited } = tagsOf(a.id);
+    const hay = foldText([a.text, a.locator, ...own.map(tagLabel), ...inherited.map(tagLabel), palette[a.color - 1]?.name].filter(Boolean).join(' '));
+    return annWords.every((w) => hay.includes(w));
+  });
 
   // ── Right panel ──
   const tabButton = (id: Tab, label: string, count?: number) => (
@@ -446,14 +494,37 @@ export function Reader({ item }: { item: Item }) {
           </div>
           {ticked.size > 0 && (
             <div className="flex items-center gap-2 rounded-md bg-soft px-2 py-1 text-[12.5px]">
-              <button type="button" onClick={() => void newNote([...ticked])} className="flex items-center gap-1 font-medium text-accent hover:underline">
+              <button type="button" onClick={() => void newNote([...ticked])} title={t('noteOnTheseFull', { count: ticked.size })} className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline">
                 <PenLine size={13} /> {t('noteOnThese', { count: ticked.size })}
               </button>
-              <button type="button" onClick={() => setTicked(new Set())} aria-label={t('clearTicks')} className="ml-auto text-stone hover:text-ink">
+              {confirmDelete === 'batch' ? (
+                <button type="button" onClick={() => void removeMany([...ticked])} className="ml-auto rounded bg-danger px-2 py-0.5 text-[12px] text-paper hover:opacity-90">
+                  {t('deleteConfirmMany', { count: ticked.size })}
+                </button>
+              ) : (
+                <button type="button" onClick={() => setConfirmDelete('batch')} className="ml-auto flex items-center gap-1 text-danger hover:underline">
+                  <Trash2 size={12} /> {t('deleteMany', { count: ticked.size })}
+                </button>
+              )}
+              <button type="button" onClick={() => (setTicked(new Set()), setConfirmDelete(null))} aria-label={t('clearTicks')} className="text-stone hover:text-ink">
                 <X size={13} />
               </button>
             </div>
           )}
+          <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
+            <Search size={13} className="shrink-0 text-stone" />
+            <input
+              value={annQuery}
+              onChange={(e) => setAnnQuery(e.target.value)}
+              placeholder={t('annotationsSearch')}
+              className="min-w-0 flex-1 bg-transparent py-1 text-[12.5px] outline-none placeholder:text-stone"
+            />
+            {annQuery && (
+              <button type="button" onClick={() => setAnnQuery('')} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
+                <X size={13} />
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {palette.map((p, i) => {
               const slot = (i + 1) as ColorSlot;
@@ -475,34 +546,41 @@ export function Reader({ item }: { item: Item }) {
             })}
           </div>
           {shown.length === 0 ? (
-            <p className="text-[13px] italic text-sage">{annotations.length ? t('noneOfColor') : t('noAnnotations')}</p>
+            <p className="text-[13px] italic text-sage">{!annotations.length ? t('noAnnotations') : annWords.length ? t('noneFound') : t('noneOfColor')}</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {shown.map((a) => {
                 const { own } = tagsOf(a.id);
                 return (
-                  <li key={a.id} className="group/ann flex items-start gap-1">
+                  <li key={a.id} className="group/ann relative flex items-start gap-1">
                     <input
                       type="checkbox"
                       checked={ticked.has(a.id)}
-                      onChange={() => setTicked((s) => {
-                        const next = new Set(s);
-                        if (next.has(a.id)) next.delete(a.id);
-                        else next.add(a.id);
-                        return next;
-                      })}
+                      onChange={() => {
+                        setConfirmDelete(null);
+                        setTicked((set) => {
+                          const next = new Set(set);
+                          if (next.has(a.id)) next.delete(a.id);
+                          else next.add(a.id);
+                          return next;
+                        });
+                      }}
                       aria-label={t('tick', { text: (a.text ?? '').slice(0, 40) })}
                       className={`mt-2 accent-accent ${ticked.size ? '' : 'opacity-0 focus:opacity-100 group-hover/ann:opacity-100'}`}
                     />
-                    <button
-                      type="button"
-                      onClick={() => select(a)}
+                    <div
                       aria-current={a.id === selectedId || undefined}
-                      className="flex min-w-0 flex-1 gap-2 rounded-md border border-transparent p-1.5 text-left hover:bg-softer aria-[current]:border-dust aria-[current]:bg-softer"
+                      className="flex min-w-0 flex-1 gap-2 rounded-md border border-transparent p-1.5 hover:bg-softer aria-[current]:border-dust aria-[current]:bg-softer"
                     >
                       <span className="w-1 shrink-0 rounded-full" style={{ background: colors[a.color - 1] }} />
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="line-clamp-4 text-[12.5px]">{a.text}</span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => select(a)}
+                          className={`pr-5 text-left text-[12.5px] ${expanded.has(a.id) ? 'whitespace-pre-line' : 'line-clamp-4'}`}
+                        >
+                          {a.text}
+                        </button>
                         <span className="flex items-center gap-1 font-mono text-[10.5px] text-stone">
                           {a.locator}
                           {own.length ? ` · ${own.map(tagLabel).join(', ')}` : ''}
@@ -511,9 +589,42 @@ export function Reader({ item }: { item: Item }) {
                               <PenLine size={10} /> {notesOn(a.id).length}
                             </span>
                           )}
+                          {(a.text?.length ?? 0) > LONG_QUOTE && (
+                            <button
+                              type="button"
+                              onClick={() => setExpanded((set) => toggleIn(set, a.id))}
+                              aria-expanded={expanded.has(a.id)}
+                              className="ml-auto flex items-center gap-0.5 font-sans text-[11.5px] text-accent hover:underline"
+                            >
+                              {expanded.has(a.id) ? t('showLess') : t('showMore')}
+                              <ChevronDown size={12} className={expanded.has(a.id) ? 'rotate-180' : ''} />
+                            </button>
+                          )}
                         </span>
                       </span>
-                    </button>
+                    </div>
+                    {/* Delete: × then a confirmation, both in place */}
+                    {confirmDelete === a.id ? (
+                      <button
+                        type="button"
+                        onClick={() => void remove(a)}
+                        onBlur={() => setConfirmDelete(null)}
+                        autoFocus
+                        className="absolute right-1 top-1 rounded bg-danger px-1.5 py-0.5 text-[11px] text-paper shadow hover:opacity-90"
+                      >
+                        {t('deleteConfirm')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(a.id)}
+                        aria-label={t('deleteOne', { text: (a.text ?? '').slice(0, 40) })}
+                        title={t('delete')}
+                        className="absolute right-1 top-1 rounded p-0.5 text-stone opacity-0 hover:bg-sand hover:text-danger focus:opacity-100 group-hover/ann:opacity-100"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </li>
                 );
               })}

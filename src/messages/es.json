@@ -487,7 +487,7 @@
     "next": "Siguiente",
     "searchHint": "Escribí al menos 2 letras. Clic en un resultado (o Enter / Mayús+Enter) para ir y seleccionarlo: apretá 1–5 o elegí un color para resaltarlo.",
     "noteWhole": "Nota sobre todo el texto",
-    "noteOnThese": "Nota sobre {count, plural, one {este resaltado} other {estos # resaltados}}",
+    "noteOnThese": "Nota ({count})",
     "clearTicks": "Desmarcar",
     "tick": "Marcar «{text}…»",
     "noteTitle": "Notas sobre {title}",
@@ -506,6 +506,16 @@
     "continue": "Continuar resaltado",
     "continueAdd": "Agregar a este resaltado",
     "continueBanner": "Seleccioná el texto que continúa el resaltado",
-    "continueCancel": "Cancelar"
+    "continueCancel": "Cancelar",
+    "deleteConfirm": "¿Eliminar?",
+    "deleteOne": "Eliminar «{text}…»",
+    "deleteMany": "Eliminar ({count})",
+    "deleteConfirmMany": "¿Eliminar {count, plural, one {# resaltado} other {# resaltados}}?",
+    "deletedMany": "{count, plural, one {# resaltado eliminado} other {# resaltados eliminados}}",
+    "annotationsSearch": "Buscar en las anotaciones…",
+    "showMore": "Ver todo",
+    "showLess": "Ver menos",
+    "noneFound": "Ninguna anotación coincide.",
+    "noteOnTheseFull": "Nota sobre {count, plural, one {este resaltado} other {estos # resaltados}}"
   }
 }

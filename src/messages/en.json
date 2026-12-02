@@ -487,7 +487,7 @@
     "next": "Next",
     "searchHint": "Type at least 2 letters. Click a result (or Enter / Shift+Enter) to go there and select it: press 1–5 or pick a color to highlight it.",
     "noteWhole": "Note on the whole text",
-    "noteOnThese": "Note on {count, plural, one {this highlight} other {these # highlights}}",
+    "noteOnThese": "Note ({count})",
     "clearTicks": "Untick",
     "tick": "Tick “{text}…”",
     "noteTitle": "Notes on {title}",
@@ -506,6 +506,16 @@
     "continue": "Continue highlight",
     "continueAdd": "Add to this highlight",
     "continueBanner": "Select the text that continues the highlight",
-    "continueCancel": "Cancel"
+    "continueCancel": "Cancel",
+    "deleteConfirm": "Delete?",
+    "deleteOne": "Delete “{text}…”",
+    "deleteMany": "Delete ({count})",
+    "deleteConfirmMany": "Delete {count, plural, one {# highlight} other {# highlights}}?",
+    "deletedMany": "{count, plural, one {# highlight deleted} other {# highlights deleted}}",
+    "annotationsSearch": "Search the annotations…",
+    "showMore": "Show all",
+    "showLess": "Show less",
+    "noneFound": "No annotation matches.",
+    "noteOnTheseFull": "Note on {count, plural, one {this highlight} other {these # highlights}}"
   }
 }
