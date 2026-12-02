@@ -164,7 +164,8 @@
     "processing": "Processing…",
     "processHint": "Reads the PDF’s text so you can search inside it, and keeps a plain-text copy in your Drive.",
     "editTitle": "Edit details",
-    "renameFailed": "The details were saved, but Drive did not allow renaming the file."
+    "renameFailed": "The details were saved, but Drive did not allow renaming the file.",
+    "keywords": "Keywords"
   },
   "types": {
     "book": "Book",

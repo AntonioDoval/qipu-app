@@ -164,7 +164,8 @@
     "processing": "Procesando…",
     "processHint": "Lee el texto del PDF para poder buscar dentro de él, y guarda una copia en texto plano en tu Drive.",
     "editTitle": "Editar datos",
-    "renameFailed": "Los datos se guardaron, pero Drive no dejó renombrar el archivo."
+    "renameFailed": "Los datos se guardaron, pero Drive no dejó renombrar el archivo.",
+    "keywords": "Palabras clave"
   },
   "types": {
     "book": "Libro",

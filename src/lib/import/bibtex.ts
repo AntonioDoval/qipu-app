@@ -252,7 +252,10 @@ function parseName(raw: string): CslName | null {
   const t = raw.trim();
   if (!t || /^others$/i.test(t)) return null;
   // {World Health Organization}: one literal name.
-  if (wholeBraced(t)) return { literal: latexToText(t) };
+  if (wholeBraced(t)) {
+    const literal = latexToText(t);
+    return /^others$/i.test(literal) ? null : { literal };
+  }
   const parts = splitTopLevel(t, /^,/);
   if (parts.length >= 2) {
     // "von Last, First" or "von Last, Jr, First"
@@ -343,7 +346,8 @@ export function toEntry(raw: RawEntry): BibEntry {
     DOI: text('doi')?.replace(/^https?:\/\/(dx\.)?doi\.org\//i, ''),
     ISBN: text('isbn'),
     ISSN: text('issn'),
-    URL: f.url?.trim(),
+    // Paperpile puts links of web documents in howpublished = "\url{…}".
+    URL: f.url?.trim() ?? f.howpublished?.match(/\\url\{([^}]+)\}/)?.[1].replace(/\\_/g, '_') ?? (/^https?:\/\//.test(f.howpublished?.trim() ?? '') ? f.howpublished!.trim() : undefined),
     language: text('language') ?? text('langid'),
     abstract: text('abstract'),
     note: text('note'),
@@ -353,8 +357,12 @@ export function toEntry(raw: RawEntry): BibEntry {
     const v = csl[k];
     if (v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) delete csl[k];
   }
-  const tagSource = [f.keywords, f.mendeley_tags, f.groups].filter(Boolean).join(',');
-  const tags = [...new Set(tagSource ? latexToText(tagSource).split(/[;,]/).map((s) => s.trim()).filter(Boolean) : [])];
+  const list = (v: string | undefined) => [...new Set(v ? latexToText(v).split(/[;,]/).map((s) => s.trim()).filter(Boolean) : [])];
+  // The document's own keywords (from the authors or the journal) are kept as CSL "keyword", not as tags.
+  const keywords = list(f.keywords);
+  if (keywords.length) csl.keyword = keywords.join(', ');
+  // Tags the user gave in their reference manager: Mendeley tags, JabRef groups.
+  const tags = list([f['mendeley-tags'], f.groups].filter(Boolean).join(','));
   const files = [f.file, f.pdf, f.local_url].filter(Boolean).flatMap((v) => parseFileField(v!));
   return { key: raw.key, type, title: text('title') ?? '', csl, tags, files };
 }

@@ -8,7 +8,7 @@ describe('runImport', () => {
     const data = createMemoryData({ sample: false });
     await data.createStorageFolder('Qipu', null);
     const { entries } = parseBibtex(`
-      @article{A1, title={Reciprocidad}, author={Alberti, Giorgio and Mayer, Enrique}, year=1974, keywords={Tesis grado; andes/ayni}}
+      @article{A1, title={Reciprocidad}, author={Alberti, Giorgio and Mayer, Enrique}, year=1974, mendeley-tags={Tesis grado; andes/ayni}}
       @book{B1, title={The Articulated Peasant}, author={Mayer, Enrique}, year=2002}`);
     const pdf = new File(['%PDF-1.4'], 'Alberti and Mayer 1974 - Reciprocidad.pdf', { type: 'application/pdf' });
     const orphan = new File(['%PDF-1.4'], 'de la Cadena 2015 - earth beings.pdf', { type: 'application/pdf' });

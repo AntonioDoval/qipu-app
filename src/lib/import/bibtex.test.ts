@@ -15,7 +15,8 @@ const SAMPLE = String.raw`
   month     =  jun,
   year      =  1974,
   doi       = "10.1086/318444",
-  keywords  = "andes/ayni; to-revisit",
+  keywords  = "reciprocidad; Andes",
+  mendeley-tags = "andes/ayni; to-revisit",
   file      = "All Papers/A/Alberti and Mayer 1974 - Reciprocidad e intercambio.pdf"
 }
 
@@ -61,6 +62,7 @@ describe('parseBibtex', () => {
       issue: '2',
       page: '1-20',
       DOI: '10.1086/318444',
+      keyword: 'reciprocidad, Andes',
     });
     expect(a.files).toEqual(['All Papers/A/Alberti and Mayer 1974 - Reciprocidad e intercambio.pdf']);
   });

@@ -60,6 +60,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
           [t('archive'), csl.archive],
           [t('reference'), csl.archive_location],
           [t('doi'), csl.DOI],
+          [t('keywords'), typeof csl.keyword === 'string' ? csl.keyword : undefined],
           [
             t('content'),
             item.contentSource === 'drive_pdf'
