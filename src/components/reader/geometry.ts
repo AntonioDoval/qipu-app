@@ -130,3 +130,77 @@ export function continueHighlight(
     locator: locatorForPages(all.map((f) => f.page), labelOf),
   };
 }
+
+// ── Shapes and pen (PDF points) ──────────────────────────────────────────────
+
+export type Point = [number, number];
+
+/** A box from two corners, in any order. */
+export function boxFrom(a: Point, b: Point): Rect {
+  return normalize([a[0], a[1], b[0], b[1]]);
+}
+
+/** Five-pointed star inside a box: ten points, outer and inner, starting at the top. */
+export function starPoints([x1, y1, x2, y2]: Rect): Point[] {
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
+  const rx = (x2 - x1) / 2;
+  const ry = (y2 - y1) / 2;
+  return Array.from({ length: 10 }, (_, i) => {
+    const r = i % 2 === 0 ? 1 : 0.42;
+    const angle = Math.PI / 2 + (i * Math.PI) / 5; // y up: the first point is the top
+    return [cx + rx * r * Math.cos(angle), cy + ry * r * Math.sin(angle)] as Point;
+  });
+}
+
+export function distanceToSegment([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = dx * dx + dy * dy;
+  const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** Is a point on (near) a drawing's line? Shapes are hit on their outline, not inside, so text inside stays selectable. */
+export function hitsDrawing(
+  kind: 'square' | 'circle' | 'star' | 'ink',
+  position: { box?: Rect; paths?: Point[][] },
+  p: Point,
+  tolerance = 5,
+): boolean {
+  if (kind === 'ink') {
+    return (position.paths ?? []).some((path) =>
+      path.length === 1 ? Math.hypot(p[0] - path[0][0], p[1] - path[0][1]) <= tolerance : path.slice(1).some((q, i) => distanceToSegment(p, path[i], q) <= tolerance),
+    );
+  }
+  const box = position.box;
+  if (!box) return false;
+  const [x1, y1, x2, y2] = box;
+  if (kind === 'circle') {
+    const rx = (x2 - x1) / 2 || 1;
+    const ry = (y2 - y1) / 2 || 1;
+    const d = Math.hypot((p[0] - (x1 + x2) / 2) / rx, (p[1] - (y1 + y2) / 2) / ry);
+    return Math.abs(d - 1) * Math.min(rx, ry) <= tolerance;
+  }
+  const outline: Point[] = kind === 'star' ? starPoints(box) : [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+  return outline.some((q, i) => distanceToSegment(p, q, outline[(i + 1) % outline.length]) <= tolerance);
+}
+
+/** Fewer points for a pen stroke: drop points closer than `min` to the last kept one; round to 0.1 pt. */
+export function simplifyPath(path: Point[], min = 1.2): Point[] {
+  const out: Point[] = [];
+  for (const p of path) {
+    const last = out[out.length - 1];
+    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= min) out.push(p);
+  }
+  const end = path[path.length - 1];
+  if (end && out[out.length - 1] !== end && out.length > 0) out.push(end);
+  return out.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10] as Point);
+}
+
+/** The top of a drawing (PDF y is up), to scroll to it. */
+export function drawingTop(position: { box?: Rect; paths?: Point[][] }): number | null {
+  if (position.box) return position.box[3];
+  const ys = (position.paths ?? []).flat().map((p) => p[1]);
+  return ys.length ? Math.max(...ys) : null;
+}

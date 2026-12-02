@@ -516,6 +516,19 @@
     "showMore": "Ver todo",
     "showLess": "Ver menos",
     "noneFound": "Ninguna anotación coincide.",
-    "noteOnTheseFull": "Nota sobre {count, plural, one {este resaltado} other {estos # resaltados}}"
+    "noteOnTheseFull": "Nota sobre {count, plural, one {este resaltado} other {estos # resaltados}}",
+    "tools": "Herramientas",
+    "tool_select": "Seleccionar y resaltar texto (Esc)",
+    "tool_square": "Cuadrado",
+    "tool_circle": "Círculo",
+    "tool_star": "Estrella",
+    "tool_pen": "Lápiz",
+    "tool_eraser": "Borrador (formas y trazos)",
+    "drawColor": "color para formas y lápiz",
+    "kind_square": "Cuadrado",
+    "kind_circle": "Círculo",
+    "kind_star": "Estrella",
+    "kind_ink": "Trazo a mano",
+    "kind_highlight": "Resaltado"
   }
 }

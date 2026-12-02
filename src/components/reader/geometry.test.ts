@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorDate, cleanSelectedText, contains, continueHighlight, firstPrintedPage, fragmentsOf, locatorFor, locatorForPages, mergeLines, printedPage, type Rect } from './geometry';
+import { authorDate, boxFrom, distanceToSegment, drawingTop, hitsDrawing, simplifyPath, starPoints, cleanSelectedText, contains, continueHighlight, firstPrintedPage, fragmentsOf, locatorFor, locatorForPages, mergeLines, printedPage, type Rect } from './geometry';
 
 describe('mergeLines', () => {
   it('joins pieces of the same line and keeps lines apart', () => {
@@ -77,5 +77,34 @@ describe('highlights in several pieces', () => {
   it('locators', () => {
     expect(locatorForPages([3], (n) => String(n + 16))).toBe('p. 19');
     expect(locatorForPages([4, 3], (n) => String(n + 16))).toBe('pp. 19–20');
+  });
+});
+
+
+describe('shapes and pen', () => {
+  it('box from any two corners; star inside it starting at the top', () => {
+    expect(boxFrom([100, 50], [10, 200])).toEqual([10, 50, 100, 200]);
+    const star = starPoints([0, 0, 100, 100]);
+    expect(star).toHaveLength(10);
+    expect(star[0][0]).toBeCloseTo(50);
+    expect(star[0][1]).toBeCloseTo(100);
+  });
+  it('hits shapes on their outline, not inside', () => {
+    expect(hitsDrawing('square', { box: [0, 0, 100, 100] }, [100, 50])).toBe(true);
+    expect(hitsDrawing('square', { box: [0, 0, 100, 100] }, [50, 50])).toBe(false);
+    expect(hitsDrawing('circle', { box: [0, 0, 100, 100] }, [50, 100])).toBe(true);
+    expect(hitsDrawing('circle', { box: [0, 0, 100, 100] }, [50, 50])).toBe(false);
+    expect(hitsDrawing('star', { box: [0, 0, 100, 100] }, [50, 99])).toBe(true);
+  });
+  it('hits pen strokes near their line', () => {
+    const paths = [[[0, 0], [100, 0]]] as [number, number][][];
+    expect(hitsDrawing('ink', { paths }, [50, 3])).toBe(true);
+    expect(hitsDrawing('ink', { paths }, [50, 20])).toBe(false);
+    expect(distanceToSegment([5, 5], [0, 0], [10, 0])).toBe(5);
+  });
+  it('simplifies strokes and finds the top', () => {
+    expect(simplifyPath([[0, 0], [0.5, 0], [2, 0], [2.3, 0]])).toEqual([[0, 0], [2, 0], [2.3, 0]]);
+    expect(drawingTop({ paths: [[[0, 3], [1, 9]]] })).toBe(9);
+    expect(drawingTop({ box: [0, 0, 5, 7] })).toBe(7);
   });
 });

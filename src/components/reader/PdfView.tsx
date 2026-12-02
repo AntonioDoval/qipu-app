@@ -7,7 +7,7 @@
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Annotation, TextQuote } from '@/data';
-import { cleanSelectedText, contains, fragmentsOf, mergeLines, type Rect } from './geometry';
+import { boxFrom, cleanSelectedText, contains, drawingTop, fragmentsOf, hitsDrawing, mergeLines, simplifyPath, starPoints, type Point, type Rect } from './geometry';
 
 /** A text selection ready to become a highlight (one per page it covers). */
 export interface PendingHighlight {
@@ -31,6 +31,51 @@ export interface SearchHit {
 /** Lower case, no accents, one character in → one character out (so positions stay the same). */
 const foldChar = (c: string) => c.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().charAt(0) || c;
 const fold = (s: string) => Array.from(s, foldChar).join('');
+
+const SVG = 'http://www.w3.org/2000/svg';
+function svgEl(name: string, attrs: Record<string, string>): SVGElement {
+  const el = document.createElementNS(SVG, name);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+/** The page's drawing area (same as its canvas and text layer). */
+function originOf(pv: { div: HTMLElement }): HTMLElement {
+  return (pv.div.querySelector('.canvasWrapper') as HTMLElement | null) ?? (pv.div.querySelector('.textLayer') as HTMLElement | null) ?? pv.div;
+}
+
+/** Screen point → PDF points on that page. */
+function toPdf(pv: { div: HTMLElement; viewport: { convertToPdfPoint: (x: number, y: number) => number[] } }, clientX: number, clientY: number): Point {
+  const b = originOf(pv).getBoundingClientRect();
+  const [x, y] = pv.viewport.convertToPdfPoint(clientX - b.left, clientY - b.top);
+  return [x, y];
+}
+
+/** PDF points → percent of the page (the SVG layers use a 0–100 box). */
+function pctOf(pv: { viewport: { width: number; height: number; convertToViewportPoint: (x: number, y: number) => number[] } }) {
+  const vp = pv.viewport;
+  return (p: Point): Point => {
+    const [x, y] = vp.convertToViewportPoint(p[0], p[1]);
+    return [(x / vp.width) * 100, (y / vp.height) * 100];
+  };
+}
+
+/** SVG elements for a shape or pen stroke. */
+function shapeElements(kind: DrawingKind, position: { box?: Rect; paths?: Point[][] }, pct: (p: Point) => Point, attrs: Record<string, string>): SVGElement[] {
+  const list = (pts: Point[]) => pts.map((p) => pct(p).map((v) => v.toFixed(3)).join(',')).join(' ');
+  if (kind === 'ink') return (position.paths ?? []).map((path) => svgEl('polyline', { ...attrs, points: list(path.length === 1 ? [path[0], path[0]] : path) }));
+  const box = position.box;
+  if (!box) return [];
+  const [ax, ay] = pct([box[0], box[1]]);
+  const [bx, by] = pct([box[2], box[3]]);
+  const x = Math.min(ax, bx);
+  const y = Math.min(ay, by);
+  const w = Math.abs(bx - ax);
+  const h = Math.abs(by - ay);
+  if (kind === 'square') return [svgEl('rect', { ...attrs, x: String(x), y: String(y), width: String(w), height: String(h) })];
+  if (kind === 'circle') return [svgEl('ellipse', { ...attrs, cx: String(x + w / 2), cy: String(y + h / 2), rx: String(w / 2), ry: String(h / 2) })];
+  return [svgEl('polygon', { ...attrs, points: list(starPoints(box)) })];
+}
 
 /** The text of a range in the text layer, with line ends (<br>) as line breaks, not glued words. */
 function rangeText(range: Range): string {
@@ -89,6 +134,15 @@ export interface PdfHandle {
   pdfLabel: (page: number) => string | null;
 }
 
+/** Drawing tools; 'select' is reading and highlighting text. */
+export type Tool = 'select' | 'square' | 'circle' | 'star' | 'pen' | 'eraser';
+export type DrawingKind = 'square' | 'circle' | 'star' | 'ink';
+export interface NewDrawing {
+  kind: DrawingKind;
+  page: number;
+  position: { box: Rect } | { paths: Point[][] };
+}
+
 export interface PageInfo {
   page: number;
   pages: number;
@@ -111,6 +165,11 @@ interface Props {
   onSelection: (pending: PendingHighlight[] | null, anchor: DOMRect | null) => void;
   onAnnotationClick: (id: string, anchor: DOMRect) => void;
   onFindCount: (count: { current: number; total: number } | null) => void;
+  /** The active tool and color (hex) for shapes and pen. */
+  tool: Tool;
+  drawColor: string;
+  onDraw: (d: NewDrawing) => void;
+  onErase: (id: string) => void;
   onError: (message: string) => void;
 }
 
@@ -139,6 +198,40 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
 
   // ── Highlights layer ──
   const drawPage = (pageNumber: number) => {
+    drawDrawings(pageNumber);
+    drawHighlights(pageNumber);
+  };
+
+  // ── Shapes and pen strokes: an SVG above the text (lines only, nothing to read through) ──
+  const drawDrawings = (pageNumber: number) => {
+    const pv: PageView = viewer.current?.getPageView(pageNumber - 1);
+    if (!pv?.div || !pv.viewport) return;
+    const { annotations, colors, selectedId } = latest.current;
+    const mine = annotations.filter((a) => a.kind !== 'highlight' && a.page === pageNumber && a.position);
+    let svg = pv.div.querySelector('.qipu-draw-layer') as SVGSVGElement | null;
+    if (!mine.length) {
+      svg?.remove();
+      return;
+    }
+    if (!svg) {
+      svg = svgEl('svg', { class: 'qipu-draw-layer', viewBox: '0 0 100 100', preserveAspectRatio: 'none' }) as SVGSVGElement;
+      pv.div.appendChild(svg);
+    }
+    const pct = pctOf(pv);
+    const hover = hoverId.current;
+    svg.replaceChildren(
+      ...mine.flatMap((a) => {
+        const attrs = {
+          'data-id': a.id,
+          class: ['qipu-shape', a.id === selectedId && 'qipu-shape-selected', a.id === hover && 'qipu-shape-hover'].filter(Boolean).join(' '),
+          stroke: colors[a.color - 1] ?? colors[0],
+        };
+        return shapeElements(a.kind as DrawingKind, a.position as { box?: Rect; paths?: Point[][] }, pct, attrs);
+      }),
+    );
+  };
+
+  const drawHighlights = (pageNumber: number) => {
     const v = viewer.current;
     const pv: PageView = v?.getPageView(pageNumber - 1);
     if (!pv?.div || !pv.viewport) return;
@@ -255,8 +348,8 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     for (let n = 1; n <= v.pagesCount; n++) drawPage(n);
   };
 
-  // Redraw when annotations, colors or the selected one change.
-  useEffect(drawAll, [props.annotations, props.colors, props.selectedId]);
+  // Redraw when annotations, colors or the selected one change (the drawing reads them through `latest`).
+  useEffect(drawAll, [props.annotations, props.colors, props.selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Load the document once per file ──
   useEffect(() => {
@@ -327,7 +420,16 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
       viewer.current = null;
       void task?.destroy();
     };
-  }, [props.data]);
+    // Only when the file changes: pdf.js callbacks read the latest props through `latest`.
+  }, [props.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // While drawing, text is not selectable and the cursor shows the tool.
+  useEffect(() => {
+    const root = container.current;
+    if (!root) return;
+    root.dataset.tool = props.tool;
+    if (props.tool !== 'select') window.getSelection()?.removeAllRanges();
+  }, [props.tool]);
 
   // ── Selection → pending highlights ──
   useEffect(() => {
@@ -398,13 +500,24 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
 
     // A click (no selection) on a highlight opens it.
     /** The highlight (any of its pieces) under a point of the screen. */
-    const hitAt = (clientX: number, clientY: number): { id: string; el: HTMLElement } | null => {
+    /** A shape or stroke near a point (in PDF points), with ~6 screen pixels of tolerance. */
+    const drawingAt = (pv: PageView, x: number, y: number): { id: string; el: Element } | null => {
+      const tolerance = 6 / (pv.viewport.scale || 1);
+      const hit = latest.current.annotations.find(
+        (a) => a.kind !== 'highlight' && a.page === pv.id && a.position && hitsDrawing(a.kind as DrawingKind, a.position as { box?: Rect; paths?: Point[][] }, [x, y], tolerance),
+      );
+      if (!hit) return null;
+      return { id: hit.id, el: pv.div.querySelector(`.qipu-draw-layer [data-id="${hit.id}"]`) ?? pv.div };
+    };
+
+    const hitAt = (clientX: number, clientY: number, onlyDrawings = false): { id: string; el: Element } | null => {
       for (const pv of pageViews()) {
         const box = (pv.div as HTMLElement).getBoundingClientRect();
         if (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) continue;
-        const text = pv.div.querySelector('.textLayer') as HTMLElement | null;
-        const origin = (text ?? pv.div).getBoundingClientRect();
-        const [x, y] = pv.viewport.convertToPdfPoint(clientX - origin.left, clientY - origin.top) as number[];
+        const [x, y] = toPdf(pv, clientX, clientY);
+        const drawing = drawingAt(pv, x, y);
+        if (drawing) return drawing;
+        if (onlyDrawings) return null;
         const hit = latest.current.annotations.find((a) =>
           fragmentsOf(a).some((f) => f.page === pv.id && (f.rects as Rect[]).some((r) => contains(r, x, y))),
         );
@@ -416,6 +529,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     };
 
     const onClick = (e: MouseEvent) => {
+      if (latest.current.tool !== 'select') return;
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed) return;
       const hit = hitAt(e.clientX, e.clientY);
@@ -426,19 +540,91 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     const onMove = (e: MouseEvent) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const id = e.buttons ? null : (hitAt(e.clientX, e.clientY)?.id ?? null);
+        const tool = latest.current.tool;
+        const id = e.buttons || (tool !== 'select' && tool !== 'eraser') ? null : (hitAt(e.clientX, e.clientY, tool === 'eraser')?.id ?? null);
         if (id === hoverId.current) return;
         root.querySelectorAll('.qipu-hl-hover').forEach((el) => el.classList.remove('qipu-hl-hover'));
+        root.querySelectorAll('.qipu-shape-hover').forEach((el) => el.classList.remove('qipu-shape-hover'));
         hoverId.current = id;
         if (id) root.querySelectorAll(`.qipu-hl[data-id="${id}"]`).forEach((el) => el.classList.add('qipu-hl-hover'));
+        if (id) root.querySelectorAll(`.qipu-shape[data-id="${id}"]`).forEach((el) => el.classList.add('qipu-shape-hover'));
         root.classList.toggle('qipu-pdf-over-hl', !!id);
       });
     };
 
+    // ── Drawing with the mouse, pen or finger (pointer events) ──
+    let drawing: { pv: PageView; kind: Tool; start: Point; points: Point[]; preview: SVGSVGElement; erased: Set<string> } | null = null;
+    const pageAt = (clientX: number, clientY: number): PageView | null =>
+      pageViews().find((pv) => {
+        const b = originOf(pv).getBoundingClientRect();
+        return clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom;
+      }) ?? null;
+
+    const erase = (e: PointerEvent) => {
+      const hit = hitAt(e.clientX, e.clientY, true);
+      if (hit && drawing && !drawing.erased.has(hit.id)) {
+        drawing.erased.add(hit.id);
+        latest.current.onErase(hit.id);
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const tool = latest.current.tool;
+      if (tool === 'select' || e.button !== 0) return;
+      const pv = pageAt(e.clientX, e.clientY);
+      if (!pv) return;
+      e.preventDefault();
+      root.setPointerCapture(e.pointerId);
+      const start = toPdf(pv, e.clientX, e.clientY);
+      const preview = svgEl('svg', { class: 'qipu-draw-preview', viewBox: '0 0 100 100', preserveAspectRatio: 'none' }) as SVGSVGElement;
+      pv.div.appendChild(preview);
+      drawing = { pv, kind: tool, start, points: [start], preview, erased: new Set() };
+      if (tool === 'eraser') erase(e);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!drawing) return;
+      if (drawing.kind === 'eraser') return erase(e);
+      const p = toPdf(drawing.pv, e.clientX, e.clientY);
+      drawing.points.push(p);
+      const kind: DrawingKind = drawing.kind === 'pen' ? 'ink' : (drawing.kind as DrawingKind);
+      const position = kind === 'ink' ? { paths: [drawing.points] } : { box: boxFrom(drawing.start, p) };
+      drawing.preview.replaceChildren(
+        ...shapeElements(kind, position, pctOf(drawing.pv), { class: 'qipu-shape', stroke: latest.current.drawColor }),
+      );
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!drawing) return;
+      const d = drawing;
+      drawing = null;
+      d.preview.remove();
+      if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
+      if (d.kind === 'eraser') return;
+      const end = toPdf(d.pv, e.clientX, e.clientY);
+      if (d.kind === 'pen') {
+        const path = simplifyPath([...d.points, end]);
+        if (path.length) latest.current.onDraw({ kind: 'ink', page: d.pv.id, position: { paths: [path] } });
+        return;
+      }
+      const box = boxFrom(d.start, end);
+      // A plain click with a shape tool makes nothing (avoids stray tiny shapes).
+      if (box[2] - box[0] < 4 && box[3] - box[1] < 4) return;
+      latest.current.onDraw({ kind: d.kind as DrawingKind, page: d.pv.id, position: { box } });
+    };
+
+    root.addEventListener('pointerdown', onPointerDown);
+    root.addEventListener('pointermove', onPointerMove);
+    root.addEventListener('pointerup', onPointerUp);
+    root.addEventListener('pointercancel', onPointerUp);
     document.addEventListener('selectionchange', onSelectionChange);
     root.addEventListener('click', onClick);
     root.addEventListener('mousemove', onMove);
     return () => {
+      root.removeEventListener('pointerdown', onPointerDown);
+      root.removeEventListener('pointermove', onPointerMove);
+      root.removeEventListener('pointerup', onPointerUp);
+      root.removeEventListener('pointercancel', onPointerUp);
       cancelAnimationFrame(frame);
       root.removeEventListener('mousemove', onMove);
       clearTimeout(timer);
@@ -452,7 +638,8 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
       const v = viewer.current;
       if (!v || !a.page) return;
       const rects = a.position && 'rects' in a.position ? (a.position.rects as Rect[]) : [];
-      const top = rects.length ? Math.max(...rects.map((r) => r[3])) + 40 : null;
+      const drawn = a.kind !== 'highlight' && a.position ? drawingTop(a.position as { box?: Rect; paths?: Point[][] }) : null;
+      const top = rects.length ? Math.max(...rects.map((r) => r[3])) + 40 : drawn !== null ? drawn + 40 : null;
       v.scrollPageIntoView({ pageNumber: a.page, destArray: top === null ? undefined : [null, { name: 'XYZ' }, null, top, null] });
     },
     scrollToPage: (page) => viewer.current?.scrollPageIntoView({ pageNumber: page }),

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronDown, ChevronUp, Link2, Loader2, Minus, Palette, PenLine, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Circle, Eraser, Link2, Loader2, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, X } from 'lucide-react';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -18,12 +18,22 @@ import { authorsShort, foldText } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
-import { authorDate, continueHighlight, fragmentsOf, locatorForPages, printedPage, type Rect } from './geometry';
+import { authorDate, continueHighlight, drawingTop, fragmentsOf, locatorForPages, printedPage, type Rect } from './geometry';
 import { PaletteDialog } from './PaletteDialog';
-import { PdfView, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit } from './PdfView';
+import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
 import { usePalette } from './usePalette';
 
 type Tab = 'info' | 'annotations' | 'search';
+
+const TOOLS: { id: Tool; icon: typeof Square }[] = [
+  { id: 'select', icon: MousePointer2 },
+  { id: 'square', icon: Square },
+  { id: 'circle', icon: Circle },
+  { id: 'star', icon: Star },
+  { id: 'pen', icon: PenTool },
+  { id: 'eraser', icon: Eraser },
+];
+const KIND_ICONS: Record<Annotation['kind'], typeof Square> = { highlight: PenLine, square: Square, circle: Circle, star: Star, ink: PenTool };
 
 /** Quotes longer than this get a "Show more" arrow in the Annotations list. */
 const LONG_QUOTE = 220;
@@ -69,6 +79,9 @@ export function Reader({ item }: { item: Item }) {
   const [tab, setTab] = useState<Tab>('annotations');
   const [editingPalette, setEditingPalette] = useState(false);
   const [pageSetup, setPageSetup] = useState<DOMRect | null>(null);
+  /** Drawing: the tool in use and the color (slot) for shapes and pen. */
+  const [tool, setTool] = useState<Tool>('select');
+  const [drawSlot, setDrawSlot] = useState<ColorSlot>(1);
   /** "Continue highlight": the highlight that the next selected text will be added to. */
   const [continuing, setContinuing] = useState<string | null>(null);
   const [filter, setFilter] = useState<ColorSlot | null>(null);
@@ -250,6 +263,47 @@ export function Reader({ item }: { item: Item }) {
     }
   };
 
+  /** A finished shape or pen stroke becomes an annotation (one undo step). */
+  const draw = async (d: NewDrawing) => {
+    try {
+      const a = await getData().createAnnotation({
+        itemId: item.id,
+        kind: d.kind,
+        color: drawSlot,
+        page: d.page,
+        position: d.position,
+        locator: `p. ${labelOf(d.page)}`,
+      });
+      lib.upsertAnnotation(a);
+      undo.current.push({
+        run: async () => {
+          await getData().deleteAnnotation(a.id);
+          lib.removeAnnotation(a.id);
+        },
+      });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  /** The eraser removes shapes and strokes (never text highlights); Cmd+Z brings them back. */
+  const erase = async (id: string) => {
+    const a = annotations.find((x) => x.id === id);
+    if (!a || a.kind === 'highlight') return;
+    try {
+      await getData().deleteAnnotation(a.id);
+      lib.removeAnnotation(a.id);
+      undo.current.push({
+        run: async () => {
+          await getData().restoreAnnotation(a.id);
+          lib.upsertAnnotation({ ...a, deletedAt: null });
+        },
+      });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const create = async (slot: ColorSlot) => {
     if (!pending) return;
     const list = pending.list;
@@ -389,9 +443,13 @@ export function Reader({ item }: { item: Item }) {
         } else if (open) {
           const a = annotations.find((x) => x.id === open.id);
           if (a) void recolor(a, slot);
+        } else {
+          // Nothing selected: the color for shapes and pen.
+          setDrawSlot(slot);
         }
       }
       if (e.key === 'Escape') {
+        setTool('select');
         setContinuing(null);
         setOpen(null);
         setPending(null);
@@ -416,7 +474,11 @@ export function Reader({ item }: { item: Item }) {
     if (filter && a.color !== filter) return false;
     if (!annWords.length) return true;
     const { own, inherited } = tagsOf(a.id);
-    const hay = foldText([a.text, a.locator, ...own.map(tagLabel), ...inherited.map(tagLabel), palette[a.color - 1]?.name].filter(Boolean).join(' '));
+    const hay = foldText(
+      [a.text, a.kind !== 'highlight' && t(`kind_${a.kind}`), a.locator, ...own.map(tagLabel), ...inherited.map(tagLabel), palette[a.color - 1]?.name]
+        .filter(Boolean)
+        .join(' '),
+    );
     return annWords.every((w) => hay.includes(w));
   });
 
@@ -579,7 +641,17 @@ export function Reader({ item }: { item: Item }) {
                           onClick={() => select(a)}
                           className={`pr-5 text-left text-[12.5px] ${expanded.has(a.id) ? 'whitespace-pre-line' : 'line-clamp-4'}`}
                         >
-                          {a.text}
+                          {a.kind === 'highlight' ? (
+                            a.text
+                          ) : (
+                            <span className="flex items-center gap-1.5 italic text-sage">
+                              {(() => {
+                                const Icon = KIND_ICONS[a.kind];
+                                return <Icon size={13} strokeWidth={1.8} style={{ color: colors[a.color - 1] }} />;
+                              })()}
+                              {t(`kind_${a.kind}`)}
+                            </span>
+                          )}
                         </button>
                         <span className="flex items-center gap-1 font-mono text-[10.5px] text-stone">
                           {a.locator}
@@ -732,12 +804,38 @@ export function Reader({ item }: { item: Item }) {
             <Plus size={14} />
           </button>
         </span>
+        {/* Tools: select (read and highlight) · shapes · pen · eraser. PDFs only. */}
+        <span role="toolbar" aria-label={t('tools')} className="ml-3 flex items-center gap-0.5 rounded-md bg-sand p-0.5">
+          {TOOLS.map(({ id, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tool === id}
+              onClick={() => setTool(id)}
+              title={t(`tool_${id}`)}
+              aria-label={t(`tool_${id}`)}
+              className="rounded p-1 text-sage hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
+            >
+              <Icon size={14} strokeWidth={1.8} />
+            </button>
+          ))}
+        </span>
         <span className="ml-auto flex items-center gap-1.5">
           {palette.map((p, i) => (
-            <span key={i} title={`${i + 1}${p.name ? ` · ${p.name}` : ''}`} className="flex items-center gap-0.5 font-mono text-[10.5px] text-stone">
-              <span className="h-3.5 w-3.5 rounded-full border border-dust" style={{ background: p.color }} />
+            <button
+              key={i}
+              type="button"
+              onClick={() => setDrawSlot((i + 1) as ColorSlot)}
+              title={`${i + 1}${p.name ? ` · ${p.name}` : ''} — ${t('drawColor')}`}
+              aria-pressed={drawSlot === i + 1}
+              className="flex items-center gap-0.5 rounded-full font-mono text-[10.5px] text-stone"
+            >
+              <span
+                className={`h-3.5 w-3.5 rounded-full border border-dust ${drawSlot === i + 1 && tool !== 'select' ? 'ring-2 ring-accent2 ring-offset-1 ring-offset-paper' : ''}`}
+                style={{ background: p.color }}
+              />
               {i + 1}
-            </span>
+            </button>
           ))}
           <button type="button" onClick={() => setEditingPalette(true)} title={t('editColors')} aria-label={t('editColors')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink">
             <Palette size={14} />
@@ -776,6 +874,10 @@ export function Reader({ item }: { item: Item }) {
               setOpen({ id, anchor });
             }}
             onFindCount={() => undefined}
+            tool={tool}
+            drawColor={colors[drawSlot - 1] ?? colors[0]}
+            onDraw={(d) => void draw(d)}
+            onErase={(id) => void erase(id)}
             onError={setLoadError}
           />
         )}
@@ -877,8 +979,11 @@ export function Reader({ item }: { item: Item }) {
   );
 }
 
+/** How high on its page an annotation starts (PDF y is up), to list them in reading order. */
 function topOf(a: Annotation): number {
-  return a.position && 'rects' in a.position ? Math.max(...(a.position.rects as Rect[]).map((r) => r[3])) : 0;
+  if (!a.position) return 0;
+  if ('rects' in a.position) return Math.max(...(a.position.rects as Rect[]).map((r) => r[3]));
+  return drawingTop(a.position as { box?: Rect; paths?: [number, number][][] }) ?? 0;
 }
 
 /** "PDF page 1 is printed page [17]" (null = automatic: from the PDF or the details' pages). */

@@ -115,3 +115,12 @@ code, kbd, samp, pre {
 .qipu-search-current { background: var(--search-current); opacity: 0.8; }
 .qipu-pdf .textLayer .highlight { background: none !important; }
 .qipu-pdf :focus-visible { outline: none; }
+
+/* Shapes and pen strokes: lines above the text; the text layer ignores the mouse while drawing. */
+.qipu-draw-layer, .qipu-draw-preview { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+.qipu-shape { fill: none; stroke-width: 2.2px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.qipu-shape-hover { stroke-width: 3.4px; }
+.qipu-shape-selected { stroke-width: 3.4px; filter: drop-shadow(0 0 1.5px var(--accent2)); }
+.qipu-pdf:not([data-tool='select']) .textLayer { pointer-events: none; user-select: none; }
+.qipu-pdf:not([data-tool='select']) { cursor: crosshair; touch-action: none; }
+.qipu-pdf[data-tool='eraser'] { cursor: cell; }

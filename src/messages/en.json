@@ -516,6 +516,19 @@
     "showMore": "Show all",
     "showLess": "Show less",
     "noneFound": "No annotation matches.",
-    "noteOnTheseFull": "Note on {count, plural, one {this highlight} other {these # highlights}}"
+    "noteOnTheseFull": "Note on {count, plural, one {this highlight} other {these # highlights}}",
+    "tools": "Tools",
+    "tool_select": "Select and highlight text (Esc)",
+    "tool_square": "Square",
+    "tool_circle": "Circle",
+    "tool_star": "Star",
+    "tool_pen": "Pen",
+    "tool_eraser": "Eraser (shapes and strokes)",
+    "drawColor": "color for shapes and pen",
+    "kind_square": "Square",
+    "kind_circle": "Circle",
+    "kind_star": "Star",
+    "kind_ink": "Pen stroke",
+    "kind_highlight": "Highlight"
   }
 }
