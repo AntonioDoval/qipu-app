@@ -96,11 +96,15 @@ code, kbd, samp, pre {
 }
 
 /* Reader: highlights sit under pdf.js's text layer, so text stays selectable. */
-.qipu-hl-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.qipu-hl-layer { position: absolute; inset: 0; pointer-events: none; }
 .qipu-hl { position: absolute; opacity: 0.42; mix-blend-mode: multiply; border-radius: 2px; }
 .qipu-hl-selected { opacity: 0.62; outline: 2px solid var(--accent2); outline-offset: 1px; }
 .qipu-pdf .textLayer { z-index: 1; }
 .qipu-pdf .textLayer ::selection { background: color-mix(in srgb, var(--accent2) 35%, transparent); }
 .qipu-pdf:focus, .qipu-pdf:focus-visible { outline: none; }
-/* pdf.js search matches: keep them in line with their text (its absolute positioning drifts here). */
-.qipu-pdf .textLayer .highlight { position: relative; margin: 0 -1px; padding: 1px 1px; }
+/* No z-index on these layers: it would isolate them and the color would cover the text instead of tinting it. */
+/* Search matches: Qipu draws them (pdf.js's own marks are hidden; they drift at some zooms). */
+.qipu-search-layer { position: absolute; inset: 0; pointer-events: none; }
+.qipu-search { position: absolute; background: var(--search-hit); mix-blend-mode: multiply; border-radius: 2px; }
+.qipu-search-current { background: var(--search-current); opacity: 0.8; }
+.qipu-pdf .textLayer .highlight { background: none !important; }

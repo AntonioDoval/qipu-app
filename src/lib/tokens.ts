@@ -20,6 +20,9 @@ export const C = {
   kindBibliography: '#4a5b78',
   kindSource:       '#7a6a3e',
   kindNote:         '#8a5a7a',
+  // search matches in the reader: all of them, and the current one
+  searchHit:        '#b9d4f2',
+  searchCurrent:    '#5b93d6',
 } as const;
 
 export type ColorToken = keyof typeof C;

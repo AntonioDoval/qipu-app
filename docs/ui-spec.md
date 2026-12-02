@@ -181,6 +181,11 @@ Tabs: **Info · Annotations · Search**.
 - **Notes from reading** are full, independent notes (`[[links]]`, `#tags`). They open in the right panel next to the text, with "Open as note →". A note can be attached to the whole text or to one or more highlights, and jumps back to them.
 - Changing a palette color recolors all annotations that use it (they store the color slot, not the hex value).
 
+### Citation style (decided 2026-12-02)
+- One **citation style** chosen in **Settings** (APA 6, APA 7, Chicago, MLA… any CSL style) and used everywhere: "Copy with citation", quotes added to notes, "Copy citations" in the library, the Annotations view.
+- Until it exists, Qipu uses author–year with the printed page: "Mauss 1925, p. 81".
+- Page to cite: the first page set by the user for that PDF, else the PDF's own page labels, else the pages in the details ("17-32" → PDF page 1 = p. 17; one extra page = cover sheet), else the PDF page.
+
 ### Download
 - **"Download annotated PDF"** writes standard, **editable** PDF annotations (Highlight, Square, Circle, Polygon for star, Ink for pen) with the exact colors. Each color name goes in the annotation subject. Notes become comments attached to their highlight.
 - The original file in Drive is **never modified**.

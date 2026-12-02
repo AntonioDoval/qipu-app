@@ -501,10 +501,7 @@ export function Reader({ item }: { item: Item }) {
             <Search size={14} className="shrink-0 text-stone" />
             <input
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                pdf.current?.find(e.target.value);
-              }}
+              onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -515,7 +512,7 @@ export function Reader({ item }: { item: Item }) {
               className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] outline-none placeholder:text-stone"
             />
             {query && (
-              <button type="button" onClick={() => (setQuery(''), pdf.current?.find(''))} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
+              <button type="button" onClick={() => setQuery('')} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
                 <X size={14} />
               </button>
             )}
@@ -629,6 +626,7 @@ export function Reader({ item }: { item: Item }) {
             annotations={annotations}
             colors={colors}
             selectedId={selectedId}
+            search={tab === 'search' && query.trim().length >= 2 ? { query, current: hits?.[hitIndex] ? { page: hits[hitIndex].page, k: hits[hitIndex].k } : null } : null}
             onReady={(info) => {
               setPage(info);
               setPdfLabels(info.labels ?? null);

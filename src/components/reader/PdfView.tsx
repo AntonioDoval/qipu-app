@@ -32,6 +32,40 @@ export interface SearchHit {
 const foldChar = (c: string) => c.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().charAt(0) || c;
 const fold = (s: string) => Array.from(s, foldChar).join('');
 
+/** Every occurrence of `query` in a page's text layer, as DOM ranges, in reading order. */
+function matchRanges(layer: HTMLElement, query: string): Range[] {
+  const q = fold(query.trim());
+  if (!q) return [];
+  const nodes: { node: Text; start: number }[] = [];
+  let all = '';
+  const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    if (node.parentElement?.closest('.endOfContent')) continue;
+    nodes.push({ node, start: all.length });
+    all += node.data;
+  }
+  if (!nodes.length) return [];
+  const locate = (pos: number) => {
+    let n = nodes[0];
+    for (const x of nodes) {
+      if (x.start <= pos) n = x;
+      else break;
+    }
+    return { node: n.node, offset: Math.min(pos - n.start, n.node.data.length) };
+  };
+  const hay = fold(all);
+  const out: Range[] = [];
+  for (let i = hay.indexOf(q); i >= 0; i = hay.indexOf(q, i + q.length)) {
+    const a = locate(i);
+    const b = locate(i + q.length);
+    const r = document.createRange();
+    r.setStart(a.node, a.offset);
+    r.setEnd(b.node, b.offset);
+    out.push(r);
+  }
+  return out;
+}
+
 export interface PdfHandle {
   scrollToAnnotation: (a: Annotation) => void;
   scrollToPage: (page: number) => void;
@@ -63,6 +97,8 @@ interface Props {
   /** Hex colors of slots 1–5. */
   colors: string[];
   selectedId: string | null;
+  /** Search marks: every match of `query`, and the current one darker. */
+  search: { query: string; current: { page: number; k: number } | null } | null;
   onReady: (info: PageInfo) => void;
   onPage: (info: PageInfo) => void;
   onSelection: (pending: PendingHighlight[] | null, anchor: DOMRect | null) => void;
@@ -132,6 +168,48 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     );
   };
 
+  // ── Search marks, drawn from the text's own position (exact at any zoom) ──
+  const drawSearch = (pageNumber: number) => {
+    const pv: PageView = viewer.current?.getPageView(pageNumber - 1);
+    if (!pv?.div) return;
+    const s = latest.current.search;
+    const text = pv.div.querySelector('.textLayer') as HTMLElement | null;
+    let layer = pv.div.querySelector('.qipu-search-layer') as HTMLDivElement | null;
+    const ranges = s && s.query.trim().length >= 2 && text ? matchRanges(text, s.query) : [];
+    if (!ranges.length || !text) {
+      layer?.remove();
+      return;
+    }
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'qipu-search-layer';
+      pv.div.insertBefore(layer, text);
+    }
+    const box = text.getBoundingClientRect();
+    layer.replaceChildren(
+      ...ranges.flatMap((r, k) =>
+        [...r.getClientRects()]
+          .filter((c) => c.width > 0.5 && c.height > 0.5)
+          .map((c) => {
+            const el = document.createElement('div');
+            const current = s?.current?.page === pageNumber && s.current.k === k;
+            el.className = current ? 'qipu-search qipu-search-current' : 'qipu-search';
+            el.style.left = `${((c.left - box.left) / box.width) * 100}%`;
+            el.style.top = `${((c.top - box.top) / box.height) * 100}%`;
+            el.style.width = `${(c.width / box.width) * 100}%`;
+            el.style.height = `${(c.height / box.height) * 100}%`;
+            return el;
+          }),
+      ),
+    );
+  };
+
+  useEffect(() => {
+    const v = viewer.current;
+    if (!v) return;
+    for (let n = 1; n <= v.pagesCount; n++) drawSearch(n);
+  }, [props.search?.query, props.search?.current?.page, props.search?.current?.k]);
+
   const drawAll = () => {
     const v = viewer.current;
     if (!v) return;
@@ -182,7 +260,10 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         bus.on('pagechanging', () => latest.current.onPage(info()));
         bus.on('scalechanging', () => latest.current.onPage(info()));
         bus.on('pagerendered', (e: { pageNumber: number }) => drawPage(e.pageNumber));
-        bus.on('textlayerrendered', (e: { pageNumber: number }) => drawPage(e.pageNumber));
+        bus.on('textlayerrendered', (e: { pageNumber: number }) => {
+          drawPage(e.pageNumber);
+          drawSearch(e.pageNumber);
+        });
         bus.on('updatefindmatchescount', (e: { matchesCount: { current: number; total: number } }) =>
           latest.current.onFindCount(e.matchesCount),
         );
@@ -398,36 +479,14 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         if (!layer?.childNodes.length) await new Promise((r) => setTimeout(r, 75));
       }
       if (!layer) return;
-      // The text layer's text, node by node, to turn a position back into a DOM range.
-      const nodes: { node: Text; start: number }[] = [];
-      let all = '';
-      const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-        if (node.parentElement?.closest('.endOfContent')) continue;
-        nodes.push({ node, start: all.length });
-        all += node.data;
-      }
-      const hay = fold(all);
-      const q = fold(query.trim());
-      let at = -1;
-      for (let i = hay.indexOf(q), k = 0; i >= 0; i = hay.indexOf(q, i + q.length), k++) {
-        at = i;
-        if (k === hit.k) break;
-      }
-      if (at < 0) return;
-      const locate = (pos: number) => {
-        const n = [...nodes].reverse().find((x) => x.start <= pos) ?? nodes[0];
-        return { node: n.node, offset: Math.min(pos - n.start, n.node.data.length) };
-      };
-      const a = locate(at);
-      const b = locate(at + q.length);
-      const range = document.createRange();
-      range.setStart(a.node, a.offset);
-      range.setEnd(b.node, b.offset);
+      const ranges = matchRanges(layer, query);
+      const range = ranges[hit.k] ?? ranges.at(-1);
+      if (!range) return;
       const sel = window.getSelection();
       sel?.removeAllRanges();
       sel?.addRange(range);
-      (a.node.parentElement as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+      (range.startContainer.parentElement as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+      for (let n = 1; n <= v.pagesCount; n++) drawSearch(n);
     },
     selectFound: () => {
       const hit = container.current?.querySelectorAll('.textLayer .highlight.selected');
