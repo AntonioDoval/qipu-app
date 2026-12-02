@@ -220,8 +220,9 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       return { fileId, fileName: opts.replace?.fileName ?? name, fileSize: blob.size, sha256: null };
     },
     async readFile(file) {
-      const blob = files.get(file.fileId);
+      const blob = files.get(file.fileId) ?? (file.fileId.startsWith('sample-') ? await samplePdf(file.fileName ?? 'Sample') : null);
       if (!blob) throw new DataError('This file is not in the sample library.');
+      files.set(file.fileId, blob);
       return blob;
     },
 
@@ -450,4 +451,24 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
   };
 
   return api;
+}
+
+/** A small made-up PDF with real text, so the reader can be tried in the sample library. */
+async function samplePdf(name: string): Promise<Blob> {
+  const { makePdf } = await import('@/lib/pdf/testPdf');
+  const sentences = [
+    'The gift is never free: it creates a bond between giver and receiver.',
+    'In many societies, to give, to receive and to return are three obligations.',
+    'Reciprocity organises work in the Andes: ayni between households,',
+    'minga for the whole community, and the feria where goods change hands.',
+    'Exchange is not only economic; it is moral, political and religious at once.',
+    'The spirit of the thing given, the hau, wants to return to its place of origin.',
+    'Markets and gifts coexist; the question is how people move between them.',
+  ];
+  const page = (n: number) => [
+    { text: `${name.replace(/\.pdf$/i, '')} - page ${n}`, size: 16 },
+    ...Array.from({ length: 24 }, (_, i) => ({ text: sentences[(i + n) % sentences.length], size: 11 })),
+  ];
+  const bytes = makePdf([page(1), page(2), page(3), page(4)]);
+  return new Blob([bytes.slice().buffer], { type: 'application/pdf' });
 }

@@ -25,6 +25,10 @@ interface LibraryState {
   reload: () => Promise<void>;
   /** Show a just-saved or just-created item right away, before the next full reload. */
   upsertItem: (item: Item) => void;
+  /** Put a new or changed annotation in the shared list (the reader keeps it up to date). */
+  upsertAnnotation: (a: Annotation) => void;
+  /** Take a deleted annotation out of the shared list. */
+  removeAnnotation: (id: string) => void;
   /** Refresh only tags (e.g. after a note was saved with new #tags). */
   reloadTags: () => Promise<void>;
 }
@@ -76,6 +80,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     setItems((list) => (list.some((i) => i.id === item.id) ? list.map((i) => (i.id === item.id ? item : i)) : [item, ...list]));
   }, []);
 
+  const upsertAnnotation = useCallback((a: Annotation) => {
+    setAnnotations((list) => (list.some((x) => x.id === a.id) ? list.map((x) => (x.id === a.id ? a : x)) : [...list, a]));
+  }, []);
+  const removeAnnotation = useCallback((id: string) => {
+    setAnnotations((list) => list.filter((x) => x.id !== id));
+  }, []);
+
   const reloadTags = useCallback(async () => {
     const data = getData();
     const [t, it] = await Promise.all([data.listTags(), data.listItemTags()]);
@@ -120,8 +131,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       reload,
       upsertItem,
       reloadTags,
+      upsertAnnotation,
+      removeAnnotation,
     };
-  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, reload, upsertItem, reloadTags]);
+  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, reload, upsertItem, reloadTags, upsertAnnotation, removeAnnotation]);
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

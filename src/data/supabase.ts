@@ -363,7 +363,12 @@ export function createSupabaseData(
     },
 
     async readFile(file) {
-      return downloadFile(await driveToken(), file.fileId);
+      const { cachedFile, rememberFile } = await import('@/lib/pdf/fileCache');
+      const cached = await cachedFile(file.fileId);
+      if (cached) return cached;
+      const blob = await downloadFile(await driveToken(), file.fileId);
+      void rememberFile(file.fileId, blob);
+      return blob;
     },
 
     async copyIntoStorage(sourceFileId, name) {

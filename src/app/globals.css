@@ -94,3 +94,11 @@ code, kbd, samp, pre {
   .qipu-row .qipu-row-menu:focus-visible,
   .qipu-row .qipu-row-menu[aria-expanded='true'] { opacity: 1; }
 }
+
+/* Reader: highlights sit under pdf.js's text layer, so text stays selectable. */
+.qipu-hl-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.qipu-hl { position: absolute; opacity: 0.42; mix-blend-mode: multiply; border-radius: 2px; }
+.qipu-hl-selected { opacity: 0.62; outline: 2px solid var(--accent2); outline-offset: 1px; }
+.qipu-pdf .textLayer { z-index: 1; }
+.qipu-pdf .textLayer ::selection { background: color-mix(in srgb, var(--accent2) 35%, transparent); }
+.qipu-pdf:focus, .qipu-pdf:focus-visible { outline: none; }

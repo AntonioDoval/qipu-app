@@ -1,0 +1,471 @@
+'use client';
+
+// The reader (spec §6, build order 1): the PDF, highlights with keys 1–5 or the color dots,
+// a click on a highlight to change it, Cmd/Ctrl+Z to undo, and the right panel
+// (Info · Annotations · Search).
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ChevronDown, ChevronUp, Loader2, Minus, Palette, Plus, Search, X } from 'lucide-react';
+import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
+import { useLibrary } from '@/components/library/LibraryProvider';
+import { ItemDetails } from '@/components/library/ItemDetails';
+import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
+import { useToast } from '@/components/ui/Toaster';
+import { authorsShort } from '@/lib/format';
+import { tagLabel } from '@/lib/tags';
+import { AnnotationPopover } from './AnnotationPopover';
+import { FloatingPanel } from './FloatingPanel';
+import { locatorFor, type Rect } from './geometry';
+import { PaletteDialog } from './PaletteDialog';
+import { PdfView, type PageInfo, type PdfHandle, type PendingHighlight } from './PdfView';
+import { usePalette } from './usePalette';
+
+type Tab = 'info' | 'annotations' | 'search';
+interface UndoStep {
+  run: () => Promise<void>;
+}
+
+const isTyping = (e: KeyboardEvent) => {
+  const el = e.target as HTMLElement | null;
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+};
+
+/** "malinowski1922, p. 81" — the citation that goes with a copied quote. */
+export function citationFor(item: Item, locator: string | null): string {
+  const who = item.citekey ?? (authorsShort(item.csl) || item.title);
+  return locator ? `${who}, ${locator}` : who;
+}
+
+export function Reader({ item }: { item: Item }) {
+  const t = useTranslations('reader');
+  const tCommon = useTranslations('common');
+  const lib = useLibrary();
+  const { toast } = useToast();
+  const { palette, save: savePalette } = usePalette();
+  const colors = useMemo(() => palette.map((p) => p.color), [palette]);
+  const pdf = useRef<PdfHandle>(null);
+
+  const [data, setData] = useState<Uint8Array | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [page, setPage] = useState<PageInfo | null>(null);
+  const [pending, setPending] = useState<{ list: PendingHighlight[]; anchor: DOMRect } | null>(null);
+  const [open, setOpen] = useState<{ id: string; anchor: DOMRect } | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('annotations');
+  const [editingPalette, setEditingPalette] = useState(false);
+  const [filter, setFilter] = useState<ColorSlot | null>(null);
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<{ current: number; total: number } | null>(null);
+  const [annotationTags, setAnnotationTags] = useState<{ annotationId: string; tagId: string; inherited: boolean }[]>([]);
+  const undo = useRef<UndoStep[]>([]);
+
+  const annotations = useMemo(
+    () =>
+      lib.annotations
+        .filter((a) => a.itemId === item.id && !a.deletedAt)
+        .sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || topOf(b) - topOf(a)),
+    [lib.annotations, item.id],
+  );
+
+  // ── Load the PDF (from this browser's copy, or from Drive) ──
+  useEffect(() => {
+    let alive = true;
+    void getData().markOpened(item.id).catch(() => undefined);
+    if (!item.drive) return;
+    getData()
+      .readFile(item.drive)
+      .then(async (blob) => alive && setData(new Uint8Array(await blob.arrayBuffer())))
+      .catch((e: unknown) => alive && setLoadError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      alive = false;
+    };
+  }, [item.id, item.drive]);
+
+  const loadTags = useCallback(async () => setAnnotationTags(await getData().listAnnotationTags()), []);
+  useEffect(() => {
+    // Fetching from outside: state changes only when the answer arrives.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadTags().catch(() => undefined);
+  }, [loadTags]);
+
+  // ── Actions ──
+  const create = useCallback(
+    async (slot: ColorSlot) => {
+      if (!pending) return;
+      const list = pending.list;
+      setPending(null);
+      window.getSelection()?.removeAllRanges();
+      try {
+        const made: Annotation[] = [];
+        for (const p of list) {
+          made.push(
+            await getData().createAnnotation({
+              itemId: item.id,
+              kind: 'highlight',
+              color: slot,
+              page: p.page,
+              position: { rects: p.rects },
+              quote: p.quote,
+              text: p.text,
+              locator: locatorFor(p.page, p.pageLabel),
+            }),
+          );
+        }
+        made.forEach(lib.upsertAnnotation);
+        undo.current.push({
+          run: async () => {
+            for (const a of made) {
+              await getData().deleteAnnotation(a.id);
+              lib.removeAnnotation(a.id);
+            }
+          },
+        });
+      } catch (e) {
+        toast(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [pending, item.id, lib, toast],
+  );
+
+  const recolor = async (a: Annotation, slot: ColorSlot) => {
+    if (a.color === slot) return;
+    const before = a.color;
+    try {
+      lib.upsertAnnotation(await getData().updateAnnotation(a.id, { color: slot }));
+      undo.current.push({ run: async () => lib.upsertAnnotation(await getData().updateAnnotation(a.id, { color: before })) });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const remove = async (a: Annotation) => {
+    setOpen(null);
+    setSelectedId(null);
+    const restore = async () => {
+      await getData().restoreAnnotation(a.id);
+      lib.upsertAnnotation({ ...a, deletedAt: null });
+    };
+    try {
+      await getData().deleteAnnotation(a.id);
+      lib.removeAnnotation(a.id);
+      undo.current.push({ run: restore });
+      toast(t('deleted'), { label: tCommon('undo'), onClick: () => void restore() });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const setTags = async (a: Annotation, paths: string[]) => {
+    try {
+      await getData().setAnnotationTags(a.id, paths);
+      await Promise.all([loadTags(), lib.reloadTags()]);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const copy = async (a: Annotation) => {
+    const text = `“${a.text ?? ''}” (${citationFor(item, a.locator)})`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(t('copied'));
+    } catch {
+      toast(text);
+    }
+  };
+
+  const select = (a: Annotation) => {
+    setSelectedId(a.id);
+    pdf.current?.scrollToAnnotation(a);
+  };
+
+  // ── Keyboard: 1–5 highlight, Esc closes, Cmd/Ctrl+Z undoes ──
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const step = undo.current.pop();
+        if (step) {
+          e.preventDefault();
+          void step.run().catch((err: unknown) => toast(err instanceof Error ? err.message : String(err)));
+        }
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[1-5]$/.test(e.key)) {
+        const slot = Number(e.key) as ColorSlot;
+        if (pending) {
+          e.preventDefault();
+          void create(slot);
+        } else if (open) {
+          const a = annotations.find((x) => x.id === open.id);
+          if (a) void recolor(a, slot);
+        }
+      }
+      if (e.key === 'Escape') {
+        setOpen(null);
+        setPending(null);
+        setSelectedId(null);
+        window.getSelection()?.removeAllRanges();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const tagPath = useMemo(() => new Map(lib.tags.map((tg) => [tg.id, tg.path])), [lib.tags]);
+  const tagsOf = (id: string) => {
+    const rows = annotationTags.filter((r) => r.annotationId === id);
+    const own = rows.filter((r) => !r.inherited).map((r) => tagPath.get(r.tagId)).filter((p): p is string => !!p);
+    const inherited = rows.filter((r) => r.inherited).map((r) => tagPath.get(r.tagId)).filter((p): p is string => !!p && !own.includes(p));
+    return { own, inherited };
+  };
+  const openAnnotation = open ? annotations.find((a) => a.id === open.id) : undefined;
+  const shown = filter ? annotations.filter((a) => a.color === filter) : annotations;
+
+  // ── Right panel ──
+  const tabButton = (id: Tab, label: string, count?: number) => (
+    <button
+      key={id}
+      type="button"
+      role="tab"
+      aria-selected={tab === id}
+      onClick={() => setTab(id)}
+      className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded px-1.5 py-1 text-[12.5px] text-sage aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-sm"
+    >
+      {label}
+      {count !== undefined && count > 0 && <span className="font-mono text-[10.5px] text-stone">{count}</span>}
+    </button>
+  );
+
+  const panel = (
+    <div className="flex flex-col gap-4">
+      <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
+        {tabButton('info', t('tabInfo'))}
+        {tabButton('annotations', t('tabAnnotations'), annotations.length)}
+        {tabButton('search', t('tabSearch'))}
+      </div>
+
+      {tab === 'info' && <ItemDetails item={item} inTrash={false} showOpen={false} />}
+
+      {tab === 'annotations' && (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {palette.map((p, i) => {
+              const slot = (i + 1) as ColorSlot;
+              const n = annotations.filter((a) => a.color === slot).length;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={filter === slot}
+                  onClick={() => setFilter(filter === slot ? null : slot)}
+                  title={p.name ?? t('colorN', { n: i + 1 })}
+                  className="flex items-center gap-1 rounded-full border border-dust px-1.5 py-0.5 text-[11.5px] text-sage aria-pressed:border-accent2 aria-pressed:text-ink"
+                >
+                  <span className="h-3 w-3 rounded-full" style={{ background: p.color }} />
+                  {p.name ? <span className="max-w-[80px] truncate">{p.name}</span> : null}
+                  <span className="font-mono">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {shown.length === 0 ? (
+            <p className="text-[13px] italic text-sage">{annotations.length ? t('noneOfColor') : t('noAnnotations')}</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5">
+              {shown.map((a) => {
+                const { own } = tagsOf(a.id);
+                return (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() => select(a)}
+                      aria-current={a.id === selectedId || undefined}
+                      className="flex w-full gap-2 rounded-md border border-transparent p-1.5 text-left hover:bg-softer aria-[current]:border-dust aria-[current]:bg-softer"
+                    >
+                      <span className="w-1 shrink-0 rounded-full" style={{ background: colors[a.color - 1] }} />
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="line-clamp-4 text-[12.5px]">{a.text}</span>
+                        <span className="font-mono text-[10.5px] text-stone">
+                          {a.locator}
+                          {own.length ? ` · ${own.map(tagLabel).join(', ')}` : ''}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {tab === 'search' && (
+        <div className="flex flex-col gap-2">
+          <form
+            className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              pdf.current?.find(query, { again: true });
+              setTimeout(() => pdf.current?.selectFound(), 350);
+            }}
+          >
+            <Search size={14} className="shrink-0 text-stone" />
+            <input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                pdf.current?.find(e.target.value);
+              }}
+              placeholder={t('searchPlaceholder')}
+              className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] outline-none placeholder:text-stone"
+            />
+            {query && (
+              <button type="button" onClick={() => (setQuery(''), pdf.current?.find(''))} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
+                <X size={14} />
+              </button>
+            )}
+          </form>
+          {query.trim() && (
+            <div className="flex items-center gap-2 text-[12.5px] text-sage">
+              <span>{found && found.total ? t('found', { current: found.current, total: found.total }) : t('notFound')}</span>
+              <span className="ml-auto flex gap-1">
+                {(['previous', 'next'] as const).map((dir) => (
+                  <button
+                    key={dir}
+                    type="button"
+                    disabled={!found?.total}
+                    onClick={() => {
+                      pdf.current?.find(query, { again: true, previous: dir === 'previous' });
+                      setTimeout(() => pdf.current?.selectFound(), 350);
+                    }}
+                    aria-label={t(dir)}
+                    className="rounded border border-dust p-0.5 hover:bg-sand disabled:opacity-40"
+                  >
+                    {dir === 'previous' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+          <p className="text-[12px] text-stone">{t('searchHint')}</p>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <ViewWithPanel panelLabel={t('panel')} panel={panel}>
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px]">
+        <span className="font-mono text-sage">
+          {page ? t('pageOf', { page: page.label ?? page.page, pages: page.pages }) : '—'}
+        </span>
+        <span className="ml-2 flex items-center gap-0.5">
+          <button type="button" onClick={() => pdf.current?.zoomBy(1 / 1.15)} aria-label={t('zoomOut')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink">
+            <Minus size={14} />
+          </button>
+          <button type="button" onClick={() => pdf.current?.fitWidth()} title={t('fitWidth')} className="min-w-[46px] rounded px-1 py-0.5 font-mono text-sage hover:bg-sand hover:text-ink">
+            {page ? `${Math.round(page.scale * 100)}%` : '—'}
+          </button>
+          <button type="button" onClick={() => pdf.current?.zoomBy(1.15)} aria-label={t('zoomIn')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink">
+            <Plus size={14} />
+          </button>
+        </span>
+        <span className="ml-auto flex items-center gap-1.5">
+          {palette.map((p, i) => (
+            <span key={i} title={`${i + 1}${p.name ? ` · ${p.name}` : ''}`} className="flex items-center gap-0.5 font-mono text-[10.5px] text-stone">
+              <span className="h-3.5 w-3.5 rounded-full border border-dust" style={{ background: p.color }} />
+              {i + 1}
+            </span>
+          ))}
+          <button type="button" onClick={() => setEditingPalette(true)} title={t('editColors')} aria-label={t('editColors')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink">
+            <Palette size={14} />
+          </button>
+        </span>
+      </div>
+
+      {/* The document */}
+      <div className="relative min-h-[60vh] flex-1">
+        {!item.drive ? (
+          <p className="p-8 text-center text-[14px] text-sage">{t('noPdf')}</p>
+        ) : loadError ? (
+          <p role="alert" className="p-8 text-center text-[14px] text-danger">
+            {t('loadError', { error: loadError })}
+          </p>
+        ) : !data ? (
+          <p className="flex items-center justify-center gap-2 p-8 text-[14px] text-sage">
+            <Loader2 size={16} className="animate-spin" /> {t('loading')}
+          </p>
+        ) : (
+          <PdfView
+            ref={pdf}
+            data={data}
+            annotations={annotations}
+            colors={colors}
+            selectedId={selectedId}
+            onReady={setPage}
+            onPage={setPage}
+            onSelection={(list, anchor) => setPending(list && anchor ? { list, anchor } : null)}
+            onAnnotationClick={(id, anchor) => {
+              setSelectedId(id);
+              setOpen({ id, anchor });
+            }}
+            onFindCount={setFound}
+            onError={setLoadError}
+          />
+        )}
+        {item.hasTextLayer === false && data && (
+          <p className="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full bg-surface px-3 py-1 text-[12px] text-sage shadow">{t('noTextLayer')}</p>
+        )}
+      </div>
+
+      {/* Color dots next to a text selection: click, or press 1–5 */}
+      {pending && !open && (
+        <FloatingPanel anchor={pending.anchor} onClose={() => setPending(null)} label={t('highlightWith')} width={176} compact>
+          <div className="flex items-center gap-1.5">
+            {palette.map((p, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => void create((i + 1) as ColorSlot)}
+                title={`${i + 1}${p.name ? ` · ${p.name}` : ''}`}
+                aria-label={t('highlightColor', { n: i + 1 })}
+                className="grid h-7 w-7 place-items-center rounded-full border border-dust font-mono text-[11px] text-ink/70 hover:scale-110"
+                style={{ background: p.color }}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+        </FloatingPanel>
+      )}
+
+      {openAnnotation && open && (
+        <AnnotationPopover
+          annotation={openAnnotation}
+          anchor={open.anchor}
+          palette={palette}
+          {...(() => {
+            const { own, inherited } = tagsOf(openAnnotation.id);
+            return { ownTags: own, inheritedTags: inherited };
+          })()}
+          allTags={lib.tags.map((tg) => tg.path)}
+          onColor={(slot) => void recolor(openAnnotation, slot)}
+          onTags={(paths) => void setTags(openAnnotation, paths)}
+          onCopy={() => void copy(openAnnotation)}
+          onDelete={() => void remove(openAnnotation)}
+          onClose={() => setOpen(null)}
+        />
+      )}
+
+      {editingPalette && <PaletteDialog palette={palette} onSave={savePalette} onClose={() => setEditingPalette(false)} />}
+    </ViewWithPanel>
+  );
+}
+
+function topOf(a: Annotation): number {
+  return a.position && 'rects' in a.position ? Math.max(...(a.position.rects as Rect[]).map((r) => r[3])) : 0;
+}

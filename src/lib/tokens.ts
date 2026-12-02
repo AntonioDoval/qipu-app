@@ -24,6 +24,9 @@ export const C = {
 
 export type ColorToken = keyof typeof C;
 
+/** Default highlight colors (keys 1–5): Okabe–Ito, told apart with common color blindness. Same as the database default. */
+export const HIGHLIGHT_DEFAULTS = ['#F0E442', '#009E73', '#CC79A7', '#56B4E9', '#E69F00'] as const;
+
 /** Colors offered for tags (badge backgrounds). Text on them is black or white, whichever reads better. */
 export const TAG_COLORS = [
   { key: 'mustard', hex: '#d9b545' },
