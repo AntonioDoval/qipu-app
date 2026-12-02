@@ -78,7 +78,8 @@ async function fetchAll<T>(
   }
 }
 
-const asJson = (value: unknown) => value as Json;
+// Values Qipu stores as JSON are never null (newer generated types say so for NOT NULL columns).
+const asJson = (value: unknown) => value as NonNullable<Json>;
 const now = () => new Date().toISOString();
 // Postgres text cannot contain the NUL character, which PDF text extraction sometimes produces.
 const cleanText = (text: string) => text.replace(/\u0000/g, '');
