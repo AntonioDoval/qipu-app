@@ -3,7 +3,7 @@
 // It follows the same contract as the Supabase version (and a future offline version would).
 
 import { foldText } from '@/lib/format';
-import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText } from '@/lib/notes';
+import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
 import { itemKeywords } from '@/lib/keywords';
@@ -296,6 +296,16 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
         const body = renameTagInText(note.body!, oldPath, target);
         if (body !== note.body) syncNote(touch(note, { body }));
       }
+    },
+    async deleteTag(path) {
+      for (const note of items.filter((i) => i.kind === 'note' && i.body)) {
+        const body = unTagInText(note.body!, path);
+        if (body !== note.body) syncNote(touch(note, { body }));
+      }
+      const gone = new Set(tags.filter((t) => isTagUnder(t.path, path)).map((t) => t.id));
+      tags = tags.filter((t) => !gone.has(t.id));
+      itemTags = itemTags.filter((r) => !gone.has(r.tagId));
+      annotationTags = annotationTags.filter((r) => !gone.has(r.tagId));
     },
     async setTagColorByPath(path, color) {
       const [tag] = ensureTags([path]);

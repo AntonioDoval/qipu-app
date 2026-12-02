@@ -6,13 +6,12 @@
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Folder, FolderOpen, Hash, Palette, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Folder, FolderOpen, Hash, Plus, Search, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { useToast } from '@/components/ui/Toaster';
-import { Popover } from '@/components/ui/Popover';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
-import { TAG_COLORS } from '@/lib/tokens';
+import { TagMenu } from '@/components/tags/TagMenu';
 import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
@@ -39,7 +38,7 @@ function useOpenSections() {
 
 export function Sidebar() {
   const t = useTranslations('sidebar');
-  const { items, projects, tags, itemProjects, itemTags, reload, reloadTags } = useLibrary();
+  const { items, projects, tags, itemProjects, itemTags, reload } = useLibrary();
   const tagColor = useTagColor();
   const { toast } = useToast();
   const { closeSidebarIfNarrow } = useShell();
@@ -242,16 +241,11 @@ export function Sidebar() {
                         size="md"
                       />
                       <span className="ml-auto font-mono text-[10.5px] text-stone">{tg.count}</span>
-                      <TagColorPicker
-                        label={t('tagColor', { tag: tg.path })}
-                        current={tags.find((x) => x.path.toLowerCase() === tg.path.toLowerCase())?.color ?? null}
-                        onPick={(color) =>
-                          void getData()
-                            .setTagColorByPath(tg.path, color)
-                            .then(reloadTags)
-                            .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e)))
-                        }
-                        noColorLabel={t('noColor')}
+                      <TagMenu
+                        path={tg.path}
+                        color={tags.find((x) => x.path.toLowerCase() === tg.path.toLowerCase())?.color ?? null}
+                        allPaths={tagTree.map((x) => x.path)}
+                        itemCount={tg.count}
                       />
                     </div>
                   ))
@@ -435,47 +429,3 @@ function ProjectTree(props: {
   );
 }
 
-/** Small palette button next to a tag (shown on hover): choose the badge color or none. */
-function TagColorPicker(props: { label: string; current: string | null; onPick: (color: string | null) => void; noColorLabel: string }) {
-  return (
-    <Popover
-      align="right"
-      buttonLabel={props.label}
-      button={() => <Palette size={13} strokeWidth={1.7} />}
-      buttonClassName="grid h-5 w-5 place-items-center rounded text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 aria-expanded:opacity-100 group-hover/tag:opacity-100"
-      panelClassName="w-[172px] p-2"
-    >
-      {(close) => (
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-6 gap-1.5">
-            {TAG_COLORS.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => {
-                  close();
-                  props.onPick(c.hex);
-                }}
-                aria-label={c.key}
-                aria-pressed={props.current?.toLowerCase() === c.hex}
-                title={c.key}
-                className="h-5 w-5 rounded-full border border-dust aria-pressed:ring-2 aria-pressed:ring-accent2 aria-pressed:ring-offset-1"
-                style={{ background: c.hex }}
-              />
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              props.onPick(null);
-            }}
-            className="self-start text-[12px] text-accent hover:underline"
-          >
-            {props.noColorLabel}
-          </button>
-        </div>
-      )}
-    </Popover>
-  );
-}

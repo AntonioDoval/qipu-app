@@ -51,6 +51,15 @@ export function renameLinks(markdown: string, oldTitle: string, newTitle: string
 }
 
 /** After a tag rename: #old → #new and #old/child → #new/child. Case-insensitive. */
+/**
+ * A deleted tag: "#andes" and "#andes/ayni" lose their "#" and stay in the text as plain words,
+ * so nothing the user wrote disappears.
+ */
+export function unTagInText(markdown: string, path: string): string {
+  const re = new RegExp(`(^|[\\s(\\[])#(${escapeRegExp(path)}(?:/[^\\s#()\\[\\]{},;:!?."'«»“”]+)*)(?=$|[\\s#()\\[\\]{},;:!?."'«»“”])`, 'gim');
+  return markdown.replace(re, (_m, before: string, tag: string) => `${before}${tag}`);
+}
+
 export function renameTagInText(markdown: string, oldPath: string, newPath: string): string {
   const re = new RegExp(`(^|[\\s(\\[])#${escapeRegExp(oldPath)}(?=$|[\\s/#()\\[\\]{},;:!?.\"'«»“”])`, 'gim');
   return markdown.replace(re, (_m, before: string) => `${before}#${newPath}`);

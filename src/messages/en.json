@@ -31,9 +31,7 @@
     "settings": "Settings",
     "newSubproject": "New project inside “{name}”",
     "projectNamePlaceholder": "Project name · Enter to create",
-    "projectCreated": "Project “{name}” created",
-    "tagColor": "Color of “{tag}”",
-    "noColor": "No color (inherits from parent)"
+    "projectCreated": "Project “{name}” created"
   },
   "settings": {
     "title": "Settings",
@@ -178,7 +176,9 @@
     "keywords": "Keywords",
     "keywordFilter": "Show everything with “{keyword}”",
     "keywordToTag": "Make “{keyword}” a tag of this item",
-    "keywordPromoted": "Tag “{tag}” added"
+    "keywordPromoted": "Tag “{tag}” added",
+    "removeTag": "Remove “{tag}” from this item",
+    "tagRemoved": "“{tag}” removed from this item"
   },
   "types": {
     "book": "Book",
@@ -397,5 +397,29 @@
     "trashed": "{count, plural, one {# item moved} other {# items moved}} to the trash",
     "restored": "{count, plural, one {# item restored} other {# items restored}}",
     "exported": "{count, plural, one {# reference exported} other {# references exported}} (qipu.bib)"
+  },
+  "tagMenu": {
+    "menu": "Options for “{tag}”",
+    "rename": "Rename",
+    "move": "Move",
+    "color": "Color",
+    "noColor": "No color (inherits from parent)",
+    "delete": "Delete…",
+    "renameTitle": "Rename “{tag}”",
+    "newName": "New name",
+    "renameNote": "Changes on every item, highlight and note (#tag), and its sub-tags.",
+    "invalid": "That name does not work as a tag.",
+    "moveTitle": "Move “{tag}”",
+    "inside": "Inside",
+    "current": "now",
+    "topLevel": "— None: top level —",
+    "moveResult": "It will become “{path}” (with its sub-tags).",
+    "moved": "Now “{tag}”",
+    "deleteTitle": "Delete “{tag}”",
+    "deleteWhat": "It is removed from {count, plural, one {# item} other {# items}}{sub, plural, =0 {} one { and # sub-tag is deleted too} other { and # sub-tags are deleted too}}.",
+    "deleteKeeps": "No item, note or highlight is deleted. In notes, “#tag” stays as a word without #.",
+    "deleteSure": "Yes, delete for good",
+    "deleteAgain": "Are you sure? This cannot be undone.",
+    "deleted": "“{tag}” deleted"
   }
 }

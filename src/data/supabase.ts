@@ -6,7 +6,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 import type { QipuSupabaseClient } from '@/lib/supabase/client';
 import type { Database, Json } from '@/types/database';
 import { foldText } from '@/lib/format';
-import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText } from '@/lib/notes';
+import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
 import { copyFile, createFolder, downloadFile, DriveError, findFolder, renameFile, replaceFileContent, uploadFile } from './drive';
@@ -588,6 +588,29 @@ export function createSupabaseData(
           const body = renameTagInText(note.body ?? '', oldPath, target);
           if (body !== note.body) await api.saveNote(note.id, { title: note.title, body }, note.revision);
         }
+      }
+    },
+
+    async deleteTag(path) {
+      const tags = (await api.listTags()).filter((t) => isTagUnder(t.path, path));
+      if (tags.length === 0) return;
+      const ids = tags.map((t) => t.id);
+      // Notes first: their tags come from their text, so the "#" must go there.
+      const { data: links, error } = await client.from('item_tags').select('item_id').in('tag_id', ids);
+      check(error, 'find notes with this tag');
+      const itemIds = [...new Set((links ?? []).map((l) => l.item_id))];
+      for (const part of chunks(itemIds)) {
+        const { data, error: e2 } = await client.from('items').select(ITEM_COLUMNS).in('id', part).eq('kind', 'note');
+        check(e2, 'load notes');
+        for (const note of (data ?? []).map(toItem)) {
+          const body = unTagInText(note.body ?? '', path);
+          if (body !== note.body) await api.saveNote(note.id, { title: note.title, body }, note.revision);
+        }
+      }
+      // Removing the tags also removes them from items and highlights (on delete cascade).
+      for (const part of chunks(ids)) {
+        const res = await client.from('tags').delete().in('id', part);
+        check(res.error, 'delete the tag');
       }
     },
 

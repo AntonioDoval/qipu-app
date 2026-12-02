@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText } from './notes';
+import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from './notes';
 import { isTagUnder, isValidTagPath, normalizeTagPath, tagAndParents } from './tags';
 
 describe('parseNoteTags', () => {
@@ -72,5 +72,12 @@ describe('tag paths', () => {
     expect(isTagUnder('andes/ayni', 'andes')).toBe(true);
     expect(isTagUnder('Andes', 'andes')).toBe(true);
     expect(isTagUnder('andesmo', 'andes')).toBe(false);
+  });
+});
+
+describe('unTagInText', () => {
+  it('removes only the # of the tag and its sub-tags, keeping the words', () => {
+    expect(unTagInText('Sobre #andes y #andes/ayni, no #andesino ni #other.', 'andes')).toBe('Sobre andes y andes/ayni, no #andesino ni #other.');
+    expect(unTagInText('#Andes al inicio', 'andes')).toBe('Andes al inicio');
   });
 });

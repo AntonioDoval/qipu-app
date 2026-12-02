@@ -31,9 +31,7 @@
     "settings": "Configuración",
     "newSubproject": "Nuevo proyecto dentro de «{name}»",
     "projectNamePlaceholder": "Nombre del proyecto · Enter para crear",
-    "projectCreated": "Proyecto «{name}» creado",
-    "tagColor": "Color de «{tag}»",
-    "noColor": "Sin color (hereda del padre)"
+    "projectCreated": "Proyecto «{name}» creado"
   },
   "settings": {
     "title": "Configuración",
@@ -178,7 +176,9 @@
     "keywords": "Palabras clave",
     "keywordFilter": "Ver todo lo que tiene «{keyword}»",
     "keywordToTag": "Convertir «{keyword}» en etiqueta de este ítem",
-    "keywordPromoted": "Etiqueta «{tag}» agregada"
+    "keywordPromoted": "Etiqueta «{tag}» agregada",
+    "removeTag": "Quitar «{tag}» de este ítem",
+    "tagRemoved": "«{tag}» quitada de este ítem"
   },
   "types": {
     "book": "Libro",
@@ -397,5 +397,29 @@
     "trashed": "{count, plural, one {# ítem movido} other {# ítems movidos}} a la papelera",
     "restored": "{count, plural, one {# ítem restaurado} other {# ítems restaurados}}",
     "exported": "{count, plural, one {# referencia exportada} other {# referencias exportadas}} (qipu.bib)"
+  },
+  "tagMenu": {
+    "menu": "Opciones de «{tag}»",
+    "rename": "Renombrar",
+    "move": "Mover",
+    "color": "Color",
+    "noColor": "Sin color (hereda del padre)",
+    "delete": "Eliminar…",
+    "renameTitle": "Renombrar «{tag}»",
+    "newName": "Nuevo nombre",
+    "renameNote": "Cambia en todos los ítems, resaltados y notas (#etiqueta), y en sus subetiquetas.",
+    "invalid": "Ese nombre no sirve como etiqueta.",
+    "moveTitle": "Mover «{tag}»",
+    "inside": "Dentro de",
+    "current": "ahora",
+    "topLevel": "— Ninguna: nivel superior —",
+    "moveResult": "Va a quedar como «{path}» (con sus subetiquetas).",
+    "moved": "Ahora es «{tag}»",
+    "deleteTitle": "Eliminar «{tag}»",
+    "deleteWhat": "Se quita de {count, plural, one {# ítem} other {# ítems}}{sub, plural, =0 {} one { y se elimina también # subetiqueta} other { y se eliminan también # subetiquetas}}.",
+    "deleteKeeps": "No se borra ningún ítem, nota ni resaltado. En las notas, «#etiqueta» queda como palabra sin #.",
+    "deleteSure": "Sí, eliminar definitivamente",
+    "deleteAgain": "¿Seguro? Esto no se puede deshacer.",
+    "deleted": "«{tag}» eliminada"
   }
 }

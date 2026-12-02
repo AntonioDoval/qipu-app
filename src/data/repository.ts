@@ -87,6 +87,11 @@ export interface QipuData {
   /** Rename a tag and everything under it, also inside note text. */
   renameTag(oldPath: string, newPath: string): Promise<void>;
   setTagColor(tagId: string, color: string | null): Promise<void>;
+  /**
+   * Delete a tag and the tags under it: items and highlights lose it; in notes, "#tag" stays as a
+   * plain word (without #). Nothing else is deleted.
+   */
+  deleteTag(path: string): Promise<void>;
   /** Color a tag by its path; creates it if it only existed as a parent ("andes" of "andes/ayni"). */
   setTagColorByPath(path: string, color: string | null): Promise<Tag>;
 

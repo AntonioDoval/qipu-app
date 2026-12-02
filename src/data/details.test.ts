@@ -66,3 +66,18 @@ describe('saveItemDetails', () => {
     expect(citekeyFits('mayer20021', 'mayer2002')).toBe(false);
   });
 });
+
+describe('deleteTag (sample library)', () => {
+  it('removes the tag and sub-tags from items; notes keep the word', async () => {
+    const data = createMemoryData({ sample: false });
+    const book = await data.createItem({ kind: 'bibliography', type: 'book', title: 'B' });
+    await data.setItemTags(book.id, ['andes/ayni', 'otro']);
+    const note = await data.createItem({ kind: 'note', type: 'note', title: 'N', body: 'texto #andes y #otro' });
+    await data.saveNote(note.id, { title: 'N', body: 'texto #andes y #otro' }, note.revision);
+    await data.deleteTag('andes');
+    expect((await data.listTags()).map((t) => t.path)).toEqual(['otro']);
+    expect((await data.getItem(note.id))?.body).toBe('texto andes y #otro');
+    const links = await data.listItemTags();
+    expect(links.filter((l) => l.itemId === book.id)).toHaveLength(1);
+  });
+});

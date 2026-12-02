@@ -36,6 +36,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   const dates = useDates();
   const { items, facts, projects, reload } = useLibrary();
   const { toast } = useToast();
+  const tCommon = useTranslations('common');
   const ui = useLibraryUI();
   const router = useRouter();
   const uploads = useUploads();
@@ -45,6 +46,19 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   const showKeyword = (k: string) => {
     ui.setKeyword(k);
     router.push('/library');
+  };
+  // Notes get their tags from their text (#tag), so only other items have a remove button.
+  const removeTag = async (path: string) => {
+    try {
+      await getData().setItemTags(item.id, tagPaths.filter((p) => p !== path));
+      await reload();
+      toast(t('tagRemoved', { tag: path }), {
+        label: tCommon('undo'),
+        onClick: () => void getData().setItemTags(item.id, tagPaths).then(reload),
+      });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
   };
   // Turn a document keyword into one of the user's tags, on this item.
   const promote = async (k: string) => {
@@ -177,7 +191,15 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         {tagPaths.length ? (
           <div className="flex flex-wrap gap-1.5">
             {tagPaths.map((path) => (
-              <TagBadge key={path} path={path} color={tagColor(path)} size="md" onClick={() => ui.setTag(path)} />
+              <TagBadge
+                key={path}
+                path={path}
+                color={tagColor(path)}
+                size="md"
+                onClick={() => ui.setTag(path)}
+                onRemove={item.kind !== 'note' && !inTrash ? () => void removeTag(path) : undefined}
+                removeLabel={t('removeTag', { tag: path })}
+              />
             ))}
           </div>
         ) : (

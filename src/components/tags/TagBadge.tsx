@@ -4,6 +4,7 @@
 // for contrast. Used in the sidebar, the library list and the details panel.
 
 import { useCallback, useMemo } from 'react';
+import { X } from 'lucide-react';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { readableOn } from '@/lib/color';
 import { effectiveTagColor } from '@/lib/tags';
@@ -24,6 +25,9 @@ export function TagBadge(props: {
   active?: boolean;
   size?: 'sm' | 'md';
   className?: string;
+  /** Shows a small × that removes the tag (e.g. from one item). */
+  onRemove?: () => void;
+  removeLabel?: string;
 }) {
   const style = props.color ? { background: props.color, color: readableOn(props.color) } : undefined;
   const cls = [
@@ -34,6 +38,18 @@ export function TagBadge(props: {
     props.className ?? '',
   ].join(' ');
   const text = props.label ?? props.path;
+  if (props.onRemove) {
+    return (
+      <span title={props.path} className={`${cls} gap-0.5 pr-1`} style={style}>
+        <button type="button" onClick={props.onClick} className="truncate">
+          {text}
+        </button>
+        <button type="button" onClick={props.onRemove} aria-label={props.removeLabel} title={props.removeLabel} className="grid h-4 w-4 shrink-0 place-items-center rounded-full opacity-60 hover:opacity-100">
+          <X size={11} strokeWidth={2.2} />
+        </button>
+      </span>
+    );
+  }
   return props.onClick ? (
     <button type="button" onClick={props.onClick} title={props.path} className={cls} style={style}>
       <span className="truncate">{text}</span>
