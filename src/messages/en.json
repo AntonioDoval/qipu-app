@@ -31,7 +31,9 @@
     "settings": "Settings",
     "newSubproject": "New project inside “{name}”",
     "projectNamePlaceholder": "Project name · Enter to create",
-    "projectCreated": "Project “{name}” created"
+    "projectCreated": "Project “{name}” created",
+    "tagColor": "Color of “{tag}”",
+    "noColor": "No color (inherits from parent)"
   },
   "settings": {
     "title": "Settings",
@@ -107,7 +109,10 @@
     "spacious": "Spacious",
     "editDetails": "Edit details",
     "rowMenu": "More options for “{title}”",
-    "actions": "Actions"
+    "actions": "Actions",
+    "pdfProcessed": "PDF processed: its text is searchable",
+    "pdfNotProcessed": "PDF not processed: its text is not searchable yet",
+    "pdfNoText": "Scanned PDF: no text to search"
   },
   "auth": {
     "signIn": "Sign in",

@@ -15,6 +15,7 @@ import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
+import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 
 const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
@@ -35,6 +36,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   const router = useRouter();
   const uploads = useUploads();
   const actions = useItemActions();
+  const tagColor = useTagColor();
   const [editing, setEditing] = useState(false);
   const needsProcessing = item.contentSource === 'drive_pdf' && !!item.drive && !isProcessed(item);
   const busy = uploads.processing.has(item.id);
@@ -155,14 +157,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         {tagPaths.length ? (
           <div className="flex flex-wrap gap-1.5">
             {tagPaths.map((path) => (
-              <button
-                key={path}
-                type="button"
-                onClick={() => ui.setTag(path)}
-                className="rounded-full bg-sand px-2 py-px text-[12px] hover:bg-dust"
-              >
-                {path}
-              </button>
+              <TagBadge key={path} path={path} color={tagColor(path)} size="md" onClick={() => ui.setTag(path)} />
             ))}
           </div>
         ) : (

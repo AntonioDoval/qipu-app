@@ -18,6 +18,8 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
+import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
+import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { ImportDialog } from '@/components/import/ImportDialog';
@@ -34,7 +36,7 @@ const COLUMN_WIDTH: Record<Column, string> = {
   created: 'w-[96px]',
   modified: 'w-[96px]',
   tags: 'w-[136px]',
-  has: 'w-[76px]',
+  has: 'w-[56px]',
 };
 
 /** Row height steps (the slider under Columns): space above and below each row, and text size. */
@@ -74,6 +76,7 @@ export function LibraryView() {
   const { toast } = useToast();
   const uploads = useUploads();
   const actions = useItemActions();
+  const tagColor = useTagColor();
   const [editing, setEditing] = useState<Item | null>(null);
   const [importing, setImporting] = useState(false);
   const tImport = useTranslations('import');
@@ -440,6 +443,7 @@ export function LibraryView() {
                   fullDate={dates.full}
                   tagPaths={lib.facts.tagPathsByItem.get(item.id) ?? []}
                   onTag={ui.setTag}
+                  tagColor={tagColor}
                   annotationCount={lib.facts.annotationCount.get(item.id) ?? 0}
                   noteCount={lib.facts.noteCount.get(item.id) ?? 0}
                   snippet={query.fullText ? ui.fullTextHits?.get(item.id) : undefined}
@@ -501,6 +505,7 @@ function Row(props: {
   fullDate: (v: string) => string;
   tagPaths: string[];
   onTag: (path: string) => void;
+  tagColor: (path: string) => string | null;
   annotationCount: number;
   noteCount: number;
   snippet?: { page: number | null; snippet: string };
@@ -575,18 +580,16 @@ function Row(props: {
       <td key="tags" className={`qipu-col-tags ${cell} ${small}`}>
         <div className="flex items-center gap-1 overflow-hidden">
           {props.tagPaths.slice(0, 2).map((path) => (
-            <button
+            <TagBadge
               key={path}
-              type="button"
+              path={path}
+              color={props.tagColor(path)}
+              className="shrink"
               onClick={(e) => {
                 e.stopPropagation();
                 props.onTag(path);
               }}
-              title={path}
-              className="min-w-0 max-w-full shrink truncate whitespace-nowrap rounded-full bg-sand px-2 py-px text-[0.85em] leading-snug hover:bg-dust"
-            >
-              {path}
-            </button>
+            />
           ))}
           {props.tagPaths.length > 2 && <span className="shrink-0 font-mono text-[0.8em] text-stone">+{props.tagPaths.length - 2}</span>}
         </div>
@@ -605,7 +608,21 @@ function Row(props: {
               <PenLine size={12} /> {props.noteCount}
             </span>
           )}
-          {item.contentSource === 'drive_pdf' && <FileText size={12} aria-label="PDF" />}
+          {item.contentSource === 'drive_pdf' &&
+            (isProcessed(item) ? (
+              <FileText
+                size={13}
+                strokeWidth={2}
+                className={item.hasTextLayer === false ? 'text-sage' : 'text-ink'}
+                aria-label={item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}
+              >
+                <title>{item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}</title>
+              </FileText>
+            ) : (
+              <FileText size={13} strokeWidth={1.5} className="text-dust" aria-label={t('pdfNotProcessed')}>
+                <title>{t('pdfNotProcessed')}</title>
+              </FileText>
+            ))}
         </span>
       </td>
     ),

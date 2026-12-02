@@ -31,7 +31,9 @@
     "settings": "Configuración",
     "newSubproject": "Nuevo proyecto dentro de «{name}»",
     "projectNamePlaceholder": "Nombre del proyecto · Enter para crear",
-    "projectCreated": "Proyecto «{name}» creado"
+    "projectCreated": "Proyecto «{name}» creado",
+    "tagColor": "Color de «{tag}»",
+    "noColor": "Sin color (hereda del padre)"
   },
   "settings": {
     "title": "Configuración",
@@ -107,7 +109,10 @@
     "spacious": "Amplio",
     "editDetails": "Editar datos",
     "rowMenu": "Más opciones para «{title}»",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "pdfProcessed": "PDF procesado: se puede buscar en el texto",
+    "pdfNotProcessed": "PDF sin procesar: todavía no se puede buscar en el texto",
+    "pdfNoText": "PDF escaneado: sin texto para buscar"
   },
   "auth": {
     "signIn": "Iniciar sesión",

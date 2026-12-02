@@ -296,6 +296,11 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
         if (body !== note.body) syncNote(touch(note, { body }));
       }
     },
+    async setTagColorByPath(path, color) {
+      const [tag] = ensureTags([path]);
+      tags = tags.map((t) => (t.id === tag.id ? { ...t, color } : t));
+      return { ...tag, color };
+    },
     async setTagColor(tagId, color) {
       tags = tags.map((t) => (t.id === tagId ? { ...t, color } : t));
     },

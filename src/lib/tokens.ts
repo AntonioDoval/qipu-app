@@ -24,5 +24,21 @@ export const C = {
 
 export type ColorToken = keyof typeof C;
 
+/** Colors offered for tags (badge backgrounds). Text on them is black or white, whichever reads better. */
+export const TAG_COLORS = [
+  { key: 'mustard', hex: '#d9b545' },
+  { key: 'sand', hex: '#e3cfa4' },
+  { key: 'terracotta', hex: '#b5523b' },
+  { key: 'rose', hex: '#d68f97' },
+  { key: 'plum', hex: '#8a5a7a' },
+  { key: 'lavender', hex: '#a993c7' },
+  { key: 'navy', hex: '#4a5b78' },
+  { key: 'sky', hex: '#8fb6d6' },
+  { key: 'teal', hex: '#2f7470' },
+  { key: 'moss', hex: '#7f9a5a' },
+  { key: 'mint', hex: '#a8d1b4' },
+  { key: 'graphite', hex: '#55524c' },
+] as const;
+
 /** CSS variable name for a token: paper → --paper, kindNote → --kind-note. */
 export const cssVar = (token: ColorToken) => `--${token.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;

@@ -24,3 +24,13 @@ export function isTagUnder(path: string, ancestor: string): boolean {
   const a = ancestor.toLowerCase();
   return p === a || p.startsWith(a + '/');
 }
+
+/** A tag's color, or its nearest parent's when it has none (tags inherit colors). */
+export function effectiveTagColor(path: string, colorByPath: Map<string, string | null>): string | null {
+  const parts = path.toLowerCase().split('/');
+  for (let n = parts.length; n > 0; n--) {
+    const c = colorByPath.get(parts.slice(0, n).join('/'));
+    if (c) return c;
+  }
+  return null;
+}

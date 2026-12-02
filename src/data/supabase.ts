@@ -591,6 +591,12 @@ export function createSupabaseData(
       }
     },
 
+    async setTagColorByPath(path, color) {
+      const [tag] = await ensureTags([path]);
+      await api.setTagColor(tag.id, color);
+      return { ...tag, color };
+    },
+
     async setTagColor(tagId, color) {
       if (color !== null && !HEX.test(color)) throw new DataError('Colors are written as #RRGGBB.');
       const res = await client.from('tags').update({ color }).eq('id', tagId);
