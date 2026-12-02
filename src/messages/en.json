@@ -424,5 +424,25 @@
     "deleteSure": "Yes, delete for good",
     "deleteAgain": "Are you sure? This cannot be undone.",
     "deleted": "“{tag}” deleted"
+  },
+  "projectMenu": {
+    "menu": "Options for “{name}”",
+    "rename": "Rename",
+    "move": "Move",
+    "delete": "Delete…",
+    "renameTitle": "Rename “{name}”",
+    "newName": "New name",
+    "renamed": "Now called “{name}”",
+    "moveTitle": "Move “{name}”",
+    "inside": "Inside",
+    "topLevel": "— None: top level —",
+    "current": "now",
+    "moveNote": "It moves with its subprojects and items.",
+    "moved": "“{name}” moved",
+    "deleteTitle": "Delete “{name}”",
+    "deleteWhat": "Only the project is deleted. {count, plural, =0 {It has no items.} one {Its # item stays in the library.} other {Its # items stay in the library.}}{sub, plural, =0 {} one { Its subproject moves up a level.} other { Its # subprojects move up a level.}}",
+    "deleteSure": "Yes, delete the project",
+    "deleteAgain": "Are you sure you want to delete “{name}”? This cannot be undone.",
+    "deleted": "Project “{name}” deleted"
   }
 }

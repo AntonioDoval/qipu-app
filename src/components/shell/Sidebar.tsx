@@ -12,6 +12,7 @@ import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { TagMenu } from '@/components/tags/TagMenu';
+import { ProjectMenu } from './ProjectMenu';
 import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
@@ -401,6 +402,7 @@ function ProjectTree(props: {
                 )}
                 <span className="truncate">{p.name}</span>
               </button>
+              <ProjectMenu project={p} itemCount={directItems.length} />
               {props.depth < 19 && (
                 <button
                   type="button"

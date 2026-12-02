@@ -424,5 +424,25 @@
     "deleteSure": "Sí, eliminar definitivamente",
     "deleteAgain": "¿Seguro? Esto no se puede deshacer.",
     "deleted": "«{tag}» eliminada"
+  },
+  "projectMenu": {
+    "menu": "Opciones de «{name}»",
+    "rename": "Renombrar",
+    "move": "Mover",
+    "delete": "Eliminar…",
+    "renameTitle": "Renombrar «{name}»",
+    "newName": "Nuevo nombre",
+    "renamed": "Ahora se llama «{name}»",
+    "moveTitle": "Mover «{name}»",
+    "inside": "Dentro de",
+    "topLevel": "— Ninguno: nivel superior —",
+    "current": "ahora",
+    "moveNote": "Se mueve con sus subproyectos y sus ítems.",
+    "moved": "«{name}» movido",
+    "deleteTitle": "Eliminar «{name}»",
+    "deleteWhat": "Se elimina solo el proyecto. {count, plural, =0 {No tiene ítems.} one {Su # ítem queda en la biblioteca.} other {Sus # ítems quedan en la biblioteca.}}{sub, plural, =0 {} one { Su subproyecto sube un nivel.} other { Sus # subproyectos suben un nivel.}}",
+    "deleteSure": "Sí, eliminar el proyecto",
+    "deleteAgain": "¿Seguro que querés eliminar «{name}»? Esto no se puede deshacer.",
+    "deleted": "Proyecto «{name}» eliminado"
   }
 }
