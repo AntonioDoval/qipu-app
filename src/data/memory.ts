@@ -6,6 +6,7 @@ import { foldText } from '@/lib/format';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
+import { itemKeywords } from '@/lib/keywords';
 import type { QipuData } from './repository';
 import { SAMPLE_ANCHORS, SAMPLE_ANNOTATIONS, SAMPLE_ITEMS, SAMPLE_PROJECTS } from './sample';
 import {
@@ -419,7 +420,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
         return (from ? '…' : '') + piece.join('');
       };
       const results = items
-        .filter((i) => !i.deletedAt && hit(`${i.title} ${i.creatorsText} ${i.citekey ?? ''} ${i.body ?? ''}`))
+        .filter((i) => !i.deletedAt && hit(`${i.title} ${i.creatorsText} ${i.citekey ?? ''} ${itemKeywords(i).join(' ')} ${i.body ?? ''}`))
         .map((i): SearchHit => ({ itemId: i.id, page: null, rank: 1, snippet: snippet(i.body && hit(i.body) ? i.body : i.title) }));
       for (const [itemId, texts] of pages) {
         texts.forEach((text, k) => {

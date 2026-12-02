@@ -33,7 +33,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     { daysAgo: 41, modifiedDaysAgo: 2, tags: ['exchange/kula', 'exchange/reciprocity'], projects: ['ch1', 'sem'], contentSource: 'drive_pdf', drive: { fileId: 'sample-1', fileName: 'malinowski-1922.pdf', fileSize: 8_400_000, sha256: null }, pageCount: 527, hasTextLayer: true }),
   {
     key: 'mauss', kind: 'bibliography', type: 'article-journal', title: 'Essai sur le don',
-    csl: { author: [{ family: 'Mauss', given: 'Marcel' }], issued: { 'date-parts': [[1925]] }, 'container-title': "L'Année sociologique", volume: '1', page: '30–186' },
+    csl: { author: [{ family: 'Mauss', given: 'Marcel' }], issued: { 'date-parts': [[1925]] }, 'container-title': "L'Année sociologique", volume: '1', page: '30–186', keyword: 'don, reciprocidad, prestaciones totales, hau' },
     daysAgo: 39, tags: ['exchange/gift', 'exchange/reciprocity'], projects: ['ch1'],
     contentSource: 'drive_pdf', drive: { fileId: 'sample-2', fileName: 'mauss-1925.pdf', fileSize: 3_100_000, sha256: null }, pageCount: 157, hasTextLayer: true,
   },

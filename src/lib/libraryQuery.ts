@@ -4,6 +4,7 @@
 import type { Item, ItemKind, Project, SearchHit } from '@/data/types';
 import { foldText } from './format';
 import { isTagUnder } from './tags';
+import { hasKeyword, itemKeywords } from './keywords';
 
 export type KindFilter = 'all' | ItemKind;
 export type HasFilter = 'pdf' | 'annotations' | 'notes';
@@ -18,6 +19,8 @@ export interface LibraryQuery {
   kind: KindFilter;
   projectId: string | null;
   tag: string | null;
+  /** A document keyword (the quiet layer under tags). */
+  keyword: string | null;
   has: HasFilter[];
   sort: { key: SortKey; dir: SortDir };
 }
@@ -28,6 +31,7 @@ export const DEFAULT_QUERY: LibraryQuery = {
   kind: 'all',
   projectId: null,
   tag: null,
+  keyword: null,
   has: [],
   sort: { key: 'created', dir: 'desc' },
 };
@@ -60,11 +64,11 @@ export function projectAndDescendants(projects: Project[], projectId: string): S
   return ids;
 }
 
-/** Instant search: title, authors and citekey, without accents, every word must appear. */
+/** Instant search: title, authors, citekey and keywords, without accents, every word must appear. */
 export function quickMatch(item: Item, text: string): boolean {
   const words = foldText(text).split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const haystack = foldText(`${item.title} ${item.creatorsText} ${item.citekey ?? ''}`);
+  const haystack = foldText(`${item.title} ${item.creatorsText} ${item.citekey ?? ''} ${itemKeywords(item).join(' ')}`);
   return words.every((w) => haystack.includes(w));
 }
 
@@ -74,6 +78,7 @@ export function filterItems(items: Item[], q: LibraryQuery, facts: LibraryFacts)
     if (q.kind !== 'all' && item.kind !== q.kind) return false;
     if (inProject && ![...(facts.projectIdsByItem.get(item.id) ?? [])].some((p) => inProject.has(p))) return false;
     if (q.tag && !(facts.tagPathsByItem.get(item.id) ?? []).some((path) => isTagUnder(path, q.tag!))) return false;
+    if (q.keyword && !hasKeyword(item, q.keyword)) return false;
     for (const h of q.has) {
       if (h === 'pdf' && item.contentSource !== 'drive_pdf') return false;
       if (h === 'annotations' && !facts.annotationCount.get(item.id)) return false;

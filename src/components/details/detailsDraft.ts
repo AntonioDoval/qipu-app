@@ -18,6 +18,8 @@ export const CSL_FIELDS = [
   'URL',
   'archive',
   'archive_location',
+  // Not shown in the form; kept so document keywords survive editing and suggestions.
+  'keyword',
 ] as const;
 export type CslField = (typeof CSL_FIELDS)[number];
 
@@ -119,7 +121,7 @@ export function applyCandidate(draft: DetailsDraft, c: Candidate): DetailsDraft 
     title: c.title || draft.title,
     authors: c.csl.author?.length ? c.csl.author.map(toPerson) : draft.authors,
     date: dateText(c.csl) || draft.date,
-    fields: c.source === 'pdf' ? { ...draft.fields, ...fields } : fields,
+    fields: c.source === 'pdf' ? { ...draft.fields, ...fields } : { ...fields, keyword: fields.keyword || draft.fields.keyword },
   };
 }
 

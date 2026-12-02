@@ -5,6 +5,7 @@
 
 import { getData, type DriveFile, type Item } from '@/data';
 import { extractPdf, type PdfExtraction } from './extract';
+import { splitKeywords } from '@/lib/keywords';
 
 /** What was found in the PDF, kept in item.metadata.detected. */
 export interface DetectedDetails {
@@ -13,6 +14,7 @@ export interface DetectedDetails {
   titleGuess: string | null;
   pdfTitle: string | null;
   pdfAuthor: string | null;
+  pdfKeywords?: string | null;
   processedAt: string;
 }
 
@@ -79,15 +81,21 @@ export async function processPdf(
     titleGuess: extraction.titleGuess,
     pdfTitle: extraction.info.title,
     pdfAuthor: extraction.info.author,
+    pdfKeywords: extraction.info.keywords,
     processedAt: new Date().toISOString(),
   };
   const metadata: Record<string, unknown> = { ...item.metadata, detected };
   if (plainText) metadata.plainText = plainText;
 
+  // The PDF's own keywords become the document keywords when it has none yet (never tags).
+  const pdfKeywords = splitKeywords(extraction.info.keywords ?? '');
+  const csl = !item.csl.keyword && pdfKeywords.length ? { ...item.csl, keyword: pdfKeywords.join(', ') } : undefined;
+
   const updated = await data.updateItem(item.id, {
     pageCount: extraction.pageCount,
     hasTextLayer: extraction.hasTextLayer,
     metadata,
+    ...(csl ? { csl } : {}),
   });
   options.onProgress?.('saving', 1, 1);
   return { item: updated, extraction, copyFailed };

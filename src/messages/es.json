@@ -69,7 +69,7 @@
     "emptyBody": "Desde acá vas a poder subir PDFs, importar tu biblioteca de Paperpile y escribir notas. Esas funciones llegan en los próximos pasos.",
     "loadError": "No se pudo cargar la biblioteca.",
     "selectHint": "Elegí un ítem para ver sus detalles.",
-    "searchPlaceholder": "Buscar por título o autor · Enter busca en el texto completo",
+    "searchPlaceholder": "Buscar por título, autor o palabra clave · Enter busca en el texto completo",
     "clearSearch": "Borrar búsqueda",
     "all": "Todo",
     "filter": "Filtrar",
@@ -112,7 +112,10 @@
     "actions": "Acciones",
     "pdfProcessed": "PDF procesado: se puede buscar en el texto",
     "pdfNotProcessed": "PDF sin procesar: todavía no se puede buscar en el texto",
-    "pdfNoText": "PDF escaneado: sin texto para buscar"
+    "pdfNoText": "PDF escaneado: sin texto para buscar",
+    "keyword": "Palabra clave",
+    "anyKeyword": "Cualquiera (escribí para buscar)",
+    "keywordBadge": "Palabra clave: {keyword}"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -170,7 +173,10 @@
     "processHint": "Lee el texto del PDF para poder buscar dentro de él, y guarda una copia en texto plano en tu Drive.",
     "editTitle": "Editar datos",
     "renameFailed": "Los datos se guardaron, pero Drive no dejó renombrar el archivo.",
-    "keywords": "Palabras clave"
+    "keywords": "Palabras clave",
+    "keywordFilter": "Ver todo lo que tiene «{keyword}»",
+    "keywordToTag": "Convertir «{keyword}» en etiqueta de este ítem",
+    "keywordPromoted": "Etiqueta «{tag}» agregada"
   },
   "types": {
     "book": "Libro",

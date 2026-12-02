@@ -12,7 +12,7 @@ export interface PdfExtraction {
   /** False for scanned PDFs (images only, no text to search or highlight). */
   hasTextLayer: boolean;
   /** Title and author written in the PDF's own properties (often empty or wrong). */
-  info: { title: string | null; author: string | null };
+  info: { title: string | null; author: string | null; keywords: string | null };
   dois: string[];
   isbns: string[];
   /** The largest text on page 1: usually the title. */
@@ -72,13 +72,13 @@ export async function extractFromDocument(
   // Identifiers live on the first pages (title page, copyright page) or, in some books, at the end.
   const front = [...pages.slice(0, 8), ...pages.slice(-2)].join('\n');
   const meta = await doc.getMetadata().catch(() => null);
-  const info = (meta?.info ?? {}) as { Title?: string; Author?: string };
+  const info = (meta?.info ?? {}) as { Title?: string; Author?: string; Keywords?: string };
 
   return {
     pageCount,
     pages,
     hasTextLayer: totalChars >= Math.max(40, 25 * pageCount),
-    info: { title: info.Title?.trim() || null, author: info.Author?.trim() || null },
+    info: { title: info.Title?.trim() || null, author: info.Author?.trim() || null, keywords: info.Keywords?.trim() || null },
     dois: findDois(front),
     isbns: findIsbns(front),
     titleGuess,

@@ -25,6 +25,7 @@ interface LibraryUI {
   setKind: (kind: KindFilter) => void;
   setProject: (projectId: string | null) => void;
   setTag: (tag: string | null) => void;
+  setKeyword: (keyword: string | null) => void;
   toggleHas: (has: HasFilter) => void;
   clearFilters: () => void;
   /** The Qipu logo: everything back to the start. */
@@ -112,9 +113,13 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
         leaveTrash();
         setFilters((f) => ({ ...f, tag }));
       },
+      setKeyword: (keyword) => {
+        leaveTrash();
+        setFilters((f) => ({ ...f, keyword }));
+      },
       toggleHas: (h) =>
         setFilters((f) => ({ ...f, has: f.has.includes(h) ? f.has.filter((x) => x !== h) : [...f.has, h] })),
-      clearFilters: () => setFilters((f) => ({ ...f, projectId: null, tag: null, has: [] })),
+      clearFilters: () => setFilters((f) => ({ ...f, projectId: null, tag: null, keyword: null, has: [] })),
       resetAll: () => {
         leaveTrash();
         setFilters(DEFAULT_QUERY);

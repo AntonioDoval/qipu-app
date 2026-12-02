@@ -130,6 +130,7 @@ interface CrossrefWork {
   URL?: string;
   language?: string;
   abstract?: string;
+  subject?: string[];
   score?: number;
 }
 
@@ -159,6 +160,7 @@ export function fromCrossref(w: CrossrefWork): { title: string; type: string; cs
       ISBN: w.ISBN?.[0],
       language: w.language,
       abstract: w.abstract ? stripTags(w.abstract) : undefined,
+      keyword: w.subject?.length ? w.subject.join(', ') : undefined,
     }),
   };
 }

@@ -69,7 +69,7 @@
     "emptyBody": "This is where you will upload PDFs, import your Paperpile library and write notes. Those arrive in the next steps.",
     "loadError": "The library could not be loaded.",
     "selectHint": "Select an item to see its details.",
-    "searchPlaceholder": "Search titles and authors · Enter searches the full text",
+    "searchPlaceholder": "Search by title, author or keyword · Enter searches the full text",
     "clearSearch": "Clear search",
     "all": "All",
     "filter": "Filter",
@@ -112,7 +112,10 @@
     "actions": "Actions",
     "pdfProcessed": "PDF processed: its text is searchable",
     "pdfNotProcessed": "PDF not processed: its text is not searchable yet",
-    "pdfNoText": "Scanned PDF: no text to search"
+    "pdfNoText": "Scanned PDF: no text to search",
+    "keyword": "Keyword",
+    "anyKeyword": "Any (type to search)",
+    "keywordBadge": "Keyword: {keyword}"
   },
   "auth": {
     "signIn": "Sign in",
@@ -170,7 +173,10 @@
     "processHint": "Reads the PDF’s text so you can search inside it, and keeps a plain-text copy in your Drive.",
     "editTitle": "Edit details",
     "renameFailed": "The details were saved, but Drive did not allow renaming the file.",
-    "keywords": "Keywords"
+    "keywords": "Keywords",
+    "keywordFilter": "Show everything with “{keyword}”",
+    "keywordToTag": "Make “{keyword}” a tag of this item",
+    "keywordPromoted": "Tag “{tag}” added"
   },
   "types": {
     "book": "Book",

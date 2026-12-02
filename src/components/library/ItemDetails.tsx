@@ -6,8 +6,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { FileText, Loader2, Pencil, RotateCcw, Trash2 } from 'lucide-react';
-import type { CslName, Item } from '@/data';
+import { FileText, Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { getData, type CslName, type Item } from '@/data';
+import { useToast } from '@/components/ui/Toaster';
+import { itemKeywords } from '@/lib/keywords';
+import { labelToTag } from '@/lib/import/run';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { isProcessed } from '@/lib/pdf/process';
@@ -31,12 +34,30 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   const tLib = useTranslations('library');
   const typeLabel = useTypeLabel();
   const dates = useDates();
-  const { items, facts, projects } = useLibrary();
+  const { items, facts, projects, reload } = useLibrary();
+  const { toast } = useToast();
   const ui = useLibraryUI();
   const router = useRouter();
   const uploads = useUploads();
   const actions = useItemActions();
   const tagColor = useTagColor();
+  const keywords = itemKeywords(item);
+  const showKeyword = (k: string) => {
+    ui.setKeyword(k);
+    router.push('/library');
+  };
+  // Turn a document keyword into one of the user's tags, on this item.
+  const promote = async (k: string) => {
+    const tag = labelToTag(k);
+    if (!tag || tagPaths.some((p) => p.toLowerCase() === tag.toLowerCase())) return;
+    try {
+      await getData().setItemTags(item.id, [...tagPaths, tag]);
+      await reload();
+      toast(t('keywordPromoted', { tag }));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
   const [editing, setEditing] = useState(false);
   const needsProcessing = item.contentSource === 'drive_pdf' && !!item.drive && !isProcessed(item);
   const busy = uploads.processing.has(item.id);
@@ -62,7 +83,6 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
           [t('archive'), csl.archive],
           [t('reference'), csl.archive_location],
           [t('doi'), csl.DOI],
-          [t('keywords'), typeof csl.keyword === 'string' ? csl.keyword : undefined],
           [
             t('content'),
             item.contentSource === 'drive_pdf'
@@ -164,6 +184,31 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
           <Empty>{t('noTags')}</Empty>
         )}
       </Section>
+
+      {keywords.length > 0 && (
+        <Section label={t('keywords')}>
+          <div className="flex flex-wrap gap-1">
+            {keywords.map((k) => (
+              <span key={k} className="group/kw inline-flex items-center rounded-full border border-dust text-[12px] text-sage">
+                <button type="button" onClick={() => showKeyword(k)} title={t('keywordFilter', { keyword: k })} className="px-2 py-px hover:text-ink">
+                  {k}
+                </button>
+                {item.kind !== 'note' && !inTrash && (
+                  <button
+                    type="button"
+                    onClick={() => void promote(k)}
+                    title={t('keywordToTag', { keyword: k })}
+                    aria-label={t('keywordToTag', { keyword: k })}
+                    className="-ml-1 hidden pr-1.5 text-stone hover:text-accent group-hover/kw:inline focus:inline"
+                  >
+                    <Plus size={11} strokeWidth={2} />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section label={t('projects')}>
         {itemProjects.length ? (

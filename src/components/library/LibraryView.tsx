@@ -12,7 +12,8 @@ import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
 import { getData, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
-import { authorsShort, splitSnippet } from '@/lib/format';
+import { authorsShort, foldText, splitSnippet } from '@/lib/format';
+import { itemKeywords } from '@/lib/keywords';
 import { filterItems, sortItems, type HasFilter, type KindFilter, type SortKey } from '@/lib/libraryQuery';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
@@ -112,7 +113,12 @@ export function LibraryView() {
     () => [...new Set([...lib.facts.tagPathsByItem.values()].flat())].sort(),
     [lib.facts.tagPathsByItem],
   );
-  const activeFilters = !!(query.projectId || query.tag || query.has.length);
+  const activeFilters = !!(query.projectId || query.tag || query.keyword || query.has.length);
+  const keywordOptions = useMemo(() => {
+    const byKey = new Map<string, string>();
+    for (const i of lib.items) for (const k of itemKeywords(i)) if (!byKey.has(foldText(k))) byKey.set(foldText(k), k);
+    return [...byKey.values()].sort((a, b) => foldText(a).localeCompare(foldText(b)));
+  }, [lib.items]);
   const heading = ui.trash ? t('trashTitle') : query.kind === 'all' ? t('title') : tKinds(query.kind);
   const show = (c: Column) => ui.columns.includes(c);
 
@@ -258,6 +264,30 @@ export function LibraryView() {
                   ))}
                 </select>
               </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('keyword')}</span>
+                <input
+                  key={query.keyword ?? ''}
+                  defaultValue={query.keyword ?? ''}
+                  list="qipu-keywords"
+                  placeholder={t('anyKeyword')}
+                  onChange={(e) => {
+                    const v = e.target.value.trim();
+                    // Apply when a listed keyword is chosen (or the box is emptied).
+                    if (!v) ui.setKeyword(null);
+                    else {
+                      const match = keywordOptions.find((k) => foldText(k) === foldText(v));
+                      if (match) ui.setKeyword(match);
+                    }
+                  }}
+                  className="rounded-md border border-dust bg-surface px-2 py-1 placeholder:text-stone"
+                />
+                <datalist id="qipu-keywords">
+                  {keywordOptions.map((k) => (
+                    <option key={k} value={k} />
+                  ))}
+                </datalist>
+              </label>
               <fieldset className="flex flex-col gap-1">
                 <legend className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('has')}</legend>
                 {HAS.map((h) => (
@@ -317,6 +347,7 @@ export function LibraryView() {
         <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
           {query.tag && <Badge onRemove={() => ui.setTag(null)}>#{query.tag}</Badge>}
+          {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
           {query.has.map((h) => (
             <Badge key={h} onRemove={() => ui.toggleHas(h)}>
               {t('has')}: {t(h === 'pdf' ? 'hasPdf' : h === 'annotations' ? 'hasAnnotations' : 'hasNotes')}
