@@ -502,6 +502,10 @@
     "pageSetupLabel": "La página 1 de este PDF es la página impresa:",
     "pageSetupNote": "Se usa en las citas de los resaltados («p. 17»). Si no lo cambiás, Qipu la toma de las páginas en los datos (p. ej. «17-32») o de la numeración del PDF.",
     "pageSetupAuto": "Automático",
-    "pageSetupSave": "Guardar"
+    "pageSetupSave": "Guardar",
+    "continue": "Continuar resaltado",
+    "continueAdd": "Agregar a este resaltado",
+    "continueBanner": "Seleccioná el texto que continúa el resaltado",
+    "continueCancel": "Cancelar"
   }
 }

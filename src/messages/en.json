@@ -502,6 +502,10 @@
     "pageSetupLabel": "Page 1 of this PDF is printed page:",
     "pageSetupNote": "Used in the citations of highlights (“p. 17”). Unless you change it, Qipu takes it from the pages in the details (e.g. “17-32”) or from the PDF’s own numbering.",
     "pageSetupAuto": "Automatic",
-    "pageSetupSave": "Save"
+    "pageSetupSave": "Save",
+    "continue": "Continue highlight",
+    "continueAdd": "Add to this highlight",
+    "continueBanner": "Select the text that continues the highlight",
+    "continueCancel": "Cancel"
   }
 }

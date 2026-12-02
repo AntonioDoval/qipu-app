@@ -7,7 +7,7 @@
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Annotation, TextQuote } from '@/data';
-import { cleanSelectedText, contains, mergeLines, type Rect } from './geometry';
+import { cleanSelectedText, contains, fragmentsOf, mergeLines, type Rect } from './geometry';
 
 /** A text selection ready to become a highlight (one per page it covers). */
 export interface PendingHighlight {
@@ -31,6 +31,13 @@ export interface SearchHit {
 /** Lower case, no accents, one character in → one character out (so positions stay the same). */
 const foldChar = (c: string) => c.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().charAt(0) || c;
 const fold = (s: string) => Array.from(s, foldChar).join('');
+
+/** The text of a range in the text layer, with line ends (<br>) as line breaks, not glued words. */
+function rangeText(range: Range): string {
+  const frag = range.cloneContents();
+  frag.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  return frag.textContent ?? '';
+}
 
 /** Every occurrence of `query` in a page's text layer, as DOM ranges, in reading order. */
 function matchRanges(layer: HTMLElement, query: string): Range[] {
@@ -119,6 +126,8 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
   const viewer = useRef<Viewer>(null);
   const eventBus = useRef<any>(null);
   const lastQuery = useRef('');
+  /** The highlight under the mouse: all its pieces light up together. */
+  const hoverId = useRef<string | null>(null);
   const doc = useRef<any>(null);
   /** Page text as the text layer shows it (pieces joined), and with line ends as spaces. */
   const texts = useRef(new Map<number, { plain: string; spaced: string; map: number[] }>());
@@ -134,9 +143,13 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     const pv: PageView = v?.getPageView(pageNumber - 1);
     if (!pv?.div || !pv.viewport) return;
     const { annotations, colors, selectedId } = latest.current;
-    const mine = annotations.filter((a) => a.page === pageNumber && a.position && 'rects' in a.position);
+    // Every piece on this page, of every highlight (a highlight may continue on other pages).
+    const pieces = annotations.flatMap((a) => {
+      const all = fragmentsOf(a);
+      return all.map((f, i) => ({ a, f, n: i + 1, linked: all.length > 1 })).filter((x) => x.f.page === pageNumber);
+    });
     let layer = pv.div.querySelector(`.${LAYER}`) as HTMLDivElement | null;
-    if (!mine.length) {
+    if (!pieces.length) {
       layer?.remove();
       return;
     }
@@ -148,23 +161,49 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
       pv.div.insertBefore(layer, text ?? null);
     }
     const vp = pv.viewport;
+    const pct = (r: Rect) => {
+      // Two corners, PDF points → screen pixels at the current zoom → percent of the page.
+      const [x1, y1] = vp.convertToViewportPoint(r[0], r[1]) as number[];
+      const [x2, y2] = vp.convertToViewportPoint(r[2], r[3]) as number[];
+      return {
+        left: (Math.min(x1, x2) / vp.width) * 100,
+        top: (Math.min(y1, y2) / vp.height) * 100,
+        width: (Math.abs(x2 - x1) / vp.width) * 100,
+        height: (Math.abs(y2 - y1) / vp.height) * 100,
+      };
+    };
+    const hover = hoverId.current;
     layer.replaceChildren(
-      ...mine.flatMap((a) =>
-        (a.position as { rects: Rect[] }).rects.map((r) => {
-          // Two corners, PDF points → screen pixels at the current zoom.
-          const [x1, y1] = vp.convertToViewportPoint(r[0], r[1]) as number[];
-          const [x2, y2] = vp.convertToViewportPoint(r[2], r[3]) as number[];
+      ...pieces.flatMap(({ a, f, n, linked }) => {
+        const color = colors[a.color - 1] ?? colors[0];
+        const els = (f.rects as Rect[]).map((r) => {
+          const box = pct(r);
           const el = document.createElement('div');
-          el.className = a.id === selectedId ? 'qipu-hl qipu-hl-selected' : 'qipu-hl';
+          el.className = ['qipu-hl', linked && 'qipu-hl-linked', a.id === selectedId && 'qipu-hl-selected', a.id === hover && 'qipu-hl-hover']
+            .filter(Boolean)
+            .join(' ');
           el.dataset.id = a.id;
-          el.style.left = `${(Math.min(x1, x2) / vp.width) * 100}%`;
-          el.style.top = `${(Math.min(y1, y2) / vp.height) * 100}%`;
-          el.style.width = `${(Math.abs(x2 - x1) / vp.width) * 100}%`;
-          el.style.height = `${(Math.abs(y2 - y1) / vp.height) * 100}%`;
-          el.style.background = colors[a.color - 1] ?? colors[0];
+          el.style.left = `${box.left}%`;
+          el.style.top = `${box.top}%`;
+          el.style.width = `${box.width}%`;
+          el.style.height = `${box.height}%`;
+          el.style.background = color;
           return el;
-        }),
-      ),
+        });
+        // Pieces of one highlight: a small number in the margin (1, 2, 3…) shows they belong together.
+        if (linked && f.rects.length) {
+          const first = pct(f.rects[0] as Rect);
+          const badge = document.createElement('div');
+          badge.className = 'qipu-hl-badge';
+          badge.dataset.id = a.id;
+          badge.textContent = String(n);
+          badge.style.left = `calc(${first.left}% - 15px)`;
+          badge.style.top = `${first.top}%`;
+          badge.style.background = color;
+          els.push(badge);
+        }
+        return els;
+      }),
     );
   };
 
@@ -315,7 +354,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         part.selectNodeContents(text);
         if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) part.setStart(range.startContainer, range.startOffset);
         if (range.compareBoundaryPoints(Range.END_TO_END, part) < 0) part.setEnd(range.endContainer, range.endOffset);
-        const exact = cleanSelectedText(part.toString());
+        const exact = cleanSelectedText(rangeText(part));
         if (!exact) continue;
         const box = text.getBoundingClientRect();
         const vp = pv.viewport;
@@ -338,8 +377,8 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
           text: exact,
           quote: {
             exact,
-            prefix: cleanSelectedText(prefixText.slice(-40)),
-            suffix: cleanSelectedText(after.toString().slice(0, 40)),
+            prefix: cleanSelectedText(rangeText(before).slice(-40)),
+            suffix: cleanSelectedText(rangeText(after).slice(0, 40)),
             start: prefixText.length,
             end: prefixText.length + part.toString().length,
           },
@@ -358,29 +397,50 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     };
 
     // A click (no selection) on a highlight opens it.
+    /** The highlight (any of its pieces) under a point of the screen. */
+    const hitAt = (clientX: number, clientY: number): { id: string; el: HTMLElement } | null => {
+      for (const pv of pageViews()) {
+        const box = (pv.div as HTMLElement).getBoundingClientRect();
+        if (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) continue;
+        const text = pv.div.querySelector('.textLayer') as HTMLElement | null;
+        const origin = (text ?? pv.div).getBoundingClientRect();
+        const [x, y] = pv.viewport.convertToPdfPoint(clientX - origin.left, clientY - origin.top) as number[];
+        const hit = latest.current.annotations.find((a) =>
+          fragmentsOf(a).some((f) => f.page === pv.id && (f.rects as Rect[]).some((r) => contains(r, x, y))),
+        );
+        if (!hit) return null;
+        const el = (pv.div.querySelector(`.qipu-hl[data-id="${hit.id}"]`) as HTMLElement | null) ?? pv.div;
+        return { id: hit.id, el };
+      }
+      return null;
+    };
+
     const onClick = (e: MouseEvent) => {
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed) return;
-      for (const pv of pageViews()) {
-        const box = (pv.div as HTMLElement).getBoundingClientRect();
-        if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) continue;
-        const text = pv.div.querySelector('.textLayer') as HTMLElement | null;
-        const origin = (text ?? pv.div).getBoundingClientRect();
-        const [x, y] = pv.viewport.convertToPdfPoint(e.clientX - origin.left, e.clientY - origin.top) as number[];
-        const hit = latest.current.annotations.find(
-          (a) => a.page === pv.id && a.position && 'rects' in a.position && a.position.rects.some((r) => contains(r as Rect, x, y)),
-        );
-        if (hit) {
-          const el = pv.div.querySelector(`.qipu-hl[data-id="${hit.id}"]`) as HTMLElement | null;
-          latest.current.onAnnotationClick(hit.id, (el ?? pv.div).getBoundingClientRect());
-        }
-        return;
-      }
+      const hit = hitAt(e.clientX, e.clientY);
+      if (hit) latest.current.onAnnotationClick(hit.id, hit.el.getBoundingClientRect());
+    };
+
+    let frame = 0;
+    const onMove = (e: MouseEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const id = e.buttons ? null : (hitAt(e.clientX, e.clientY)?.id ?? null);
+        if (id === hoverId.current) return;
+        root.querySelectorAll('.qipu-hl-hover').forEach((el) => el.classList.remove('qipu-hl-hover'));
+        hoverId.current = id;
+        if (id) root.querySelectorAll(`.qipu-hl[data-id="${id}"]`).forEach((el) => el.classList.add('qipu-hl-hover'));
+        root.classList.toggle('qipu-pdf-over-hl', !!id);
+      });
     };
 
     document.addEventListener('selectionchange', onSelectionChange);
     root.addEventListener('click', onClick);
+    root.addEventListener('mousemove', onMove);
     return () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener('mousemove', onMove);
       clearTimeout(timer);
       document.removeEventListener('selectionchange', onSelectionChange);
       root.removeEventListener('click', onClick);

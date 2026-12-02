@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanSelectedText, contains, locatorFor, mergeLines, type Rect } from './geometry';
+import { authorDate, cleanSelectedText, contains, continueHighlight, firstPrintedPage, fragmentsOf, locatorFor, locatorForPages, mergeLines, printedPage, type Rect } from './geometry';
 
 describe('mergeLines', () => {
   it('joins pieces of the same line and keeps lines apart', () => {
@@ -33,7 +33,6 @@ describe('helpers', () => {
   });
 });
 
-import { authorDate, firstPrintedPage, printedPage } from './geometry';
 
 describe('printed page numbers', () => {
   const base = { pdfLabel: null, firstPage: null, pagesField: undefined, pageCount: null };
@@ -60,5 +59,23 @@ describe('printed page numbers', () => {
   it('author and year', () => {
     expect(authorDate('Mauss', 1925, 'T')).toBe('Mauss 1925');
     expect(authorDate('', null, 'Informe')).toBe('Informe');
+  });
+});
+
+describe('highlights in several pieces', () => {
+  const a = { page: 8, position: { rects: [[1, 2, 3, 4]] as Rect[] }, quote: { exact: 'At the same time', prefix: '', suffix: '' }, text: 'At the same time' };
+  const label = (n: number) => String(n);
+  it('joins texts with (…) and keeps every piece', () => {
+    const one = continueHighlight(a, [{ page: 8, rects: [[5, 6, 7, 8]], text: 'The unions' }], label);
+    expect(one.text).toBe('At the same time (…) The unions');
+    expect(one.locator).toBe('p. 8');
+    const two = continueHighlight({ ...a, ...one }, [{ page: 9, rects: [[1, 1, 2, 2]], text: 'credit institutions' }], label);
+    expect(two.text).toBe('At the same time (…) The unions (…) credit institutions');
+    expect(two.locator).toBe('pp. 8–9');
+    expect(fragmentsOf({ ...a, ...two }).map((f) => f.page)).toEqual([8, 8, 9]);
+  });
+  it('locators', () => {
+    expect(locatorForPages([3], (n) => String(n + 16))).toBe('p. 19');
+    expect(locatorForPages([4, 3], (n) => String(n + 16))).toBe('pp. 19–20');
   });
 });

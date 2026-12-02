@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Copy, PenLine, Trash2, X } from 'lucide-react';
+import { Copy, Link2, PenLine, Trash2, X } from 'lucide-react';
 import type { Annotation, ColorSlot, PaletteSlot } from '@/data';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { tagLabel, toTagPath } from '@/lib/tags';
@@ -21,6 +21,8 @@ export function AnnotationPopover(props: {
   onColor: (slot: ColorSlot) => void;
   onTags: (paths: string[]) => void;
   onCopy: () => void;
+  /** Add another piece of text to this highlight. */
+  onContinue: () => void;
   notes: { id: string; title: string }[];
   onNewNote: () => void;
   onOpenNote: (id: string) => void;
@@ -41,6 +43,13 @@ export function AnnotationPopover(props: {
 
   return (
     <FloatingPanel anchor={props.anchor} onClose={props.onClose} label={t('annotation')} width={300}>
+      <button
+        type="button"
+        onClick={props.onContinue}
+        className="flex items-center gap-1.5 self-start rounded-md border border-dust px-2 py-1 text-[12.5px] hover:border-accent2 hover:bg-softer"
+      >
+        <Link2 size={13} strokeWidth={1.8} /> {t('continue')}
+      </button>
       <div className="flex items-center gap-1.5">
         {props.palette.map((p, i) => (
           <button

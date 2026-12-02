@@ -760,6 +760,7 @@ export function createSupabaseData(
       if (patch.color !== undefined) row.color = patch.color;
       if (patch.position !== undefined) row.position = patch.position ? asJson(patch.position) : null;
       if (patch.locator !== undefined) row.locator = patch.locator;
+      if (patch.text !== undefined) row.text = patch.text;
       return toAnnotation(must(await client.from('annotations').update(row).eq('id', id).select('*').single(), 'save the annotation'));
     },
 

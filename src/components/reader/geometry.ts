@@ -1,6 +1,8 @@
 // Geometry of highlights. Positions are stored in PDF points (x right, y up, origin at the
 // page's bottom-left), so they do not depend on zoom; on screen they become percentages of the page.
 
+import type { Annotation, HighlightFragment } from '@/data/types';
+
 export type Rect = [number, number, number, number]; // x1, y1, x2, y2 (x1<x2, y1<y2)
 
 export function normalize([a, b, c, d]: Rect): Rect {
@@ -92,4 +94,39 @@ export function printedPage(opts: {
 export function authorDate(authors: string, year: number | null, fallback: string): string {
   const who = authors || fallback;
   return year !== null ? `${who} ${year}` : who;
+}
+
+
+/** The pieces of a highlight, in order: the first one, then the ones added with "continue". */
+export function fragmentsOf(a: Pick<Annotation, 'page' | 'position' | 'quote' | 'text'>): HighlightFragment[] {
+  if (!a.position || !('rects' in a.position) || a.page === null) return [];
+  const first: HighlightFragment = { page: a.page, rects: a.position.rects, text: a.quote?.exact ?? a.text ?? '' };
+  return [first, ...(a.position.more ?? [])];
+}
+
+/** "p. 8", or "pp. 8–9" when the pieces are on several pages. */
+export function locatorForPages(pages: number[], labelOf: (page: number) => string): string {
+  const unique = [...new Set(pages)].sort((x, y) => x - y);
+  if (unique.length === 0) return '';
+  const first = labelOf(unique[0]);
+  const last = labelOf(unique[unique.length - 1]);
+  return unique.length === 1 || first === last ? `p. ${first}` : `pp. ${first}–${last}`;
+}
+
+export const FRAGMENT_JOIN = ' (…) ';
+
+/** Add pieces to a highlight: its position, joined text and locator after the change. */
+export function continueHighlight(
+  a: Pick<Annotation, 'page' | 'position' | 'quote' | 'text'>,
+  added: HighlightFragment[],
+  labelOf: (page: number) => string,
+): { position: { rects: Rect[]; more: HighlightFragment[] }; text: string; locator: string } {
+  const position = a.position && 'rects' in a.position ? a.position : { rects: [] as Rect[] };
+  const more = [...(position.more ?? []), ...added];
+  const all = [...fragmentsOf(a), ...added];
+  return {
+    position: { rects: position.rects as Rect[], more },
+    text: [a.text ?? '', ...added.map((f) => f.text)].filter(Boolean).join(FRAGMENT_JOIN),
+    locator: locatorForPages(all.map((f) => f.page), labelOf),
+  };
 }

@@ -99,6 +99,12 @@ code, kbd, samp, pre {
 .qipu-hl-layer { position: absolute; inset: 0; pointer-events: none; }
 .qipu-hl { position: absolute; opacity: 0.42; mix-blend-mode: multiply; border-radius: 2px; }
 .qipu-hl-selected { opacity: 0.62; outline: 2px solid var(--accent2); outline-offset: 1px; }
+/* Pieces of one highlight ("continue highlight"): a dotted line under each piece and a number in
+   the margin; under the mouse, all pieces light up together. */
+.qipu-hl-linked { border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 60%, transparent); }
+.qipu-hl-hover { opacity: 0.62; }
+.qipu-hl-badge { position: absolute; width: 12px; height: 12px; border-radius: 999px; font: 600 8px/12px ui-monospace, monospace; text-align: center; color: var(--ink); opacity: 0.9; }
+.qipu-pdf-over-hl .textLayer, .qipu-pdf-over-hl .textLayer span { cursor: pointer; }
 .qipu-pdf .textLayer { z-index: 1; }
 .qipu-pdf .textLayer ::selection { background: color-mix(in srgb, var(--accent2) 35%, transparent); }
 .qipu-pdf:focus, .qipu-pdf:focus-visible { outline: none; }
@@ -108,3 +114,4 @@ code, kbd, samp, pre {
 .qipu-search { position: absolute; background: var(--search-hit); mix-blend-mode: multiply; border-radius: 2px; }
 .qipu-search-current { background: var(--search-current); opacity: 0.8; }
 .qipu-pdf .textLayer .highlight { background: none !important; }
+.qipu-pdf :focus-visible { outline: none; }

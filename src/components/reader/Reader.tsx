@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Minus, Palette, PenLine, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Link2, Loader2, Minus, Palette, PenLine, Plus, Search, X } from 'lucide-react';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -18,7 +18,7 @@ import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
-import { authorDate, printedPage, type Rect } from './geometry';
+import { authorDate, continueHighlight, fragmentsOf, locatorForPages, printedPage, type Rect } from './geometry';
 import { PaletteDialog } from './PaletteDialog';
 import { PdfView, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit } from './PdfView';
 import { usePalette } from './usePalette';
@@ -58,6 +58,8 @@ export function Reader({ item }: { item: Item }) {
   const [tab, setTab] = useState<Tab>('annotations');
   const [editingPalette, setEditingPalette] = useState(false);
   const [pageSetup, setPageSetup] = useState<DOMRect | null>(null);
+  /** "Continue highlight": the highlight that the next selected text will be added to. */
+  const [continuing, setContinuing] = useState<string | null>(null);
   const [filter, setFilter] = useState<ColorSlot | null>(null);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -204,8 +206,8 @@ export function Reader({ item }: { item: Item }) {
       const label = (n: number) =>
         printedPage({ page: n, pdfLabel: pdfLabels?.[n - 1] ?? null, firstPage: value, pagesField: updated.csl.page, pageCount: page?.pages ?? null });
       for (const a of annotations) {
-        if (!a.page || !/^p\. /.test(a.locator ?? 'p. ')) continue;
-        const locator = `p. ${label(a.page)}`;
+        if (!a.page || !/^pp?\. /.test(a.locator ?? 'p. ')) continue;
+        const locator = locatorForPages(fragmentsOf(a).map((f) => f.page), label) || `p. ${label(a.page)}`;
         if (locator !== a.locator) lib.upsertAnnotation(await getData().updateAnnotation(a.id, { locator }));
       }
     } catch (e) {
@@ -214,6 +216,25 @@ export function Reader({ item }: { item: Item }) {
   };
 
   // ── Actions ──
+  /** Add the selected text to a highlight as one more piece; the texts are joined with "(…)". */
+  const appendTo = async (id: string) => {
+    const a = annotations.find((x) => x.id === id);
+    if (!a || !pending) return;
+    const added = pending.list.map((p) => ({ page: p.page, rects: p.rects, text: p.text, quote: p.quote }));
+    setPending(null);
+    setContinuing(null);
+    window.getSelection()?.removeAllRanges();
+    const before = { position: a.position, text: a.text, locator: a.locator };
+    try {
+      const next = continueHighlight(a, added, (n) => labelOf(n));
+      lib.upsertAnnotation(await getData().updateAnnotation(a.id, next));
+      setSelectedId(a.id);
+      undo.current.push({ run: async () => lib.upsertAnnotation(await getData().updateAnnotation(a.id, before)) });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const create = async (slot: ColorSlot) => {
     if (!pending) return;
     const list = pending.list;
@@ -314,6 +335,11 @@ export function Reader({ item }: { item: Item }) {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (continuing && pending && (e.key === 'Enter' || /^[1-5]$/.test(e.key))) {
+        e.preventDefault();
+        void appendTo(continuing);
+        return;
+      }
       if (/^[1-5]$/.test(e.key)) {
         const slot = Number(e.key) as ColorSlot;
         if (pending) {
@@ -325,6 +351,7 @@ export function Reader({ item }: { item: Item }) {
         }
       }
       if (e.key === 'Escape') {
+        setContinuing(null);
         setOpen(null);
         setPending(null);
         setSelectedId(null);
@@ -641,13 +668,39 @@ export function Reader({ item }: { item: Item }) {
             onError={setLoadError}
           />
         )}
+        {continuing && (
+          <p className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-3 py-1 text-[12.5px] text-paper shadow">
+            <Link2 size={13} /> {t('continueBanner')}
+            <button type="button" onClick={() => setContinuing(null)} className="ml-1 underline opacity-80 hover:opacity-100">
+              {t('continueCancel')}
+            </button>
+          </p>
+        )}
         {item.hasTextLayer === false && data && (
           <p className="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full bg-surface px-3 py-1 text-[12px] text-sage shadow">{t('noTextLayer')}</p>
         )}
       </div>
 
+      {/* Continuing a highlight: add the selected text to it */}
+      {continuing && pending && !open && (
+        <FloatingPanel anchor={pending.anchor} onClose={() => setPending(null)} label={t('continueAdd')} width={230} compact>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void appendTo(continuing)}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-[12.5px] text-paper hover:opacity-90"
+            >
+              <Link2 size={13} /> {t('continueAdd')}
+            </button>
+            <button type="button" onClick={() => setContinuing(null)} aria-label={t('continueCancel')} className="rounded p-1 text-stone hover:bg-sand hover:text-ink">
+              <X size={14} />
+            </button>
+          </div>
+        </FloatingPanel>
+      )}
+
       {/* Color dots next to a text selection: click, or press 1–5 */}
-      {pending && !open && (
+      {pending && !open && !continuing && (
         <FloatingPanel anchor={pending.anchor} onClose={() => setPending(null)} label={t('highlightWith')} width={176} compact>
           <div className="flex items-center gap-1.5">
             {palette.map((p, i) => (
@@ -680,6 +733,11 @@ export function Reader({ item }: { item: Item }) {
           onColor={(slot) => void recolor(openAnnotation, slot)}
           onTags={(paths) => void setTags(openAnnotation, paths)}
           onCopy={() => void copy(openAnnotation)}
+          onContinue={() => {
+            setContinuing(openAnnotation.id);
+            setSelectedId(openAnnotation.id);
+            setOpen(null);
+          }}
           notes={notesOn(openAnnotation.id).map((n) => ({ id: n.id, title: n.title }))}
           onNewNote={() => void newNote([openAnnotation.id])}
           onOpenNote={(id) => {

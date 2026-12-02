@@ -140,9 +140,21 @@ export interface Project {
 export type AnnotationKind = 'highlight' | 'square' | 'circle' | 'star' | 'ink';
 export type ColorSlot = 1 | 2 | 3 | 4 | 5;
 
-/** Rectangles, a box, or pen paths, in PDF user-space points (not screen pixels). */
+/** One more piece of a highlight that continues elsewhere (possibly on another page). */
+export interface HighlightFragment {
+  page: number;
+  rects: [number, number, number, number][];
+  text: string;
+  quote?: TextQuote;
+}
+
+/**
+ * Rectangles, a box, or pen paths, in PDF user-space points (not screen pixels).
+ * A highlight can continue in more fragments ("continue highlight"): the first one is `rects` on
+ * the annotation's page; the others are in `more`, in the order they were added.
+ */
 export type AnnotationPosition =
-  | { rects: [number, number, number, number][] }
+  | { rects: [number, number, number, number][]; more?: HighlightFragment[] }
   | { box: [number, number, number, number] }
   | { paths: [number, number][][] };
 
@@ -184,7 +196,7 @@ export interface AnnotationDraft {
   locator?: string | null;
 }
 
-export type AnnotationPatch = Partial<Pick<AnnotationDraft, 'color' | 'position' | 'locator'>>;
+export type AnnotationPatch = Partial<Pick<AnnotationDraft, 'color' | 'position' | 'locator' | 'text'>>;
 
 /** A tag on an annotation: its own, or inherited from its item. */
 export interface AnnotationTag {
