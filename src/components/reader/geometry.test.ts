@@ -32,3 +32,33 @@ describe('helpers', () => {
     expect(locatorFor(5, null)).toBe('p. 5');
   });
 });
+
+import { authorDate, firstPrintedPage, printedPage } from './geometry';
+
+describe('printed page numbers', () => {
+  const base = { pdfLabel: null, firstPage: null, pagesField: undefined, pageCount: null };
+  it('reads "17-32"', () => {
+    expect(firstPrintedPage('17-32')).toEqual({ start: 17, end: 32 });
+    expect(firstPrintedPage('17–32')).toEqual({ start: 17, end: 32 });
+    expect(firstPrintedPage('e1234')).toBeNull();
+  });
+  it('uses the pages of the details: PDF page 1 = 17', () => {
+    expect(printedPage({ ...base, page: 1, pagesField: '17-32', pageCount: 16 })).toBe('17');
+    expect(printedPage({ ...base, page: 3, pagesField: '17-32', pageCount: 16 })).toBe('19');
+  });
+  it('skips a cover sheet when the PDF has one page more', () => {
+    expect(printedPage({ ...base, page: 2, pagesField: '17-32', pageCount: 17 })).toBe('17');
+  });
+  it('real PDF labels win over the details; the user\'s choice wins over all', () => {
+    expect(printedPage({ ...base, page: 3, pdfLabel: 'xii', pagesField: '17-32' })).toBe('xii');
+    expect(printedPage({ ...base, page: 3, pdfLabel: '3', pagesField: '17-32', pageCount: 16 })).toBe('19');
+    expect(printedPage({ ...base, page: 3, pdfLabel: 'xii', firstPage: 101 })).toBe('103');
+  });
+  it('falls back on the PDF page', () => {
+    expect(printedPage({ ...base, page: 4 })).toBe('4');
+  });
+  it('author and year', () => {
+    expect(authorDate('Mauss', 1925, 'T')).toBe('Mauss 1925');
+    expect(authorDate('', null, 'Informe')).toBe('Informe');
+  });
+});

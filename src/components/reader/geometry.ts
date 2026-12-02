@@ -50,3 +50,46 @@ export function cleanSelectedText(text: string): string {
 export function locatorFor(page: number, label: string | null): string {
   return `p. ${label && label.trim() ? label.trim() : page}`;
 }
+
+/** "17" from "17-32" / "17–32" / "17": the printed number of the text's first page. */
+export function firstPrintedPage(pages: string | undefined): { start: number; end: number | null } | null {
+  const m = pages?.trim().match(/^(\d+)\s*(?:[-–—]+\s*(\d+))?$/);
+  if (!m) return null;
+  const start = Number(m[1]);
+  const end = m[2] ? Number(m[2]) : null;
+  return end !== null && end < start ? null : { start, end };
+}
+
+/**
+ * The page number to cite for a PDF page, best clue first:
+ *   1. the first page the user set for this PDF (metadata.firstPage)
+ *   2. the PDF's own page labels, when they are real ones ("xii", "17"), not just 1, 2, 3…
+ *   3. the pages in the details ("17-32"): PDF page 1 = 17. If the PDF has one page more than the
+ *      range (a cover sheet, as JSTOR adds), PDF page 2 = 17.
+ *   4. the PDF page number.
+ */
+export function printedPage(opts: {
+  page: number;
+  pdfLabel: string | null;
+  firstPage: number | null;
+  pagesField: string | undefined;
+  pageCount: number | null;
+}): string {
+  const { page, pdfLabel, firstPage, pageCount } = opts;
+  if (firstPage !== null && Number.isFinite(firstPage)) return String(firstPage + page - 1);
+  if (pdfLabel && pdfLabel.trim() && pdfLabel.trim() !== String(page)) return pdfLabel.trim();
+  const range = firstPrintedPage(opts.pagesField);
+  if (range && range.start > 1) {
+    const length = range.end !== null ? range.end - range.start + 1 : null;
+    const cover = length !== null && pageCount !== null && pageCount === length + 1;
+    if (cover) return page === 1 ? String(page) : String(range.start + page - 2);
+    return String(range.start + page - 1);
+  }
+  return String(page);
+}
+
+/** "Mauss 1925, p. 81": author and year, the way it is cited in a paper. */
+export function authorDate(authors: string, year: number | null, fallback: string): string {
+  const who = authors || fallback;
+  return year !== null ? `${who} ${year}` : who;
+}

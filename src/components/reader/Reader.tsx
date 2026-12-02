@@ -18,9 +18,9 @@ import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
-import { locatorFor, type Rect } from './geometry';
+import { authorDate, printedPage, type Rect } from './geometry';
 import { PaletteDialog } from './PaletteDialog';
-import { PdfView, type PageInfo, type PdfHandle, type PendingHighlight } from './PdfView';
+import { PdfView, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit } from './PdfView';
 import { usePalette } from './usePalette';
 
 type Tab = 'info' | 'annotations' | 'search';
@@ -33,9 +33,9 @@ const isTyping = (e: KeyboardEvent) => {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 };
 
-/** "malinowski1922, p. 81" — the citation that goes with a copied quote. */
+/** "Mauss 1925, p. 81" — the citation that goes with a copied quote. */
 export function citationFor(item: Item, locator: string | null): string {
-  const who = item.citekey ?? (authorsShort(item.csl) || item.title);
+  const who = authorDate(authorsShort(item.csl), item.year, item.title);
   return locator ? `${who}, ${locator}` : who;
 }
 
@@ -51,14 +51,18 @@ export function Reader({ item }: { item: Item }) {
   const [data, setData] = useState<Uint8Array | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState<PageInfo | null>(null);
+  const [pdfLabels, setPdfLabels] = useState<(string | null)[] | null>(null);
   const [pending, setPending] = useState<{ list: PendingHighlight[]; anchor: DOMRect } | null>(null);
   const [open, setOpen] = useState<{ id: string; anchor: DOMRect } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('annotations');
   const [editingPalette, setEditingPalette] = useState(false);
+  const [pageSetup, setPageSetup] = useState<DOMRect | null>(null);
   const [filter, setFilter] = useState<ColorSlot | null>(null);
   const [query, setQuery] = useState('');
-  const [found, setFound] = useState<{ current: number; total: number } | null>(null);
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [hitIndex, setHitIndex] = useState(-1);
+  const [searching, setSearching] = useState<{ done: number; total: number } | null>(null);
   const [annotationTags, setAnnotationTags] = useState<{ annotationId: string; tagId: string; inherited: boolean }[]>([]);
   const undo = useRef<UndoStep[]>([]);
   // Notes from reading: the one open in the panel, which highlights each note is attached to,
@@ -138,44 +142,112 @@ export function Reader({ item }: { item: Item }) {
     }
   };
 
-  // ── Actions ──
-  const create = useCallback(
-    async (slot: ColorSlot) => {
-      if (!pending) return;
-      const list = pending.list;
-      setPending(null);
-      window.getSelection()?.removeAllRanges();
-      try {
-        const made: Annotation[] = [];
-        for (const p of list) {
-          made.push(
-            await getData().createAnnotation({
-              itemId: item.id,
-              kind: 'highlight',
-              color: slot,
-              page: p.page,
-              position: { rects: p.rects },
-              quote: p.quote,
-              text: p.text,
-              locator: locatorFor(p.page, p.pageLabel),
-            }),
-          );
-        }
-        made.forEach(lib.upsertAnnotation);
-        undo.current.push({
-          run: async () => {
-            for (const a of made) {
-              await getData().deleteAnnotation(a.id);
-              lib.removeAnnotation(a.id);
-            }
-          },
-        });
-      } catch (e) {
-        toast(e instanceof Error ? e.message : String(e));
+  // ── Search: every match in the text, listed page by page ──
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing results when the box is emptied
+      setHits(null);
+      setHitIndex(-1);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      setSearching({ done: 0, total: page?.pages ?? 0 });
+      void pdf.current
+        ?.searchAll(q, (done, total) => alive && setSearching({ done, total }))
+        .then((list) => {
+          if (!alive) return;
+          setHits(list);
+          setHitIndex(-1);
+        })
+        .finally(() => alive && setSearching(null));
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [query, data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const goToHit = (i: number) => {
+    if (!hits?.length) return;
+    const n = (i + hits.length) % hits.length;
+    setHitIndex(n);
+    void pdf.current?.selectHit(hits[n], query);
+  };
+
+  // ── Page numbers to cite: printed page, not PDF page ──
+  const firstPage = typeof item.metadata.firstPage === 'number' ? item.metadata.firstPage : null;
+  const labelOf = (n: number, pdfLabel: string | null = pdfLabels?.[n - 1] ?? null) =>
+    printedPage({ page: n, pdfLabel, firstPage, pagesField: item.csl.page, pageCount: page?.pages ?? item.pageCount });
+
+  // Highlights made before this rule existed say "p. 1" for PDF page 1: give them the printed page.
+  const relabelled = useRef(false);
+  useEffect(() => {
+    if (!page || relabelled.current) return;
+    relabelled.current = true;
+    for (const a of annotations) {
+      if (!a.page || a.locator !== `p. ${a.page}`) continue;
+      const locator = `p. ${labelOf(a.page)}`;
+      if (locator !== a.locator) void getData().updateAnnotation(a.id, { locator }).then(lib.upsertAnnotation).catch(() => undefined);
+    }
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** The user says which printed page PDF page 1 is (null = automatic); highlights follow. */
+  const setFirstPage = async (value: number | null) => {
+    const metadata = { ...item.metadata };
+    if (value === null) delete metadata.firstPage;
+    else metadata.firstPage = value;
+    try {
+      const updated = await getData().updateItem(item.id, { metadata });
+      lib.upsertItem(updated);
+      const label = (n: number) =>
+        printedPage({ page: n, pdfLabel: pdfLabels?.[n - 1] ?? null, firstPage: value, pagesField: updated.csl.page, pageCount: page?.pages ?? null });
+      for (const a of annotations) {
+        if (!a.page || !/^p\. /.test(a.locator ?? 'p. ')) continue;
+        const locator = `p. ${label(a.page)}`;
+        if (locator !== a.locator) lib.upsertAnnotation(await getData().updateAnnotation(a.id, { locator }));
       }
-    },
-    [pending, item.id, lib, toast],
-  );
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  // ── Actions ──
+  const create = async (slot: ColorSlot) => {
+    if (!pending) return;
+    const list = pending.list;
+    setPending(null);
+    window.getSelection()?.removeAllRanges();
+    try {
+      const made: Annotation[] = [];
+      for (const p of list) {
+        made.push(
+          await getData().createAnnotation({
+            itemId: item.id,
+            kind: 'highlight',
+            color: slot,
+            page: p.page,
+            position: { rects: p.rects },
+            quote: p.quote,
+            text: p.text,
+            locator: `p. ${labelOf(p.page, p.pageLabel)}`,
+          }),
+        );
+      }
+      made.forEach(lib.upsertAnnotation);
+      undo.current.push({
+        run: async () => {
+          for (const a of made) {
+            await getData().deleteAnnotation(a.id);
+            lib.removeAnnotation(a.id);
+          }
+        },
+      });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   const recolor = async (a: Annotation, slot: ColorSlot) => {
     if (a.color === slot) return;
@@ -425,20 +497,19 @@ export function Reader({ item }: { item: Item }) {
 
       {tab === 'search' && (
         <div className="flex flex-col gap-2">
-          <form
-            className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              pdf.current?.find(query, { again: true });
-              setTimeout(() => pdf.current?.selectFound(), 350);
-            }}
-          >
+          <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
             <Search size={14} className="shrink-0 text-stone" />
             <input
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 pdf.current?.find(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  goToHit(e.shiftKey ? hitIndex - 1 : hitIndex + 1);
+                }
               }}
               placeholder={t('searchPlaceholder')}
               className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] outline-none placeholder:text-stone"
@@ -448,20 +519,23 @@ export function Reader({ item }: { item: Item }) {
                 <X size={14} />
               </button>
             )}
-          </form>
-          {query.trim() && (
+          </div>
+          {query.trim().length >= 2 && (
             <div className="flex items-center gap-2 text-[12.5px] text-sage">
-              <span>{found && found.total ? t('found', { current: found.current, total: found.total }) : t('notFound')}</span>
+              <span>
+                {searching
+                  ? t('searching', { done: searching.done, total: searching.total })
+                  : hits && hits.length
+                    ? t('matches', { count: hits.length })
+                    : t('notFound')}
+              </span>
               <span className="ml-auto flex gap-1">
                 {(['previous', 'next'] as const).map((dir) => (
                   <button
                     key={dir}
                     type="button"
-                    disabled={!found?.total}
-                    onClick={() => {
-                      pdf.current?.find(query, { again: true, previous: dir === 'previous' });
-                      setTimeout(() => pdf.current?.selectFound(), 350);
-                    }}
+                    disabled={!hits?.length}
+                    onClick={() => goToHit(dir === 'previous' ? hitIndex - 1 : hitIndex + 1)}
                     aria-label={t(dir)}
                     className="rounded border border-dust p-0.5 hover:bg-sand disabled:opacity-40"
                   >
@@ -471,7 +545,29 @@ export function Reader({ item }: { item: Item }) {
               </span>
             </div>
           )}
-          <p className="text-[12px] text-stone">{t('searchHint')}</p>
+          {hits && hits.length > 0 ? (
+            <ol className="flex flex-col">
+              {hits.map((h, i) => (
+                <li key={`${h.page}-${h.k}`}>
+                  {(i === 0 || hits[i - 1].page !== h.page) && (
+                    <p className="mb-1 mt-2 font-mono text-[10.5px] uppercase tracking-wider text-stone">{t('pageLabel', { page: labelOf(h.page) })}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => goToHit(i)}
+                    aria-current={i === hitIndex || undefined}
+                    className="mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
+                  >
+                    …{h.before}
+                    <mark className="rounded-sm bg-soft px-0.5 text-ink">{h.match}</mark>
+                    {h.after}…
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-[12px] text-stone">{t('searchHint')}</p>
+          )}
         </div>
       )}
     </div>
@@ -481,9 +577,15 @@ export function Reader({ item }: { item: Item }) {
     <ViewWithPanel panelLabel={t('panel')} panel={panel}>
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px]">
-        <span className="font-mono text-sage">
-          {page ? t('pageOf', { page: page.label ?? page.page, pages: page.pages }) : '—'}
-        </span>
+        <button
+          type="button"
+          disabled={!page}
+          onClick={(e) => setPageSetup(e.currentTarget.getBoundingClientRect())}
+          title={t('pageSetupHint')}
+          className="rounded px-1 py-0.5 font-mono text-sage hover:bg-sand hover:text-ink"
+        >
+          {page ? t('pageOf', { page: labelOf(page.page, page.label), pdfPage: page.page, pages: page.pages }) : '—'}
+        </button>
         <span className="ml-2 flex items-center gap-0.5">
           <button type="button" onClick={() => pdf.current?.zoomBy(1 / 1.15)} aria-label={t('zoomOut')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink">
             <Minus size={14} />
@@ -527,14 +629,17 @@ export function Reader({ item }: { item: Item }) {
             annotations={annotations}
             colors={colors}
             selectedId={selectedId}
-            onReady={setPage}
+            onReady={(info) => {
+              setPage(info);
+              setPdfLabels(info.labels ?? null);
+            }}
             onPage={setPage}
             onSelection={(list, anchor) => setPending(list && anchor ? { list, anchor } : null)}
             onAnnotationClick={(id, anchor) => {
               setSelectedId(id);
               setOpen({ id, anchor });
             }}
-            onFindCount={setFound}
+            onFindCount={() => undefined}
             onError={setLoadError}
           />
         )}
@@ -588,6 +693,18 @@ export function Reader({ item }: { item: Item }) {
         />
       )}
 
+      {pageSetup && (
+        <FirstPagePanel
+          anchor={pageSetup}
+          current={firstPage}
+          suggested={Number(labelOf(1)) || 1}
+          onSave={(v) => {
+            setPageSetup(null);
+            void setFirstPage(v);
+          }}
+          onClose={() => setPageSetup(null)}
+        />
+      )}
       {editingPalette && <PaletteDialog palette={palette} onSave={savePalette} onClose={() => setEditingPalette(false)} />}
     </ViewWithPanel>
   );
@@ -595,4 +712,44 @@ export function Reader({ item }: { item: Item }) {
 
 function topOf(a: Annotation): number {
   return a.position && 'rects' in a.position ? Math.max(...(a.position.rects as Rect[]).map((r) => r[3])) : 0;
+}
+
+/** "PDF page 1 is printed page [17]" (null = automatic: from the PDF or the details' pages). */
+function FirstPagePanel(props: { anchor: DOMRect; current: number | null; suggested: number; onSave: (v: number | null) => void; onClose: () => void }) {
+  const t = useTranslations('reader');
+  const [value, setValue] = useState(String(props.current ?? props.suggested));
+  return (
+    <FloatingPanel anchor={props.anchor} onClose={props.onClose} label={t('pageSetupTitle')} width={280}>
+      <form
+        className="flex flex-col gap-2 text-[13px]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const n = Number(value);
+          if (Number.isInteger(n) && n > 0) props.onSave(n);
+        }}
+      >
+        <label className="flex flex-col gap-1">
+          <span>{t('pageSetupLabel')}</span>
+          <input
+            autoFocus
+            inputMode="numeric"
+            value={value}
+            onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ''))}
+            className="w-24 rounded-md border border-dust bg-surface px-2 py-1 font-mono outline-none focus:border-accent2"
+          />
+        </label>
+        <p className="text-[12px] text-stone">{t('pageSetupNote')}</p>
+        <div className="flex gap-2">
+          {props.current !== null && (
+            <button type="button" onClick={() => props.onSave(null)} className="text-[12.5px] text-accent hover:underline">
+              {t('pageSetupAuto')}
+            </button>
+          )}
+          <button type="submit" className="ml-auto rounded-md bg-accent px-3 py-1 text-[12.5px] text-paper hover:opacity-90">
+            {t('pageSetupSave')}
+          </button>
+        </div>
+      </form>
+    </FloatingPanel>
+  );
 }

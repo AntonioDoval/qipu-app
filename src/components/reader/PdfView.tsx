@@ -18,6 +18,20 @@ export interface PendingHighlight {
   quote: TextQuote;
 }
 
+/** One search result: the k-th match on a page, with a little text around it. */
+export interface SearchHit {
+  page: number;
+  /** Which match on that page (0 = first). */
+  k: number;
+  before: string;
+  match: string;
+  after: string;
+}
+
+/** Lower case, no accents, one character in → one character out (so positions stay the same). */
+const foldChar = (c: string) => c.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().charAt(0) || c;
+const fold = (s: string) => Array.from(s, foldChar).join('');
+
 export interface PdfHandle {
   scrollToAnnotation: (a: Annotation) => void;
   scrollToPage: (page: number) => void;
@@ -26,6 +40,12 @@ export interface PdfHandle {
   find: (query: string, options?: { again?: boolean; previous?: boolean }) => void;
   /** Select the current search hit, so 1–5 can highlight it. */
   selectFound: () => void;
+  /** Every match in the whole text, page by page. */
+  searchAll: (query: string, onProgress?: (done: number, total: number) => void) => Promise<SearchHit[]>;
+  /** Go to one match and select it (so 1–5 highlights it). */
+  selectHit: (hit: SearchHit, query: string) => Promise<void>;
+  /** The PDF's own label of a page ("xii"), if it has one. */
+  pdfLabel: (page: number) => string | null;
 }
 
 export interface PageInfo {
@@ -33,6 +53,8 @@ export interface PageInfo {
   pages: number;
   label: string | null;
   scale: number;
+  /** The PDF's own page labels ("i", "ii", "1"…), when it has them. */
+  labels?: (string | null)[] | null;
 }
 
 interface Props {
@@ -61,6 +83,9 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
   const viewer = useRef<Viewer>(null);
   const eventBus = useRef<any>(null);
   const lastQuery = useRef('');
+  const doc = useRef<any>(null);
+  /** Page text as the text layer shows it (pieces joined), and with line ends as spaces. */
+  const texts = useRef(new Map<number, { plain: string; spaced: string; map: number[] }>());
   // Latest props for pdf.js callbacks (they are registered once).
   const latest = useRef(props);
   useEffect(() => {
@@ -148,7 +173,11 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         eventBus.current = bus;
         bus.on('pagesinit', () => {
           v.currentScaleValue = 'page-width';
-          latest.current.onReady(info());
+          const ready = info();
+          void doc.current
+            ?.getPageLabels()
+            .then((labels: (string | null)[] | null) => latest.current.onReady({ ...ready, labels }))
+            .catch(() => latest.current.onReady(ready));
         });
         bus.on('pagechanging', () => latest.current.onPage(info()));
         bus.on('scalechanging', () => latest.current.onPage(info()));
@@ -162,10 +191,12 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         );
         // pdf.js may take ownership of the bytes: give it a copy.
         task = pdfjs.getDocument({ data: props.data.slice() });
-        const doc = await task.promise;
+        const pdfDoc = await task.promise;
         if (cancelled) return;
-        v.setDocument(doc);
-        linkService.setDocument(doc);
+        doc.current = pdfDoc;
+        texts.current.clear();
+        v.setDocument(pdfDoc);
+        linkService.setDocument(pdfDoc);
       } catch (e) {
         if (!cancelled) latest.current.onError(e instanceof Error ? e.message : String(e));
       }
@@ -312,6 +343,91 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         findPrevious: !!options.previous,
         matchDiacritics: false,
       });
+    },
+    pdfLabel: (page) => viewer.current?.getPageView(page - 1)?.pageLabel ?? null,
+    searchAll: async (query, onProgress) => {
+      const d = doc.current;
+      const q = fold(query.trim());
+      if (!d || !q) return [];
+      const hits: SearchHit[] = [];
+      for (let n = 1; n <= d.numPages; n++) {
+        let t = texts.current.get(n);
+        if (!t) {
+          const content = await (await d.getPage(n)).getTextContent();
+          let plain = '';
+          let spaced = '';
+          const map: number[] = [];
+          for (const it of content.items as { str?: string; hasEOL?: boolean }[]) {
+            for (const c of it.str ?? '') {
+              map.push(spaced.length);
+              plain += c;
+              spaced += c;
+            }
+            if (it.hasEOL) spaced += ' ';
+          }
+          map.push(spaced.length);
+          t = { plain, spaced, map };
+          texts.current.set(n, t);
+        }
+        const hay = fold(t.plain);
+        let k = 0;
+        for (let i = hay.indexOf(q); i >= 0; i = hay.indexOf(q, i + q.length)) {
+          const s0 = t.map[i];
+          const s1 = t.map[i + q.length];
+          hits.push({
+            page: n,
+            k: k++,
+            before: t.spaced.slice(Math.max(0, s0 - 45), s0).replace(/\s+/g, ' '),
+            match: t.spaced.slice(s0, s1),
+            after: t.spaced.slice(s1, s1 + 45).replace(/\s+/g, ' '),
+          });
+        }
+        if (n % 10 === 0) onProgress?.(n, d.numPages);
+      }
+      onProgress?.(d.numPages, d.numPages);
+      return hits;
+    },
+    selectHit: async (hit, query) => {
+      const v = viewer.current;
+      if (!v) return;
+      v.scrollPageIntoView({ pageNumber: hit.page });
+      // Wait for the page's text layer (drawn when the page comes into view).
+      let layer: HTMLElement | null = null;
+      for (let tries = 0; tries < 40 && !layer?.childNodes.length; tries++) {
+        layer = v.getPageView(hit.page - 1)?.div?.querySelector('.textLayer') ?? null;
+        if (!layer?.childNodes.length) await new Promise((r) => setTimeout(r, 75));
+      }
+      if (!layer) return;
+      // The text layer's text, node by node, to turn a position back into a DOM range.
+      const nodes: { node: Text; start: number }[] = [];
+      let all = '';
+      const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        if (node.parentElement?.closest('.endOfContent')) continue;
+        nodes.push({ node, start: all.length });
+        all += node.data;
+      }
+      const hay = fold(all);
+      const q = fold(query.trim());
+      let at = -1;
+      for (let i = hay.indexOf(q), k = 0; i >= 0; i = hay.indexOf(q, i + q.length), k++) {
+        at = i;
+        if (k === hit.k) break;
+      }
+      if (at < 0) return;
+      const locate = (pos: number) => {
+        const n = [...nodes].reverse().find((x) => x.start <= pos) ?? nodes[0];
+        return { node: n.node, offset: Math.min(pos - n.start, n.node.data.length) };
+      };
+      const a = locate(at);
+      const b = locate(at + q.length);
+      const range = document.createRange();
+      range.setStart(a.node, a.offset);
+      range.setEnd(b.node, b.offset);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      (a.node.parentElement as HTMLElement | null)?.scrollIntoView({ block: 'center' });
     },
     selectFound: () => {
       const hit = container.current?.querySelectorAll('.textLayer .highlight.selected');

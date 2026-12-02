@@ -453,7 +453,7 @@
     "tabInfo": "Info",
     "tabAnnotations": "Annotations",
     "tabSearch": "Search",
-    "pageOf": "p. {page} of {pages}",
+    "pageOf": "p. {page} · {pdfPage} of {pages}",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fitWidth": "Fit width",
@@ -482,11 +482,10 @@
     "noneOfColor": "No highlights in this color.",
     "searchPlaceholder": "Search in this text…",
     "clearSearch": "Clear search",
-    "found": "{current} of {total}",
     "notFound": "No results",
     "previous": "Previous",
     "next": "Next",
-    "searchHint": "Enter goes to the next result and selects it: press 1–5 or pick a color to highlight it.",
+    "searchHint": "Type at least 2 letters. Click a result (or Enter / Shift+Enter) to go there and select it: press 1–5 or pick a color to highlight it.",
     "noteWhole": "Note on the whole text",
     "noteOnThese": "Note on {count, plural, one {this highlight} other {these # highlights}}",
     "clearTicks": "Untick",
@@ -494,6 +493,15 @@
     "noteTitle": "Notes on {title}",
     "backToPanel": "Back",
     "openAsNote": "Open as note",
-    "note": "Note"
+    "note": "Note",
+    "pageLabel": "Page {page}",
+    "matches": "{count, plural, one {# result} other {# results}}",
+    "searching": "Searching… {done} of {total} pages",
+    "pageSetupHint": "Page number used in citations",
+    "pageSetupTitle": "Page numbers",
+    "pageSetupLabel": "Page 1 of this PDF is printed page:",
+    "pageSetupNote": "Used in the citations of highlights (“p. 17”). Unless you change it, Qipu takes it from the pages in the details (e.g. “17-32”) or from the PDF’s own numbering.",
+    "pageSetupAuto": "Automatic",
+    "pageSetupSave": "Save"
   }
 }

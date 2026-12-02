@@ -102,3 +102,5 @@ code, kbd, samp, pre {
 .qipu-pdf .textLayer { z-index: 1; }
 .qipu-pdf .textLayer ::selection { background: color-mix(in srgb, var(--accent2) 35%, transparent); }
 .qipu-pdf:focus, .qipu-pdf:focus-visible { outline: none; }
+/* pdf.js search matches: keep them in line with their text (its absolute positioning drifts here). */
+.qipu-pdf .textLayer .highlight { position: relative; margin: 0 -1px; padding: 1px 1px; }
