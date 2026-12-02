@@ -19,6 +19,7 @@ export type Database = {
           annotation_id: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           annotation_id: string
           tag_id: string
@@ -60,6 +61,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color: number
           created_at?: string
@@ -106,6 +108,7 @@ export type Database = {
           opened_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           opened_at?: string
@@ -133,6 +136,7 @@ export type Database = {
           origin: string
           to_item_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_item_id: string
@@ -169,16 +173,17 @@ export type Database = {
           search_vector: unknown
           text: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           page: number
-          search_vector?: unknown
+          search_vector?: never
           text?: string
         }
         Update: {
           item_id?: string
           page?: number
-          search_vector?: unknown
+          search_vector?: never
           text?: string
         }
         Relationships: [
@@ -196,6 +201,7 @@ export type Database = {
           item_id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           project_id: string
@@ -226,6 +232,7 @@ export type Database = {
           item_id: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           tag_id: string
@@ -259,7 +266,7 @@ export type Database = {
           content_source: string
           created_at: string
           creators_text: string
-          csl: Json
+          csl: NonNullable<Json>
           date_precision: string | null
           date_value: string | null
           deleted_at: string | null
@@ -270,7 +277,7 @@ export type Database = {
           has_text_layer: boolean | null
           id: string
           kind: string
-          metadata: Json
+          metadata: NonNullable<Json>
           page_count: number | null
           revision: number
           search_vector: unknown
@@ -281,6 +288,7 @@ export type Database = {
           user_id: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           anchor_item_id?: string | null
           body?: string | null
@@ -288,7 +296,7 @@ export type Database = {
           content_source?: string
           created_at?: string
           creators_text?: string
-          csl?: Json
+          csl?: NonNullable<Json>
           date_precision?: string | null
           date_value?: string | null
           deleted_at?: string | null
@@ -299,10 +307,10 @@ export type Database = {
           has_text_layer?: boolean | null
           id?: string
           kind: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           page_count?: number | null
           revision?: number
-          search_vector?: unknown
+          search_vector?: never
           sort_creator?: string
           title: string
           type: string
@@ -317,7 +325,7 @@ export type Database = {
           content_source?: string
           created_at?: string
           creators_text?: string
-          csl?: Json
+          csl?: NonNullable<Json>
           date_precision?: string | null
           date_value?: string | null
           deleted_at?: string | null
@@ -328,10 +336,10 @@ export type Database = {
           has_text_layer?: boolean | null
           id?: string
           kind?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           page_count?: number | null
           revision?: number
-          search_vector?: unknown
+          search_vector?: never
           sort_creator?: string
           title?: string
           type?: string
@@ -354,6 +362,7 @@ export type Database = {
           annotation_id: string
           note_id: string
         }
+        ComputedFields: never
         Insert: {
           annotation_id: string
           note_id: string
@@ -389,6 +398,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -428,9 +438,10 @@ export type Database = {
           full_name: string | null
           id: string
           locale: string
-          palette: Json
+          palette: NonNullable<Json>
           source_types: string[]
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -441,7 +452,7 @@ export type Database = {
           full_name?: string | null
           id: string
           locale?: string
-          palette?: Json
+          palette?: NonNullable<Json>
           source_types?: string[]
         }
         Update: {
@@ -454,7 +465,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           locale?: string
-          palette?: Json
+          palette?: NonNullable<Json>
           source_types?: string[]
         }
         Relationships: []
@@ -471,6 +482,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           color?: string
@@ -511,6 +523,7 @@ export type Database = {
           path: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -535,13 +548,17 @@ export type Database = {
           inherited: boolean | null
           tag_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
-      forget_google_credentials: { Args: never; Returns: undefined }
+      forget_google_credentials: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       my_google_credentials: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           refresh_token_encrypted: string
           scopes: string
@@ -553,7 +570,7 @@ export type Database = {
       owns_item: { Args: { target: string }; Returns: boolean }
       owns_project: { Args: { target: string }; Returns: boolean }
       owns_tag: { Args: { target: string }; Returns: boolean }
-      purge_trash: { Args: never; Returns: number }
+      purge_trash: { Args: Record<PropertyKey, never>; Returns: number }
       qipu_fold: { Args: { t: string }; Returns: string }
       save_google_credentials: {
         Args: { p_refresh_token_encrypted: string; p_scopes: string }
@@ -568,7 +585,7 @@ export type Database = {
           snippet: string
         }[]
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }
     }
