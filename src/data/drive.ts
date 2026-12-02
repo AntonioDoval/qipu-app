@@ -127,3 +127,15 @@ export async function renameFile(token: string, fileId: string, name: string): P
   const raw = (await res.json()) as { id: string; name: string; size?: string };
   return { id: raw.id, name: raw.name, size: raw.size !== undefined ? Number(raw.size) : null };
 }
+
+/** Copy a file (one the user picked in Google's picker) into a folder, without downloading it. */
+export async function copyFile(token: string, fileId: string, name: string, folderId: string): Promise<{ id: string; name: string; size: number | null; md5: string | null }> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}/copy?fields=id,name,size,md5Checksum`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, parents: [folderId] }),
+  });
+  if (!res.ok) await fail(res, 'copy the file');
+  const raw = (await res.json()) as { id: string; name: string; size?: string; md5Checksum?: string };
+  return { id: raw.id, name: raw.name, size: raw.size !== undefined ? Number(raw.size) : null, md5: raw.md5Checksum ?? null };
+}

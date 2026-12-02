@@ -44,14 +44,17 @@ export async function processPdf(
   item: Item,
   options: {
     file?: Blob;
+    /** Already read (e.g. while matching an import): not read again. */
+    extraction?: PdfExtraction;
     textFolderName: string;
     onProgress?: (stage: ProcessStage, done: number, total: number) => void;
   },
 ): Promise<{ item: Item; extraction: PdfExtraction; copyFailed: boolean }> {
   const data = getData();
   if (!item.drive) throw new Error('This item has no PDF.');
-  const file = options.file ?? (await data.readFile(item.drive));
-  const extraction = await extractPdf(file, (done, total) => options.onProgress?.('reading', done, total));
+  const extraction =
+    options.extraction ??
+    (await extractPdf(options.file ?? (await data.readFile(item.drive)), (done, total) => options.onProgress?.('reading', done, total)));
 
   options.onProgress?.('saving', 0, 1);
   let plainText: DriveFile | null = null;

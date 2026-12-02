@@ -1,0 +1,421 @@
+'use client';
+
+// Importing a library (spec §5): BibTeX file → PDFs (Drive picker or a computer folder) →
+// automatic matching → review (matched · unsure · without PDF · PDFs without reference ·
+// duplicates) → import with progress. Safe to repeat: imported references are recognised.
+
+import { useMemo, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Check, ChevronDown, ChevronRight, FileText, FolderOpen, HardDrive, Loader2 } from 'lucide-react';
+import { getData, type Item } from '@/data';
+import { useLibrary } from '@/components/library/LibraryProvider';
+import { Modal } from '@/components/ui/Modal';
+import { useUploads } from '@/components/upload/UploadProvider';
+import { pickDrivePdfs } from '@/lib/google/picker';
+import { parseBibtex, type BibParseResult } from '@/lib/import/bibtex';
+import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match } from '@/lib/import/match';
+import { runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
+import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
+import { processPdf } from '@/lib/pdf/process';
+
+type Step = 'bib' | 'files' | 'matching' | 'review' | 'importing' | 'done';
+interface SourceFile {
+  id: string;
+  name: string;
+  path?: string;
+  source: ImportSource;
+}
+
+const isPdf = (name: string) => /\.pdf$/i.test(name);
+
+export function ImportDialog({ onClose }: { onClose: () => void }) {
+  const t = useTranslations('import');
+  const tStorage = useTranslations('storage');
+  const locale = useLocale();
+  const lib = useLibrary();
+  const uploads = useUploads();
+
+  const [step, setStep] = useState<Step>('bib');
+  const [bib, setBib] = useState<(BibParseResult & { name: string }) | null>(null);
+  const [files, setFiles] = useState<SourceFile[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number; label: string }>({ done: 0, total: 0, label: '' });
+  const [matches, setMatches] = useState<Map<number, Match>>(new Map());
+  const [duplicates, setDuplicates] = useState<Map<number, Duplicate>>(new Map());
+  const [extractions, setExtractions] = useState<Map<string, PdfExtraction>>(new Map());
+  // Decisions on the review screen.
+  const [chosenFile, setChosenFile] = useState<Map<number, string | null>>(new Map());
+  const [skipEntries, setSkipEntries] = useState<Set<number>>(new Set());
+  const [skipFiles, setSkipFiles] = useState<Set<string>>(new Set());
+  /** Duplicates whose PDF is added to the item already in the library (it has none). */
+  const [attach, setAttach] = useState<Set<number>>(new Set());
+  const [report, setReport] = useState<ImportReport | null>(null);
+  const stop = useRef(false);
+
+  const bibInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
+  const filesInput = useRef<HTMLInputElement>(null);
+  const entries = useMemo(() => bib?.entries ?? [], [bib]);
+
+  // ── Step 1: the BibTeX file ──
+  const readBib = async (file: File) => {
+    setError(null);
+    const parsed = parseBibtex(await file.text());
+    if (parsed.entries.length === 0) {
+      setError(t('noEntries'));
+      return;
+    }
+    setBib({ ...parsed, name: file.name });
+  };
+
+  // ── Step 2: the PDFs ──
+  const addLocal = (list: FileList | null) => {
+    const picked = [...(list ?? [])].filter((f) => isPdf(f.name));
+    setFiles((prev) => {
+      const known = new Set(prev.map((f) => f.id));
+      const next = picked
+        .map((file): SourceFile => {
+          const path = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+          return { id: `local:${path}:${file.size}`, name: file.name, path, source: { kind: 'local', file, name: file.name } };
+        })
+        .filter((f) => !known.has(f.id));
+      return [...prev, ...next];
+    });
+  };
+
+  const addFromDrive = async () => {
+    setError(null);
+    try {
+      const docs = await pickDrivePdfs({ title: t('pickDrive'), locale });
+      if (!docs) return;
+      setFiles((prev) => {
+        const known = new Set(prev.map((f) => f.id));
+        return [
+          ...prev,
+          ...docs
+            .filter((d) => isPdf(d.name) || d.mimeType === 'application/pdf')
+            .filter((d) => !known.has(d.id))
+            .map((d): SourceFile => ({ id: d.id, name: d.name, source: { kind: 'drive', id: d.id, name: d.name } })),
+        ];
+      });
+    } catch (e) {
+      setError(t('pickerError', { error: e instanceof Error ? e.message : String(e) }));
+    }
+  };
+
+  // ── Step 3: matching ──
+  const compare = async () => {
+    setStep('matching');
+    stop.current = false;
+    const dups = findDuplicates(entries, lib.items);
+    const found = matchByName(entries, files);
+    // PDFs whose names say nothing: look inside them (DOI, title on the first pages).
+    const used = new Set([...found.values()].map((m) => m.fileId));
+    const loose = files.filter((f) => !used.has(f.id));
+    const read = new Map<string, PdfExtraction>();
+    let open = entries.map((_, i) => i).filter((i) => !found.has(i) && !dups.has(i));
+    for (const [n, f] of loose.entries()) {
+      if (stop.current || open.length === 0) break;
+      setProgress({ done: n, total: loose.length, label: f.name });
+      try {
+        const blob = f.source.kind === 'local' ? f.source.file : await getData().readFile({ fileId: f.id, fileName: f.name, fileSize: null, sha256: null });
+        const ex = await extractPdf(blob);
+        read.set(f.id, ex);
+        const hit = matchByContent(entries, open, { dois: ex.dois, frontText: ex.pages.slice(0, 2).join('\n') });
+        if (hit) {
+          found.set(hit.entry, { fileId: f.id, level: hit.level, reason: hit.reason, score: hit.score });
+          open = open.filter((i) => i !== hit.entry);
+        }
+      } catch {
+        // Unreadable PDF: it stays a PDF without reference.
+      }
+    }
+    setExtractions(read);
+    setMatches(found);
+    setDuplicates(dups);
+    setChosenFile(new Map([...found].map(([i, m]) => [i, m.fileId])));
+    setSkipEntries(new Set(dups.keys()));
+    setAttach(new Set([...dups].filter(([i, d]) => found.has(i) && d.itemId && !lib.itemById(d.itemId)?.drive).map(([i]) => i)));
+    setSkipFiles(new Set());
+    setStep('review');
+  };
+
+  // ── Review: what will be imported ──
+  const assigned = useMemo(() => {
+    const s = new Set<string>();
+    chosenFile.forEach((id, i) => id && !skipEntries.has(i) && s.add(id));
+    return s;
+  }, [chosenFile, skipEntries]);
+  const orphans = files.filter((f) => !assigned.has(f.id) && ![...chosenFile.values()].includes(f.id));
+  const groups = useMemo(() => {
+    const matched: number[] = [];
+    const unsure: number[] = [];
+    const noFile: number[] = [];
+    const dups: number[] = [];
+    entries.forEach((_, i) => {
+      if (duplicates.has(i)) dups.push(i);
+      else if (!matches.has(i)) noFile.push(i);
+      else if (matches.get(i)!.level === 'sure') matched.push(i);
+      else unsure.push(i);
+    });
+    return { matched, unsure, noFile, dups };
+  }, [entries, matches, duplicates]);
+
+  const plan: PlanRow[] = useMemo(() => {
+    const byId = new Map(files.map((f) => [f.id, f]));
+    const rows: PlanRow[] = [];
+    entries.forEach((entry, i) => {
+      const f = chosenFile.get(i) ? byId.get(chosenFile.get(i)!) : undefined;
+      const existing = duplicates.get(i)?.itemId;
+      if (attach.has(i) && f && existing) {
+        const item = lib.itemById(existing);
+        if (item) rows.push({ entry, source: f.source, extraction: extractions.get(f.id), attachTo: item });
+        return;
+      }
+      if (skipEntries.has(i)) return;
+      rows.push({ entry, source: f?.source ?? null, extraction: f ? extractions.get(f.id) : undefined });
+    });
+    for (const f of orphans) if (!skipFiles.has(f.id)) rows.push({ entry: null, source: f.source, extraction: extractions.get(f.id) });
+    return rows;
+  }, [entries, files, chosenFile, skipEntries, skipFiles, orphans, extractions, attach, duplicates, lib]);
+
+  // ── Step 4: import ──
+  const start = async () => {
+    // The Qipu folder must exist before files can be copied into it.
+    if (plan.some((r) => r.source) && !(uploads.storage ?? (await uploads.refreshStorage().catch(() => null)))) {
+      uploads.openStorageSetup();
+      return;
+    }
+    setStep('importing');
+    stop.current = false;
+    const result = await runImport(getData(), plan, {
+      onProgress: (done, total, label) => setProgress({ done, total, label }),
+      shouldStop: () => stop.current,
+      process: async (item: Item, source, extraction) =>
+        (
+          await processPdf(item, {
+            file: source.kind === 'local' ? source.file : undefined,
+            extraction,
+            textFolderName: tStorage('textFolder'),
+          })
+        ).item,
+    });
+    setReport(result);
+    await lib.reload();
+    setStep('done');
+  };
+
+  const busy = step === 'matching' || step === 'importing';
+  const fileName = (id: string | null | undefined) => files.find((f) => f.id === id)?.name ?? '';
+  const reasonLabel = (m: Match) => t(m.reason === 'path' ? 'byPath' : m.reason === 'name' ? 'byName' : m.reason === 'doi' ? 'byDoi' : 'byContent');
+  const freeFiles = (current: string | null | undefined) => files.filter((f) => f.id === current || !assigned.has(f.id));
+
+  const primary = 'flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[13.5px] text-paper hover:opacity-90 disabled:opacity-50';
+  const secondary = 'rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand';
+
+  const footer =
+    step === 'bib' ? (
+      <>
+        <button type="button" onClick={onClose} className={secondary}>{t('back')}</button>
+        <button type="button" disabled={!bib} onClick={() => setStep('files')} className={primary}>{t('filesTitle')}</button>
+      </>
+    ) : step === 'files' ? (
+      <>
+        <button type="button" onClick={() => setStep('bib')} className={secondary}>{t('back')}</button>
+        <button type="button" onClick={() => void compare()} className={primary}>{files.length ? t('compare') : t('noPdfs')}</button>
+      </>
+    ) : step === 'matching' ? (
+      <button type="button" onClick={() => (stop.current = true)} className={secondary}>{t('skipReading')}</button>
+    ) : step === 'review' ? (
+      <>
+        <button type="button" onClick={() => setStep('files')} className={secondary}>{t('back')}</button>
+        <button type="button" disabled={plan.length === 0} onClick={() => void start()} className={primary}>{t('importButton', { count: plan.length })}</button>
+      </>
+    ) : step === 'importing' ? (
+      <button type="button" onClick={() => (stop.current = true)} className={secondary}>{t('stop')}</button>
+    ) : (
+      <button type="button" onClick={onClose} className={primary}>OK</button>
+    );
+
+  return (
+    <Modal title={t('title')} onClose={onClose} busy={busy} width="max-w-[820px]" footer={footer}>
+      <input ref={bibInput} type="file" accept=".bib,.bibtex,.txt,text/x-bibtex,application/x-bibtex" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readBib(f); }} />
+      <input ref={folderInput} type="file" hidden multiple {...{ webkitdirectory: '' }} onChange={(e) => { addLocal(e.target.files); e.target.value = ''; }} />
+      <input ref={filesInput} type="file" hidden multiple accept="application/pdf,.pdf" onChange={(e) => { addLocal(e.target.files); e.target.value = ''; }} />
+
+      {step === 'bib' && (
+        <>
+          <p className="text-[13.5px] text-sage">{t('bibIntro')}</p>
+          <button type="button" onClick={() => bibInput.current?.click()} className="flex items-center gap-2 self-start rounded-md border border-dust bg-surface px-3 py-1.5 text-[13.5px] hover:border-stone">
+            <FileText size={15} strokeWidth={1.7} /> {t('chooseBib')}
+          </button>
+          {bib && (
+            <div className="flex flex-col gap-1 rounded-md bg-cream px-3 py-2 text-[13px]">
+              <span className="flex items-center gap-1.5 font-medium"><Check size={14} className="text-kind-source" /> {t('readBib', { count: bib.entries.length, name: bib.name })}</span>
+              <span className="text-sage">{t('withLabels', { count: bib.entries.filter((e) => e.tags.length).length })}</span>
+              {bib.problems.length > 0 && <span className="text-danger">{t('problems', { count: bib.problems.length })}</span>}
+            </div>
+          )}
+        </>
+      )}
+
+      {step === 'files' && (
+        <>
+          <p className="text-[13.5px] text-sage">{t('filesIntro')}</p>
+          <SourceButton icon={<HardDrive size={16} strokeWidth={1.7} />} label={t('pickDrive')} hint={t('pickDriveHint')} onClick={() => void addFromDrive()} />
+          <SourceButton icon={<FolderOpen size={16} strokeWidth={1.7} />} label={t('pickFolder')} hint={t('pickFolderHint')} onClick={() => folderInput.current?.click()} />
+          <button type="button" onClick={() => filesInput.current?.click()} className="self-start text-[13px] text-accent hover:underline">{t('pickFiles')}</button>
+          {files.length > 0 && <p className="flex items-center gap-1.5 text-[13.5px] font-medium"><Check size={14} className="text-kind-source" /> {t('filesChosen', { count: files.length })}</p>}
+        </>
+      )}
+
+      {(step === 'matching' || step === 'importing') && (
+        <div className="flex flex-col gap-2 py-4">
+          <p className="flex items-center gap-2 text-[14px]">
+            <Loader2 size={15} className="animate-spin" />
+            {step === 'matching'
+              ? progress.total ? t('readingUnmatched', { done: progress.done, total: progress.total }) : t('matching')
+              : t('importing', { done: progress.done, total: progress.total })}
+          </p>
+          <div className="h-1.5 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={progress.done} aria-valuemax={progress.total}>
+            <div className="h-full bg-accent transition-[width]" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
+          </div>
+          {progress.label && <p className="truncate text-[12.5px] text-stone">{t('current', { title: progress.label })}</p>}
+          {step === 'importing' && <p className="text-[12.5px] text-sage">{t('dontClose')}</p>}
+        </div>
+      )}
+
+      {step === 'review' && (
+        <div className="flex flex-col gap-3">
+          <p className="text-[13px] text-sage">{t('reviewIntro')}</p>
+          <Section label={t('secMatched')} count={groups.matched.length} open={false}>
+            {groups.matched.map((i) => (
+              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title} detail={`${fileName(chosenFile.get(i))} · ${reasonLabel(matches.get(i)!)}`} />
+            ))}
+          </Section>
+          <Section label={t('secUnsure')} count={groups.unsure.length} open>
+            {groups.unsure.map((i) => (
+              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title}>
+                <select
+                  value={chosenFile.get(i) ?? ''}
+                  onChange={(e) => setChosenFile(new Map(chosenFile).set(i, e.target.value || null))}
+                  className="mt-1 w-full min-w-0 rounded-md border border-dust bg-surface px-2 py-1 text-[12.5px]"
+                >
+                  <option value="">{t('noFile')}</option>
+                  {freeFiles(chosenFile.get(i)).map((f) => (
+                    <option key={f.id} value={f.id}>{f.name}</option>
+                  ))}
+                </select>
+              </Row>
+            ))}
+          </Section>
+          <Section label={t('secNoFile')} count={groups.noFile.length} open={false}>
+            {groups.noFile.map((i) => (
+              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title} />
+            ))}
+          </Section>
+          <Section label={t('secOrphans')} count={orphans.length} open={orphans.length <= 20} note={t('orphanNote')}>
+            {orphans.map((f) => (
+              <Row key={f.id} checked={!skipFiles.has(f.id)} onToggle={() => setSkipFiles(toggle(skipFiles, f.id))} title={f.name} />
+            ))}
+          </Section>
+          <Section label={t('secDuplicates')} count={groups.dups.length} open={false}>
+            {groups.dups.map((i) => {
+              const d = duplicates.get(i)!;
+              const why = d.why === 'imported' ? 'dupImported' : d.why === 'doi' ? 'dupDoi' : d.why === 'title' ? 'dupTitle' : 'dupRepeated';
+              const file = chosenFile.get(i);
+              const canAttach = !!file && !!d.itemId && !lib.itemById(d.itemId)?.drive;
+              return canAttach ? (
+                <Row key={i} checked={attach.has(i)} onToggle={() => setAttach(toggle(attach, i))} title={entries[i].title} detail={`${t(why)} · ${t('dupAttach', { file: fileName(file) })}`} />
+              ) : (
+                <Row key={i} title={entries[i].title} detail={t(why)} />
+              );
+            })}
+          </Section>
+          {bib && bib.problems.length > 0 && (
+            <Section label={t('secProblems')} count={bib.problems.length} open={false}>
+              {bib.problems.map((p, k) => (
+                <li key={k} className="px-1 py-1 text-[12.5px] text-danger">{p.key ?? '?'} — {p.message}</li>
+              ))}
+            </Section>
+          )}
+        </div>
+      )}
+
+      {step === 'done' && report && (
+        <div className="flex flex-col gap-1.5 py-2 text-[14px]">
+          <p className="flex items-center gap-2 font-medium"><Check size={16} className="text-kind-source" /> {t('done', { count: report.created.length })}</p>
+          {report.attached > 0 && <p className="text-[13px] text-sage">{t('attachedCount', { count: report.attached })}</p>}
+          {report.stopped && <p className="text-[13px] text-sage">{t('stoppedNote')}</p>}
+          {report.unprocessed > 0 && <p className="text-[13px] text-sage">{t('unprocessedCount', { count: report.unprocessed })}</p>}
+          {report.failed.length > 0 && (
+            <>
+              <p className="text-[13px] text-danger">{t('failedCount', { count: report.failed.length })}</p>
+              <ul className="max-h-40 overflow-y-auto text-[12.5px] text-sage">
+                {report.failed.map((f, k) => <li key={k}>{f.title} — {f.error}</li>)}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+
+      {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
+    </Modal>
+  );
+}
+
+function toggle<T>(set: Set<T>, value: T): Set<T> {
+  const next = new Set(set);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
+}
+
+function SourceButton(props: { icon: React.ReactNode; label: string; hint: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={props.onClick} className="flex items-start gap-3 rounded-lg border border-dust bg-surface p-3 text-left hover:border-accent2 hover:bg-softer">
+      <span className="mt-0.5 text-sage">{props.icon}</span>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[14px] font-medium">{props.label}</span>
+        <span className="text-[12.5px] text-sage">{props.hint}</span>
+      </span>
+    </button>
+  );
+}
+
+function Section(props: { label: string; count: number; open: boolean; note?: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(props.open);
+  if (props.count === 0) return null;
+  return (
+    <section className="rounded-lg border border-dust bg-surface">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left">
+        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <span className="text-[13.5px] font-medium">{props.label}</span>
+        <span className="font-mono text-[12px] text-stone">{props.count}</span>
+      </button>
+      {open && (
+        <div className="border-t border-sand px-3 pb-2">
+          {props.note && <p className="pt-2 text-[12px] text-stone">{props.note}</p>}
+          <ul className="flex max-h-72 flex-col overflow-y-auto">{props.children}</ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Row(props: { checked?: boolean; onToggle?: () => void; title: string; detail?: string; children?: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2 border-b border-sand py-1.5 last:border-b-0">
+      {props.onToggle ? (
+        <input type="checkbox" checked={props.checked} onChange={props.onToggle} className="mt-1 accent-accent" aria-label={props.title} />
+      ) : (
+        <span className="mt-1 w-[13px] shrink-0" />
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[13px]" title={props.title}>{props.title || '—'}</span>
+        {props.detail && <span className="truncate text-[12px] text-stone" title={props.detail}>{props.detail}</span>}
+        {props.children}
+      </span>
+    </li>
+  );
+}

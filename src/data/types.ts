@@ -114,7 +114,7 @@ export interface ItemDraft {
 
 /** Fields that can be changed with updateItem (title changes go through renameItem). */
 export type ItemPatch = Partial<
-  Pick<ItemDraft, 'kind' | 'type' | 'csl' | 'metadata' | 'drive' | 'pageCount' | 'hasTextLayer' | 'anchorItemId' | 'citekey'>
+  Pick<ItemDraft, 'kind' | 'type' | 'csl' | 'metadata' | 'contentSource' | 'drive' | 'pageCount' | 'hasTextLayer' | 'anchorItemId' | 'citekey'>
 >;
 
 export interface Tag {

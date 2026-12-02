@@ -7,7 +7,7 @@
 
 import { getDriveAccessToken } from './driveAuth';
 
-interface PickerDoc { id: string; name: string }
+interface PickerDoc { id: string; name: string; sizeBytes?: number; mimeType?: string }
 interface PickerData { action: string; docs?: PickerDoc[] }
 interface GooglePicker {
   picker: {
@@ -18,7 +18,8 @@ interface GooglePicker {
       setParent(id: string): unknown;
     };
     PickerBuilder: new () => PickerBuilderApi;
-    ViewId: { FOLDERS: string };
+    ViewId: { FOLDERS: string; DOCS: string };
+    Feature: { MULTISELECT_ENABLED: string };
     Action: { PICKED: string; CANCEL: string };
   };
 }
@@ -30,6 +31,8 @@ interface PickerBuilderApi {
   setTitle(t: string): PickerBuilderApi;
   setLocale(l: string): PickerBuilderApi;
   setCallback(cb: (data: PickerData) => void): PickerBuilderApi;
+  enableFeature(f: string): PickerBuilderApi;
+  setMaxItems(n: number): PickerBuilderApi;
   build(): { setVisible(v: boolean): void };
 }
 declare global {
@@ -86,6 +89,45 @@ export async function pickDriveFolder(options: { title: string; locale: string }
       .setLocale(options.locale)
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED && data.docs?.[0]) resolve({ id: data.docs[0].id, name: data.docs[0].name });
+        else if (data.action === g.picker.Action.CANCEL) resolve(null);
+      })
+      .build()
+      .setVisible(true);
+  });
+}
+
+/**
+ * Let the user pick PDFs in their Drive (several at once; folders can be opened).
+ * Picking them is what gives Qipu access to those files (drive.file permission).
+ */
+export async function pickDrivePdfs(options: { title: string; locale: string }): Promise<PickerDoc[] | null> {
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
+  const appId = process.env.NEXT_PUBLIC_GOOGLE_APP_ID;
+  if (!apiKey || !appId) throw new PickerNotConfiguredError();
+  const [token] = await Promise.all([getDriveAccessToken(), loadPicker()]);
+  const g = window.google!;
+  // Browse folders (e.g. Paperpile/All Papers/A…), or search, and select many with Shift / Ctrl.
+  const browse = new g.picker.DocsView(g.picker.ViewId.DOCS);
+  browse.setIncludeFolders(true);
+  browse.setSelectFolderEnabled(false);
+  browse.setMimeTypes('application/pdf');
+  browse.setParent('root');
+  // All PDFs in one flat list: fastest way to select a whole library.
+  const all = new g.picker.DocsView(g.picker.ViewId.DOCS);
+  all.setMimeTypes('application/pdf');
+  return new Promise((resolve) => {
+    new g.picker.PickerBuilder()
+      .addView(browse)
+      .addView(all)
+      .enableFeature(g.picker.Feature.MULTISELECT_ENABLED)
+      .setMaxItems(1000)
+      .setOAuthToken(token)
+      .setDeveloperKey(apiKey)
+      .setAppId(appId)
+      .setTitle(options.title)
+      .setLocale(options.locale)
+      .setCallback((data) => {
+        if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
         else if (data.action === g.picker.Action.CANCEL) resolve(null);
       })
       .build()

@@ -42,6 +42,7 @@ export function StorageSetupDialog(props: { current: StorageLocation | null; onD
 
   return (
     <Modal
+      layer="z-[95]"
       title={props.current ? t('changeTitle') : t('title')}
       onClose={props.onCancel}
       busy={busy}

@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { createMemoryData } from '@/data/memory';
+import { parseBibtex } from './bibtex';
+import { detailsFromFileName, labelToTag, runImport } from './run';
+
+describe('runImport', () => {
+  it('creates items, tags and stored PDFs named Author_Year', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.createStorageFolder('Qipu', null);
+    const { entries } = parseBibtex(`
+      @article{A1, title={Reciprocidad}, author={Alberti, Giorgio and Mayer, Enrique}, year=1974, keywords={Tesis grado; andes/ayni}}
+      @book{B1, title={The Articulated Peasant}, author={Mayer, Enrique}, year=2002}`);
+    const pdf = new File(['%PDF-1.4'], 'Alberti and Mayer 1974 - Reciprocidad.pdf', { type: 'application/pdf' });
+    const orphan = new File(['%PDF-1.4'], 'de la Cadena 2015 - earth beings.pdf', { type: 'application/pdf' });
+    const seen: number[] = [];
+    const report = await runImport(
+      data,
+      [
+        { entry: entries[0], source: { kind: 'local', file: pdf, name: pdf.name } },
+        { entry: entries[1], source: null },
+        { entry: null, source: { kind: 'local', file: orphan, name: orphan.name } },
+      ],
+      { onProgress: (done) => seen.push(done), process: async (item) => item },
+    );
+    expect(report.failed).toEqual([]);
+    expect(report.created.map((i) => i.title)).toEqual(['Reciprocidad', 'The Articulated Peasant', 'Earth beings']);
+    const [a, b, c] = report.created;
+    expect(a.drive?.fileName).toBe('Alberti-Mayer_1974.pdf');
+    expect(a.metadata).toMatchObject({ importKey: 'A1', originalFileName: pdf.name });
+    expect(b.drive).toBeNull();
+    expect(c.csl.author).toEqual([{ family: 'de la Cadena' }]);
+    expect(c.drive?.fileName).toBe('de la Cadena_2015.pdf');
+    const tags = await data.listTags();
+    expect(tags.map((t) => t.path).sort()).toEqual(['Tesis-grado', 'andes/ayni']);
+    expect(seen.at(-1)).toBe(3);
+  });
+
+  it('can be stopped between items', async () => {
+    const data = createMemoryData({ sample: false });
+    const { entries } = parseBibtex('@book{x, title={One}} @book{y, title={Two}}');
+    let calls = 0;
+    const report = await runImport(data, entries.map((entry) => ({ entry, source: null })), { shouldStop: () => calls++ > 0 });
+    expect(report.created).toHaveLength(1);
+    expect(report.stopped).toBe(true);
+  });
+});
+
+describe('helpers', () => {
+  it('labelToTag', () => {
+    expect(labelToTag(' Tesis grado ')).toBe('Tesis-grado');
+    expect(labelToTag('Andes / ayni')).toBe('Andes/ayni');
+    expect(labelToTag('  ')).toBeNull();
+  });
+  it('detailsFromFileName', () => {
+    expect(detailsFromFileName('Mayer et al. 2002 - the articulated peasant.pdf')).toEqual({
+      title: 'The articulated peasant',
+      csl: { author: [{ family: 'Mayer' }], issued: { 'date-parts': [[2002]] } },
+    });
+    expect(detailsFromFileName('scan_0001.pdf')).toEqual({ title: 'scan 0001', csl: {} });
+  });
+});
+
+describe('attaching a PDF to an item already in the library', () => {
+  it('adds the PDF, creates nothing new', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.createStorageFolder('Qipu', null);
+    const existing = await data.createItem({ kind: 'bibliography', type: 'book', title: 'Old', csl: { author: [{ family: 'Murra' }], issued: { 'date-parts': [[1975]] } } });
+    const pdf = new File(['%PDF'], 'Murra 1975 - x.pdf');
+    const report = await runImport(data, [{ entry: null, source: { kind: 'local', file: pdf, name: pdf.name }, attachTo: existing }]);
+    expect(report).toMatchObject({ created: [], attached: 1 });
+    const after = await data.getItem(existing.id);
+    expect(after?.drive?.fileName).toBe('Murra_1975.pdf');
+    expect((await data.listItems()).length).toBe(1);
+  });
+});

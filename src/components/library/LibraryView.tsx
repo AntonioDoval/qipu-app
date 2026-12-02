@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, Columns3, FileText, Highlighter, Inbox, Loader2, PenLine, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns3, FileText, Highlighter, Inbox, Library, Loader2, PenLine, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
@@ -20,6 +20,7 @@ import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
 import { useItemActions } from './itemActions';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
+import { ImportDialog } from '@/components/import/ImportDialog';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
@@ -74,6 +75,8 @@ export function LibraryView() {
   const uploads = useUploads();
   const actions = useItemActions();
   const [editing, setEditing] = useState<Item | null>(null);
+  const [importing, setImporting] = useState(false);
+  const tImport = useTranslations('import');
 
   const newNote = async () => {
     try {
@@ -160,6 +163,15 @@ export function LibraryView() {
                     onClick={() => {
                       close();
                       uploads.addPdfs();
+                    }}
+                  />
+                  <MenuItem
+                    icon={<Library size={15} strokeWidth={1.7} className="text-kind-bibliography" />}
+                    label={tImport('menu')}
+                    hint={tImport('menuHint')}
+                    onClick={() => {
+                      close();
+                      setImporting(true);
                     }}
                   />
                 </div>
@@ -448,6 +460,7 @@ export function LibraryView() {
           </table>
         )}
       </div>
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
     </ViewWithPanel>
   );
