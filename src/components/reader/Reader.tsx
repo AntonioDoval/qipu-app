@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronDown, ChevronUp, Circle, Eraser, Link2, Loader2, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, X } from 'lucide-react';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -82,6 +82,7 @@ export function Reader({ item }: { item: Item }) {
   /** Drawing: the tool in use and the color (slot) for shapes and pen. */
   const [tool, setTool] = useState<Tool>('select');
   const [drawSlot, setDrawSlot] = useState<ColorSlot>(1);
+  const [exporting, setExporting] = useState(false);
   /** "Continue highlight": the highlight that the next selected text will be added to. */
   const [continuing, setContinuing] = useState<string | null>(null);
   const [filter, setFilter] = useState<ColorSlot | null>(null);
@@ -301,6 +302,50 @@ export function Reader({ item }: { item: Item }) {
       });
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  /** A copy of the PDF with every annotation written in it (the file in Drive is not changed). */
+  const downloadAnnotated = async () => {
+    if (!data || !item.drive) return;
+    setExporting(true);
+    try {
+      const { annotatedPdf } = await import('@/lib/pdf/annotatedExport');
+      const profile = await getData().getProfile().catch(() => null);
+      const list = annotations.map((a) => {
+        const notes = notesOn(a.id).map((n) => [n.title, n.body?.trim()].filter(Boolean).join('\n\n'));
+        const { own } = tagsOf(a.id);
+        const comment = [...notes, own.length ? own.map((p) => `#${p}`).join(' ') : ''].filter(Boolean).join('\n\n—\n\n');
+        const position = (a.position ?? {}) as { box?: Rect; paths?: [number, number][][] };
+        const pieces =
+          a.kind === 'highlight'
+            ? fragmentsOf(a).map((f) => ({ page: f.page, rects: f.rects as Rect[] }))
+            : a.page
+              ? [{ page: a.page, box: position.box, paths: position.paths }]
+              : [];
+        return {
+          id: a.id,
+          kind: a.kind,
+          color: colors[a.color - 1] ?? colors[0],
+          colorName: palette[a.color - 1]?.name ?? null,
+          pieces,
+          comment,
+          createdAt: a.createdAt,
+        };
+      });
+      const bytes = await annotatedPdf(data.slice(), list, { author: profile?.fullName || 'Qipu' });
+      const base = (item.drive.fileName ?? item.title).replace(/\.pdf$/i, '');
+      const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${base}${t('annotatedSuffix')}.pdf`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast(t('downloaded', { count: list.length }));
+    } catch (e) {
+      toast(t('downloadError', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -839,6 +884,16 @@ export function Reader({ item }: { item: Item }) {
           ))}
           <button type="button" onClick={() => setEditingPalette(true)} title={t('editColors')} aria-label={t('editColors')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink">
             <Palette size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void downloadAnnotated()}
+            disabled={!data || exporting}
+            title={t('downloadAnnotated')}
+            aria-label={t('downloadAnnotated')}
+            className="rounded p-1 text-sage hover:bg-sand hover:text-ink disabled:opacity-40"
+          >
+            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
           </button>
         </span>
       </div>

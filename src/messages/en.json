@@ -529,6 +529,10 @@
     "kind_circle": "Circle",
     "kind_star": "Star",
     "kind_ink": "Pen stroke",
-    "kind_highlight": "Highlight"
+    "kind_highlight": "Highlight",
+    "downloadAnnotated": "Download annotated PDF (the file in Drive does not change)",
+    "annotatedSuffix": "_annotated",
+    "downloaded": "Annotated PDF downloaded ({count, plural, one {# annotation} other {# annotations}})",
+    "downloadError": "Could not create the annotated PDF: {error}"
   }
 }

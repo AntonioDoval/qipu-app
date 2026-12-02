@@ -529,6 +529,10 @@
     "kind_circle": "Círculo",
     "kind_star": "Estrella",
     "kind_ink": "Trazo a mano",
-    "kind_highlight": "Resaltado"
+    "kind_highlight": "Resaltado",
+    "downloadAnnotated": "Descargar PDF anotado (el archivo en Drive no cambia)",
+    "annotatedSuffix": "_anotado",
+    "downloaded": "PDF anotado descargado ({count, plural, one {# anotación} other {# anotaciones}})",
+    "downloadError": "No se pudo crear el PDF anotado: {error}"
   }
 }
