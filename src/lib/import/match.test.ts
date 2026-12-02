@@ -72,3 +72,11 @@ describe('findDuplicates', () => {
     expect(d.has(2)).toBe(false);
   });
 });
+
+describe('matching by Drive id (Paperpile JSON)', () => {
+  it('is certain and comes first, whatever the file is called', () => {
+    const e = [entry('a', 'Tecnofeudalismo', 'Varoufakis', 2025, { driveIds: ['drv1'] })];
+    const m = matchByName(e, [{ id: 'other', name: 'Varoufakis 2025 - Tecnofeudalismo.pdf' }, { id: 'drv1', name: 'whatever.pdf' }]);
+    expect(m.get(0)).toMatchObject({ fileId: 'drv1', reason: 'drive', level: 'sure' });
+  });
+});

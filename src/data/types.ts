@@ -110,6 +110,8 @@ export interface ItemDraft {
   hasTextLayer?: boolean | null;
   anchorItemId?: string | null;
   citekey?: string | null;
+  /** Only when importing: keep the date it was added elsewhere (e.g. in Paperpile). */
+  createdAt?: string;
 }
 
 /** Fields that can be changed with updateItem (title changes go through renameItem). */

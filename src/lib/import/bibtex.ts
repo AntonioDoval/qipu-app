@@ -16,6 +16,12 @@ export interface BibEntry {
   tags: string[];
   /** File paths given in the entry, if any ("All Papers/M/Mayer 2002 - ….pdf"). */
   files: string[];
+  /** Folders of the reference manager, with their hierarchy ("🍎 sem grado/Unidad tecnologias"): become projects. */
+  folders?: string[];
+  /** Google Drive ids of the entry's PDFs (Paperpile JSON): exact match with picked files. */
+  driveIds?: string[];
+  /** When the reference was added in the reference manager (ISO date). */
+  addedAt?: string;
 }
 
 export interface BibParseResult {

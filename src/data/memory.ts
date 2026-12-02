@@ -228,7 +228,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     listItems: (o) => later(items.filter((i) => (o?.trash ? !!i.deletedAt : !i.deletedAt))),
     getItem: (id) => later(get(id) ?? null),
     async createItem(draft) {
-      const item = build(draft, new Date().toISOString());
+      const item = build(draft, draft.createdAt ?? new Date().toISOString());
       items = [item, ...items];
       if (item.kind === 'note') syncNote(item);
       return structuredClone(item);

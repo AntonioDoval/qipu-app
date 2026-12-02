@@ -73,3 +73,25 @@ describe('attaching a PDF to an item already in the library', () => {
     expect((await data.listItems()).length).toBe(1);
   });
 });
+
+describe('Paperpile JSON import', () => {
+  it('folders become nested projects (reused), labels tags, date added kept', async () => {
+    const { parsePaperpileJson } = await import('./paperpile');
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { entries } = parsePaperpileJson(readFileSync(join(__dirname, 'fixtures/paperpile-sample.json'), 'utf8'));
+    const data = createMemoryData({ sample: false });
+    const report = await runImport(data, entries.map((entry) => ({ entry, source: null })));
+    expect(report.failed).toEqual([]);
+    const projects = await data.listProjects();
+    const top = projects.filter((p) => p.parentId === null).map((p) => p.name).sort();
+    expect(top).toEqual(['Debates teóricos', 'Metodología DOC', '🍎 sem grado']);
+    const unidad = projects.find((p) => p.name === 'Unidad tecnologias');
+    expect(projects.find((p) => p.id === unidad?.parentId)?.name).toBe('🍎 sem grado');
+    const morozov = report.created.find((i) => i.title.startsWith('Crítica'))!;
+    const links = (await data.listItemProjects()).filter((l) => l.itemId === morozov.id);
+    expect(links).toHaveLength(2);
+    expect(report.created[0].createdAt).toBe(entries[0].addedAt);
+    expect((await data.listTags()).map((t) => t.path)).toEqual(['teoría']);
+  });
+});

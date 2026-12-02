@@ -13,6 +13,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { pickDrivePdfs } from '@/lib/google/picker';
 import { parseBibtex, type BibParseResult } from '@/lib/import/bibtex';
+import { looksLikePaperpileJson, parsePaperpileJson } from '@/lib/import/paperpile';
 import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match } from '@/lib/import/match';
 import { runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
 import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
@@ -56,11 +57,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const folderInput = useRef<HTMLInputElement>(null);
   const filesInput = useRef<HTMLInputElement>(null);
   const entries = useMemo(() => bib?.entries ?? [], [bib]);
+  const folderPaths = useMemo(() => [...new Set(entries.flatMap((e) => e.folders ?? []))].sort((a, b) => a.localeCompare(b)), [entries]);
 
   // ── Step 1: the BibTeX file ──
   const readBib = async (file: File) => {
     setError(null);
-    const parsed = parseBibtex(await file.text());
+    const content = await file.text();
+    const parsed = looksLikePaperpileJson(content) ? parsePaperpileJson(content) : parseBibtex(content);
     if (parsed.entries.length === 0) {
       setError(t('noEntries'));
       return;
@@ -207,7 +210,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 
   const busy = step === 'matching' || step === 'importing';
   const fileName = (id: string | null | undefined) => files.find((f) => f.id === id)?.name ?? '';
-  const reasonLabel = (m: Match) => t(m.reason === 'path' ? 'byPath' : m.reason === 'name' ? 'byName' : m.reason === 'doi' ? 'byDoi' : 'byContent');
+  const reasonLabel = (m: Match) => t(m.reason === 'drive' ? 'byDrive' : m.reason === 'path' ? 'byPath' : m.reason === 'name' ? 'byName' : m.reason === 'doi' ? 'byDoi' : 'byContent');
   const freeFiles = (current: string | null | undefined) => files.filter((f) => f.id === current || !assigned.has(f.id));
 
   const primary = 'flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[13.5px] text-paper hover:opacity-90 disabled:opacity-50';
@@ -239,7 +242,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title={t('title')} onClose={onClose} busy={busy} width="max-w-[820px]" footer={footer}>
-      <input ref={bibInput} type="file" accept=".bib,.bibtex,.txt,text/x-bibtex,application/x-bibtex" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readBib(f); }} />
+      <input ref={bibInput} type="file" accept=".json,.bib,.bibtex,.txt,application/json,text/x-bibtex,application/x-bibtex" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readBib(f); }} />
       <input ref={folderInput} type="file" hidden multiple {...{ webkitdirectory: '' }} onChange={(e) => { addLocal(e.target.files); e.target.value = ''; }} />
       <input ref={filesInput} type="file" hidden multiple accept="application/pdf,.pdf" onChange={(e) => { addLocal(e.target.files); e.target.value = ''; }} />
 
@@ -253,6 +256,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             <div className="flex flex-col gap-1 rounded-md bg-cream px-3 py-2 text-[13px]">
               <span className="flex items-center gap-1.5 font-medium"><Check size={14} className="text-kind-source" /> {t('readBib', { count: bib.entries.length, name: bib.name })}</span>
               <span className="text-sage">{t('withLabels', { count: bib.entries.filter((e) => e.tags.length).length })}</span>
+              {folderPaths.length > 0 && (
+                <span className="text-sage">
+                  {t('folders', { count: folderPaths.length })}: {folderPaths.slice(0, 8).join(' · ')}
+                  {folderPaths.length > 8 ? ' …' : ''}
+                </span>
+              )}
+              {bib.entries.some((e) => e.addedAt) && <span className="text-sage">{t('keepsDates')}</span>}
               {bib.problems.length > 0 && <span className="text-danger">{t('problems', { count: bib.problems.length })}</span>}
             </div>
           )}

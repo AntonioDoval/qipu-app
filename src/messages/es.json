@@ -322,10 +322,10 @@
   },
   "import": {
     "menu": "Importar biblioteca…",
-    "menuHint": "BibTeX de Paperpile, Zotero, Mendeley…",
+    "menuHint": "JSON de Paperpile (recomendado), o BibTeX de Paperpile, Zotero, Mendeley…",
     "title": "Importar una biblioteca",
-    "bibIntro": "Exportá tu biblioteca como BibTeX (en Paperpile: seleccioná todo → Exportar → BibTeX) y elegí el archivo acá. Solo se leen los datos bibliográficos.",
-    "chooseBib": "Elegir archivo BibTeX…",
+    "bibIntro": "Exportá tu biblioteca y elegí el archivo acá. Desde Paperpile conviene el JSON (seleccioná todo → Exportar → JSON): trae carpetas, etiquetas y la ubicación de cada PDF. También sirve BibTeX. Solo se leen los datos bibliográficos.",
+    "chooseBib": "Elegir archivo (JSON o BibTeX)…",
     "readBib": "{count, plural, one {# referencia} other {# referencias}} en «{name}»",
     "withLabels": "{count, plural, one {# con etiquetas} other {# con etiquetas}} (se vuelven etiquetas de Qipu)",
     "problems": "{count, plural, one {# referencia no se pudo leer} other {# referencias no se pudieron leer}}",
@@ -376,7 +376,10 @@
     "selectAll": "Todos",
     "selectNone": "Ninguno",
     "dupAttach": "se agrega el PDF «{file}» al ítem que ya está",
-    "attachedCount": "{count, plural, one {# ítem existente recibió su PDF} other {# ítems existentes recibieron su PDF}}"
+    "attachedCount": "{count, plural, one {# ítem existente recibió su PDF} other {# ítems existentes recibieron su PDF}}",
+    "folders": "{count, plural, one {# carpeta} other {# carpetas}} → proyectos",
+    "keepsDates": "Se conserva la fecha en que agregaste cada referencia.",
+    "byDrive": "mismo archivo en Drive"
   },
   "batch": {
     "toolbar": "Acciones con lo seleccionado",

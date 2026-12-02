@@ -322,10 +322,10 @@
   },
   "import": {
     "menu": "Import a library…",
-    "menuHint": "BibTeX from Paperpile, Zotero, Mendeley…",
+    "menuHint": "Paperpile JSON (recommended), or BibTeX from Paperpile, Zotero, Mendeley…",
     "title": "Import a library",
-    "bibIntro": "Export your library as BibTeX (in Paperpile: select all → Export → BibTeX) and choose the file here. Only the bibliographic details are read.",
-    "chooseBib": "Choose BibTeX file…",
+    "bibIntro": "Export your library and choose the file here. From Paperpile the JSON is best (select all → Export → JSON): it carries folders, labels and where each PDF is. BibTeX works too. Only the bibliographic details are read.",
+    "chooseBib": "Choose file (JSON or BibTeX)…",
     "readBib": "{count, plural, one {# reference} other {# references}} in “{name}”",
     "withLabels": "{count, plural, one {# with labels} other {# with labels}} (they become Qipu tags)",
     "problems": "{count, plural, one {# reference could not be read} other {# references could not be read}}",
@@ -376,7 +376,10 @@
     "selectAll": "All",
     "selectNone": "None",
     "dupAttach": "the PDF “{file}” is added to the existing item",
-    "attachedCount": "{count, plural, one {# existing item got its PDF} other {# existing items got their PDF}}"
+    "attachedCount": "{count, plural, one {# existing item got its PDF} other {# existing items got their PDF}}",
+    "folders": "{count, plural, one {# folder} other {# folders}} → projects",
+    "keepsDates": "The date each reference was added is kept.",
+    "byDrive": "same file in Drive"
   },
   "batch": {
     "toolbar": "Actions on the selection",

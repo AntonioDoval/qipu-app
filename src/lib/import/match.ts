@@ -16,7 +16,7 @@ export interface ImportFile {
 }
 
 export type MatchLevel = 'sure' | 'unsure';
-export type MatchReason = 'path' | 'name' | 'doi' | 'content';
+export type MatchReason = 'drive' | 'path' | 'name' | 'doi' | 'content';
 
 export interface Match {
   fileId: string;
@@ -106,8 +106,22 @@ export function matchByName(entries: BibEntry[], files: ImportFile[]): Map<numbe
   const result = new Map<number, Match>();
   const usedFiles = new Set<string>();
 
+  // 0. The Drive id of the reference's PDF (Paperpile JSON) is one of the picked files: certain.
+  const byId = new Map(files.map((f) => [f.id, f]));
+  entries.forEach((e, i) => {
+    for (const id of e.driveIds ?? []) {
+      const f = byId.get(id);
+      if (f && !usedFiles.has(f.id)) {
+        result.set(i, { fileId: f.id, level: 'sure', reason: 'drive', score: 1 });
+        usedFiles.add(f.id);
+        return;
+      }
+    }
+  });
+
   // 1. Paths written in the reference.
   entries.forEach((e, i) => {
+    if (result.has(i)) return;
     for (const p of e.files) {
       const f = files.find((x) => !usedFiles.has(x.id) && (sameName(p, x.name) || (x.path && foldText(x.path).endsWith(foldText(p)))));
       if (f) {

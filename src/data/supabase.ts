@@ -132,6 +132,7 @@ function itemFields(d: Partial<ItemDraft>): Partial<Tables['items']['Insert']> {
   if (d.pageCount !== undefined) row.page_count = d.pageCount;
   if (d.hasTextLayer !== undefined) row.has_text_layer = d.hasTextLayer;
   if (d.anchorItemId !== undefined) row.anchor_item_id = d.anchorItemId;
+  if (d.createdAt !== undefined) row.created_at = d.createdAt;
   return row;
 }
 

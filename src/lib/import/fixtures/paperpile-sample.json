@@ -1,0 +1,339 @@
+[
+ {
+  "_id": "pp-entry-0",
+  "attachments": [
+   {
+    "_id": "att-1",
+    "article_pdf": 1,
+    "created": 1780406810.977,
+    "filename": "Debates teóricos/Varoufakis 2025 - Tecnofeudalismo.pdf",
+    "filesize": 1844197,
+    "gdrive_id": "drive-file-1",
+    "mimeType": "application/pdf",
+    "pub_id": "pp-entry-0",
+    "source_filename": "Tecnofeudalismo - Yanis Varoufakis.pdf"
+   }
+  ],
+  "author": [
+   {
+    "first": "Yanis",
+    "last": "Varoufakis",
+    "initials": "Y",
+    "formatted": "Varoufakis Y"
+   }
+  ],
+  "citekey": "Varoufakis2025-ml",
+  "created": 1780406810.491,
+  "foldersNamed": [
+   "Debates teóricos"
+  ],
+  "incomplete": 0,
+  "language": "es",
+  "needsParsing": 0,
+  "pdf_restricted": 0,
+  "published": {
+   "year": "2025"
+  },
+  "publisher": "Titivillus",
+  "pubtype": "PP_BOOK",
+  "title": "Tecnofeudalismo"
+ },
+ {
+  "_id": "pp-entry-2",
+  "attachments": [
+   {
+    "_id": "att-3",
+    "article_pdf": 1,
+    "created": 1780406598.9359999,
+    "filename": "Debates teóricos/Morozov 2022 - Crítica de la razón tecnofeudal.pdf",
+    "filesize": 769144,
+    "gdrive_id": "drive-file-3",
+    "mimeType": "application/pdf",
+    "pub_id": "pp-entry-2",
+    "source_filename": "Evgeny Morozov, Cr tica de la raz n tecnofeudal, NLR 133 134.pdf"
+   }
+  ],
+  "author": [
+   {
+    "first": "Evgeny",
+    "last": "Morozov",
+    "initials": "E",
+    "formatted": "Morozov E"
+   }
+  ],
+  "citekey": "Morozov2022-sn",
+  "created": 1780406595.612,
+  "foldersNamed": [
+   "Debates teóricos",
+   "🍎 sem grado/Unidad tecnologias"
+  ],
+  "incomplete": 0,
+  "issn": "0028-6060",
+  "issn_alt": "2044-0480",
+  "issue": "marzo-junio 2022",
+  "journal": "New Left Rev.",
+  "journalfull": "New Left Review",
+  "language": "es",
+  "needsParsing": 0,
+  "pdf_restricted": 0,
+  "published": {
+   "year": "2022"
+  },
+  "pubtype": "PP_ARTICLE",
+  "title": "Crítica de la razón tecnofeudal",
+  "url": [
+   "https://newleftreview.es/issues/133/articles/critique-of-techno-feudal-reason-translation.pdf"
+  ],
+  "volume": "133-134"
+ },
+ {
+  "_id": "pp-entry-4",
+  "attachments": [
+   {
+    "_id": "att-5",
+    "article_pdf": 1,
+    "created": 1779970463.303,
+    "filename": "Debates teóricos/Pasquale 2017 - Two narratives of platform capitalism.pdf",
+    "filesize": 204024,
+    "gdrive_id": "drive-file-5",
+    "mimeType": "application/pdf",
+    "pub_id": "pp-entry-4",
+    "source_filename": "fulltext.pdf"
+   }
+  ],
+  "author": [
+   {
+    "first": "F",
+    "last": "Pasquale",
+    "initials": "F",
+    "formatted": "Pasquale F"
+   }
+  ],
+  "citekey": "Pasquale2017-bi",
+  "created": 1779970463.287,
+  "foldersNamed": [
+   "Debates teóricos"
+  ],
+  "incomplete": 0,
+  "journal": "Yale Law & Policy Review",
+  "language": "en",
+  "pages": "11",
+  "published": {
+   "year": "2017",
+   "month": "7",
+   "day": "14"
+  },
+  "pubtype": "PP_ARTICLE",
+  "title": "Two narratives of platform capitalism",
+  "volume": "35"
+ },
+ {
+  "_id": "pp-entry-6",
+  "address": "Porto, Portugal",
+  "attachments": [
+   {
+    "_id": "att-7",
+    "article_pdf": 1,
+    "created": 1779571572.1759999,
+    "filename": "Debates teóricos/Sennett 2009 - El artesano.pdf",
+    "filesize": 2066908,
+    "gdrive_id": "drive-file-7",
+    "mimeType": "application/pdf",
+    "pub_id": "pp-entry-6",
+    "source_filename": "EL-ARTESANO-RICHARD-SENNETT.pdf"
+   }
+  ],
+  "author": [
+   {
+    "first": "Richard",
+    "last": "Sennett",
+    "initials": "R",
+    "formatted": "Sennett R"
+   }
+  ],
+  "citekey": "Sennett2009-go",
+  "created": 1779571570.826,
+  "foldersNamed": [
+   "Debates teóricos"
+  ],
+  "incomplete": 0,
+  "isbn": "9788433962874",
+  "labelsNamed": [
+   "teoría"
+  ],
+  "language": "en",
+  "needsParsing": 0,
+  "pdf_restricted": 0,
+  "published": {
+   "year": "2009",
+   "month": "1",
+   "day": "26"
+  },
+  "publisher": "Anagrama",
+  "pubtype": "PP_BOOK",
+  "title": "El artesano",
+  "url": [
+   "https://caeau.com.ar/wp-content/uploads/2018/08/EL-ARTESANO-RICHARD-SENNETT.pdf"
+  ]
+ },
+ {
+  "_id": "pp-entry-8",
+  "abstract": "Silicon Valley technology is transforming the way we work, and Uber is leading the charge. An American startup that promised to deliver entrepreneurship for the masses through its technology, Uber instead built a new template for employment using algorithms and Internet platforms. Upending our understanding of work in the digital age, Uberland paints a future where any of us might be managed by a faceless boss. The neutral language of technology masks the powerful influence algorithms have across the New Economy. Uberland chronicles the stories of drivers in more than twenty-five cities in the United States and Canada over four years, shedding light on their working conditions and providing a window into how they feel behind the wheel. The book also explores Uber’s outsized influence around the world: the billion-dollar company is now influencing everything from debates about sexual harassment and transportation regulations to racial equality campaigns and labor rights initiatives. Based on award-winning technology ethnographer Alex Rosenblat’s firsthand experience of riding over 5,000 miles with Uber drivers, daily visits to online forums, and face-to-face discussions with senior Uber employees, Uberland goes beyond the headlines to reveal the complicated politics of popular technologies that are manipulating both workers and consumers.",
+  "address": "Oakland",
+  "attachments": [
+   {
+    "_id": "att-9",
+    "article_pdf": 1,
+    "created": 1778348600.308,
+    "filename": "Debates teóricos/Rosenblat 2018 - Uberland - How algorithms are rewriting the rules of work.pdf",
+    "filesize": 19096184,
+    "gdrive_id": "drive-file-9",
+    "mimeType": "application/pdf",
+    "pub_id": "pp-entry-8",
+    "source_filename": "Uberland _ How Algorithms Are Rewriting the Rules of Work -- Alex Rosenblat; ProQuest (Firm) -- University of California Press, Oakland, California, -- isbn13 9780520298576 -- d307f337dac9b42a07187b011eb6b155 -- .pdf"
+   }
+  ],
+  "author": [
+   {
+    "first": "Alex",
+    "last": "Rosenblat",
+    "initials": "A",
+    "formatted": "Rosenblat A"
+   }
+  ],
+  "citekey": "Rosenblat2018-jw",
+  "created": 1778348600.268,
+  "doi": "10.1525/9780520970632",
+  "foldersNamed": [
+   "Debates teóricos"
+  ],
+  "incomplete": 0,
+  "isbn": "9780520970632",
+  "isbn_alt": "9780520298576",
+  "kind": "Electronic Book",
+  "language": "en",
+  "num_pages": "296",
+  "published": {
+   "year": "2018",
+   "month": "10",
+   "day": "23"
+  },
+  "publisher": "University of California Press",
+  "pubtype": "PP_BOOK",
+  "title": "Uberland: How algorithms are rewriting the rules of work",
+  "url": [
+   "https://www.degruyter.com/document/doi/10.1525/9780520970632/html",
+   "http://dx.doi.org/10.1525/9780520970632"
+  ]
+ },
+ {
+  "_id": "pp-entry-10",
+  "address": "Princeton, NJ",
+  "attachments": [
+   {
+    "_id": "att-11",
+    "article_pdf": 1,
+    "created": 1778348600.065,
+    "filename": "Debates teóricos/Rabinow 2007 - Marking time - On the anthropology of the contemporary.pdf",
+    "filesize": 588846,
+    "gdrive_id": "drive-file-11",
+    "mimeType": "application/pdf",
+    "pub_id": "pp-entry-10",
+    "source_filename": "Marking Time _ On the Anthropology of the Contemporary -- Paul Rabinow -- Princeton, New Jersey, October 29, 2007 -- Princeton University Press -- isbn13 9780691133621 -- 4260f09ceb414a2074a70a0ab6024905 -- Anna’.pdf"
+   }
+  ],
+  "author": [
+   {
+    "first": "Paul",
+    "last": "Rabinow",
+    "initials": "P",
+    "formatted": "Rabinow P"
+   }
+  ],
+  "citekey": "Rabinow2007-mi",
+  "created": 1778348600.034,
+  "foldersNamed": [
+   "Debates teóricos",
+   "Metodología DOC"
+  ],
+  "incomplete": 0,
+  "isbn": "9780691133621",
+  "isbn_alt": "9780691133638",
+  "labelsNamed": [
+   "teoría"
+  ],
+  "language": "en",
+  "num_pages": "176",
+  "published": {
+   "year": "2007",
+   "month": "10",
+   "day": "29"
+  },
+  "publisher": "Princeton University Press",
+  "pubtype": "PP_BOOK",
+  "title": "Marking time: On the anthropology of the contemporary"
+ },
+ {
+  "_id": "pp-entry-12",
+  "abstract": "Online platforms not only serve to exchange information and goods but increasingly also service work provided by the self‐employed. The emergence of crowdsourcing of paid work has created a global market for online labour where services can be fully acquired and provided irrespective of location via platforms such as upwork.com or freelancer.com. Drawing on a content analysis of the websites of 44 globally operating platforms, this study has investigated the discursive construction of this new type of labour market. The findings show that platforms address the online workforce in different ways, for instance, as workers or freelancers. Contrary to their blanket characterisation as an anonymous crowd in previous academic debate, in most cases, online workers are forced to present themselves as talented experts to distinguish themselves from the mass of competitors. The control over online labour that these platforms exercise challenges existing conceptions of professionalism and self‐employment.",
+  "accessed": {
+   "year": "2026",
+   "month": "5",
+   "day": "8"
+  },
+  "attachments": [
+   {
+    "_id": "att-13",
+    "article_pdf": 1,
+    "created": 1778260743.714,
+    "filename": "Debates teóricos/Pongratz 2018 - Of crowds and talents - discursive constructions of global online labour.pdf",
+    "filesize": 108227,
+    "gdrive_id": "drive-file-13",
+    "mimeType": "application/pdf",
+    "pub_id": "pp-entry-12",
+    "source_filename": "New Technol Work Employ - 2018 - Pongratz - Of crowds and talents  discursive constructions of global online labour.pdf"
+   }
+  ],
+  "author": [
+   {
+    "last": "Pongratz",
+    "first": "Hans J",
+    "orcid": "0000-0003-0836-4709",
+    "initials": "HJ",
+    "formatted": "Pongratz HJ"
+   }
+  ],
+  "citekey": "Pongratz2018-rx",
+  "created": 1778260740.331,
+  "doi": "10.1111/ntwe.12104",
+  "foldersNamed": [
+   "Debates teóricos"
+  ],
+  "incomplete": 0,
+  "issn": "1468-005X",
+  "issn_alt": "0268-1072",
+  "issue": "1",
+  "journal": "New Technol. Work Employ.",
+  "journalfull": "New Technology, Work and Employment",
+  "keywords": "online labour; crowdsourcing; freelancer; online workers; digitalisation; platform economy; labour market",
+  "language": "en",
+  "pages": "58-73",
+  "pdf_restricted": 0,
+  "published": {
+   "year": "2018",
+   "month": "3",
+   "day": "1"
+  },
+  "publisher": "Wiley",
+  "pubtype": "PP_ARTICLE",
+  "title": "Of crowds and talents: discursive constructions of global online labour",
+  "url": [
+   "http://dx.doi.org/10.1111/ntwe.12104",
+   "https://onlinelibrary.wiley.com/doi/abs/10.1111/ntwe.12104",
+   "https://onlinelibrary.wiley.com/doi/full/10.1111/ntwe.12104",
+   "https://onlinelibrary.wiley.com/doi/10.1111/ntwe.12104",
+   "https://onlinelibrary.wiley.com/doi/pdf/10.1111/ntwe.12104"
+  ],
+  "volume": "33"
+ }
+]
