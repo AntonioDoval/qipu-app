@@ -124,3 +124,7 @@ code, kbd, samp, pre {
 .qipu-pdf:not([data-tool='select']) .textLayer { pointer-events: none; user-select: none; }
 .qipu-pdf:not([data-tool='select']) { cursor: crosshair; touch-action: none; }
 .qipu-pdf[data-tool='eraser'] { cursor: cell; }
+
+/* Qipu is light only. pdf.js's stylesheet sets ':root { color-scheme: light dark }', which turned
+   native checkboxes dark on computers in dark mode once a PDF had been opened. */
+html:root { color-scheme: only light; }

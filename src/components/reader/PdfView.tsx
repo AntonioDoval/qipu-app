@@ -4,6 +4,7 @@
 // stay fast; the text layer makes text selectable). Qipu adds one layer per page for highlights,
 // placed under the text so selection keeps working. Positions are PDF points (see geometry.ts).
 
+import { PDF_ASSETS, PDF_WORKER } from '@/lib/pdf/assets';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Annotation, TextQuote } from '@/data';
@@ -362,7 +363,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     (async () => {
       try {
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER;
         (globalThis as any).pdfjsLib = pdfjs; // the viewer module looks for it
         const ui = await import('pdfjs-dist/web/pdf_viewer.mjs');
         if (cancelled || !container.current || !inner.current) return;
@@ -403,7 +404,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
           latest.current.onFindCount(e.matchesCount),
         );
         // pdf.js may take ownership of the bytes: give it a copy.
-        task = pdfjs.getDocument({ data: props.data.slice() });
+        task = pdfjs.getDocument({ data: props.data.slice(), ...PDF_ASSETS });
         const pdfDoc = await task.promise;
         if (cancelled) return;
         doc.current = pdfDoc;

@@ -1,6 +1,7 @@
 // Reading a PDF in the browser (step 4, part 3): text per page, page count, whether it is a scan,
 // identifiers (DOI, ISBN) and a title guess for looking up its details. Uses pdf.js (Mozilla).
 
+import { PDF_ASSETS, PDF_WORKER } from '@/lib/pdf/assets';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { TextItem, TextMarkedContent } from 'pdfjs-dist/types/src/display/api';
 import { findDois, findIsbns } from './identifiers';
@@ -88,8 +89,8 @@ export async function extractFromDocument(
 /** Read a PDF file in the browser. pdf.js does the heavy work in a background worker. */
 export async function extractPdf(file: Blob, onProgress?: (done: number, total: number) => void): Promise<PdfExtraction> {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'; // copied by scripts/copy-pdf-worker.mjs
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER; // copied by scripts/copy-pdf-worker.mjs
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_ASSETS });
   try {
     return await extractFromDocument(await task.promise, onProgress);
   } finally {

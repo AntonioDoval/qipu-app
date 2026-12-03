@@ -5,5 +5,5 @@ import nextTs from 'eslint-config-next/typescript';
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'docs/**', 'src/types/database.ts', 'public/pdf.worker.min.mjs']),
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'docs/**', 'src/types/database.ts', 'public/pdf.worker.min.mjs', 'public/pdfjs/**']),
 ]);

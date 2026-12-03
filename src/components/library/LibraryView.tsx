@@ -518,7 +518,6 @@ export function LibraryView() {
                   onTag={ui.setTag}
                   tagColor={tagColor}
                   annotationCount={lib.facts.annotationCount.get(item.id) ?? 0}
-                  noteCount={lib.facts.noteCount.get(item.id) ?? 0}
                   snippet={query.fullText ? ui.fullTextHits?.get(item.id) : undefined}
                   titleLines={rows.titleLines}
                   menu={
@@ -583,7 +582,6 @@ function Row(props: {
   onTag: (path: string) => void;
   tagColor: (path: string) => string | null;
   annotationCount: number;
-  noteCount: number;
   snippet?: { page: number | null; snippet: string };
   titleLines: 1 | 2;
   menu: React.ReactNode;
@@ -673,32 +671,38 @@ function Row(props: {
     ),
     has: (
       <td key="has" className={`qipu-col-has ${cell} ${small}`}>
-        <span className="flex items-center gap-2 font-mono text-[0.8em] leading-snug text-stone">
-          {props.annotationCount > 0 && (
-            <span className="inline-flex items-center gap-0.5" title={t('annotationsCount', { count: props.annotationCount })}>
-              <Highlighter size={12} /> {props.annotationCount}
-            </span>
-          )}
-          {props.noteCount > 0 && (
-            <span className="inline-flex items-center gap-0.5" title={t('notesCount', { count: props.noteCount })}>
-              <PenLine size={12} /> {props.noteCount}
-            </span>
-          )}
-          {item.contentSource === 'drive_pdf' &&
-            (isProcessed(item) ? (
-              <FileText
-                size={13}
-                strokeWidth={2}
-                className={item.hasTextLayer === false ? 'text-sage' : 'text-ink'}
-                aria-label={item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}
-              >
-                <title>{item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}</title>
-              </FileText>
-            ) : (
-              <FileText size={13} strokeWidth={1.5} className="text-dust" aria-label={t('pdfNotProcessed')}>
-                <title>{t('pdfNotProcessed')}</title>
-              </FileText>
-            ))}
+        {/* Two fixed places, so icons line up: the file (faint = not processed), then annotations
+            (darker when there is at least one for every two pages). */}
+        <span className="flex items-center gap-2 leading-snug">
+          <span className="inline-flex w-[14px] justify-center">
+            {item.contentSource === 'drive_pdf' &&
+              (isProcessed(item) ? (
+                <FileText
+                  size={13}
+                  strokeWidth={2}
+                  className={item.hasTextLayer === false ? 'text-sage' : 'text-ink'}
+                  aria-label={item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}
+                >
+                  <title>{item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}</title>
+                </FileText>
+              ) : (
+                <FileText size={13} strokeWidth={1.5} className="text-dust" aria-label={t('pdfNotProcessed')}>
+                  <title>{t('pdfNotProcessed')}</title>
+                </FileText>
+              ))}
+          </span>
+          <span className="inline-flex w-[14px] justify-center">
+            {props.annotationCount > 0 &&
+              (() => {
+                const many = !!item.pageCount && props.annotationCount / item.pageCount >= 0.5;
+                const label = t('annotationsCount', { count: props.annotationCount });
+                return (
+                  <Highlighter size={13} strokeWidth={many ? 2 : 1.5} className={many ? 'text-ink' : 'text-stone'} aria-label={label}>
+                    <title>{label}</title>
+                  </Highlighter>
+                );
+              })()}
+          </span>
         </span>
       </td>
     ),

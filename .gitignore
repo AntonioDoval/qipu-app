@@ -37,3 +37,4 @@ next-env.d.ts
 
 # copied from node_modules/pdfjs-dist on install (scripts/copy-pdf-worker.mjs)
 /public/pdf.worker.min.mjs
+/public/pdfjs/
