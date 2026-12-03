@@ -12,8 +12,7 @@ import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
 import { getData, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
-import { authorsShort, foldText, splitSnippet } from '@/lib/format';
-import { itemKeywords } from '@/lib/keywords';
+import { authorsShort, splitSnippet } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
 import { filterItems, sortItems, type HasFilter, type KindFilter, type SortKey } from '@/lib/libraryQuery';
 import { useUploads } from '@/components/upload/UploadProvider';
@@ -137,13 +136,9 @@ export function LibraryView() {
     () => [...new Set([...lib.facts.tagPathsByItem.values()].flat())].sort(),
     [lib.facts.tagPathsByItem],
   );
-  const activeFilters = !!(query.projectId || query.tag || query.keyword || query.has.length);
-  const keywordOptions = useMemo(() => {
-    const byKey = new Map<string, string>();
-    for (const i of lib.items) for (const k of itemKeywords(i)) if (!byKey.has(foldText(k))) byKey.set(foldText(k), k);
-    return [...byKey.values()].sort((a, b) => foldText(a).localeCompare(foldText(b)));
-  }, [lib.items]);
-  const heading = ui.trash ? t('trashTitle') : query.kind === 'all' ? t('title') : tKinds(query.kind);
+  const activeFilters = !!(query.kind !== 'all' || query.projectId || query.tag || query.keyword || query.has.length);
+  const filterCount = (query.kind !== 'all' ? 1 : 0) + (query.projectId ? 1 : 0) + (query.tag ? 1 : 0) + query.has.length;
+  const heading = ui.trash ? t('trashTitle') : t('title');
   const show = (c: Column) => ui.columns.includes(c);
 
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -160,9 +155,9 @@ export function LibraryView() {
   return (
     <ViewWithPanel panelLabel={t('title')} panel={panel}>
       {/* Heading */}
-      <div className="flex items-baseline gap-3 border-b border-dust px-5 py-3 md:px-6">
-        <h1 className="font-display text-[21px] font-medium">{heading}</h1>
-        {lib.status === 'ready' && <span className="text-[13px] text-sage">{t('count', { count: visible.length })}</span>}
+      <div className="flex items-baseline gap-3 border-b border-dust px-5 py-2 md:px-6">
+        <h1 className="font-display text-[18px] font-medium">{heading}</h1>
+        {lib.status === 'ready' && <span className="text-[12.5px] text-sage">{t('count', { count: visible.length })}</span>}
         {ui.trash ? (
           <button type="button" onClick={ui.resetAll} className="ml-auto text-[13px] text-accent hover:underline">
             {t('backToLibrary')}
@@ -176,7 +171,7 @@ export function LibraryView() {
                   <Plus size={14} strokeWidth={2} /> {t('addNew')}
                 </>
               )}
-              buttonClassName="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1 text-[13px] text-paper hover:opacity-90 disabled:opacity-50"
+              buttonClassName="flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-[3px] text-[12.5px] text-paper hover:opacity-90 disabled:opacity-50"
               panelClassName="w-72 p-1.5"
             >
               {(close) => (
@@ -215,16 +210,16 @@ export function LibraryView() {
 
       {/* Search, kind, filters, columns */}
       {!ui.trash && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-sand px-5 py-2 md:px-6">
-          <label className="flex min-w-0 flex-[1_1_260px] items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1.5 focus-within:border-accent2">
-            <Search size={15} strokeWidth={1.7} className="shrink-0 text-sage" />
+        <div className="flex flex-wrap items-center gap-2 border-b border-sand px-5 py-1.5 md:px-6">
+          <label className="flex min-w-0 flex-[1_1_260px] items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
+            <Search size={14} strokeWidth={1.7} className="shrink-0 text-sage" />
             <input
               value={query.text}
               onChange={(e) => ui.setText(e.target.value)}
               onKeyDown={onSearchKey}
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchPlaceholder')}
-              className="w-full min-w-0 bg-transparent text-[13.5px] outline-none placeholder:text-stone"
+              className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
             />
             {query.text && (
               <button type="button" onClick={ui.clearFullText} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
@@ -233,30 +228,27 @@ export function LibraryView() {
             )}
           </label>
 
-          <div role="group" className="flex gap-0.5 rounded-md bg-sand p-0.5">
-            {KINDS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => ui.setKind(k)}
-                aria-pressed={query.kind === k}
-                className="rounded px-2.5 py-1 text-[12.5px] text-sage aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
-              >
-                {k === 'all' ? t('all') : tKinds(k)}
-              </button>
-            ))}
-          </div>
-
           <Popover
             button={() => (
               <>
-                <SlidersHorizontal size={14} strokeWidth={1.7} /> {t('filter')}
+                <SlidersHorizontal size={13} strokeWidth={1.7} /> {t('filter')}
+                {filterCount > 0 && <span className="rounded-full bg-soft px-1.5 font-mono text-[10.5px] text-accent">{filterCount}</span>}
               </>
             )}
-            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-1 text-[13px] hover:border-stone aria-expanded:border-accent2"
+            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
             panelClassName="w-72"
           >
             <div className="flex flex-col gap-3 text-[13px]">
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('kind')}</span>
+                <select value={query.kind} onChange={(e) => ui.setKind(e.target.value as KindFilter)} className="rounded-md border border-dust bg-surface px-2 py-1">
+                  {KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {k === 'all' ? t('all') : tKinds(k)}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="flex flex-col gap-1">
                 <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('project')}</span>
                 <select
@@ -281,35 +273,11 @@ export function LibraryView() {
                 >
                   <option value="">{t('anyTag')}</option>
                   {tagOptions.map((path) => (
-                    <option key={tagLabel(path)} value={path}>
-                      {path}
+                    <option key={path} value={path}>
+                      {tagLabel(path)}
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('keyword')}</span>
-                <input
-                  key={query.keyword ?? ''}
-                  defaultValue={query.keyword ?? ''}
-                  list="qipu-keywords"
-                  placeholder={t('anyKeyword')}
-                  onChange={(e) => {
-                    const v = e.target.value.trim();
-                    // Apply when a listed keyword is chosen (or the box is emptied).
-                    if (!v) ui.setKeyword(null);
-                    else {
-                      const match = keywordOptions.find((k) => foldText(k) === foldText(v));
-                      if (match) ui.setKeyword(match);
-                    }
-                  }}
-                  className="rounded-md border border-dust bg-surface px-2 py-1 placeholder:text-stone"
-                />
-                <datalist id="qipu-keywords">
-                  {keywordOptions.map((k) => (
-                    <option key={k} value={k} />
-                  ))}
-                </datalist>
               </label>
               <fieldset className="flex flex-col gap-1">
                 <legend className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('has')}</legend>
@@ -370,6 +338,7 @@ export function LibraryView() {
       {/* Active filters as removable badges */}
       {!ui.trash && (activeFilters || query.fullText) && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
+          {query.kind !== 'all' && <Badge onRemove={() => ui.setKind('all')}>{t('kindBadge', { kind: tKinds(query.kind) })}</Badge>}
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
           {query.tag && <Badge onRemove={() => ui.setTag(null)}>#{tagLabel(query.tag)}</Badge>}
           {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
@@ -453,7 +422,7 @@ export function LibraryView() {
           >
             <thead>
               <tr>
-                <th scope="col" className="sticky top-0 z-10 w-[40px] border-b border-dust bg-paper py-1.5 pl-5 text-left md:w-[44px] md:pl-6">
+                <th scope="col" className="sticky top-0 z-10 w-[40px] border-b border-dust bg-paper py-1 pl-5 text-left md:w-[44px] md:pl-6">
                   <input
                     type="checkbox"
                     checked={allChecked}
@@ -475,19 +444,19 @@ export function LibraryView() {
                       key={c}
                       scope="col"
                       aria-sort={active ? (query.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                      className={`qipu-col-${c} ${COLUMN_WIDTH[c]} sticky top-0 z-10 overflow-hidden whitespace-nowrap border-b border-dust bg-paper px-1.5 py-1.5 text-left font-normal  ${hideSmall ? 'hidden md:table-cell' : ''}`}
+                      className={`qipu-col-${c} ${COLUMN_WIDTH[c]} sticky top-0 z-10 overflow-hidden whitespace-nowrap border-b border-dust bg-paper px-1.5 py-1 text-left font-normal  ${hideSmall ? 'hidden md:table-cell' : ''}`}
                     >
                       {key ? (
                         <button
                           type="button"
                           onClick={() => ui.sortBy(key)}
-                          className={`inline-flex items-center gap-1 font-mono text-[10.5px] uppercase tracking-wider ${active ? 'text-ink' : 'text-sage hover:text-ink'}`}
+                          className={`inline-flex items-center gap-1 font-mono text-[9.5px] uppercase tracking-wider ${active ? 'text-ink' : 'text-sage hover:text-ink'}`}
                         >
                           {tCol(c)}
                           {active && (query.sort.dir === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
                         </button>
                       ) : (
-                        <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{tCol(c)}</span>
+                        <span className="font-mono text-[9.5px] uppercase tracking-wider text-sage">{tCol(c)}</span>
                       )}
                     </th>
                   );

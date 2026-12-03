@@ -17,7 +17,8 @@
     "toggleSidebar": "Mostrar u ocultar la barra lateral ({keys})",
     "togglePanel": "Mostrar u ocultar el panel derecho ({keys})",
     "home": "Inicio de la biblioteca",
-    "backToLibrary": "Biblioteca"
+    "backToLibrary": "Biblioteca",
+    "resize": "Arrastrá para cambiar el ancho · doble clic: tamaño original"
   },
   "sidebar": {
     "search": "Buscar en todo…",
@@ -109,14 +110,14 @@
     "pdfProcessed": "PDF procesado: se puede buscar en el texto",
     "pdfNotProcessed": "PDF sin procesar: todavía no se puede buscar en el texto",
     "pdfNoText": "PDF escaneado: sin texto para buscar",
-    "keyword": "Palabra clave",
-    "anyKeyword": "Cualquiera (escribí para buscar)",
     "keywordBadge": "Palabra clave: {keyword}",
     "selectAll": "Seleccionar todo lo visible",
     "selectItem": "Seleccionar «{title}»",
     "addFiles": "Archivos",
     "addLibrary": "Biblioteca",
-    "addLibraryHint": "Importar archivos BibTeX o JSON de Zotero, Mendeley, Paperpile u otros"
+    "addLibraryHint": "Importar archivos BibTeX o JSON de Zotero, Mendeley, Paperpile u otros",
+    "kind": "Clase",
+    "kindBadge": "Clase: {kind}"
   },
   "auth": {
     "signIn": "Iniciar sesión",

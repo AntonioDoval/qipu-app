@@ -119,7 +119,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
       },
       toggleHas: (h) =>
         setFilters((f) => ({ ...f, has: f.has.includes(h) ? f.has.filter((x) => x !== h) : [...f.has, h] })),
-      clearFilters: () => setFilters((f) => ({ ...f, projectId: null, tag: null, keyword: null, has: [] })),
+      clearFilters: () => setFilters((f) => ({ ...f, kind: 'all', projectId: null, tag: null, keyword: null, has: [] })),
       resetAll: () => {
         leaveTrash();
         setFilters(DEFAULT_QUERY);

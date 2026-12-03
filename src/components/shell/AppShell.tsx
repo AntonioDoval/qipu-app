@@ -6,9 +6,13 @@
 import { Sidebar } from './Sidebar';
 import { useShell } from './ShellProvider';
 import { TopBar } from './TopBar';
+import { LEFT_PANEL, ResizeHandle, usePanelWidth } from './ResizeHandle';
+import { useTranslations } from 'next-intl';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, narrow, toggleSidebar } = useShell();
+  const [width, setWidth] = usePanelWidth(LEFT_PANEL);
+  const t = useTranslations('shell');
 
   return (
     <div className="flex h-dvh flex-col bg-paper text-ink">
@@ -26,13 +30,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
             )}
             <aside
-              className={
-                narrow
-                  ? 'fixed bottom-0 left-0 top-12 z-40 w-72 border-r border-dust shadow-xl'
-                  : 'w-[268px] shrink-0 border-r border-dust'
-              }
+              className={narrow ? 'fixed bottom-0 left-0 top-12 z-40 w-72 border-r border-dust shadow-xl' : 'relative shrink-0 border-r border-dust'}
+              style={narrow ? undefined : { width }}
             >
               <Sidebar />
+              {!narrow && <ResizeHandle edge="right" width={width} onWidth={setWidth} initial={LEFT_PANEL.initial} label={t('resize')} />}
             </aside>
           </>
         )}

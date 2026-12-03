@@ -158,7 +158,7 @@ export function Sidebar() {
             onKeyDown={onSearchKey}
             placeholder={t('search')}
             aria-label={t('search')}
-            className="w-full min-w-0 bg-transparent text-[13.5px] outline-none placeholder:text-stone"
+            className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
           />
         </label>
       </div>
@@ -241,7 +241,7 @@ export function Sidebar() {
                         onClick={() => showTag(tg.path)}
                         size="md"
                       />
-                      <span className="ml-auto font-mono text-[10.5px] text-stone">{tg.count}</span>
+                      <span className="ml-auto font-mono text-[10px] text-stone">{tg.count}</span>
                       <TagMenu
                         path={tg.path}
                         color={tags.find((x) => x.path.toLowerCase() === tg.path.toLowerCase())?.color ?? null}
@@ -263,7 +263,7 @@ export function Sidebar() {
           type="button"
           onClick={showTrash}
           aria-current={(inLibrary && ui.trash) || undefined}
-          className="flex flex-1 items-center gap-2 rounded-md px-2 py-1 text-[13px] text-ink hover:bg-sand aria-[current]:bg-soft aria-[current]:text-accent"
+          className="flex flex-1 items-center gap-2 rounded-md px-2 py-1 text-[12.5px] text-ink hover:bg-sand aria-[current]:bg-soft aria-[current]:text-accent"
         >
           <Trash2 size={15} strokeWidth={1.7} className="text-sage" />
           {t('trash')}
@@ -277,7 +277,7 @@ export function Sidebar() {
 }
 
 const rowClass =
-  'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[13px] text-ink hover:bg-sand';
+  'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[12.5px] text-ink hover:bg-sand';
 
 function SectionHeader(props: {
   label: string;
@@ -292,7 +292,7 @@ function SectionHeader(props: {
         type="button"
         onClick={props.onToggle}
         aria-expanded={props.open}
-        className="group flex flex-1 items-center gap-1 px-1 py-0.5 text-left font-mono text-[10.5px] uppercase tracking-wider text-sage hover:text-ink"
+        className="group flex flex-1 items-center gap-1 px-1 py-0.5 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink"
       >
         <ChevronRight size={12} strokeWidth={2} className="transition-transform group-aria-expanded:rotate-90" />
         {props.label}
@@ -329,7 +329,7 @@ function NewProjectInput(props: { indent: number; placeholder: string; onCreate:
         placeholder={props.placeholder}
         aria-label={props.placeholder}
         maxLength={200}
-        className="w-full rounded-md border border-accent2 bg-surface px-2 py-1 text-[13px] outline-none placeholder:text-stone"
+        className="w-full rounded-md border border-accent2 bg-surface px-2 py-1 text-[12.5px] outline-none placeholder:text-stone"
       />
     </div>
   );

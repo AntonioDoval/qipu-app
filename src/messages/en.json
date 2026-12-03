@@ -17,7 +17,8 @@
     "toggleSidebar": "Show or hide the sidebar ({keys})",
     "togglePanel": "Show or hide the right panel ({keys})",
     "home": "Library home",
-    "backToLibrary": "Library"
+    "backToLibrary": "Library",
+    "resize": "Drag to change the width · double-click: original size"
   },
   "sidebar": {
     "search": "Search everything…",
@@ -109,14 +110,14 @@
     "pdfProcessed": "PDF processed: its text is searchable",
     "pdfNotProcessed": "PDF not processed: its text is not searchable yet",
     "pdfNoText": "Scanned PDF: no text to search",
-    "keyword": "Keyword",
-    "anyKeyword": "Any (type to search)",
     "keywordBadge": "Keyword: {keyword}",
     "selectAll": "Select everything shown",
     "selectItem": "Select “{title}”",
     "addFiles": "Files",
     "addLibrary": "Library",
-    "addLibraryHint": "Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others"
+    "addLibraryHint": "Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others",
+    "kind": "Kind",
+    "kindBadge": "Kind: {kind}"
   },
   "auth": {
     "signIn": "Sign in",

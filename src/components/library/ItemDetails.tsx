@@ -121,23 +121,23 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2">
-        <p className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">
+        <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-sage">
           <KindIcon kind={item.kind} size={13} />
           {typeLabel(item)}
         </p>
-        <h2 className="font-display text-[19px] font-medium leading-snug text-balance">{item.title}</h2>
+        <h2 className="font-display text-[17px] font-medium leading-snug text-balance">{item.title}</h2>
         {inTrash ? (
           <button
             type="button"
             onClick={() => void restore()}
-            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone"
+            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
           >
             <RotateCcw size={14} strokeWidth={1.7} /> {tLib('restore')}
           </button>
         ) : (
           <div className="flex flex-wrap gap-2">
             {showOpen && (
-              <Link href={`/item/${item.id}`} className="rounded-md bg-accent px-3 py-1 text-[13px] text-paper hover:opacity-90">
+              <Link href={`/item/${item.id}`} className="rounded-md bg-accent px-3 py-1 text-[12.5px] text-paper hover:opacity-90">
                 {tLib('open')}
               </Link>
             )}
@@ -145,7 +145,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone"
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
               >
                 <Pencil size={13} strokeWidth={1.7} /> {tLib('editDetails')}
               </button>
@@ -156,12 +156,12 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
       </section>
 
       {rows.some(([, v]) => v) && (
-        <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[13px]">
+        <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
           {rows
             .filter(([, v]) => v)
             .map(([k, v]) => (
               <div key={k} className="contents">
-                <dt className="pt-0.5 font-mono text-[10.5px] text-sage">{k}</dt>
+                <dt className="pt-0.5 font-mono text-[10px] text-sage">{k}</dt>
                 <dd className="min-w-0 break-words">{v}</dd>
               </div>
             ))}
@@ -175,7 +175,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
             type="button"
             disabled={busy}
             onClick={() => void uploads.process(item)}
-            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone disabled:opacity-60"
+            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-60"
           >
             {busy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} strokeWidth={1.7} />}
             {busy ? t('processing') : t('process')}
@@ -184,7 +184,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
       )}
 
       {item.kind === 'note' && item.body && (
-        <p className="line-clamp-6 whitespace-pre-line text-[13.5px] text-sage">{item.body}</p>
+        <p className="line-clamp-6 whitespace-pre-line text-[12.5px] text-sage">{item.body}</p>
       )}
 
       <Section label={t('tags')}>
@@ -211,7 +211,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         <Section label={t('keywords')}>
           <div className="flex flex-wrap gap-1">
             {keywords.map((k) => (
-              <span key={k} className="group/kw inline-flex items-center rounded-full border border-dust text-[12px] text-sage">
+              <span key={k} className="group/kw inline-flex items-center rounded-full border border-dust text-[11.5px] text-sage">
                 <button type="button" onClick={() => showKeyword(k)} title={t('keywordFilter', { keyword: k })} className="px-2 py-px hover:text-ink">
                   {k}
                 </button>
@@ -240,7 +240,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
                 key={p.id}
                 type="button"
                 onClick={() => ui.setProject(p.id)}
-                className="rounded-full bg-soft px-2 py-px text-[12px] text-accent hover:bg-softer"
+                className="rounded-full bg-soft px-2 py-px text-[11.5px] text-accent hover:bg-softer"
               >
                 {p.name}
               </button>
@@ -254,7 +254,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
       {notesOn.length > 0 && (
         <Section label={t('notesOn')}>
           {notesOn.map((n) => (
-            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[13px] hover:text-accent">
+            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
               <KindIcon kind="note" size={13} />
               <span className="truncate">{n.title}</span>
             </Link>
@@ -262,14 +262,14 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         </Section>
       )}
 
-      <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[13px]">
-        <dt className="font-mono text-[10.5px] text-sage">{t('created')}</dt>
+      <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+        <dt className="font-mono text-[10px] text-sage">{t('created')}</dt>
         <dd>{dates.full(item.createdAt)}</dd>
-        <dt className="font-mono text-[10.5px] text-sage">{t('modified')}</dt>
+        <dt className="font-mono text-[10px] text-sage">{t('modified')}</dt>
         <dd>{dates.full(item.updatedAt)}</dd>
         {inTrash && item.deletedAt && (
           <>
-            <dt className="font-mono text-[10.5px] text-sage">{t('inTrash')}</dt>
+            <dt className="font-mono text-[10px] text-sage">{t('inTrash')}</dt>
             <dd>{dates.full(item.deletedAt)}</dd>
           </>
         )}
@@ -279,7 +279,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         <button
           type="button"
           onClick={() => void moveToTrash()}
-          className="flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-[13px] text-danger hover:bg-softer"
+          className="flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-[12.5px] text-danger hover:bg-softer"
         >
           <Trash2 size={14} strokeWidth={1.7} /> {tLib('moveToTrash')}
         </button>
@@ -291,7 +291,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="font-mono text-[10.5px] font-normal uppercase tracking-wider text-sage">{label}</h3>
+      <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{label}</h3>
       {children}
     </section>
   );

@@ -32,7 +32,7 @@ export function TagBadge(props: {
   const style = props.color ? { background: props.color, color: readableOn(props.color) } : undefined;
   const cls = [
     'inline-flex min-w-0 max-w-full items-center truncate whitespace-nowrap rounded-full px-2 leading-snug',
-    props.size === 'md' ? 'py-[2px] text-[12.5px]' : 'py-px text-[0.85em]',
+    props.size === 'md' ? 'py-[2px] text-[12px]' : 'py-px text-[0.85em]',
     props.color ? 'hover:brightness-95' : 'bg-sand text-ink hover:bg-dust',
     props.active ? 'ring-2 ring-accent2 ring-offset-1 ring-offset-paper' : '',
     props.className ?? '',

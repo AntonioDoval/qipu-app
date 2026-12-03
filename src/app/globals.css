@@ -128,3 +128,7 @@ code, kbd, samp, pre {
 /* Qipu is light only. pdf.js's stylesheet sets ':root { color-scheme: light dark }', which turned
    native checkboxes dark on computers in dark mode once a PDF had been opened. */
 html:root { color-scheme: only light; }
+
+/* While dragging a panel's edge: no text selection anywhere, resize cursor everywhere. */
+body.qipu-resizing { cursor: col-resize; user-select: none; }
+body.qipu-resizing * { cursor: col-resize !important; }
