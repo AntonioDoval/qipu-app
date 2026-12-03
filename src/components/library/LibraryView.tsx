@@ -85,7 +85,6 @@ export function LibraryView() {
   // Checked rows (batch actions). Only rows still visible count as selected.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [lastChecked, setLastChecked] = useState<string | null>(null);
-  const tImport = useTranslations('import');
 
   const newNote = async () => {
     try {
@@ -178,7 +177,7 @@ export function LibraryView() {
                 </>
               )}
               buttonClassName="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1 text-[13px] text-paper hover:opacity-90 disabled:opacity-50"
-              panelClassName="w-56 p-1.5"
+              panelClassName="w-72 p-1.5"
             >
               {(close) => (
                 <div role="menu" className="flex flex-col">
@@ -192,17 +191,16 @@ export function LibraryView() {
                   />
                   <MenuItem
                     icon={<FileText size={15} strokeWidth={1.7} className="text-kind-bibliography" />}
-                    label={t('addPdf')}
-                    hint={t('addPdfHint')}
+                    label={t('addFiles')}
                     onClick={() => {
                       close();
-                      uploads.addPdfs();
+                      uploads.addFiles();
                     }}
                   />
                   <MenuItem
                     icon={<Library size={15} strokeWidth={1.7} className="text-kind-bibliography" />}
-                    label={tImport('menu')}
-                    hint={tImport('menuHint')}
+                    label={t('addLibrary')}
+                    hint={t('addLibraryHint')}
                     onClick={() => {
                       close();
                       setImporting(true);

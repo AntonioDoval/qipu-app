@@ -100,8 +100,6 @@
     "movedToTrash": "«{title}» se movió a la papelera",
     "addNew": "Agregar",
     "addNote": "Nota",
-    "addPdf": "PDF…",
-    "addPdfHint": "Se guarda en tu carpeta de Google Drive",
     "rowHeight": "Alto de las filas",
     "compact": "Compacto",
     "spacious": "Amplio",
@@ -115,7 +113,10 @@
     "anyKeyword": "Cualquiera (escribí para buscar)",
     "keywordBadge": "Palabra clave: {keyword}",
     "selectAll": "Seleccionar todo lo visible",
-    "selectItem": "Seleccionar «{title}»"
+    "selectItem": "Seleccionar «{title}»",
+    "addFiles": "Archivos",
+    "addLibrary": "Biblioteca",
+    "addLibraryHint": "Importar archivos BibTeX o JSON de Zotero, Mendeley, Paperpile u otros"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -534,5 +535,13 @@
     "annotatedSuffix": "_anotado",
     "downloaded": "PDF anotado descargado ({count, plural, one {# anotación} other {# anotaciones}})",
     "downloadError": "No se pudo crear el PDF anotado: {error}"
+  },
+  "addFiles": {
+    "title": "Agregar archivos",
+    "deviceTitle": "Desde esta computadora",
+    "deviceHint": "Arrastrá los PDFs acá, o hacé clic para elegirlos",
+    "drive": "Desde Google Drive",
+    "drivePickerTitle": "Elegí los PDFs para agregar a Qipu",
+    "driveError": "No se pudo abrir Google Drive: {error}"
   }
 }

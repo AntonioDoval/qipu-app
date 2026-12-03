@@ -19,6 +19,7 @@ import type { LookupState } from '@/components/details/DetailsForm';
 import { cluesFor } from '@/components/details/useDetails';
 import { useToast } from '@/components/ui/Toaster';
 import { StorageSetupDialog } from './StorageSetupDialog';
+import { AddFilesDialog } from './AddFilesDialog';
 import { UploadDialog } from './UploadDialog';
 
 type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf';
@@ -49,8 +50,12 @@ export interface Upload {
   saveError?: string;
 }
 
+/** A file to add: from this computer, or one the user picked in their Google Drive (copied, not downloaded). */
+export type Incoming = { from: 'device'; file: File; name: string } | { from: 'drive'; id: string; name: string };
+const fromDevice = (file: File): Incoming => ({ from: 'device', file, name: file.name });
+
 interface Review {
-  files: File[];
+  files: Incoming[];
   kind: UploadKind | null;
   keys: string[];
   selected: string | null;
@@ -58,10 +63,12 @@ interface Review {
 }
 
 interface UploadApi {
-  /** Open the file chooser for PDFs. */
-  addPdfs: () => void;
-  /** Start adding these files (also used for drag & drop later). */
+  /** "+ Add → Files": from this computer or from Google Drive. */
+  addFiles: () => void;
+  /** Start adding files from this computer (chooser or drag & drop). */
   upload: (files: File[]) => Promise<void>;
+  /** Start adding PDFs picked in Google Drive. */
+  uploadFromDrive: (docs: { id: string; name: string }[]) => Promise<void>;
   /** Choose or change the Qipu folder. */
   openStorageSetup: () => void;
   /** Where files go (undefined = not loaded yet). */
@@ -74,7 +81,7 @@ interface UploadApi {
 }
 
 const UploadContext = createContext<UploadApi | null>(null);
-const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const isPdf = (f: Incoming) => (f.from === 'device' && f.file.type === 'application/pdf') || /\.pdf$/i.test(f.name);
 const titleFromFile = (name: string) => name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || name;
 
 export function UploadProvider({ children }: { children: React.ReactNode }) {
@@ -84,11 +91,11 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const lib = useLibrary();
   const { toast } = useToast();
   const pathname = usePathname();
-  const input = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<Upload[]>([]);
   const queueRef = useRef<Upload[]>([]);
   const [storage, setStorage] = useState<StorageLocation | null | undefined>(undefined);
-  const [setup, setSetup] = useState<{ pending: File[] } | null>(null);
+  const [setup, setSetup] = useState<{ pending: Incoming[] } | null>(null);
+  const [adding, setAdding] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [processing, setProcessing] = useState<ReadonlySet<string>>(new Set());
   const textFolderName = tStorage('textFolder');
@@ -160,17 +167,22 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   );
 
   const run = useCallback(
-    async (jobs: { file: File; key: string }[], kind: UploadKind) => {
+    async (jobs: { file: Incoming; key: string }[], kind: UploadKind) => {
       // One at a time: keeps the connection steady for large books.
-      for (const { file, key } of jobs) {
-        if (!isPdf(file)) continue;
+      for (const { file: incoming, key } of jobs) {
+        if (!isPdf(incoming)) continue;
         patch(key, { status: 'uploading' });
         try {
-          const drive = await getData().storeFile(file, file.name, { onProgress: (p) => patch(key, { progress: p }) });
+          // From this computer: upload with progress. From Drive: a copy inside Drive (nothing downloaded).
+          const drive =
+            incoming.from === 'device'
+              ? await getData().storeFile(incoming.file, incoming.name, { onProgress: (p) => patch(key, { progress: p }) })
+              : await getData().copyIntoStorage(incoming.id, incoming.name);
+          const file = incoming.from === 'device' ? incoming.file : undefined;
           const item = await getData().createItem({
             kind,
             type: kind === 'bibliography' ? 'article-journal' : 'document',
-            title: titleFromFile(file.name),
+            title: titleFromFile(incoming.name),
             contentSource: 'drive_pdf',
             drive,
           });
@@ -193,7 +205,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   );
 
   /** Start: ask Bibliography or Sources first (nothing is looked up online before that). */
-  const begin = useCallback((files: File[]) => {
+  const begin = useCallback((files: Incoming[]) => {
     setReview({ files, kind: null, keys: [], selected: null, open: true });
   }, []);
 
@@ -217,8 +229,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     [review, run],
   );
 
-  const upload = useCallback(
-    async (files: File[]) => {
+  const start = useCallback(
+    async (files: Incoming[]) => {
       if (files.length === 0) return;
       let location = storage;
       try {
@@ -234,6 +246,11 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       begin(files);
     },
     [storage, refreshStorage, begin],
+  );
+  const upload = useCallback((files: File[]) => start(files.map(fromDevice)), [start]);
+  const uploadFromDrive = useCallback(
+    (docs: { id: string; name: string }[]) => start(docs.map((d): Incoming => ({ from: 'drive', id: d.id, name: d.name }))),
+    [start],
   );
 
   const changeDraft = useCallback(
@@ -297,15 +314,16 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
   const api = useMemo<UploadApi>(
     () => ({
-      addPdfs: () => input.current?.click(),
+      addFiles: () => setAdding(true),
       upload,
+      uploadFromDrive,
       openStorageSetup: () => setSetup({ pending: [] }),
       storage,
       refreshStorage,
       process,
       processing,
     }),
-    [upload, storage, refreshStorage, process, processing],
+    [upload, uploadFromDrive, storage, refreshStorage, process, processing],
   );
 
   const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
@@ -319,18 +337,19 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     <UploadContext.Provider value={api}>
       {children}
 
-      <input
-        ref={input}
-        type="file"
-        accept="application/pdf,.pdf"
-        multiple
-        hidden
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = '';
-          void upload(files);
-        }}
-      />
+      {adding && (
+        <AddFilesDialog
+          onDevice={(files) => {
+            setAdding(false);
+            void upload(files);
+          }}
+          onDrive={(docs) => {
+            setAdding(false);
+            void uploadFromDrive(docs);
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
 
       {setup && (
         <StorageSetupDialog

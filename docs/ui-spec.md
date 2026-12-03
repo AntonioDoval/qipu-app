@@ -112,6 +112,8 @@ Trash · Settings
 - **Empty library (first run):** a clear empty state: drop your first PDF, import from Paperpile / Zotero / BibTeX, or write a note.
 
 ### Adding items (+ Add)
+**Menu (decided 2026-12-03):** **Note** · **Files** (a window: from this computer — drop files or click to choose — or from Google Drive, copied without downloading) · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others"). The other ways in below (by DOI/ISBN/link, by hand, paste text) come later.
+
 | Option | Kind |
 |---|---|
 | Upload files (or drag & drop anywhere) | Bibliography or Source |
