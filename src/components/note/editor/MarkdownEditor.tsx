@@ -1,0 +1,154 @@
+'use client';
+
+// The note's text: CodeMirror 6 with Markdown, live preview, the formatting shortcuts and the
+// [[link]] / #tag picker. The text itself is always plain Markdown.
+
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { EditorState, Prec } from '@codemirror/state';
+import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
+import { findTrigger, formatKeymap, type Trigger } from './commands';
+import { livePreview, refreshPreview, type PreviewOptions } from './livePreview';
+
+const highlight = HighlightStyle.define([
+  { tag: tags.strong, class: 'cm-strong' },
+  { tag: tags.emphasis, class: 'cm-em' },
+  { tag: tags.strikethrough, class: 'cm-strike' },
+  { tag: tags.monospace, class: 'cm-code' },
+  { tag: tags.processingInstruction, class: 'cm-mark' },
+  { tag: tags.url, class: 'cm-url' },
+]);
+
+/** What a click on something in the text opens. */
+export type OpenTarget =
+  | { kind: 'link'; title: string }
+  | { kind: 'passage'; annotationId: string }
+  | { kind: 'external'; href: string }
+  | { kind: 'tag'; path: string };
+
+export interface EditorHandle {
+  /** Run a formatting command (the bar's buttons). */
+  run: (command: (view: EditorView) => boolean) => void;
+  /** Replace a range (the picker's choice) and put the cursor after it. */
+  replace: (from: number, to: number, text: string) => void;
+  focus: () => void;
+  /** Put the cursor at the end of the text, ready to write. */
+  focusEnd: () => void;
+}
+
+/** Keys the picker wants while it is open (arrows, Enter, Tab, Escape). Return true if handled. */
+export type PickerKeys = (key: 'up' | 'down' | 'enter' | 'escape') => boolean;
+
+export const MarkdownEditor = forwardRef<
+  EditorHandle,
+  {
+    initial: string;
+    onChange: (text: string) => void;
+    preview: PreviewOptions;
+    onOpen: (target: OpenTarget) => void;
+    /** The [[link]] or #tag being typed (null: none), with where to show the picker. */
+    onTrigger: (trigger: Trigger | null, at: { left: number; top: number; bottom: number } | null) => void;
+    pickerKeys: PickerKeys;
+    placeholder: string;
+    label: string;
+  }
+>(function MarkdownEditor(props, ref) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  // Latest props for CodeMirror's callbacks (registered once).
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
+
+  useEffect(() => {
+    if (!host.current) return;
+    const v = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: latest.current.initial,
+        extensions: [
+          history(),
+          Prec.highest(
+            keymap.of(
+              (['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'] as const).map((key) => ({
+                key,
+                run: () => latest.current.pickerKeys(key === 'ArrowUp' ? 'up' : key === 'ArrowDown' ? 'down' : key === 'Escape' ? 'escape' : 'enter'),
+              })),
+            ),
+          ),
+          Prec.high(keymap.of(formatKeymap)),
+          keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          markdown({ base: markdownLanguage }),
+          syntaxHighlighting(highlight),
+          EditorView.lineWrapping,
+          livePreview(() => latest.current.preview),
+          placeholderExt(latest.current.placeholder),
+          EditorView.contentAttributes.of({ 'aria-label': latest.current.label, spellcheck: 'true' }),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) latest.current.onChange(u.state.doc.toString());
+            if (u.docChanged || u.selectionSet || u.focusChanged) {
+              const trigger = u.view.hasFocus ? findTrigger(u.state) : null;
+              const at = trigger ? u.view.coordsAtPos(trigger.from) : null;
+              latest.current.onTrigger(trigger, at ? { left: at.left, top: at.top, bottom: at.bottom } : null);
+            }
+          }),
+          EditorView.domEventHandlers({
+            mousedown: (e, v) => {
+              const el = (e.target as HTMLElement | null)?.closest?.('.cm-wikilink, .cm-passage, .cm-extlink, .cm-tag') as HTMLElement | null;
+              if (!el || e.button !== 0) return false;
+              // On the line being edited a click places the cursor; ⌘/Ctrl+click always opens.
+              const pos = v.posAtDOM(el);
+              const line = v.state.doc.lineAt(pos).number;
+              const editing =
+                v.hasFocus &&
+                v.state.selection.ranges.some((r) => v.state.doc.lineAt(r.from).number <= line && v.state.doc.lineAt(r.to).number >= line);
+              if (editing && !(e.metaKey || e.ctrlKey)) return false;
+              e.preventDefault();
+              const d = el.dataset;
+              if (d.annotation) latest.current.onOpen({ kind: 'passage', annotationId: d.annotation });
+              else if (d.href) latest.current.onOpen({ kind: 'external', href: d.href });
+              else if (d.title) latest.current.onOpen({ kind: 'link', title: d.title });
+              else if (d.tag) latest.current.onOpen({ kind: 'tag', path: d.tag });
+              return true;
+            },
+          }),
+        ],
+      }),
+    });
+    view.current = v;
+    return () => {
+      v.destroy();
+      view.current = null;
+    };
+  }, []);
+
+  // Redraw when tag colors or titles change (they come from the library, outside the editor).
+  useEffect(() => {
+    view.current?.dispatch({ effects: refreshPreview.of(null) });
+  }, [props.preview]);
+
+  useImperativeHandle(ref, () => ({
+    run: (command) => {
+      if (view.current) command(view.current);
+    },
+    replace: (from, to, text) => {
+      const v = view.current;
+      if (!v) return;
+      v.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length } });
+      v.focus();
+    },
+    focus: () => view.current?.focus(),
+    focusEnd: () => {
+      const v = view.current;
+      if (!v) return;
+      v.dispatch({ selection: { anchor: v.state.doc.length }, scrollIntoView: true });
+      v.focus();
+    },
+  }));
+
+  return <div ref={host} className="qipu-md" />;
+});

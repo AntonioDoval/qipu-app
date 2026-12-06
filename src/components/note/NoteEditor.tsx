@@ -1,32 +1,53 @@
 'use client';
 
-// Basic note editor (step 3.3): title and Markdown text, saved automatically.
-// #tags and [[links]] written here are recognized when saving (the data layer keeps them in sync).
-// The full editor (Read mode, suggestions while typing [[ and #) comes in step 7.
+// The note editor (spec §8): title, a formatting bar (same place and shape as the reader's
+// annotation bar) and the text, written in Markdown with live preview (like Obsidian). Typing
+// [[ or # opens a picker for links and tags. Saved automatically. The right panel shows what the
+// note mentions, the annotations it came from, and its details.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { Bold, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, TextQuote } from 'lucide-react';
+import type { EditorView } from '@codemirror/view';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
+import { useLibraryUI } from '@/components/library/LibraryUIProvider';
+import { usePalette } from '@/components/reader/usePalette';
+import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
+import { useTagColor } from '@/components/tags/TagBadge';
+import { useToast } from '@/components/ui/Toaster';
 import { ConflictError, getData, type Item } from '@/data';
-import { timeAgo } from '@/lib/format';
+import { readableOn } from '@/lib/color';
+import { foldText, timeAgo } from '@/lib/format';
+import { citationFor, linkableTitle } from '@/lib/noteFrom';
+import { setHeading, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
+import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
+import { NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 const AUTOSAVE_MS = 800;
 
-/** `compact`: inside the reader's right panel (no page layout of its own). */
-export function NoteEditor({ id, compact = false }: { id: string; compact?: boolean }) {
+export function NoteEditor({ id }: { id: string }) {
   const t = useTranslations('note');
   const tCommon = useTranslations('common');
   const locale = useLocale();
   const lib = useLibrary();
+  const ui = useLibraryUI();
+  const router = useRouter();
+  const { toast } = useToast();
+  const tagColor = useTagColor();
+  const editor = useRef<EditorHandle>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const tLib = useTranslations('library');
 
   const [note, setNote] = useState<Item | null>(null);
   const [missing, setMissing] = useState(false);
   const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  /** The text as loaded from the database; a new load starts the editor again with it. */
+  const [loaded, setLoaded] = useState({ body: '', count: 0 });
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [now, setNow] = useState(() => new Date());
 
@@ -34,8 +55,9 @@ export function NoteEditor({ id, compact = false }: { id: string; compact?: bool
   const saved = useRef({ title: '', body: '', revision: 0 });
   // The text as typed, readable from timers and when leaving (updated on every keystroke).
   const latest = useRef({ title: '', body: '' });
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const load = useCallback(async () => {
+  const load = async () => {
     const item = await getData().getItem(id);
     if (!item || item.kind !== 'note' || item.deletedAt) {
       setMissing(true);
@@ -45,20 +67,29 @@ export function NoteEditor({ id, compact = false }: { id: string; compact?: bool
     latest.current = { title: item.title, body: item.body ?? '' };
     setNote(item);
     setTitle(item.title);
-    setBody(item.body ?? '');
+    setLoaded((l) => ({ body: item.body ?? '', count: l.count + 1 }));
     setSaveState('saved');
-  }, [id]);
+  };
 
   useEffect(() => {
     // Load the note when it opens, and remember it as recently opened.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state changes after the data arrives
     void load();
     void getData().markOpened(id).catch(() => undefined);
-  }, [id, load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per note (the page gives each note its own editor)
+  }, [id]);
 
-  const save = useCallback(async () => {
+  /** Save a moment after typing stops. */
+  const schedule = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void saveNow.current(), AUTOSAVE_MS);
+  };
+  /** Saves what is typed; one save at a time (another one follows if typing went on meanwhile). */
+  const saving = useRef(false);
+  const save = async (): Promise<void> => {
     const { title: tNow, body: bNow } = latest.current;
-    if (tNow === saved.current.title && bNow === saved.current.body) return;
+    if (saving.current || (tNow === saved.current.title && bNow === saved.current.body)) return;
+    saving.current = true;
     setSaveState('saving');
     try {
       const result = await getData().saveNote(id, { title: tNow, body: bNow }, saved.current.revision);
@@ -69,18 +100,26 @@ export function NoteEditor({ id, compact = false }: { id: string; compact?: bool
       void lib.reloadLinks().catch(() => undefined);
       const changedSince = latest.current.title !== tNow || latest.current.body !== bNow;
       setSaveState(changedSince ? 'unsaved' : 'saved');
+      saving.current = false;
+      // Typed more while saving: save again shortly.
+      if (changedSince) schedule();
     } catch (e) {
+      saving.current = false;
       setSaveState(e instanceof ConflictError ? 'conflict' : 'error');
     }
-  }, [id, lib]);
-
-  // Save a moment after typing stops.
+  };
+  // The latest `save`, for timers and for leaving the page.
+  const saveNow = useRef<() => Promise<void>>(async () => undefined);
   useEffect(() => {
-    if (!note || saveState === 'conflict') return;
-    if (title === saved.current.title && body === saved.current.body) return;
-    const timer = setTimeout(() => void save(), AUTOSAVE_MS);
-    return () => clearTimeout(timer);
-  }, [title, body, note, save, saveState]);
+    saveNow.current = save;
+  });
+
+  const changed = (next: Partial<{ title: string; body: string }>) => {
+    latest.current = { ...latest.current, ...next };
+    if (saveState === 'conflict') return;
+    setSaveState('unsaved');
+    schedule();
+  };
 
   // Leaving the note: save what is left, then refresh tags and links in the library.
   useEffect(() => {
@@ -91,17 +130,113 @@ export function NoteEditor({ id, compact = false }: { id: string; compact?: bool
     window.addEventListener('beforeunload', warn);
     return () => {
       window.removeEventListener('beforeunload', warn);
-      void save().finally(() => void lib.reload());
+      clearTimeout(timer.current);
+      void saveNow.current().finally(() => void lib.reload());
     };
     // Only on mount/unmount: `save` and `lib` read the latest values through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A note made a moment ago opens ready to write: an empty one with its title selected,
+  // one made from an item or annotations with the cursor at the end of its text.
+  const readied = useRef(false);
+  useEffect(() => {
+    if (!note || !loaded.count || readied.current || Date.now() - new Date(note.createdAt).getTime() > 15_000) return;
+    const timer = setTimeout(() => {
+      readied.current = true;
+      if (!loaded.body.trim() && note.title === tLib('untitledNote')) titleInput.current?.select();
+      else editor.current?.focusEnd();
+    }, 60);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the note first loads
+  }, [loaded.count]);
+
   // Keep "Saved 2 minutes ago" current.
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(timer);
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
   }, []);
+
+  // ── What the text shows: tag colors, links that exist or not ──
+  const titles = useMemo(() => new Set(lib.items.filter((i) => !i.deletedAt).map((i) => foldText(i.title))), [lib.items]);
+  const preview = useMemo(
+    () => ({
+      tagStyle: (path: string) => {
+        const color = tagColor(path);
+        return color ? { background: color, color: readableOn(color) } : null;
+      },
+      linkExists: (title: string) => titles.has(foldText(title)),
+    }),
+    [tagColor, titles],
+  );
+
+  // ── Clicking a link, a passage, a tag ──
+  const open = async (target: OpenTarget) => {
+    if (target.kind === 'external') {
+      window.open(target.href, '_blank', 'noopener,noreferrer');
+    } else if (target.kind === 'tag') {
+      ui.setTag(target.path);
+      router.push('/library');
+    } else if (target.kind === 'passage') {
+      const a = lib.annotations.find((x) => x.id === target.annotationId);
+      if (a) router.push(`/item/${a.itemId}?a=${a.id}`);
+      else toast(t('passageMissing'));
+    } else {
+      const found = lib.items.find((i) => !i.deletedAt && foldText(i.title) === foldText(target.title));
+      if (found) return router.push(`/item/${found.id}`);
+      // A link to a note that does not exist yet creates it.
+      try {
+        const created = await getData().createItem({ kind: 'note', type: 'note', title: target.title, body: '' });
+        lib.upsertItem(created);
+        router.push(`/item/${created.id}`);
+      } catch (e) {
+        toast(e instanceof Error ? e.message : String(e));
+      }
+    }
+  };
+
+  // ── The [[link]] / #tag picker ──
+  const [trigger, setTrigger] = useState<{ trigger: Trigger; at: { left: number; top: number; bottom: number } } | null>(null);
+  const [active, setActive] = useState(0);
+  /** Escape closes the picker until a new [[ or # is typed. */
+  const [dismissed, setDismissed] = useState<number | null>(null);
+  const tagPaths = useMemo(() => lib.tags.map((tg) => tg.path), [lib.tags]);
+  const options = useMemo(
+    () => (trigger ? pickerOptions(trigger.trigger.kind, trigger.trigger.query, lib.items, tagPaths, id) : []),
+    [trigger, lib.items, tagPaths, id],
+  );
+  const pickerOpen = !!trigger && dismissed !== trigger.trigger.from;
+
+  const choose = async (o: PickerOption) => {
+    if (!trigger) return;
+    const { from, to } = trigger.trigger;
+    if (o.kind === 'item') return editor.current?.replace(from, to, `[[${linkableTitle(o.item.title)}]]`);
+    if (o.kind === 'newNote') {
+      try {
+        const created = await getData().createItem({ kind: 'note', type: 'note', title: linkableTitle(o.title), body: '' });
+        lib.upsertItem(created);
+        editor.current?.replace(from, to, `[[${created.title}]]`);
+      } catch (e) {
+        toast(e instanceof Error ? e.message : String(e));
+      }
+      return;
+    }
+    const next = latest.current.body.slice(to, to + 1);
+    editor.current?.replace(from, to, `#${o.path}${next && /\s/.test(next) ? '' : ' '}`);
+  };
+
+  const pickerKeys: PickerKeys = (key) => {
+    if (!pickerOpen || !trigger) return false;
+    if (key === 'escape') {
+      setDismissed(trigger.trigger.from);
+      return true;
+    }
+    if (!options.length) return false;
+    if (key === 'up') setActive((i) => (i - 1 + options.length) % options.length);
+    else if (key === 'down') setActive((i) => (i + 1) % options.length);
+    else void choose(options[Math.min(active, options.length - 1)]);
+    return true;
+  };
 
   if (missing) {
     return <p className="mx-auto mt-16 max-w-md px-6 text-center text-[14px] text-sage">{t('missing')}</p>;
@@ -123,51 +258,188 @@ export function NoteEditor({ id, compact = false }: { id: string; compact?: bool
           ? t('saveError')
           : t('saved', { ago: timeAgo(note.updatedAt, locale, now) });
 
-  const form = (
-        <div className={compact ? 'flex flex-col gap-1.5' : 'mx-auto flex max-w-[720px] flex-col gap-2 px-5 pb-24 pt-8 md:px-8'}>
+  // ── The formatting bar ──
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+  const keys = (combo: string) =>
+    mac ? combo.replace('Mod-', '⌘').replace('Alt-', '⌥').replace('Shift-', '⇧') : combo.replace('Mod-', 'Ctrl+').replace('Alt-', 'Alt+').replace('Shift-', 'Shift+');
+  const buttons: { label: string; keys: string; icon: typeof Bold; run: (v: EditorView) => boolean }[][] = [
+    [
+      { label: t('h1'), keys: 'Mod-Alt-1', icon: Heading1, run: (v) => setHeading(v, 1) },
+      { label: t('h2'), keys: 'Mod-Alt-2', icon: Heading2, run: (v) => setHeading(v, 2) },
+      { label: t('h3'), keys: 'Mod-Alt-3', icon: Heading3, run: (v) => setHeading(v, 3) },
+    ],
+    [
+      { label: t('bold'), keys: 'Mod-B', icon: Bold, run: (v) => toggleWrap(v, '**') },
+      { label: t('italic'), keys: 'Mod-I', icon: Italic, run: (v) => toggleWrap(v, '*') },
+    ],
+    [
+      { label: t('bulletList'), keys: 'Mod-Shift-8', icon: List, run: (v) => toggleLines(v, 'bullet') },
+      { label: t('numberedList'), keys: 'Mod-Shift-7', icon: ListOrdered, run: (v) => toggleLines(v, 'ordered') },
+      { label: t('quote'), keys: 'Mod-Shift-.', icon: TextQuote, run: (v) => toggleLines(v, 'quote') },
+    ],
+    [
+      { label: t('tag'), keys: 'Mod-Shift-E', icon: Hash, run: startTag },
+      { label: t('link'), keys: 'Mod-K', icon: Link2, run: startLink },
+    ],
+  ];
+
+  const panel = (
+    <div className="flex flex-col gap-5">
+      <NoteConnections note={note} onOpenPassage={(annotationId) => void open({ kind: 'passage', annotationId })} />
+      <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
+    </div>
+  );
+
+  return (
+    <ViewWithPanel panelLabel={t('details')} panel={panel}>
+      <div role="toolbar" aria-label={t('formatting')} className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px]">
+        {buttons.map((group, g) => (
+          <span key={g} className="flex items-center gap-0.5 rounded-md bg-sand p-0.5">
+            {group.map((b) => (
+              <button
+                key={b.keys}
+                type="button"
+                // Keep the cursor (and the selection) in the text.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editor.current?.run(b.run)}
+                title={`${b.label} (${keys(b.keys)})`}
+                aria-label={b.label}
+                className="rounded p-1 text-sage hover:bg-surface hover:text-ink"
+              >
+                <b.icon size={14} strokeWidth={1.8} />
+              </button>
+            ))}
+          </span>
+        ))}
+        <p aria-live="polite" className={`ml-auto text-[12px] ${saveState === 'error' ? 'text-danger' : 'text-stone'}`}>
+          {status}
+        </p>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-[720px] flex-col gap-2 px-5 pt-8 md:px-8">
           {saveState === 'conflict' && (
             <div role="alert" className="mb-2 flex flex-wrap items-center gap-3 rounded-lg border border-dust bg-cream px-4 py-3 text-[13.5px]">
               <span className="flex-1">{t('conflict')}</span>
-              <button
-                type="button"
-                onClick={() => void load()}
-                className="rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone"
-              >
+              <button type="button" onClick={() => void load()} className="rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone">
                 {t('reload')}
               </button>
             </div>
           )}
           <input
+            ref={titleInput}
             value={title}
             onChange={(e) => {
-              latest.current = { ...latest.current, title: e.target.value };
               setTitle(e.target.value);
+              changed({ title: e.target.value });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                editor.current?.focus();
+              }
             }}
             aria-label={t('titleLabel')}
             placeholder={t('untitled')}
             maxLength={1000}
-            className={`w-full bg-transparent font-display font-medium tracking-tight outline-none placeholder:text-stone ${compact ? 'text-[18px]' : 'text-[30px]'}`}
+            className="w-full bg-transparent font-display text-[30px] font-medium tracking-tight outline-none placeholder:text-stone"
           />
-          <p aria-live="polite" className={`text-[12px] ${saveState === 'error' ? 'text-danger' : 'text-stone'}`}>
-            {status}
-          </p>
-          <textarea
-            value={body}
-            onChange={(e) => {
-              latest.current = { ...latest.current, body: e.target.value };
-              setBody(e.target.value);
-            }}
-            aria-label={t('bodyLabel')}
-            placeholder={t('placeholder')}
-            className={`w-full resize-none bg-transparent font-mono leading-[1.75] outline-none placeholder:text-stone ${compact ? 'mt-1 min-h-[45vh] text-[12.5px]' : 'mt-3 min-h-[60vh] text-[13.5px]'}`}
-          />
+          <div className="mt-2">
+            <MarkdownEditor
+              key={loaded.count}
+              ref={editor}
+              initial={loaded.body}
+              onChange={(body) => changed({ body })}
+              preview={preview}
+              onOpen={(target) => void open(target)}
+              onTrigger={(next, at) => {
+                setTrigger(next && at ? { trigger: next, at } : null);
+                if (!next || next.from !== trigger?.trigger.from) {
+                  setActive(0);
+                  if (dismissed !== null && next?.from !== dismissed) setDismissed(null);
+                }
+              }}
+              pickerKeys={pickerKeys}
+              placeholder={t('placeholder')}
+              label={t('bodyLabel')}
+            />
+          </div>
         </div>
-  );
+      </div>
 
-  if (compact) return form;
-  return (
-    <ViewWithPanel panelLabel={t('details')} panel={<ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />}>
-      <div className="min-h-0 flex-1 overflow-y-auto">{form}</div>
+      {pickerOpen && trigger && (
+        <NotePicker
+          kind={trigger.trigger.kind}
+          options={options}
+          active={Math.min(active, Math.max(0, options.length - 1))}
+          at={trigger.at}
+          tagColor={tagColor}
+          onHover={setActive}
+          onChoose={(o) => void choose(o)}
+        />
+      )}
     </ViewWithPanel>
+  );
+}
+
+/** Right panel: the items and notes this note mentions, and the annotations it was made from. */
+function NoteConnections({ note, onOpenPassage }: { note: Item; onOpenPassage: (annotationId: string) => void }) {
+  const t = useTranslations('note');
+  const lib = useLibrary();
+  const { palette } = usePalette();
+  const [fromIds, setFromIds] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getData()
+      .listNoteAnnotations(note.id)
+      .then((ids) => alive && setFromIds(ids))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [note.id]);
+
+  const mentions = [...new Set(lib.links.filter((l) => l.fromItemId === note.id).map((l) => l.toItemId))]
+    .map((itemId) => lib.itemById(itemId))
+    .filter((i): i is Item => !!i && !i.deletedAt);
+  const sources = fromIds.map((aid) => lib.annotations.find((a) => a.id === aid)).filter((a) => !!a);
+
+  if (!mentions.length && !sources.length) return null;
+  return (
+    <div className="flex flex-col gap-4">
+      {mentions.length > 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('mentions')}</h3>
+          {mentions.map((i) => (
+            <Link key={i.id} href={`/item/${i.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
+              <KindIcon kind={i.kind} size={13} />
+              <span className="truncate">{i.title}</span>
+            </Link>
+          ))}
+        </section>
+      )}
+      {sources.length > 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('madeFrom')}</h3>
+          {sources.map((a) => {
+            const item = lib.itemById(a.itemId);
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => onOpenPassage(a.id)}
+                className="flex items-start gap-2 rounded-md p-1 text-left text-[12.5px] hover:bg-softer"
+              >
+                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: palette[a.color - 1]?.color }} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="line-clamp-2">{a.text || t('drawing')}</span>
+                  <span className="font-mono text-[10.5px] text-stone">{item ? citationFor(item, a.locator) : a.locator}</span>
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      )}
+    </div>
   );
 }

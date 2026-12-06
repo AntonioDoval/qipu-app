@@ -166,21 +166,26 @@ The result is always shown for checking before saving. Only bibliographic clues 
 
 ### Right panel
 Tabs: **Info · Annotations · Search**.
-- **Info:** metadata, tags, projects, links/backlinks, notes on this item, and **+ Note on the whole text**.
-- **Annotations:** every highlight / shape / drawing, filterable by color (and color name). Clicking one scrolls the page to it, and the reverse. Tick several → "Note on these".
+- **Info:** metadata, tags, projects, links/backlinks, and **Notes on this text**: every note that mentions the item with `[[…]]` (newest first), with **+ New note** (decided 2026-12-06).
+- **Annotations:** every highlight / shape / drawing / comment, filterable by color (and color name). Clicking one scrolls the page to it, and the reverse. Tick several → "Note from these".
 - **Search:** search within this text; clicking a hit jumps to it and selects it, so 1–5 highlights it.
 
 ### Annotation (Paperpile-style, one highlighting mode)
 - **5 colors**, mapped to keys **1–5**. Each color is customizable and has an **optional name** (e.g. 1 = "Key argument", 3 = "Disagree"), which works as light thematic coding. Default colors are distinguishable for colorblind users (Okabe–Ito).
 - **Highlight:** select text, then press 1–5, or click a color dot next to the selection. **The dots are the main path on touch screens** (tablet later).
 - With nothing selected, 1–5 sets the active color for shapes and pen.
-- **Toolbar:** Select · Square · Circle · Star · Pen · Eraser · 5 colors · edit colors. Esc returns to Select. Pen must work with a stylus later (pointer events).
+- **Toolbar:** Select · Text · Comment · Square · Circle · Star · Pen · Eraser · 5 colors · edit colors.
+- **Comments are annotations** (decided 2026-12-06): click the page with **Text** (words shown on the page) or **Comment** (an icon; the words are read in the Annotations panel). Same thing underneath, switchable in the popover. Movable by dragging, recolor, tags, delete. An empty comment disappears when closed. Esc returns to Select. Pen must work with a stylus later (pointer events).
 - **Shapes and pen work on PDFs only**, not on pasted text.
-- **Clicking an annotation:** change color · tags · add note · copy (with citation) · delete.
+- **Clicking an annotation:** change color · tags · **Make note** · copy (with citation) · delete.
 - Cmd+Z undoes. Every delete shows an Undo message.
 - **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
 - **Highlights inherit their item's tags** (central, decided 2026-11-26): a highlight in an interview tagged `feria` counts as tagged `feria` without tagging it. Its own tags add to the inherited ones. Inherited tags look slightly different (lighter) from the highlight's own tags.
-- **Notes from reading** are full, independent notes (`[[links]]`, `#tags`). They open in the right panel next to the text, with "Open as note →". A note can be attached to the whole text or to one or more highlights, and jumps back to them.
+- **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader.
+  - Title `Mauss 1925 p 17` (no punctuation); if taken, `Mauss 1925 p 17 - 2`.
+  - Body starts with `[[Item title]]`, then, in reading order: highlight → its text as a quote; shape → the PDF text inside the shape as a quote (or just the citation if none); pen → the citation only; comment → its words as a paragraph.
+  - Each citation links back to its passage (`[Mauss 1925, p. 17](qipu:annotation/<id>)`); clicking it opens the reader with that annotation selected.
+- **New note from item** (Info tab): a note starting with `[[Item title]]`, opened in the note editor.
 - Changing a palette color recolors all annotations that use it (they store the color slot, not the hex value).
 
 ### Citation style (decided 2026-12-02)
@@ -189,7 +194,7 @@ Tabs: **Info · Annotations · Search**.
 - Page to cite: the first page set by the user for that PDF, else the PDF's own page labels, else the pages in the details ("17-32" → PDF page 1 = p. 17; one extra page = cover sheet), else the PDF page.
 
 ### Download
-- **"Download annotated PDF"** writes standard, **editable** PDF annotations (Highlight, Square, Circle, Polygon for star, Ink for pen) with the exact colors. Each color name goes in the annotation subject. Notes become comments attached to their highlight.
+- **"Download annotated PDF"** writes standard, **editable** PDF annotations (Highlight, Square, Circle, Polygon for star, Ink for pen, FreeText for text comments, Text (sticky note) for icon comments) with the exact colors. Each color name goes in the annotation subject. Notes become comments attached to their highlight.
 - The original file in Drive is **never modified**.
 
 ### Other
@@ -223,11 +228,13 @@ Matrix and board views were discussed and **not adopted**.
 ## 8. Notes editor
 
 - Notes are listed in the Library (switch **Notes**, or **All**); **+ New note** creates one.
-- Obsidian-style free text, Edit / Read modes.
-- **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`). Plain while editing; clickable badges in Read mode.
-- Typing `#` suggests tags; typing `[[` suggests items and notes. Clicking a link to a missing note creates it.
-- **Autosave**, with grey "Saved 2 minutes ago" under the title.
-- Right panel: links, backlinks, tags, projects, what the note is attached to.
+- **One read & write mode** (live preview, like current Obsidian; decided 2026-12-06): Markdown symbols hide except on the line being edited; headings, quotes, lists, links and tags look finished.
+- **Formatting bar** in the same place and shape as the reader's annotation bar: H1 · H2 · H3 · bold · italic · bullet list · numbered list · quote · #tag · [[link]].
+- **Shortcuts** (⌘ on Mac, Ctrl elsewhere): headings ⌘⌥1/2/3 · bold ⌘B · italic ⌘I · bullet list ⌘⇧8 · numbered list ⌘⇧7 · quote ⌘⇧. · link ⌘K · tag ⌘⇧E (⌘⇧T is taken by the browser) · new note anywhere ⌘⌥N.
+- **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`), shown as colored badges; clicking one filters the Library.
+- Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags, items and notes, or create a new one. Clicking a link to a missing note creates it.
+- **Autosave**, with the save status at the right end of the formatting bar.
+- Right panel: what the note mentions, the annotations it was made from, and its details (tags, projects, links/backlinks).
 
 ---
 
@@ -297,6 +304,9 @@ Not a separate project, as long as the code follows four rules from the start:
 2. App logic runs in the browser, not on the server. Server code only for small jobs (e.g. refreshing Google access). The desktop wrapper (probably Tauri) runs browser code.
 3. IDs are generated by Qipu; notes stay plain Markdown files (a local folder works like an Obsidian vault). Search goes through the data layer too.
 4. PDF display, highlighting and export happen in the browser.
+
+### Quote library (noted 2026-12-06)
+Quotes (highlighted text) are a key raw material. Later: search every quote to insert it into a note (with citation and link back), and a quote library to build matrices and qualitative-analysis tables or charts. Section 7 is the first step.
 
 ### Browser extension (Paperpile-style capture)
 - Reads the standard citation tags in academic pages (title, authors, DOI, PDF link), shows a preview, saves to Qipu with the PDF. Can also save a page as a Source (text + URL + date accessed).

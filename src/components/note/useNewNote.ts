@@ -4,7 +4,7 @@
 // (and the annotations' text), named after the citation ("Mauss 1925 p 17", "… - 2" if taken),
 // and opened in the note editor.
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -35,4 +35,28 @@ export function useNewNote() {
     },
     [items, upsertItem, reloadLinks, router, toast],
   );
+}
+
+/** ⌘⌥N (Ctrl+Alt+N): a new, empty note from anywhere in the app. */
+export function useNewNoteShortcut(title: string) {
+  const lib = useLibrary();
+  const router = useRouter();
+  const { toast } = useToast();
+  const { upsertItem } = lib;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // e.code: on a Mac, Option changes the letter itself (⌥N types "˜").
+      if (!(e.metaKey || e.ctrlKey) || !e.altKey || e.shiftKey || e.code !== 'KeyN') return;
+      e.preventDefault();
+      getData()
+        .createItem({ kind: 'note', type: 'note', title, body: '' })
+        .then((note) => {
+          upsertItem(note);
+          router.push(`/item/${note.id}`);
+        })
+        .catch((err: unknown) => toast(err instanceof Error ? err.message : String(err)));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [title, upsertItem, router, toast]);
 }

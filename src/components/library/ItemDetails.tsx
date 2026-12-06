@@ -186,7 +186,7 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         </div>
       )}
 
-      {item.kind === 'note' && item.body && (
+      {item.kind === 'note' && item.body && showOpen && (
         <p className="line-clamp-6 whitespace-pre-line text-[12.5px] text-sage">{item.body}</p>
       )}
 

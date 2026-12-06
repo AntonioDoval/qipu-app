@@ -968,6 +968,14 @@ export function Reader({ item }: { item: Item }) {
             onReady={(info) => {
               setPage(info);
               setPdfLabels(info.labels ?? null);
+              // Opened from a quote in a note (?a=<annotation>): go to that passage and select it.
+              const focus = new URLSearchParams(window.location.search).get('a');
+              const target = focus ? annotations.find((x) => x.id === focus) : undefined;
+              if (target) {
+                setTab('annotations');
+                setSelectedId(target.id);
+                setTimeout(() => pdf.current?.scrollToAnnotation(target), 50);
+              }
             }}
             onPage={setPage}
             onSelection={(list, anchor) => setPending(list && anchor ? { list, anchor } : null)}

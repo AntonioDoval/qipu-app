@@ -8,11 +8,14 @@ import { useShell } from './ShellProvider';
 import { TopBar } from './TopBar';
 import { LEFT_PANEL, ResizeHandle, usePanelWidth } from './ResizeHandle';
 import { useTranslations } from 'next-intl';
+import { useNewNoteShortcut } from '@/components/note/useNewNote';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, narrow, toggleSidebar } = useShell();
   const [width, setWidth] = usePanelWidth(LEFT_PANEL);
   const t = useTranslations('shell');
+  const tLib = useTranslations('library');
+  useNewNoteShortcut(tLib('untitledNote'));
 
   return (
     <div className="flex h-dvh flex-col bg-paper text-ink">

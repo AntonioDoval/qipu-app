@@ -153,3 +153,31 @@ html:root { color-scheme: only light; }
 /* While dragging a panel's edge: no text selection anywhere, resize cursor everywhere. */
 body.qipu-resizing { cursor: col-resize; user-select: none; }
 body.qipu-resizing * { cursor: col-resize !important; }
+
+/* ── Note editor (CodeMirror, live preview) ── */
+.qipu-md .cm-editor { background: transparent; color: var(--ink); font-family: var(--font-body), Georgia, serif; font-size: 15.5px; }
+.qipu-md .cm-editor.cm-focused { outline: none; }
+.qipu-md .cm-scroller { font-family: inherit; line-height: 1.75; overflow: visible; }
+.qipu-md .cm-content { padding: 0 0 40vh; caret-color: var(--ink); }
+.qipu-md .cm-line { padding: 0; }
+.qipu-md .cm-placeholder { color: var(--stone); font-style: italic; }
+.qipu-md .cm-content ::selection, .qipu-md .cm-line::selection { background: color-mix(in srgb, var(--accent2) 30%, transparent); }
+.qipu-md .cm-h { font-family: var(--font-display), Georgia, serif; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.qipu-md .cm-h1 { font-size: 1.6em; padding-top: 0.55em !important; }
+.qipu-md .cm-h2 { font-size: 1.3em; padding-top: 0.45em !important; }
+.qipu-md .cm-h3 { font-size: 1.1em; padding-top: 0.35em !important; }
+.qipu-md .cm-strong { font-weight: 700; }
+.qipu-md .cm-em { font-style: italic; }
+.qipu-md .cm-strike { text-decoration: line-through; }
+.qipu-md .cm-code { font-family: var(--font-mono), monospace; font-size: 0.86em; background: var(--sand); border-radius: 3px; padding: 0 3px; }
+.qipu-md .cm-codeblock { font-family: var(--font-mono), monospace; font-size: 0.86em; background: var(--cream); padding: 0 10px !important; }
+.qipu-md .cm-mark, .qipu-md .cm-url { color: var(--stone); }
+.qipu-md .cm-quote { border-left: 3px solid var(--dust); padding-left: 14px !important; color: var(--sage); }
+.qipu-md .cm-hr { border-bottom: 1px solid var(--dust); line-height: 0.9; }
+.qipu-md .cm-bullet { color: var(--sage); display: inline-block; width: 1.1em; }
+.qipu-md .cm-wikilink { color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent); text-underline-offset: 3px; }
+.qipu-md .cm-wikilink-missing { color: var(--sage); text-decoration-style: dashed; }
+.qipu-md .cm-passage { color: var(--accent2); cursor: pointer; font-family: var(--font-mono), monospace; font-size: 0.78em; }
+.qipu-md .cm-passage:hover, .qipu-md .cm-wikilink:hover { color: var(--ink); }
+.qipu-md .cm-extlink { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.qipu-md .cm-tag { background: var(--sand); border-radius: 999px; padding: 1px 7px; font-size: 0.86em; cursor: pointer; }
