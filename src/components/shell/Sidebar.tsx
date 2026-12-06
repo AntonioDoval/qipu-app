@@ -267,22 +267,23 @@ export function Sidebar() {
                   <p className="px-2 py-1 text-[12.5px] italic text-sage">{t('noTags')}</p>
                 ))}
             </div>
-
-            <button
-              type="button"
-              onClick={showTrash}
-              aria-current={(inLibrary && ui.trash) || undefined}
-              className="flex items-center gap-1 rounded px-1 py-0.5 pr-1 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:bg-soft aria-[current]:text-accent"
-            >
-              <Trash2 size={12} strokeWidth={1.8} />
-              {t('trash')}
-              {trashCount !== null && <span className="ml-auto text-stone">{trashCount}</span>}
-              <span aria-hidden className="w-5 shrink-0" />
-            </button>
           </div>
         )}
       </div>
 
+      <div className="border-t border-dust px-2 py-1.5">
+        <button
+          type="button"
+          onClick={showTrash}
+          aria-current={(inLibrary && ui.trash) || undefined}
+          className="flex w-full items-center gap-1 rounded px-1 py-1 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:bg-soft aria-[current]:text-accent"
+        >
+          <Trash2 size={12} strokeWidth={1.8} />
+          {t('trash')}
+          {trashCount !== null && <span className="ml-auto text-stone">{trashCount}</span>}
+          <span aria-hidden className="w-5 shrink-0" />
+        </button>
+      </div>
       <div className="border-t border-dust p-2">
         <SettingsMenu />
       </div>
