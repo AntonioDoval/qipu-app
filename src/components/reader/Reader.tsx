@@ -5,20 +5,21 @@
 // (Info · Annotations · Search).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, Type, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, Type, X } from 'lucide-react';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
-import { NoteEditor } from '@/components/note/NoteEditor';
+import { useNewNote } from '@/components/note/useNewNote';
 import { useToast } from '@/components/ui/Toaster';
-import { authorsShort, foldText } from '@/lib/format';
+import { foldText } from '@/lib/format';
+import { citationFor, type NotePart } from '@/lib/noteFrom';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
-import { authorDate, commentAt, continueHighlight, drawingTop, fragmentsOf, locatorForPages, printedPage, type Point, type Rect } from './geometry';
+import { commentAt, continueHighlight, drawingTop, fragmentsOf, locatorForPages, printedPage, type Point, type Rect } from './geometry';
 import { PaletteDialog } from './PaletteDialog';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
 import { usePalette } from './usePalette';
@@ -56,11 +57,6 @@ const isTyping = (e: KeyboardEvent) => {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 };
 
-/** "Mauss 1925, p. 81" — the citation that goes with a copied quote. */
-export function citationFor(item: Item, locator: string | null): string {
-  const who = authorDate(authorsShort(item.csl), item.year, item.title);
-  return locator ? `${who}, ${locator}` : who;
-}
 
 export function Reader({ item }: { item: Item }) {
   const t = useTranslations('reader');
@@ -70,6 +66,8 @@ export function Reader({ item }: { item: Item }) {
   const { palette, save: savePalette } = usePalette();
   const colors = useMemo(() => palette.map((p) => p.color), [palette]);
   const pdf = useRef<PdfHandle>(null);
+  const router = useRouter();
+  const createNote = useNewNote();
 
   const [data, setData] = useState<Uint8Array | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -94,9 +92,8 @@ export function Reader({ item }: { item: Item }) {
   const [searching, setSearching] = useState<{ done: number; total: number } | null>(null);
   const [annotationTags, setAnnotationTags] = useState<{ annotationId: string; tagId: string; inherited: boolean }[]>([]);
   const undo = useRef<UndoStep[]>([]);
-  // Notes from reading: the one open in the panel, which highlights each note is attached to,
-  // and highlights ticked in the list for "Note on these".
-  const [noteId, setNoteId] = useState<string | null>(null);
+  // Notes made from annotations: which annotations each note came from,
+  // and annotations ticked in the list for "Note from these".
   const [noteLinks, setNoteLinks] = useState<Map<string, string[]>>(new Map());
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   /** Two-click delete in the Annotations list: the id waiting for "Delete?" (or 'batch'). */
@@ -137,46 +134,43 @@ export function Reader({ item }: { item: Item }) {
     void loadTags().catch(() => undefined);
   }, [loadTags]);
 
-  const readingNotes = useMemo(
-    () => lib.items.filter((n) => n.kind === 'note' && n.anchorItemId === item.id && !n.deletedAt),
-    [lib.items, item.id],
-  );
+  // Notes about this text (they mention it with [[…]]); some were made from its annotations.
+  const readingNotes = lib.notesAbout(item.id);
   const noteIdsKey = readingNotes.map((n) => n.id).join(',');
-  const loadLinks = useCallback(async () => {
-    const ids = noteIdsKey ? noteIdsKey.split(',') : [];
-    const pairs = await Promise.all(ids.map(async (id) => [id, await getData().listNoteAnnotations(id)] as const));
-    setNoteLinks(new Map(pairs));
-  }, [noteIdsKey]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetched from outside
-    void loadLinks().catch(() => undefined);
-  }, [loadLinks]);
+    let alive = true;
+    const ids = noteIdsKey ? noteIdsKey.split(',') : [];
+    void Promise.all(ids.map(async (id) => [id, await getData().listNoteAnnotations(id)] as const))
+      .then((pairs) => alive && setNoteLinks(new Map(pairs)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [noteIdsKey]);
   /** Notes attached to one highlight. */
   const notesOn = (annotationId: string) => readingNotes.filter((n) => noteLinks.get(n.id)?.includes(annotationId));
 
-  /** A new reading note on the whole text, or on some highlights (their quotes go in, with citations). */
+  /**
+   * A new note from annotations (one, or several ticked): it starts with the [[link]] to this text,
+   * then each one's text from its page, and opens in the note editor.
+   */
   const newNote = async (annotationIds: string[]) => {
-    const quotes = annotationIds
-      .map((id) => annotations.find((a) => a.id === id))
-      .filter((a): a is Annotation => !!a)
-      .map((a) => `> ${a.text ?? ''}\n> — ${citationFor(item, a.locator)}`);
-    try {
-      const note = await getData().createItem({
-        kind: 'note',
-        type: 'note',
-        title: t('noteTitle', { title: item.title.length > 60 ? `${item.title.slice(0, 57)}…` : item.title }),
-        body: quotes.length ? `${quotes.join('\n\n')}\n\n` : '',
-        anchorItemId: item.id,
-      });
-      lib.upsertItem(note);
-      if (annotationIds.length) await getData().attachNoteToAnnotations(note.id, annotationIds);
-      setNoteLinks((m) => new Map(m).set(note.id, annotationIds));
-      setTicked(new Set());
-      setOpen(null);
-      setNoteId(note.id);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : String(e));
-    }
+    const chosen = annotations.filter((a) => annotationIds.includes(a.id));
+    const parts: NotePart[] = await Promise.all(
+      chosen.map(async (a): Promise<NotePart> => {
+        const base = { citation: citationFor(item, a.locator), annotationId: a.id };
+        if (a.kind === 'highlight') return { ...base, kind: 'quote', text: a.text ?? '' };
+        if (a.kind === 'comment') return { ...base, kind: 'words', text: a.text ?? '' };
+        const box = a.position && 'box' in a.position ? (a.position.box as Rect) : null;
+        // Square, circle, star: the text inside it, if there is any. A pen stroke: just the citation.
+        const inside = box && a.page ? await pdf.current?.textIn(a.page, box).catch(() => '') : '';
+        return inside ? { ...base, kind: 'quote', text: inside } : { ...base, kind: 'cite', text: '' };
+      }),
+    );
+    const pages = chosen.flatMap((a) => (a.kind === 'highlight' ? fragmentsOf(a).map((f) => f.page) : a.page ? [a.page] : []));
+    setTicked(new Set());
+    setOpen(null);
+    await createNote({ item, locator: pages.length ? locatorForPages(pages, (n) => labelOf(n)) : null, parts, annotationIds: chosen.map((a) => a.id) });
   };
 
   // ── Search: every match in the text, listed page by page ──
@@ -635,40 +629,7 @@ export function Reader({ item }: { item: Item }) {
     </button>
   );
 
-  const notePanel = noteId && (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 text-[12.5px]">
-        <button type="button" onClick={() => setNoteId(null)} className="flex items-center gap-1 text-sage hover:text-ink">
-          <ArrowLeft size={13} /> {t('backToPanel')}
-        </button>
-        <Link href={`/item/${noteId}`} className="ml-auto text-accent hover:underline">
-          {t('openAsNote')} →
-        </Link>
-      </div>
-      {(noteLinks.get(noteId) ?? []).length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {(noteLinks.get(noteId) ?? [])
-            .map((id) => annotations.find((a) => a.id === id))
-            .filter((a): a is Annotation => !!a)
-            .map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => select(a)}
-                title={a.text ?? ''}
-                className="flex items-center gap-1 rounded-full border border-dust px-2 py-px text-[11.5px] text-sage hover:text-ink"
-              >
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: colors[a.color - 1] }} />
-                {a.locator}
-              </button>
-            ))}
-        </div>
-      )}
-      <NoteEditor key={noteId} id={noteId} compact />
-    </div>
-  );
-
-  const panel = notePanel || (
+  const panel = (
     <div className="flex flex-col gap-4">
       <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
         {tabButton('info', t('tabInfo'))}
@@ -680,18 +641,6 @@ export function Reader({ item }: { item: Item }) {
 
       {tab === 'annotations' && (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1 border-b border-sand pb-2">
-            <button type="button" onClick={() => void newNote([])} className="flex items-center gap-1.5 self-start rounded-md px-1.5 py-1 text-[12.5px] text-accent hover:bg-softer">
-              <Plus size={13} /> {t('noteWhole')}
-            </button>
-            {readingNotes.map((n) => (
-              <button key={n.id} type="button" onClick={() => setNoteId(n.id)} className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[12.5px] hover:bg-softer">
-                <PenLine size={13} className="shrink-0 text-kind-note" />
-                <span className="truncate">{n.title}</span>
-                {(noteLinks.get(n.id) ?? []).length > 0 && <span className="ml-auto font-mono text-[10.5px] text-stone">{(noteLinks.get(n.id) ?? []).length}</span>}
-              </button>
-            ))}
-          </div>
           {ticked.size > 0 && (
             <div className="flex items-center gap-2 rounded-md bg-soft px-2 py-1 text-[12.5px]">
               <button type="button" onClick={() => void newNote([...ticked])} title={t('noteOnTheseFull', { count: ticked.size })} className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline">
@@ -1119,7 +1068,7 @@ export function Reader({ item }: { item: Item }) {
           onNewNote={() => void newNote([openAnnotation.id])}
           onOpenNote={(id) => {
             setOpen(null);
-            setNoteId(id);
+            router.push(`/item/${id}`);
           }}
           onDelete={() => void remove(openAnnotation)}
           onClose={closeOpen}

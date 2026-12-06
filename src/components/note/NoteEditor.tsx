@@ -66,6 +66,7 @@ export function NoteEditor({ id, compact = false }: { id: string; compact?: bool
       setNote(result);
       lib.upsertItem(result);
       void lib.reloadTags().catch(() => undefined);
+      void lib.reloadLinks().catch(() => undefined);
       const changedSince = latest.current.title !== tNow || latest.current.body !== bNow;
       setSaveState(changedSince ? 'unsaved' : 'saved');
     } catch (e) {

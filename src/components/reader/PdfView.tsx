@@ -133,6 +133,8 @@ export interface PdfHandle {
   selectHit: (hit: SearchHit, query: string) => Promise<void>;
   /** The PDF's own label of a page ("xii"), if it has one. */
   pdfLabel: (page: number) => string | null;
+  /** The text inside a box on a page (for a note made from a shape), in reading order. */
+  textIn: (page: number, box: Rect) => Promise<string>;
 }
 
 /** Drawing tools; 'select' is reading and highlighting text. 'text' and 'comment' place a comment. */
@@ -778,6 +780,26 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
       });
     },
     pdfLabel: (page) => viewer.current?.getPageView(page - 1)?.pageLabel ?? null,
+    textIn: async (page, box) => {
+      const d = doc.current;
+      if (!d) return '';
+      const content = await (await d.getPage(page)).getTextContent();
+      const [x1, y1, x2, y2] = box;
+      let out = '';
+      for (const it of content.items as { str?: string; hasEOL?: boolean; transform?: number[]; width?: number; height?: number }[]) {
+        if (!it.transform || !it.str) {
+          if (it.hasEOL && out && !out.endsWith(' ')) out += ' ';
+          continue;
+        }
+        // A piece of text counts when its middle is inside the box.
+        const cx = it.transform[4] + (it.width ?? 0) / 2;
+        const cy = it.transform[5] + (it.height ?? 0) / 2;
+        if (cx < x1 || cx > x2 || cy < y1 || cy > y2) continue;
+        out += it.str;
+        if (it.hasEOL) out += ' ';
+      }
+      return cleanSelectedText(out.replace(/\s+/g, ' ').trim());
+    },
     searchAll: async (query, onProgress) => {
       const d = doc.current;
       const q = fold(query.trim());

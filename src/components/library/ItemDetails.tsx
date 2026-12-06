@@ -20,6 +20,7 @@ import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
+import { useNewNote } from '@/components/note/useNewNote';
 
 const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
 
@@ -34,7 +35,8 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
   const tLib = useTranslations('library');
   const typeLabel = useTypeLabel();
   const dates = useDates();
-  const { items, facts, projects, reload } = useLibrary();
+  const { facts, projects, reload, notesAbout } = useLibrary();
+  const newNote = useNewNote();
   const { toast } = useToast();
   const tCommon = useTranslations('common');
   const ui = useLibraryUI();
@@ -78,7 +80,8 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
-  const notesOn = items.filter((n) => n.anchorItemId === item.id);
+  // Notes about this item: every note that mentions it with [[…]].
+  const notesOn = notesAbout(item.id);
   const csl = item.csl;
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
@@ -251,8 +254,17 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         )}
       </Section>
 
-      {notesOn.length > 0 && (
-        <Section label={t('notesOn')}>
+      {(notesOn.length > 0 || (item.kind !== 'note' && !inTrash)) && (
+        <Section label={item.kind === 'note' ? t('mentionedIn') : t('notesOn')}>
+          {item.kind !== 'note' && !inTrash && (
+            <button
+              type="button"
+              onClick={() => void newNote({ item })}
+              className="-ml-1 flex items-center gap-1.5 self-start rounded-md px-1 py-0.5 text-[12.5px] text-accent hover:bg-softer"
+            >
+              <Plus size={13} /> {t('newNoteOn')}
+            </button>
+          )}
           {notesOn.map((n) => (
             <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
               <KindIcon kind="note" size={13} />

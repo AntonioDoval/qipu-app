@@ -5,7 +5,7 @@
 // moving between the library and an open item.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getData, type Annotation, type Item, type ItemProject, type ItemTag, type Project, type Tag } from '@/data';
+import { getData, type Annotation, type Item, type ItemLink, type ItemProject, type ItemTag, type Project, type Tag } from '@/data';
 import type { LibraryFacts } from '@/lib/libraryQuery';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -19,7 +19,11 @@ interface LibraryState {
   itemTags: ItemTag[];
   itemProjects: ItemProject[];
   annotations: Annotation[];
+  /** Links between items: a note's [[links]] (and links added by hand). */
+  links: ItemLink[];
   itemById: (id: string) => Item | undefined;
+  /** Notes that mention this item with [[…]], newest first. */
+  notesAbout: (itemId: string) => Item[];
   /** Lookups the library list needs (tags, projects, counts per item). */
   facts: Omit<LibraryFacts, 'fullTextHits'>;
   reload: () => Promise<void>;
@@ -31,6 +35,8 @@ interface LibraryState {
   removeAnnotation: (id: string) => void;
   /** Refresh only tags (e.g. after a note was saved with new #tags). */
   reloadTags: () => Promise<void>;
+  /** Refresh only links (e.g. after a note was saved with new [[links]]). */
+  reloadLinks: () => Promise<void>;
 }
 
 const LibraryContext = createContext<LibraryState | null>(null);
@@ -50,17 +56,19 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [itemTags, setItemTags] = useState<ItemTag[]>([]);
   const [itemProjects, setItemProjects] = useState<ItemProject[]>([]);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
+  const [links, setLinks] = useState<ItemLink[]>([]);
 
   const reload = useCallback(async () => {
     const data = getData();
     try {
-      const [i, p, t, it, ip, an] = await Promise.all([
+      const [i, p, t, it, ip, an, ln] = await Promise.all([
         data.listItems(),
         data.listProjects(),
         data.listTags(),
         data.listItemTags(),
         data.listItemProjects(),
         data.listAnnotations(),
+        data.listLinks(),
       ]);
       setItems(i);
       setProjects(p);
@@ -68,6 +76,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setItemTags(it);
       setItemProjects(ip);
       setAnnotations(an);
+      setLinks(ln);
       setError(null);
       setStatus('ready');
     } catch (e) {
@@ -94,6 +103,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     setItemTags(it);
   }, []);
 
+  const reloadLinks = useCallback(async () => setLinks(await getData().listLinks()), []);
+
   useEffect(() => {
     // Load the library once, when the app opens. The state only changes after the data
     // arrives (asynchronously), which is the intended use of an effect: fetching from outside.
@@ -106,8 +117,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     const pathById = new Map(tags.map((t) => [t.id, t.path]));
     const annotationCount = new Map<string, number>();
     for (const a of annotations) annotationCount.set(a.itemId, (annotationCount.get(a.itemId) ?? 0) + 1);
-    const noteCount = new Map<string, number>();
-    for (const n of items) if (n.anchorItemId) noteCount.set(n.anchorItemId, (noteCount.get(n.anchorItemId) ?? 0) + 1);
+    // Notes about an item: the notes that mention it with [[…]].
+    const notesByItem = new Map<string, Item[]>();
+    for (const l of links) {
+      const note = byId.get(l.fromItemId);
+      if (!note || note.kind !== 'note' || note.deletedAt || l.toItemId === note.id) continue;
+      const list = notesByItem.get(l.toItemId) ?? [];
+      if (!list.includes(note)) notesByItem.set(l.toItemId, [...list, note]);
+    }
+    for (const list of notesByItem.values()) list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const noteCount = new Map([...notesByItem].map(([id, list]) => [id, list.length]));
     const facts: LibraryState['facts'] = {
       tagPathsByItem: group(itemTags.map((r) => [r.itemId, pathById.get(r.tagId) ?? ''] as [string, string])),
       projectIdsByItem: new Map(
@@ -126,15 +145,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       itemTags,
       itemProjects,
       annotations,
+      links,
       itemById: (id) => byId.get(id),
+      notesAbout: (id) => notesByItem.get(id) ?? [],
       facts,
       reload,
       upsertItem,
       reloadTags,
+      reloadLinks,
       upsertAnnotation,
       removeAnnotation,
     };
-  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, reload, upsertItem, reloadTags, upsertAnnotation, removeAnnotation]);
+  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, links, reload, upsertItem, reloadTags, reloadLinks, upsertAnnotation, removeAnnotation]);
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
