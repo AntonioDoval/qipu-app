@@ -1,23 +1,27 @@
 // "Download annotated PDF" (spec §6): a copy of the PDF with Qipu's annotations written as
-// standard, editable PDF annotations — Highlight, Square, Circle, Polygon (star), Ink (pen) —
+// standard, editable PDF annotations — Highlight, Square, Circle, Polygon (star), Ink (pen),
+// FreeText (a comment shown as text) and Text (a comment shown as an icon, a "sticky note") —
 // in their exact colors, each with its own appearance (so every viewer shows it the same).
 // The color's name goes in the annotation's Subject; notes and tags go in its comment (Contents).
 // Runs in the browser; the original file is never changed.
 
-import type { PDFContext, PDFRef } from 'pdf-lib';
-import { starPoints, type Point, type Rect } from '@/components/reader/geometry';
+import type { PDFContext, PDFFont, PDFRef } from 'pdf-lib';
+import { COMMENT_BOX, starPoints, type Point, type Rect } from '@/components/reader/geometry';
+import { C } from '@/lib/tokens';
 
 export interface ExportAnnotation {
   id: string;
-  kind: 'highlight' | 'square' | 'circle' | 'star' | 'ink';
+  kind: 'highlight' | 'square' | 'circle' | 'star' | 'ink' | 'comment';
   /** The color's hex value, e.g. "#F0E442". */
   color: string;
   /** "Key argument" — optional name of the color. */
   colorName: string | null;
   /** Pieces: one for most annotations, several for a continued highlight. */
-  pieces: { page: number; rects?: Rect[]; box?: Rect; paths?: Point[][] }[];
-  /** What goes in the comment: notes attached to it, its tags. */
+  pieces: { page: number; rects?: Rect[]; box?: Rect; paths?: Point[][]; at?: Point; show?: 'text' | 'icon' }[];
+  /** What goes in the comment: notes attached to it, its tags (a comment's own words, for comments). */
   comment: string;
+  /** Comments: the words shown on the page. */
+  words?: string;
   createdAt: string;
 }
 
@@ -62,23 +66,94 @@ function ellipsePath([x1, y1, x2, y2]: Rect): string {
   ].join('\n');
 }
 
+/** Lines of a comment's words that fit in `maxWidth` (characters the font lacks become "?"). */
+export function wrapWords(words: string, width: (s: string) => number, maxWidth: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of words.replace(/\r/g, '').split('\n')) {
+    let line = '';
+    for (const word of paragraph.split(/ +/)) {
+      const next = line ? `${line} ${word}` : word;
+      if (!line || width(next) <= maxWidth) {
+        line = next;
+        continue;
+      }
+      lines.push(line);
+      line = word;
+    }
+    // A single word longer than the box is cut into pieces that fit.
+    while (line.length > 1 && width(line) > maxWidth) {
+      let k = line.length - 1;
+      while (k > 1 && width(line.slice(0, k)) > maxWidth) k--;
+      lines.push(line.slice(0, k));
+      line = line.slice(k);
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** A comment as visible text: the box, its lines and its look, in page coordinates. */
+function textBoxOps(at: Point, words: string, font: PDFFont, rgb: [number, number, number]): { rect: Rect; ops: string } {
+  const { fontPt, lineHeight, padPt, maxWidthPt } = COMMENT_BOX;
+  const supported = new Set(font.getCharacterSet());
+  const clean = Array.from(words, (ch) => (ch === '\n' || supported.has(ch.codePointAt(0) ?? 0) ? ch : '?')).join('');
+  const width = (s: string) => font.widthOfTextAtSize(s, fontPt);
+  const lines = wrapWords(clean, width, maxWidthPt - 2 * padPt);
+  const w = Math.min(maxWidthPt, Math.max(...lines.map(width), fontPt) + 2 * padPt);
+  const lineStep = fontPt * lineHeight;
+  const h = lines.length * lineStep + padPt;
+  const [x, top] = at;
+  const rect: Rect = [x, top - h, x + w, top];
+  // Background: the color lightened like on screen (18% color, the rest the page's surface).
+  const surface = hexToRgb(C.surface);
+  const tint = rgb.map((v, i) => n(v * 0.18 + surface[i] * 0.82)).join(' ');
+  const ink = hexToRgb(C.ink).join(' ');
+  const text = lines
+    .map((line, i) => {
+      const baseline = top - padPt / 2 - i * lineStep - (lineStep + fontPt * 0.7) / 2;
+      return `1 0 0 1 ${n(x + padPt)} ${n(baseline)} Tm ${font.encodeText(line).toString()} Tj`;
+    })
+    .join('\n');
+  const ops = `${tint} rg ${n(x)} ${n(top - h)} ${n(w)} ${n(h)} re f\n${rgb.join(' ')} RG 0.75 w ${n(x)} ${n(top - h)} ${n(w)} ${n(h)} re S\nBT /Helv ${fontPt} Tf ${ink} rg\n${text}\nET`;
+  return { rect, ops };
+}
+
+/** A comment as an icon: a small speech bubble in its color. */
+function iconOps(at: Point, rgb: [number, number, number]): { rect: Rect; ops: string } {
+  const s = COMMENT_BOX.iconPt;
+  const [x, top] = at;
+  const y = top - s;
+  const k = s / 24; // drawn on a 24-unit grid, like the screen icon
+  const p = (px: number, py: number) => `${n(x + px * k)} ${n(y + (24 - py) * k)}`;
+  const bubble = [`${p(3, 4)} m`, `${p(21, 4)} l`, `${p(21, 17)} l`, `${p(9, 17)} l`, `${p(5, 20.5)} l`, `${p(5, 17)} l`, `${p(3, 17)} l`, 'h'].join(' ');
+  const ink = hexToRgb(C.ink).join(' ');
+  return { rect: [x, y, x + s, top], ops: `${rgb.join(' ')} rg ${ink} RG 0.8 w 1 j\n${bubble} B` };
+}
+
 export async function annotatedPdf(original: Uint8Array, annotations: ExportAnnotation[], options: { author: string }): Promise<Uint8Array> {
-  const { PDFDocument, PDFHexString, PDFString } = await import('pdf-lib');
+  const { PDFDocument, PDFHexString, PDFString, StandardFonts } = await import('pdf-lib');
   const doc = await PDFDocument.load(original, { ignoreEncryption: true, updateMetadata: false });
   const pages = doc.getPages();
   const ctx: PDFContext = doc.context;
   const text = (s: string) => PDFHexString.fromText(s);
 
+  // Comments shown as text are written with Helvetica (every PDF viewer has it).
+  const needsFont = annotations.some((a) => a.kind === 'comment' && a.pieces.some((p) => p.show === 'text'));
+  const font = needsFont ? await doc.embedFont(StandardFonts.Helvetica) : null;
+
   /** The annotation's look: a small drawing (Form XObject) in page coordinates. */
-  const appearance = (rect: Rect, ops: string, multiply: boolean): PDFRef => {
-    const resources = multiply ? { ExtGState: { GS0: { Type: 'ExtGState', BM: 'Multiply', ca: HIGHLIGHT_OPACITY, CA: HIGHLIGHT_OPACITY } } } : {};
+  const appearance = (rect: Rect, ops: string, multiply: boolean, withFont = false): PDFRef => {
+    const resources = {
+      ...(multiply ? { ExtGState: { GS0: { Type: 'ExtGState', BM: 'Multiply', ca: HIGHLIGHT_OPACITY, CA: HIGHLIGHT_OPACITY } } } : {}),
+      ...(withFont && font ? { Font: { Helv: font.ref } } : {}),
+    };
     const stream = ctx.stream(ops, { Type: 'XObject', Subtype: 'Form', BBox: rect, Resources: resources });
     return ctx.register(stream);
   };
 
   for (const a of annotations) {
     const [r, g, b] = hexToRgb(a.color);
-    const subject = a.colorName || (a.kind === 'highlight' ? 'Highlight' : a.kind);
+    const subject = a.colorName || (a.kind === 'highlight' ? 'Highlight' : a.kind === 'comment' ? 'Comment' : a.kind);
     a.pieces.forEach((piece, i) => {
       const page = pages[piece.page - 1];
       if (!page) return;
@@ -102,6 +177,12 @@ export async function annotatedPdf(original: Uint8Array, annotations: ExportAnno
         rect = bounds(pts, STROKE);
         ops = `${r} ${g} ${b} RG ${STROKE} w 1 j\n${pts.map((p, k) => `${n(p[0])} ${n(p[1])} ${k ? 'l' : 'm'}`).join('\n')}\nh S`;
         dict = { Subtype: 'Polygon', Vertices: pts.flat(), BS: { W: STROKE } };
+      } else if (a.kind === 'comment' && piece.at && piece.show === 'text' && font) {
+        ({ rect, ops } = textBoxOps(piece.at, a.words ?? a.comment, font, [r, g, b]));
+        dict = { Subtype: 'FreeText', DA: PDFString.of(`/Helv ${COMMENT_BOX.fontPt} Tf ${hexToRgb(C.ink).join(' ')} rg`), BS: { W: 0.75 } };
+      } else if (a.kind === 'comment' && piece.at) {
+        ({ rect, ops } = iconOps(piece.at, [r, g, b]));
+        dict = { Subtype: 'Text', Name: 'Comment', Open: false };
       } else if (a.kind === 'ink' && piece.paths?.length) {
         const all = piece.paths.flat();
         rect = bounds(all, STROKE);
@@ -119,7 +200,7 @@ export async function annotatedPdf(original: Uint8Array, annotations: ExportAnno
         ...dict,
         Rect: rect,
         C: [r, g, b],
-        F: 4, // print
+        F: a.kind === 'comment' && piece.show !== 'text' ? 28 : 4, // print (an icon also keeps its size and stays upright)
         T: text(options.author),
         Subj: text(subject),
         // The comment goes with the first piece; the others say they continue it.
@@ -127,7 +208,7 @@ export async function annotatedPdf(original: Uint8Array, annotations: ExportAnno
         NM: text(`qipu-${a.id}-${i + 1}`),
         M: PDFString.of(pdfDate(a.createdAt)),
         CreationDate: PDFString.of(pdfDate(a.createdAt)),
-        AP: { N: appearance(rect, ops, a.kind === 'highlight') },
+        AP: { N: appearance(rect, ops, a.kind === 'highlight', dict.Subtype === 'FreeText') },
       });
       page.node.addAnnot(ctx.register(annot));
     });

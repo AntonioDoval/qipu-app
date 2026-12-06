@@ -525,7 +525,7 @@
     "tool_circle": "Círculo",
     "tool_star": "Estrella",
     "tool_pen": "Lápiz",
-    "tool_eraser": "Borrador (formas y trazos)",
+    "tool_eraser": "Borrador (formas, trazos y comentarios)",
     "drawColor": "color para formas y lápiz",
     "kind_square": "Cuadrado",
     "kind_circle": "Círculo",
@@ -535,7 +535,16 @@
     "downloadAnnotated": "Descargar PDF anotado (el archivo en Drive no cambia)",
     "annotatedSuffix": "_anotado",
     "downloaded": "PDF anotado descargado ({count, plural, one {# anotación} other {# anotaciones}})",
-    "downloadError": "No se pudo crear el PDF anotado: {error}"
+    "downloadError": "No se pudo crear el PDF anotado: {error}",
+    "tool_text": "Texto en la página (clic donde va)",
+    "tool_comment": "Comentario (clic donde va)",
+    "kind_comment": "Comentario",
+    "emptyComment": "Comentario vacío",
+    "commentPlaceholder": "Escribí tu comentario…",
+    "commentText": "Texto del comentario",
+    "commentShow": "Cómo se ve",
+    "showAsText": "Texto",
+    "showAsIcon": "Ícono"
   },
   "addFiles": {
     "title": "Agregar archivos",

@@ -137,7 +137,7 @@ export interface Project {
   updatedAt: string;
 }
 
-export type AnnotationKind = 'highlight' | 'square' | 'circle' | 'star' | 'ink';
+export type AnnotationKind = 'highlight' | 'square' | 'circle' | 'star' | 'ink' | 'comment';
 export type ColorSlot = 1 | 2 | 3 | 4 | 5;
 
 /** One more piece of a highlight that continues elsewhere (possibly on another page). */
@@ -156,7 +156,17 @@ export interface HighlightFragment {
 export type AnnotationPosition =
   | { rects: [number, number, number, number][]; more?: HighlightFragment[] }
   | { box: [number, number, number, number] }
-  | { paths: [number, number][][] };
+  | { paths: [number, number][][] }
+  | CommentPosition;
+
+/**
+ * A comment: your own words on the page (in `text`). `at` is its top-left corner in PDF points;
+ * `show` says whether it appears as visible text on the page or as a small comment icon.
+ */
+export interface CommentPosition {
+  at: [number, number];
+  show: 'text' | 'icon';
+}
 
 /** W3C TextQuoteSelector plus character offsets in the page (PDF) or whole text (pasted). */
 export interface TextQuote {
@@ -176,7 +186,7 @@ export interface Annotation {
   page: number | null;
   position: AnnotationPosition | null;
   quote: TextQuote | null;
-  /** The highlighted text, for lists and search. */
+  /** A highlight's quoted text, or a comment's own words; for lists and search. */
   text: string | null;
   /** "p. 81", editable. */
   locator: string | null;

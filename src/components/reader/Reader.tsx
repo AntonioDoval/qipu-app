@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, Type, X } from 'lucide-react';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -18,7 +18,7 @@ import { authorsShort, foldText } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
-import { authorDate, continueHighlight, drawingTop, fragmentsOf, locatorForPages, printedPage, type Rect } from './geometry';
+import { authorDate, commentAt, continueHighlight, drawingTop, fragmentsOf, locatorForPages, printedPage, type Point, type Rect } from './geometry';
 import { PaletteDialog } from './PaletteDialog';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
 import { usePalette } from './usePalette';
@@ -31,9 +31,11 @@ const TOOLS: { id: Tool; icon: typeof Square }[] = [
   { id: 'circle', icon: Circle },
   { id: 'star', icon: Star },
   { id: 'pen', icon: PenTool },
+  { id: 'text', icon: Type },
+  { id: 'comment', icon: MessageSquare },
   { id: 'eraser', icon: Eraser },
 ];
-const KIND_ICONS: Record<Annotation['kind'], typeof Square> = { highlight: PenLine, square: Square, circle: Circle, star: Star, ink: PenTool };
+const KIND_ICONS: Record<Annotation['kind'], typeof Square> = { highlight: PenLine, square: Square, circle: Circle, star: Star, ink: PenTool, comment: MessageSquare };
 
 /** Quotes longer than this get a "Show more" arrow in the Annotations list. */
 const LONG_QUOTE = 220;
@@ -101,6 +103,10 @@ export function Reader({ item }: { item: Item }) {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [annQuery, setAnnQuery] = useState('');
+  /** A comment just placed on the page: its box opens ready to type. */
+  const [fresh, setFresh] = useState<string | null>(null);
+  /** Comment text is saved shortly after typing stops. */
+  const textSaves = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const annotations = useMemo(
     () =>
@@ -305,6 +311,85 @@ export function Reader({ item }: { item: Item }) {
     }
   };
 
+  // ── Comments: placed with the Text or Comment tool, typed in their box, dragged to move ──
+  const placeComment = async (c: { page: number; at: Point; show: 'text' | 'icon' }) => {
+    try {
+      const a = await getData().createAnnotation({
+        itemId: item.id,
+        kind: 'comment',
+        color: drawSlot,
+        page: c.page,
+        position: { at: c.at, show: c.show },
+        text: '',
+        locator: `p. ${labelOf(c.page)}`,
+      });
+      lib.upsertAnnotation(a);
+      setTool('select');
+      setSelectedId(a.id);
+      setFresh(a.id);
+      // Open its box next to it once it is on the page.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const el = document.querySelector(`.qipu-comment[data-id="${a.id}"]`);
+          setOpen({ id: a.id, anchor: el?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 3, 0, 0) });
+        }),
+      );
+      undo.current.push({
+        run: async () => {
+          await getData().deleteAnnotation(a.id);
+          lib.removeAnnotation(a.id);
+        },
+      });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const editCommentText = (a: Annotation, text: string) => {
+    lib.upsertAnnotation({ ...a, text });
+    clearTimeout(textSaves.current.get(a.id));
+    textSaves.current.set(
+      a.id,
+      setTimeout(() => {
+        textSaves.current.delete(a.id);
+        void getData()
+          .updateAnnotation(a.id, { text })
+          .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e)));
+      }, 500),
+    );
+  };
+
+  /** A comment left empty when its box closes is not kept. */
+  const dropIfEmpty = (id: string | undefined) => {
+    const a = id ? lib.annotations.find((x) => x.id === id) : undefined;
+    if (!a || a.kind !== 'comment' || a.text?.trim()) return;
+    clearTimeout(textSaves.current.get(a.id));
+    textSaves.current.delete(a.id);
+    lib.removeAnnotation(a.id);
+    void getData().deleteAnnotation(a.id).catch(() => undefined);
+  };
+
+  const closeOpen = () => {
+    dropIfEmpty(open?.id);
+    setOpen(null);
+    setFresh(null);
+  };
+
+  const setCommentPlace = async (a: Annotation, change: { at?: Point; show?: 'text' | 'icon' }) => {
+    const c = commentAt(a);
+    if (!c) return;
+    const position = { at: change.at ?? c.at, show: change.show ?? c.show };
+    const before = { at: c.at, show: c.show };
+    lib.upsertAnnotation({ ...a, position });
+    try {
+      lib.upsertAnnotation(await getData().updateAnnotation(a.id, { position }));
+      undo.current.push({ run: async () => lib.upsertAnnotation(await getData().updateAnnotation(a.id, { position: before })) });
+    } catch (e) {
+      lib.upsertAnnotation(a);
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   /** A copy of the PDF with every annotation written in it (the file in Drive is not changed). */
   const downloadAnnotated = async () => {
     if (!data || !item.drive) return;
@@ -312,17 +397,24 @@ export function Reader({ item }: { item: Item }) {
     try {
       const { annotatedPdf } = await import('@/lib/pdf/annotatedExport');
       const profile = await getData().getProfile().catch(() => null);
-      const list = annotations.map((a) => {
+      const list = annotations.filter((a) => !(a.kind === 'comment' && !a.text?.trim())).map((a) => {
         const notes = notesOn(a.id).map((n) => [n.title, n.body?.trim()].filter(Boolean).join('\n\n'));
         const { own } = tagsOf(a.id);
-        const comment = [...notes, own.length ? own.map((p) => `#${p}`).join(' ') : ''].filter(Boolean).join('\n\n—\n\n');
+        const hashtags = own.length ? own.map((p) => `#${p}`).join(' ') : '';
+        const place = commentAt(a);
+        // A comment's own words are its PDF comment (a text box shows exactly those words).
+        const comment = place
+          ? [a.text ?? '', place.show === 'icon' ? hashtags : ''].filter(Boolean).join('\n\n')
+          : [...notes, hashtags].filter(Boolean).join('\n\n—\n\n');
         const position = (a.position ?? {}) as { box?: Rect; paths?: [number, number][][] };
         const pieces =
           a.kind === 'highlight'
             ? fragmentsOf(a).map((f) => ({ page: f.page, rects: f.rects as Rect[] }))
-            : a.page
-              ? [{ page: a.page, box: position.box, paths: position.paths }]
-              : [];
+            : a.page && place
+              ? [{ page: a.page, at: place.at, show: place.show }]
+              : a.page
+                ? [{ page: a.page, box: position.box, paths: position.paths }]
+                : [];
         return {
           id: a.id,
           kind: a.kind,
@@ -330,6 +422,7 @@ export function Reader({ item }: { item: Item }) {
           colorName: palette[a.color - 1]?.name ?? null,
           pieces,
           comment,
+          words: place ? (a.text ?? '') : undefined,
           createdAt: a.createdAt,
         };
       });
@@ -448,7 +541,7 @@ export function Reader({ item }: { item: Item }) {
   };
 
   const copy = async (a: Annotation) => {
-    const text = `“${a.text ?? ''}” (${citationFor(item, a.locator)})`;
+    const text = a.kind === 'comment' ? `${a.text ?? ''} (${citationFor(item, a.locator)})` : `“${a.text ?? ''}” (${citationFor(item, a.locator)})`;
     try {
       await navigator.clipboard.writeText(text);
       toast(t('copied'));
@@ -496,7 +589,7 @@ export function Reader({ item }: { item: Item }) {
       if (e.key === 'Escape') {
         setTool('select');
         setContinuing(null);
-        setOpen(null);
+        closeOpen();
         setPending(null);
         setSelectedId(null);
         window.getSelection()?.removeAllRanges();
@@ -520,7 +613,7 @@ export function Reader({ item }: { item: Item }) {
     if (!annWords.length) return true;
     const { own, inherited } = tagsOf(a.id);
     const hay = foldText(
-      [a.text, a.kind !== 'highlight' && t(`kind_${a.kind}`), a.locator, ...own.map(tagLabel), ...inherited.map(tagLabel), palette[a.color - 1]?.name]
+      [a.text, a.kind !== 'highlight' && a.kind !== 'comment' && t(`kind_${a.kind}`), a.locator, ...own.map(tagLabel), ...inherited.map(tagLabel), palette[a.color - 1]?.name]
         .filter(Boolean)
         .join(' '),
     );
@@ -688,6 +781,11 @@ export function Reader({ item }: { item: Item }) {
                         >
                           {a.kind === 'highlight' ? (
                             a.text
+                          ) : a.kind === 'comment' ? (
+                            <span className="flex items-start gap-1.5">
+                              <MessageSquare size={13} strokeWidth={1.8} className="mt-0.5 shrink-0" style={{ color: colors[a.color - 1] }} />
+                              <span className={a.text?.trim() ? '' : 'italic text-stone'}>{a.text?.trim() ? a.text : t('emptyComment')}</span>
+                            </span>
                           ) : (
                             <span className="flex items-center gap-1.5 italic text-sage">
                               {(() => {
@@ -925,6 +1023,8 @@ export function Reader({ item }: { item: Item }) {
             onPage={setPage}
             onSelection={(list, anchor) => setPending(list && anchor ? { list, anchor } : null)}
             onAnnotationClick={(id, anchor) => {
+              if (open && open.id !== id) dropIfEmpty(open.id);
+              setFresh(null);
               setSelectedId(id);
               setOpen({ id, anchor });
             }}
@@ -933,6 +1033,12 @@ export function Reader({ item }: { item: Item }) {
             drawColor={colors[drawSlot - 1] ?? colors[0]}
             onDraw={(d) => void draw(d)}
             onErase={(id) => void erase(id)}
+            onPlaceComment={(c) => void placeComment(c)}
+            onMoveComment={(id, at) => {
+              const a = annotations.find((x) => x.id === id);
+              if (a) void setCommentPlace(a, { at });
+            }}
+            emptyComment={t('emptyComment')}
             onError={setLoadError}
           />
         )}
@@ -999,6 +1105,9 @@ export function Reader({ item }: { item: Item }) {
           })()}
           allTags={lib.tags.map((tg) => tg.path)}
           onColor={(slot) => void recolor(openAnnotation, slot)}
+          onText={(text) => editCommentText(openAnnotation, text)}
+          onShow={(show) => void setCommentPlace(openAnnotation, { show })}
+          fresh={fresh === openAnnotation.id}
           onTags={(paths) => void setTags(openAnnotation, paths)}
           onCopy={() => void copy(openAnnotation)}
           onContinue={() => {
@@ -1013,7 +1122,7 @@ export function Reader({ item }: { item: Item }) {
             setNoteId(id);
           }}
           onDelete={() => void remove(openAnnotation)}
-          onClose={() => setOpen(null)}
+          onClose={closeOpen}
         />
       )}
 
@@ -1037,6 +1146,8 @@ export function Reader({ item }: { item: Item }) {
 /** How high on its page an annotation starts (PDF y is up), to list them in reading order. */
 function topOf(a: Annotation): number {
   if (!a.position) return 0;
+  const comment = commentAt(a);
+  if (comment) return comment.at[1];
   if ('rects' in a.position) return Math.max(...(a.position.rects as Rect[]).map((r) => r[3]));
   return drawingTop(a.position as { box?: Rect; paths?: [number, number][][] }) ?? 0;
 }

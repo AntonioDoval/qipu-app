@@ -525,7 +525,7 @@
     "tool_circle": "Circle",
     "tool_star": "Star",
     "tool_pen": "Pen",
-    "tool_eraser": "Eraser (shapes and strokes)",
+    "tool_eraser": "Eraser (shapes, strokes and comments)",
     "drawColor": "color for shapes and pen",
     "kind_square": "Square",
     "kind_circle": "Circle",
@@ -535,7 +535,16 @@
     "downloadAnnotated": "Download annotated PDF (the file in Drive does not change)",
     "annotatedSuffix": "_annotated",
     "downloaded": "Annotated PDF downloaded ({count, plural, one {# annotation} other {# annotations}})",
-    "downloadError": "Could not create the annotated PDF: {error}"
+    "downloadError": "Could not create the annotated PDF: {error}",
+    "tool_text": "Text on the page (click where it goes)",
+    "tool_comment": "Comment (click where it goes)",
+    "kind_comment": "Comment",
+    "emptyComment": "Empty comment",
+    "commentPlaceholder": "Write your comment…",
+    "commentText": "Comment text",
+    "commentShow": "How it shows",
+    "showAsText": "Text",
+    "showAsIcon": "Icon"
   },
   "addFiles": {
     "title": "Add files",

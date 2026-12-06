@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annotatedPdf, hexToRgb, pdfDate, type ExportAnnotation } from './annotatedExport';
+import { annotatedPdf, hexToRgb, pdfDate, wrapWords, type ExportAnnotation } from './annotatedExport';
 import { makePdf } from './testPdf';
 
 const base = { colorName: null, comment: '', createdAt: '2026-12-02T10:00:00Z' };
@@ -29,6 +29,33 @@ describe('annotatedPdf', () => {
     // The original text is still there.
     const text = await (await doc.getPage(1)).getTextContent();
     expect(text.items.map((i) => ('str' in i ? i.str : '')).join('')).toContain('The gift is never free');
+  });
+
+  it('writes comments as a text box or a sticky note', async () => {
+    const original = makePdf([[{ text: 'Essai sur le don', size: 12 }]]);
+    const annotations: ExportAnnotation[] = [
+      { ...base, id: 'k1', kind: 'comment', color: '#56B4E9', comment: 'Compare with Malinowski — hau', words: 'Compare with Malinowski — hau', pieces: [{ page: 1, at: [72, 700], show: 'text' }] },
+      { ...base, id: 'k2', kind: 'comment', color: '#E69F00', comment: 'Check the date #to-revisit', words: 'Check the date', pieces: [{ page: 1, at: [400, 700], show: 'icon' }] },
+    ];
+    const bytes = await annotatedPdf(original, annotations, { author: 'Qipu' });
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await pdfjs.getDocument({ data: bytes, useWorkerFetch: false }).promise;
+    const list = await (await doc.getPage(1)).getAnnotations();
+    const byType = Object.fromEntries(list.map((a: { subtype: string }) => [a.subtype, a]));
+    expect(Object.keys(byType).sort()).toEqual(['FreeText', 'Text']);
+    expect(byType.FreeText.contentsObj.str).toBe('Compare with Malinowski — hau');
+    expect(byType.FreeText.hasAppearance).toBe(true);
+    // The box starts where the comment is placed (its top-left corner).
+    expect(byType.FreeText.rect[0]).toBeCloseTo(72);
+    expect(byType.FreeText.rect[3]).toBeCloseTo(700);
+    expect(byType.Text.contentsObj.str).toBe('Check the date #to-revisit');
+  });
+
+  it('wraps the words of a comment to fit its box', () => {
+    const width = (s: string) => s.length; // one unit per character
+    expect(wrapWords('compare with Malinowski on the kula', width, 16)).toEqual(['compare with', 'Malinowski on', 'the kula']);
+    expect(wrapWords('one\n\ntwo', width, 20)).toEqual(['one', '', 'two']);
+    expect(wrapWords('reciprocidad', width, 5)).toEqual(['recip', 'rocid', 'ad']);
   });
 
   it('helpers', () => {

@@ -8,7 +8,7 @@ import { PDF_ASSETS, PDF_WORKER } from '@/lib/pdf/assets';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Annotation, TextQuote } from '@/data';
-import { boxFrom, cleanSelectedText, contains, drawingTop, fragmentsOf, hitsDrawing, mergeLines, simplifyPath, starPoints, type Point, type Rect } from './geometry';
+import { boxFrom, cleanSelectedText, commentAt, COMMENT_BOX, contains, drawingTop, fragmentsOf, hitsDrawing, mergeLines, simplifyPath, starPoints, type Point, type Rect } from './geometry';
 
 /** A text selection ready to become a highlight (one per page it covers). */
 export interface PendingHighlight {
@@ -135,8 +135,8 @@ export interface PdfHandle {
   pdfLabel: (page: number) => string | null;
 }
 
-/** Drawing tools; 'select' is reading and highlighting text. */
-export type Tool = 'select' | 'square' | 'circle' | 'star' | 'pen' | 'eraser';
+/** Drawing tools; 'select' is reading and highlighting text. 'text' and 'comment' place a comment. */
+export type Tool = 'select' | 'square' | 'circle' | 'star' | 'pen' | 'text' | 'comment' | 'eraser';
 export type DrawingKind = 'square' | 'circle' | 'star' | 'ink';
 export interface NewDrawing {
   kind: DrawingKind;
@@ -171,6 +171,12 @@ interface Props {
   drawColor: string;
   onDraw: (d: NewDrawing) => void;
   onErase: (id: string) => void;
+  /** A click with the Text or Comment tool: a new comment goes there. */
+  onPlaceComment: (c: { page: number; at: Point; show: 'text' | 'icon' }) => void;
+  /** A comment dragged to a new place on its page. */
+  onMoveComment: (id: string, at: Point) => void;
+  /** Placeholder shown in an empty text comment. */
+  emptyComment: string;
   onError: (message: string) => void;
 }
 
@@ -201,6 +207,57 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
   const drawPage = (pageNumber: number) => {
     drawDrawings(pageNumber);
     drawHighlights(pageNumber);
+    drawComments(pageNumber);
+  };
+
+  // ── Comments: visible text, or an icon, above everything (they can be clicked and dragged) ──
+  const drawComments = (pageNumber: number) => {
+    const pv: PageView = viewer.current?.getPageView(pageNumber - 1);
+    if (!pv?.div || !pv.viewport) return;
+    const { annotations, colors, selectedId, emptyComment } = latest.current;
+    const mine = annotations.filter((a) => a.page === pageNumber && commentAt(a));
+    let layer = pv.div.querySelector('.qipu-comment-layer') as HTMLDivElement | null;
+    if (!mine.length) {
+      layer?.remove();
+      return;
+    }
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'qipu-comment-layer';
+      pv.div.appendChild(layer);
+    }
+    const vp = pv.viewport;
+    const pct = pctOf(pv);
+    // Screen pixels per PDF point at this zoom.
+    const [ax, ay] = vp.convertToViewportPoint(0, 0) as number[];
+    const [bx, by] = vp.convertToViewportPoint(100, 0) as number[];
+    const px = Math.hypot(bx - ax, by - ay) / 100;
+    layer.replaceChildren(
+      ...mine.map((a) => {
+        const c = commentAt(a)!;
+        const [left, top] = pct(c.at);
+        const el = document.createElement('div');
+        el.dataset.id = a.id;
+        el.className = ['qipu-comment', c.show === 'text' ? 'qipu-comment-text' : 'qipu-comment-icon', a.id === selectedId && 'qipu-comment-selected']
+          .filter(Boolean)
+          .join(' ');
+        el.style.left = `${left}%`;
+        el.style.top = `${top}%`;
+        el.style.setProperty('--c', colors[a.color - 1] ?? colors[0]);
+        if (c.show === 'text') {
+          el.textContent = a.text?.trim() ? a.text : emptyComment;
+          if (!a.text?.trim()) el.classList.add('qipu-comment-empty');
+          el.style.fontSize = `${COMMENT_BOX.fontPt * px}px`;
+          el.style.padding = `${(COMMENT_BOX.padPt * px) / 2}px ${COMMENT_BOX.padPt * px}px`;
+          el.style.maxWidth = `${COMMENT_BOX.maxWidthPt * px}px`;
+        } else {
+          el.title = a.text ?? '';
+          el.innerHTML =
+            '<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-4 3.5V17H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg>';
+        }
+        return el;
+      }),
+    );
   };
 
   // ── Shapes and pen strokes: an SVG above the text (lines only, nothing to read through) ──
@@ -208,7 +265,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     const pv: PageView = viewer.current?.getPageView(pageNumber - 1);
     if (!pv?.div || !pv.viewport) return;
     const { annotations, colors, selectedId } = latest.current;
-    const mine = annotations.filter((a) => a.kind !== 'highlight' && a.page === pageNumber && a.position);
+    const mine = annotations.filter((a) => a.kind !== 'highlight' && a.kind !== 'comment' && a.page === pageNumber && a.position);
     let svg = pv.div.querySelector('.qipu-draw-layer') as SVGSVGElement | null;
     if (!mine.length) {
       svg?.remove();
@@ -505,7 +562,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     const drawingAt = (pv: PageView, x: number, y: number): { id: string; el: Element } | null => {
       const tolerance = 6 / (pv.viewport.scale || 1);
       const hit = latest.current.annotations.find(
-        (a) => a.kind !== 'highlight' && a.page === pv.id && a.position && hitsDrawing(a.kind as DrawingKind, a.position as { box?: Rect; paths?: Point[][] }, [x, y], tolerance),
+        (a) => a.kind !== 'highlight' && a.kind !== 'comment' && a.page === pv.id && a.position && hitsDrawing(a.kind as DrawingKind, a.position as { box?: Rect; paths?: Point[][] }, [x, y], tolerance),
       );
       if (!hit) return null;
       return { id: hit.id, el: pv.div.querySelector(`.qipu-draw-layer [data-id="${hit.id}"]`) ?? pv.div };
@@ -531,6 +588,8 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
 
     const onClick = (e: MouseEvent) => {
       if (latest.current.tool !== 'select') return;
+      // Comments handle their own clicks (see the pointer handlers).
+      if ((e.target as Element | null)?.closest?.('.qipu-comment')) return;
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed) return;
       const hit = hitAt(e.clientX, e.clientY);
@@ -561,20 +620,42 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         return clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom;
       }) ?? null;
 
+    const commentUnder = (clientX: number, clientY: number) =>
+      (document.elementFromPoint(clientX, clientY)?.closest('.qipu-comment') as HTMLElement | null) ?? null;
+
     const erase = (e: PointerEvent) => {
-      const hit = hitAt(e.clientX, e.clientY, true);
+      const c = commentUnder(e.clientX, e.clientY);
+      const hit = c?.dataset.id ? { id: c.dataset.id } : hitAt(e.clientX, e.clientY, true);
       if (hit && drawing && !drawing.erased.has(hit.id)) {
         drawing.erased.add(hit.id);
         latest.current.onErase(hit.id);
       }
     };
 
+    // Dragging a comment (a click without moving opens it).
+    let moving: { id: string; pv: PageView; el: HTMLElement; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+
     const onPointerDown = (e: PointerEvent) => {
       const tool = latest.current.tool;
-      if (tool === 'select' || e.button !== 0) return;
+      if (e.button !== 0) return;
+      const comment = tool !== 'eraser' ? ((e.target as Element | null)?.closest?.('.qipu-comment') as HTMLElement | null) : null;
+      if (comment?.dataset.id) {
+        const pv = pageAt(e.clientX, e.clientY);
+        if (!pv) return;
+        e.preventDefault();
+        root.setPointerCapture(e.pointerId);
+        const b = comment.getBoundingClientRect();
+        moving = { id: comment.dataset.id, pv, el: comment, x: e.clientX, y: e.clientY, left: b.left, top: b.top, moved: false };
+        return;
+      }
+      if (tool === 'select') return;
       const pv = pageAt(e.clientX, e.clientY);
       if (!pv) return;
       e.preventDefault();
+      if (tool === 'text' || tool === 'comment') {
+        latest.current.onPlaceComment({ page: pv.id, at: toPdf(pv, e.clientX, e.clientY), show: tool === 'text' ? 'text' : 'icon' });
+        return;
+      }
       root.setPointerCapture(e.pointerId);
       const start = toPdf(pv, e.clientX, e.clientY);
       const preview = svgEl('svg', { class: 'qipu-draw-preview', viewBox: '0 0 100 100', preserveAspectRatio: 'none' }) as SVGSVGElement;
@@ -584,6 +665,13 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (moving) {
+        const dx = e.clientX - moving.x;
+        const dy = e.clientY - moving.y;
+        if (Math.hypot(dx, dy) > 3) moving.moved = true;
+        if (moving.moved) moving.el.style.transform = `translate(${dx}px, ${dy}px)`;
+        return;
+      }
       if (!drawing) return;
       if (drawing.kind === 'eraser') return erase(e);
       const p = toPdf(drawing.pv, e.clientX, e.clientY);
@@ -596,6 +684,22 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      if (moving) {
+        const m = moving;
+        moving = null;
+        if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
+        if (!m.moved || e.type === 'pointercancel') {
+          m.el.style.transform = '';
+          if (e.type !== 'pointercancel') latest.current.onAnnotationClick(m.id, m.el.getBoundingClientRect());
+          return;
+        }
+        // Keep it on its page.
+        const page = originOf(m.pv).getBoundingClientRect();
+        const x = Math.min(Math.max(m.left + e.clientX - m.x, page.left), page.right - 12);
+        const y = Math.min(Math.max(m.top + e.clientY - m.y, page.top), page.bottom - 12);
+        latest.current.onMoveComment(m.id, toPdf(m.pv, x, y));
+        return;
+      }
       if (!drawing) return;
       const d = drawing;
       drawing = null;
@@ -639,7 +743,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
       const v = viewer.current;
       if (!v || !a.page) return;
       const rects = a.position && 'rects' in a.position ? (a.position.rects as Rect[]) : [];
-      const drawn = a.kind !== 'highlight' && a.position ? drawingTop(a.position as { box?: Rect; paths?: Point[][] }) : null;
+      const drawn = commentAt(a)?.at[1] ?? (a.kind !== 'highlight' && a.position ? drawingTop(a.position as { box?: Rect; paths?: Point[][] }) : null);
       const top = rects.length ? Math.max(...rects.map((r) => r[3])) + 40 : drawn !== null ? drawn + 40 : null;
       v.scrollPageIntoView({ pageNumber: a.page, destArray: top === null ? undefined : [null, { name: 'XYZ' }, null, top, null] });
     },

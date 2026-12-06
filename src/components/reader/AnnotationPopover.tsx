@@ -1,11 +1,12 @@
 "use client";
 
-// What a click on a highlight opens: change color, tags (own + inherited from the item),
-// add a note (or open the notes attached to it), copy with citation, delete.
+// What a click on an annotation opens: change color, tags (own + inherited from the item),
+// make a note from it (or open the notes made from it), copy with citation, delete.
+// For a comment, also its words (typed right here) and how it shows: text on the page or an icon.
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Link2, PenLine, Trash2, X } from "lucide-react";
+import { Copy, Link2, MessageSquare, PenLine, Trash2, Type, X } from "lucide-react";
 import type { Annotation, ColorSlot, PaletteSlot } from "@/data";
 import { TagBadge, useTagColor } from "@/components/tags/TagBadge";
 import { tagLabel, toTagPath } from "@/lib/tags";
@@ -19,6 +20,11 @@ export function AnnotationPopover(props: {
   inheritedTags: string[];
   allTags: string[];
   onColor: (slot: ColorSlot) => void;
+  /** Comments: their words, and text-on-the-page or icon. */
+  onText: (text: string) => void;
+  onShow: (show: "text" | "icon") => void;
+  /** Just placed: the cursor goes straight into the text. */
+  fresh: boolean;
   onTags: (paths: string[]) => void;
   onCopy: () => void;
   /** Add another piece of text to this highlight. */
@@ -89,7 +95,37 @@ export function AnnotationPopover(props: {
         </button>
       </div>
 
-      {a.text ? (
+      {a.kind === "comment" ? (
+        <>
+          <textarea
+            value={a.text ?? ""}
+            onChange={(e) => props.onText(e.target.value)}
+            autoFocus={props.fresh || !a.text}
+            rows={3}
+            placeholder={t("commentPlaceholder")}
+            aria-label={t("commentText")}
+            className="w-full resize-y rounded-md border border-dust bg-surface px-2 py-1.5 text-[13px] leading-snug outline-none placeholder:text-stone focus:border-accent2"
+          />
+          <div role="radiogroup" aria-label={t("commentShow")} className="flex gap-0.5 self-start rounded-md bg-sand p-0.5">
+            {(["text", "icon"] as const).map((show) => {
+              const on = a.position && "at" in a.position && a.position.show === show;
+              const Icon = show === "text" ? Type : MessageSquare;
+              return (
+                <button
+                  key={show}
+                  type="button"
+                  role="radio"
+                  aria-checked={!!on}
+                  onClick={() => !on && props.onShow(show)}
+                  className="flex items-center gap-1 rounded px-2 py-0.5 text-[12px] text-sage aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+                >
+                  <Icon size={12} strokeWidth={1.8} /> {t(show === "text" ? "showAsText" : "showAsIcon")}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : a.text ? (
         <p className="line-clamp-4 border-l-2 border-dust pl-2 text-[12.5px] text-sage">
           {a.text}
         </p>
@@ -169,7 +205,7 @@ export function AnnotationPopover(props: {
         >
           <PenLine size={13} strokeWidth={1.7} /> {t("note")}
         </button>
-        {a.kind === "highlight" && (
+        {(a.kind === "highlight" || a.kind === "comment") && (
           <button
             type="button"
             onClick={props.onCopy}

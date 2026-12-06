@@ -204,3 +204,15 @@ export function drawingTop(position: { box?: Rect; paths?: Point[][] }): number 
   const ys = (position.paths ?? []).flat().map((p) => p[1]);
   return ys.length ? Math.max(...ys) : null;
 }
+
+/**
+ * Comments (text on the page, or an icon): sizes in PDF points, shared by the screen and the
+ * annotated PDF download so both look the same.
+ */
+export const COMMENT_BOX = { fontPt: 10, lineHeight: 1.3, padPt: 4, maxWidthPt: 200, iconPt: 18 } as const;
+
+/** Is this annotation a comment with a place on the page? */
+export function commentAt(a: Pick<Annotation, 'kind' | 'position'>): { at: Point; show: 'text' | 'icon' } | null {
+  if (a.kind !== 'comment' || !a.position || !('at' in a.position)) return null;
+  return { at: a.position.at, show: a.position.show === 'text' ? 'text' : 'icon' };
+}
