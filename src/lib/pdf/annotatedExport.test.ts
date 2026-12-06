@@ -41,7 +41,8 @@ describe('annotatedPdf', () => {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const doc = await pdfjs.getDocument({ data: bytes, useWorkerFetch: false }).promise;
     const list = await (await doc.getPage(1)).getAnnotations();
-    const byType = Object.fromEntries(list.map((a: { subtype: string }) => [a.subtype, a]));
+    type Found = { subtype: string; contentsObj: { str: string }; hasAppearance: boolean; rect: number[] };
+    const byType: Record<string, Found> = Object.fromEntries((list as Found[]).map((a) => [a.subtype, a]));
     expect(Object.keys(byType).sort()).toEqual(['FreeText', 'Text']);
     expect(byType.FreeText.contentsObj.str).toBe('Compare with Malinowski — hau');
     expect(byType.FreeText.hasAppearance).toBe(true);
