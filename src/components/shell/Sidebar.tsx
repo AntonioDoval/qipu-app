@@ -1,9 +1,9 @@
 'use client';
 
 // The left sidebar, the same everywhere:
-//   search everything · All items (A–Z) · Projects (tree with their items) · Tags (tree) · Trash · Settings
+//   search everything · All items (A–Z) · Projects (tree with their items) · Tags (tree) · Trash (with count) · Settings
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, Folder, FolderOpen, Hash, Plus, Search, Trash2 } from 'lucide-react';
@@ -111,6 +111,19 @@ export function Sidebar() {
   };
   const inLibrary = pathname === '/library';
 
+  // How many items are in the trash. Trashing and restoring reload the library, so recount then.
+  const [trashCount, setTrashCount] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    getData()
+      .listItems({ trash: true })
+      .then((list) => live && setTrashCount(list.length))
+      .catch(() => live && setTrashCount(null));
+    return () => {
+      live = false;
+    };
+  }, [items, ui.trashItems]);
+
   // New project: undefined = not creating; null = at the top; an id = inside that project.
   const [creatingIn, setCreatingIn] = useState<string | null | undefined>(undefined);
   const startProject = (parentId: string | null) => {
@@ -150,8 +163,8 @@ export function Sidebar() {
   return (
     <nav aria-label="Qipu" className="flex h-full min-h-0 flex-col bg-cream">
       <div className="p-3 pb-2">
-        <label className="flex items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1.5 focus-within:border-accent2">
-          <Search size={15} strokeWidth={1.7} className="shrink-0 text-sage" />
+        <label className="flex items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
+          <Search size={14} strokeWidth={1.7} className="shrink-0 text-sage" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -254,23 +267,24 @@ export function Sidebar() {
                   <p className="px-2 py-1 text-[12.5px] italic text-sage">{t('noTags')}</p>
                 ))}
             </div>
+
+            <button
+              type="button"
+              onClick={showTrash}
+              aria-current={(inLibrary && ui.trash) || undefined}
+              className="flex items-center gap-1 rounded px-1 py-0.5 pr-1 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:bg-soft aria-[current]:text-accent"
+            >
+              <Trash2 size={12} strokeWidth={1.8} />
+              {t('trash')}
+              {trashCount !== null && <span className="ml-auto text-stone">{trashCount}</span>}
+              <span aria-hidden className="w-5 shrink-0" />
+            </button>
           </div>
         )}
       </div>
 
-      <div className="flex gap-1 border-t border-dust p-2">
-        <button
-          type="button"
-          onClick={showTrash}
-          aria-current={(inLibrary && ui.trash) || undefined}
-          className="flex flex-1 items-center gap-2 rounded-md px-2 py-1 text-[12.5px] text-ink hover:bg-sand aria-[current]:bg-soft aria-[current]:text-accent"
-        >
-          <Trash2 size={15} strokeWidth={1.7} className="text-sage" />
-          {t('trash')}
-        </button>
-        <div className="flex-1">
-          <SettingsMenu />
-        </div>
+      <div className="border-t border-dust p-2">
+        <SettingsMenu />
       </div>
     </nav>
   );
