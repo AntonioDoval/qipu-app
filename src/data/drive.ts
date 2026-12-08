@@ -253,6 +253,49 @@ export async function updateMarkdownCopy(
   return toMarkdownCopy((await res.json()) as RawMarkdownCopy);
 }
 
+// ── Qipu's trash folder ──────────────────────────────────────────────────────
+// Files of items in Qipu's trash are moved into the "Papelera"/"Trash" folder inside the Qipu folder,
+// remembering where they were (appProperties.qipuFrom: the folder ids), and moved back on restore.
+
+/** The files (not folders) Qipu can see directly inside a folder, with where they came from. */
+export async function listFolderFiles(token: string, folderId: string): Promise<{ id: string; from: string[] }[]> {
+  const found: { id: string; from: string[] }[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({
+      q: `'${folderId.replace(/'/g, "\\'")}' in parents and mimeType != '${FOLDER_MIME}' and trashed = false`,
+      fields: 'nextPageToken, files(id,appProperties)',
+      pageSize: '1000',
+      spaces: 'drive',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+    const res = await fetch(`${API}/files?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) await fail(res, 'list the trash folder');
+    const body = (await res.json()) as { nextPageToken?: string; files: { id: string; appProperties?: Record<string, string> }[] };
+    found.push(...body.files.map((f) => ({ id: f.id, from: (f.appProperties?.qipuFrom ?? '').split(',').filter(Boolean) })));
+    pageToken = body.nextPageToken;
+  } while (pageToken);
+  return found;
+}
+
+/**
+ * Move a file between folders (it keeps its id, name and content). `from` is stored on the file
+ * (appProperties.qipuFrom) to move it back later; null clears it.
+ */
+export async function moveFile(token: string, fileId: string, move: { add: string[]; remove: string[]; from: string[] | null }): Promise<void> {
+  const params = new URLSearchParams({ addParents: move.add.join(','), fields: 'id' });
+  if (move.remove.length) params.set('removeParents', move.remove.join(','));
+  // Drive allows 124 bytes per property: keep as many folder ids as fit (normally one).
+  let from = move.from?.join(',') ?? null;
+  while (from && from.length > 110 && from.includes(',')) from = from.slice(0, from.lastIndexOf(','));
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?${params}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ appProperties: { qipuFrom: from } }),
+  });
+  if (!res.ok) await fail(res, 'move the file');
+}
+
 /** A file's or folder's name and parents (null when Qipu cannot see it). */
 export async function fileMeta(token: string, fileId: string): Promise<{ id: string; name: string; parents: string[] } | null> {
   const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id,name,parents`, {

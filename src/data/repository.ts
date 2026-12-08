@@ -6,7 +6,6 @@ import type {
   Annotation,
   DriveFile,
   StorageLocation,
-  StorageDetails,
   AnnotationDraft,
   AnnotationPatch,
   AnnotationTag,
@@ -18,6 +17,7 @@ import type {
   ItemTag,
   MarkdownCopy,
   MarkdownCopyDraft,
+  TrashedFile,
   NoteVersion,
   PaletteSlot,
   Profile,
@@ -55,19 +55,26 @@ export interface QipuData {
   copyIntoStorage(sourceFileId: string, name: string): Promise<DriveFile>;
   /** Give a stored file a new name (never moves or deletes it). */
   renameStoredFile(file: DriveFile, name: string): Promise<DriveFile>;
-  /** Where the Qipu folder is (name, path, notes subfolder), or null when none was chosen yet. */
-  describeStorage(): Promise<StorageDetails | null>;
   /**
-   * The Markdown copies of notes kept in the user's storage (file over app). Throws
+   * The Markdown copies of notes and pasted texts kept in the user's storage (file over app). Throws
    * StorageNotSetUpError when there is no Qipu folder yet.
    */
   listMarkdownCopies(): Promise<MarkdownCopy[]>;
   /**
-   * Write a note's copy: create it (existing null) or update it in place — new text (only when the
-   * fingerprint changed), new name, and into or out of the trash subfolder. Never deletes a file.
-   * `folderNames`: names for subfolders that do not exist yet ("Notas" / "Papelera" in Spanish).
+   * Write a copy: create it (existing null) or update it in place — new text (only when the
+   * fingerprint changed), new name, and into or out of the trash folder. Never deletes a file.
+   * `folderNames`: names for folders that do not exist yet ("Notas" / "Papelera" in Spanish).
    */
   writeMarkdownCopy(draft: MarkdownCopyDraft, existing: MarkdownCopy | null, folderNames: { notes: string; trash: string }): Promise<MarkdownCopy>;
+  /** The files directly in Qipu's trash folder (none while it does not exist). */
+  listTrashFolder(): Promise<TrashedFile[]>;
+  /**
+   * Move a stored file (a PDF) into Qipu's trash folder, made with this name if missing, remembering
+   * where it was. Nothing happens when it is already there. Never deletes it.
+   */
+  moveStoredFileToTrash(fileId: string, trashFolderName: string): Promise<void>;
+  /** Move a file out of Qipu's trash folder, back where it was (the Qipu folder when unknown). */
+  moveStoredFileOutOfTrash(file: TrashedFile): Promise<void>;
   /** The first free citekey for this base: base, base+b, base+c… */
   freeCitekey(base: string): Promise<string>;
 

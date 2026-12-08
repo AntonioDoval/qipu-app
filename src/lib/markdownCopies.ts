@@ -13,7 +13,8 @@
 // Tags are not repeated (they are #tags in the text); the passages a note was made from are already
 // in the text as citations with links.
 //
-// A pasted text (next to the PDFs in the Qipu folder): its details are not in its text, so the
+// A pasted text (next to the PDFs in the Qipu folder). Both kinds wait in Qipu/Papelera while the
+// item is in Qipu's trash. A pasted text's details are not in its text, so the
 // header carries them: qipu-id, title, type, authors and date (when set), created, updated, and
 // tags and projects (when it has any).
 
@@ -96,7 +97,7 @@ function itemDate(item: Pick<Item, 'csl'>): string | null {
   return parts.map((p, i) => (i === 0 ? String(p) : String(p).padStart(2, '0'))).join('-');
 }
 
-export type PastedText = Pick<Item, 'id' | 'kind' | 'title' | 'body' | 'csl' | 'year' | 'citekey' | 'createdAt' | 'updatedAt'>;
+export type PastedText = Pick<Item, 'id' | 'kind' | 'title' | 'body' | 'csl' | 'year' | 'citekey' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 
 export interface PastedTextContext {
   /** The type as the person sees it ("Entrevista", "Fieldnotes"…). */
@@ -152,7 +153,7 @@ export function pastedTextDraft(item: PastedText, ctx: PastedTextContext): Markd
   const content = pastedTextMarkdown(item, ctx);
   const kind = item.kind === 'bibliography' ? 'bibliography' : 'source';
   const name = storedFileName({ kind, title: item.title, csl: item.csl, year: item.year, citekey: item.citekey }, 'md').name;
-  return { kind: 'text', itemId: item.id, name, content, hash: fingerprint(content), trashed: false };
+  return { kind: 'text', itemId: item.id, name, content, hash: fingerprint(content), trashed: !!item.deletedAt };
 }
 
 /** The copies to write: missing ones, and those whose text, name or place (trash or not) is out of date. */

@@ -60,6 +60,7 @@ const pasted = {
   citekey: null,
   createdAt: '2026-03-14T10:00:00Z',
   updatedAt: '2026-03-15T09:30:00Z',
+  deletedAt: null as string | null,
 };
 
 describe('pasted texts as Markdown files', () => {
@@ -86,8 +87,9 @@ describe('pasted texts as Markdown files', () => {
     expect(md).not.toMatch(/authors|date:|tags|projects/);
   });
 
-  it('is named like its PDF would be, and never goes to the notes trash', () => {
+  it('is named like its PDF would be, and follows the item into the trash', () => {
     const d = pastedTextDraft(pasted, { typeLabel: 'Diario de campo', tags: [], projects: [] });
     expect(d).toMatchObject({ kind: 'text', itemId: pasted.id, name: 'Diario de campo, feria dominical (marzo 2026)_2026.md', trashed: false });
+    expect(pastedTextDraft({ ...pasted, deletedAt: '2026-12-08T18:00:00Z' }, { typeLabel: 'x', tags: [], projects: [] }).trashed).toBe(true);
   });
 });

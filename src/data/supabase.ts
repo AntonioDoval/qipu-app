@@ -16,6 +16,8 @@ import {
   downloadFile,
   DriveError,
   fileMeta,
+  listFolderFiles,
+  moveFile,
   findFolder,
   listMarkdownCopies as listDriveCopies,
   renameFile,
@@ -30,7 +32,7 @@ import {
   DataError,
   StorageNotSetUpError,
   NOTE_FOLDER_NAMES,
-  NOTE_TRASH_FOLDER_NAMES,
+  TRASH_FOLDER_NAMES,
   TEXT_FOLDER_NAMES,
   type MarkdownCopy,
   type Annotation,
@@ -194,8 +196,8 @@ export function createSupabaseData(
 ): QipuData {
   // Drive access tokens come from our server (lib/google/driveAuth); tests can pass their own.
   const textFolders = new Map<string, { id: string; name: string }>();
-  // The notes subfolder and its trash subfolder, per Qipu folder, found once per session.
-  const noteFolders = new Map<string, { notes?: string; trash?: string }>();
+  // The notes and trash subfolders, per Qipu folder, found once per session.
+  const qipuFolders = new Map<string, { notes?: string; trash?: string }>();
   const driveToken = options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken());
   // `userId` is only passed by tests (their database has no sign-in service); the app asks Supabase.
   let userId: string | null = options.userId ?? null;
@@ -209,22 +211,18 @@ export function createSupabaseData(
   }
 
   /**
-   * The notes subfolder ("Notas"/"Notes") inside the Qipu folder, or its trash subfolder
-   * ("Papelera"/"Trash") inside it. With `create` names, a missing one is made; without, null.
+   * A subfolder of the Qipu folder: the notes ("Notas"/"Notes") or Qipu's trash ("Papelera"/"Trash").
+   * With a `create` name, a missing one is made; without, null.
    */
-  async function noteFolder(token: string, root: string, which: 'notes' | 'trash', create: { notes: string; trash: string } | null): Promise<string | null> {
-    const known = noteFolders.get(root) ?? {};
-    noteFolders.set(root, known);
-    if (!known.notes) {
-      known.notes = (await findFolder(token, root, [...NOTE_FOLDER_NAMES, ...(create ? [create.notes] : [])]))?.id;
-      if (!known.notes && create) known.notes = (await createFolder(token, create.notes, root)).id;
+  async function qipuFolder(token: string, root: string, which: 'notes' | 'trash', create: string | null): Promise<string | null> {
+    const known = qipuFolders.get(root) ?? {};
+    qipuFolders.set(root, known);
+    if (!known[which]) {
+      const names: readonly string[] = which === 'notes' ? NOTE_FOLDER_NAMES : TRASH_FOLDER_NAMES;
+      known[which] = (await findFolder(token, root, [...names, ...(create ? [create] : [])]))?.id;
+      if (!known[which] && create) known[which] = (await createFolder(token, create, root)).id;
     }
-    if (which === 'notes' || !known.notes) return known.notes ?? null;
-    if (!known.trash) {
-      known.trash = (await findFolder(token, known.notes, [...NOTE_TRASH_FOLDER_NAMES, ...(create ? [create.trash] : [])]))?.id;
-      if (!known.trash && create) known.trash = (await createFolder(token, create.trash, known.notes)).id;
-    }
-    return known.trash ?? null;
+    return known[which] ?? null;
   }
 
   function fromDriveCopy(f: DriveCopy, trashId: string | null, trashed?: boolean): MarkdownCopy {
@@ -235,7 +233,7 @@ export function createSupabaseData(
       name: f.name,
       hash: f.hash,
       parents: f.parents,
-      trashed: f.kind === 'note' && (trashed ?? (!!trashId && f.parents.includes(trashId))),
+      trashed: trashed ?? (!!trashId && f.parents.includes(trashId)),
     };
   }
 
@@ -433,38 +431,11 @@ export function createSupabaseData(
       return { ...file, fileName: renamed.name, fileSize: renamed.size ?? file.fileSize };
     },
 
-    async describeStorage() {
-      const profile = await api.getProfile();
-      if (!profile.storage) return null;
-      const { folderId, folderName } = profile.storage;
-      const token = await driveToken();
-      const [self, root, notesFolderId] = await Promise.all([
-        fileMeta(token, folderId),
-        fileMeta(token, 'root').catch(() => null),
-        noteFolder(token, folderId, 'notes', null),
-      ]);
-      // Walk up from the Qipu folder while Qipu can see the folders above it.
-      const above: string[] = [];
-      let parents = self?.parents ?? [];
-      let top: 'myDrive' | 'partial' = 'partial';
-      for (let depth = 0; depth < 12 && parents.length; depth++) {
-        if (root && parents[0] === root.id) {
-          top = 'myDrive';
-          break;
-        }
-        const parent = await fileMeta(token, parents[0]).catch(() => null);
-        if (!parent) break;
-        above.unshift(parent.name);
-        parents = parent.parents;
-      }
-      return { folderId, folderName: self?.name ?? folderName, above, top, notesFolderId };
-    },
-
     async listMarkdownCopies() {
       const profile = await api.getProfile();
       if (!profile.storage) throw new StorageNotSetUpError();
       const token = await driveToken();
-      const [files, trashId] = await Promise.all([listDriveCopies(token), noteFolder(token, profile.storage.folderId, 'trash', null)]);
+      const [files, trashId] = await Promise.all([listDriveCopies(token), qipuFolder(token, profile.storage.folderId, 'trash', null)]);
       return files.map((f) => fromDriveCopy(f, trashId));
     },
 
@@ -473,8 +444,9 @@ export function createSupabaseData(
       if (!profile.storage) throw new StorageNotSetUpError();
       const root = profile.storage.folderId;
       const token = await driveToken();
-      // Notes go to Notas (or Notas/Papelera); pasted texts sit next to the PDFs, in the Qipu folder itself.
-      const target = async () => (draft.kind === 'text' ? root : (await noteFolder(token, root, draft.trashed ? 'trash' : 'notes', names))!);
+      // Notes go to Notas, pasted texts next to the PDFs in the Qipu folder; both to Papelera while in Qipu's trash.
+      const target = async () =>
+        draft.trashed ? (await qipuFolder(token, root, 'trash', names.trash))! : draft.kind === 'note' ? (await qipuFolder(token, root, 'notes', names.notes))! : root;
 
       if (existing) {
         const sameText = existing.hash === draft.hash;
@@ -499,8 +471,43 @@ export function createSupabaseData(
       } catch (e) {
         // The subfolder was removed meanwhile: look for it (or make it) again, once.
         if (!(e instanceof DriveError) || e.status !== 404) throw e;
-        noteFolders.delete(root);
+        qipuFolders.delete(root);
         return fromDriveCopy(await createMarkdownCopy(token, await target(), draft), null, draft.trashed);
+      }
+    },
+
+    async listTrashFolder() {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const token = await driveToken();
+      const trash = await qipuFolder(token, profile.storage.folderId, 'trash', null);
+      return trash ? (await listFolderFiles(token, trash)).map((f) => ({ fileId: f.id, from: f.from })) : [];
+    },
+
+    async moveStoredFileToTrash(fileId, trashFolderName) {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const token = await driveToken();
+      const trash = (await qipuFolder(token, profile.storage.folderId, 'trash', trashFolderName))!;
+      const meta = await fileMeta(token, fileId);
+      if (!meta) throw new DataError('Qipu cannot see this file in Drive.');
+      if (meta.parents.includes(trash)) return;
+      await moveFile(token, fileId, { add: [trash], remove: meta.parents, from: meta.parents });
+    },
+
+    async moveStoredFileOutOfTrash(file) {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const root = profile.storage.folderId;
+      const token = await driveToken();
+      const trash = await qipuFolder(token, root, 'trash', null);
+      const remove = trash ? [trash] : [];
+      try {
+        await moveFile(token, file.fileId, { add: file.from.length ? file.from : [root], remove, from: null });
+      } catch (e) {
+        // Its old folder is gone or out of Qipu's reach: put it in the Qipu folder.
+        if (!file.from.length || !(e instanceof DriveError) || (e.status !== 404 && e.status !== 403)) throw e;
+        await moveFile(token, file.fileId, { add: [root], remove, from: null });
       }
     },
 

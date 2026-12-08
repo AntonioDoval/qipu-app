@@ -58,6 +58,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     trashed: f.trashed,
     parents: [...f.parents],
   });
+  // Files in the sample's stand-in for Qipu's trash folder, with where they came from.
+  const trashFolder = new Map<string, string[]>();
   let items: Item[] = [];
   let projects: Project[] = [];
   let tags: Tag[] = [];
@@ -221,10 +223,6 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async renameStoredFile(file, name) {
       return { ...file, fileName: name };
     },
-    async describeStorage() {
-      if (!profile.storage) return null;
-      return { ...profile.storage, above: [], top: 'myDrive' as const, notesFolderId: [...noteFiles.values()].some((f) => f.kind === 'note') ? 'sample-notes' : null };
-    },
     async listMarkdownCopies() {
       if (!profile.storage) throw new StorageNotSetUpError();
       return [...noteFiles.values()].map(withoutText);
@@ -235,6 +233,17 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       const file = { fileId, kind: draft.kind, itemId: draft.itemId, name: draft.name, hash: draft.hash, trashed: draft.trashed, parents: [], content: draft.content };
       noteFiles.set(fileId, file);
       return withoutText(file);
+    },
+    async listTrashFolder() {
+      if (!profile.storage) throw new StorageNotSetUpError();
+      return [...trashFolder].map(([fileId, from]) => ({ fileId, from }));
+    },
+    async moveStoredFileToTrash(fileId) {
+      if (!profile.storage) throw new StorageNotSetUpError();
+      if (!trashFolder.has(fileId)) trashFolder.set(fileId, [profile.storage.folderId]);
+    },
+    async moveStoredFileOutOfTrash(file) {
+      trashFolder.delete(file.fileId);
     },
     async freeCitekey(base) {
       return nextCitekey(base, new Set(items.map((i) => i.citekey).filter((k): k is string => !!k)));

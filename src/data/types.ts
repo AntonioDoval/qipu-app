@@ -59,21 +59,10 @@ export interface CslData {
 /** Names of the plain-text subfolder inside the Qipu folder (one per language). */
 export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
 
-/** Names of the notes subfolder inside the Qipu folder, and of its trash subfolder (one per language). */
+/** Names of the notes subfolder inside the Qipu folder (one per language). */
 export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const;
-export const NOTE_TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
-
-/** Where the Qipu folder is, for showing it (Settings → Sync). */
-export interface StorageDetails {
-  folderId: string;
-  folderName: string;
-  /** Names of the folders above it, top first, as far as Qipu can see them. */
-  above: string[];
-  /** 'myDrive': the path starts at the top of My Drive · 'partial': folders higher up are not visible to Qipu. */
-  top: 'myDrive' | 'partial';
-  /** The notes subfolder, once it exists. */
-  notesFolderId: string | null;
-}
+/** Qipu's trash folder, inside the Qipu folder: files of items in Qipu's trash wait there. */
+export const TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
 
 /**
  * What a Markdown copy in Drive holds (file over app): a note (in the "Notas" folder, editable in
@@ -89,13 +78,13 @@ export interface MarkdownCopy {
   name: string;
   /** Fingerprint of the content it holds, to tell whether it is current. */
   hash: string;
-  /** In the notes' trash folder (the note is in Qipu's trash). Always false for pasted texts. */
+  /** In Qipu's trash folder (the item is in Qipu's trash). */
   trashed: boolean;
   /** The folders it is in (to move it in and out of the trash folder). */
   parents: string[];
 }
 
-/** What a copy should be: name, full text, fingerprint, and whether it belongs in the notes' trash folder. */
+/** What a copy should be: name, full text, fingerprint, and whether it belongs in Qipu's trash folder. */
 export interface MarkdownCopyDraft {
   kind: MarkdownCopyKind;
   itemId: string;
@@ -308,6 +297,12 @@ export interface Profile {
 export interface StorageLocation {
   folderId: string;
   folderName: string;
+}
+
+/** A file in Qipu's trash folder, and the folders it was moved from (empty when unknown). */
+export interface TrashedFile {
+  fileId: string;
+  from: string[];
 }
 
 export interface NoteVersion {

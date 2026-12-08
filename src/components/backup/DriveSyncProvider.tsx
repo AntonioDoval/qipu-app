@@ -1,41 +1,39 @@
 'use client';
 
-// Notes and pasted texts as files (file over app): keeps a Markdown copy of each in the Qipu folder
-// in Drive.
-//   Notes → the "Notas"/"Notes" subfolder; notes in Qipu's trash go to its "Papelera"/"Trash"
-//     subfolder, and back if restored.
-//   Pasted texts → the Qipu folder itself, next to the PDFs, named like a PDF would be. Like PDFs,
-//     they stay where they are while in Qipu's trash. Read-only in Qipu (a library item, like a PDF).
+// Keeps the Qipu folder in Drive in step with Qipu (file over app):
+//   Notes → a Markdown copy each, in the "Notas"/"Notes" subfolder.
+//   Pasted texts → a Markdown copy each, in the Qipu folder itself, next to the PDFs, named like a
+//     PDF would be. Read-only in Qipu (a library item, like a PDF).
+//   Trash → items in Qipu's trash have their file (copy or PDF) in the "Papelera"/"Trash" subfolder
+//     of the Qipu folder, and get it back where it was when restored.
 // It runs once when Qipu opens (catching up on anything missed, e.g. while the Drive key had
 // expired) and a few seconds after any change. Only copies that are missing or out of date are
 // written. Qipu never deletes these files.
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { getData, StorageNotSetUpError, type Item, type MarkdownCopy, type MarkdownCopyKind } from '@/data';
+import { getData, StorageNotSetUpError, type Item, type MarkdownCopy } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { backupPlan, noteDraft, pastedTextDraft } from '@/lib/markdownCopies';
 
 const AFTER_CHANGE_MS = 4000;
+
+/** A file that could not be moved: stop only when Drive itself is unreachable. */
+const keepGoing = (e: unknown) => {
+  if (e instanceof DriveNotConnectedError || e instanceof StorageNotSetUpError) throw e;
+  console.warn('Qipu could not move a file in Drive:', e);
+};
 /** After "Drive not connected", wait this long before asking the server again on its own. */
 const RETRY_BLOCKED_MS = 5 * 60_000;
 
 export type BackupPhase = 'waiting' | 'running' | 'done' | 'error' | 'noDrive' | 'noFolder';
 
-export interface CopyCount {
-  copied: number;
-  total: number;
-}
-
 export interface BackupStatus {
   phase: BackupPhase;
-  /** Items with a current copy, out of all items that get one (notes and pasted texts). */
-  copied: number;
-  total: number;
-  /** The same, by kind. */
-  byKind: Record<MarkdownCopyKind, CopyCount>;
+  /** Files Qipu keeps in Drive for items not in the trash: PDFs and Markdown copies. */
+  files: number;
   lastRun: Date | null;
   error: string | null;
 }
@@ -55,14 +53,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
   const { storage } = useUploads();
   const t = useTranslations('backup');
   const tTypes = useTranslations('types');
-  const [status, setStatus] = useState<BackupStatus>({
-    phase: 'waiting',
-    copied: 0,
-    total: 0,
-    byKind: { note: { copied: 0, total: 0 }, text: { copied: 0, total: 0 } },
-    lastRun: null,
-    error: null,
-  });
+  const [status, setStatus] = useState<BackupStatus>({ phase: 'waiting', files: 0, lastRun: null, error: null });
 
   // What Drive holds, by item (null until listed once this session).
   const files = useRef<Map<string, MarkdownCopy> | null>(null);
@@ -98,10 +89,12 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
         files.current = new Map((await data.listMarkdownCopies()).map((f) => [f.itemId, f]));
         publish();
       }
-      const trashed = (await data.listItems({ trash: true })).filter((i) => i.kind === 'note');
-      const notes: Item[] = [...l.items.filter((i) => i.kind === 'note' && !i.deletedAt), ...trashed];
-      // Pasted texts in Qipu's trash keep their copy as it was (like PDFs).
-      const texts = l.items.filter((i) => i.kind !== 'note' && i.contentSource === 'pasted' && !i.deletedAt);
+      const trashed = await data.listItems({ trash: true });
+      const live = l.items.filter((i) => !i.deletedAt);
+      const isText = (i: Item) => i.kind !== 'note' && i.contentSource === 'pasted';
+      const isPdf = (i: Item) => i.contentSource === 'drive_pdf' && !!i.drive?.fileId;
+      const notes = [...live, ...trashed].filter((i) => i.kind === 'note');
+      const texts = [...live, ...trashed].filter(isText);
       const projectName = new Map(l.projects.map((p) => [p.id, p.name]));
       const projectsOf = (id: string) =>
         [...(l.facts.projectIdsByItem.get(id) ?? [])].map((p) => projectName.get(p)).filter((x): x is string => !!x);
@@ -111,21 +104,28 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
           pastedTextDraft(i, { typeLabel: typeLabel(i.type), tags: (l.facts.tagPathsByItem.get(i.id) ?? []).filter(Boolean), projects: projectsOf(i.id) }),
         ),
       ];
+      // Files kept for items not in the trash: their PDF, or their Markdown copy once written.
+      const pdfs = live.filter(isPdf).length;
+      const countFiles = () => pdfs + drafts.filter((d) => !d.trashed && files.current?.has(d.itemId)).length;
       const jobs = backupPlan(drafts, [...files.current.values()]);
-      const byKind: Record<MarkdownCopyKind, CopyCount> = { note: { copied: 0, total: 0 }, text: { copied: 0, total: 0 } };
-      for (const d of drafts) byKind[d.kind].total++;
-      const pending = new Set(jobs.map((j) => j.draft.itemId));
-      for (const d of drafts) if (!pending.has(d.itemId)) byKind[d.kind].copied++;
-      let copied = drafts.length - jobs.length;
-      const counts = () => ({ copied, byKind: { note: { ...byKind.note }, text: { ...byKind.text } } });
-      setStatus((s) => ({ ...s, ...counts(), phase: jobs.length ? 'running' : 'done', total: drafts.length, error: null, lastRun: jobs.length ? s.lastRun : new Date() }));
+      setStatus((s) => ({ ...s, phase: 'running', files: countFiles(), error: null }));
       for (const { draft, existing } of jobs) {
         const written = await data.writeMarkdownCopy(draft, existing, names);
         files.current.set(draft.itemId, written);
         if (!existing || existing.fileId !== written.fileId) publish();
-        copied++;
-        byKind[draft.kind].copied++;
-        setStatus((s) => ({ ...s, ...counts() }));
+        setStatus((s) => ({ ...s, files: countFiles() }));
+      }
+
+      // PDFs follow their item into Qipu's trash folder and back out. One file that cannot be moved
+      // (e.g. it lives in a folder Qipu cannot reach) does not stop the rest.
+      const inTrash = new Map((await data.listTrashFolder()).map((f) => [f.fileId, f]));
+      for (const item of trashed.filter(isPdf)) {
+        if (inTrash.has(item.drive!.fileId)) continue;
+        await data.moveStoredFileToTrash(item.drive!.fileId, names.trash).catch(keepGoing);
+      }
+      for (const item of live.filter(isPdf)) {
+        const there = inTrash.get(item.drive!.fileId);
+        if (there) await data.moveStoredFileOutOfTrash(there).catch(keepGoing);
       }
       blockedAt.current = 0;
       setStatus((s) => ({ ...s, phase: 'done', lastRun: new Date() }));

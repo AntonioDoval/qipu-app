@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createMarkdownCopy, listMarkdownCopies, updateMarkdownCopy } from './drive';
+import { createMarkdownCopy, listFolderFiles, listMarkdownCopies, moveFile, updateMarkdownCopy } from './drive';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const raw = (id: string, over: object = {}) => ({ id, name: `${id}.md`, parents: ['notes'], appProperties: { qipu: 'note', qipuId: `n-${id}`, qipuHash: 'h1' }, ...over });
@@ -63,5 +63,30 @@ describe('notes and pasted texts as files in Google Drive (Google simulated)', (
     const body = await (init.body as Blob).text();
     expect(body).toContain('nuevo');
     expect(body).toContain('"qipu":"text"');
+  });
+
+  it("lists the trash folder's files with where they came from", async () => {
+    const fetchMock = vi.fn(async () => json({ files: [{ id: 'p1', appProperties: { qipuFrom: 'qipu,other' } }, { id: 'p2' }] }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await listFolderFiles('tok', 'trash')).toEqual([
+      { id: 'p1', from: ['qipu', 'other'] },
+      { id: 'p2', from: [] },
+    ]);
+    const q = new URL((fetchMock.mock.calls[0] as unknown as Call)[0]).searchParams.get('q');
+    expect(q).toBe("'trash' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false");
+  });
+
+  it('moves a PDF into the trash folder remembering its folder, and back', async () => {
+    const fetchMock = vi.fn(async () => json({ id: 'p1' }));
+    vi.stubGlobal('fetch', fetchMock);
+    await moveFile('tok', 'p1', { add: ['trash'], remove: ['qipu'], from: ['qipu'] });
+    await moveFile('tok', 'p1', { add: ['qipu'], remove: ['trash'], from: null });
+    const [toTrash, back] = fetchMock.mock.calls as unknown as Call[];
+    const u = new URL(toTrash[0]);
+    expect([u.pathname, u.searchParams.get('addParents'), u.searchParams.get('removeParents')]).toEqual(['/drive/v3/files/p1', 'trash', 'qipu']);
+    expect(toTrash[1].method).toBe('PATCH');
+    expect(JSON.parse(toTrash[1].body as string)).toEqual({ appProperties: { qipuFrom: 'qipu' } });
+    expect(new URL(back[0]).searchParams.get('addParents')).toBe('qipu');
+    expect(JSON.parse(back[1].body as string)).toEqual({ appProperties: { qipuFrom: null } });
   });
 });

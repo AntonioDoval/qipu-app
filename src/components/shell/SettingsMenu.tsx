@@ -1,10 +1,10 @@
 'use client';
 
-// Settings, opened from the bottom of the sidebar: language, Google Drive (connection, and the Sync
-// window: Qipu's folder and the notes' Markdown copies), keyboard shortcuts, sign out.
+// Settings, opened from the bottom of the sidebar: language, Sync (Google Drive, with a short status;
+// it opens the Sync window), keyboard shortcuts, sign out.
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { HardDrive, Loader2, LogOut, Settings } from 'lucide-react';
 import { locales, type Locale } from '@/i18n/locales';
@@ -12,7 +12,7 @@ import { signOut } from '@/lib/auth';
 import { MESSAGES, useLocaleSwitch } from '@/components/i18n/LocaleProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { useShortcutLabels } from '@/lib/shortcuts';
-import { connectDrive, isDriveConnected } from '@/lib/google/driveAuth';
+import { isDriveConnected } from '@/lib/google/driveAuth';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { DriveSyncDialog } from '@/components/backup/DriveSyncDialog';
@@ -29,21 +29,24 @@ export function SettingsMenu() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [drive, setDrive] = useState<'checking' | 'connected' | 'not_connected' | 'error'>('checking');
-  const pathname = usePathname();
   const uploads = useUploads();
   const backup = useDriveSync();
   const [syncOpen, setSyncOpen] = useState(false);
   const b = backup.status;
-  const syncSummary =
-    b.phase === 'noFolder'
-      ? t('syncNoFolder')
-      : b.phase === 'noDrive'
-        ? t('syncNoDrive')
+  const driveMissing = drive === 'not_connected';
+  const syncStatus =
+    driveMissing || b.phase === 'noDrive'
+      ? t('syncNoDrive')
+      : b.phase === 'noFolder'
+        ? t('syncNoFolder')
         : b.phase === 'error'
           ? t('syncFailed')
-          : b.lastRun
-            ? t('syncSummary', { total: b.total, ago: timeAgo(b.lastRun, locale) })
-            : '';
+          : b.phase === 'running'
+            ? t('syncRunning')
+            : b.lastRun
+              ? t('syncedAgo', { ago: timeAgo(b.lastRun, locale) })
+              : '';
+  const statusWarns = driveMissing || b.phase === 'noDrive' || b.phase === 'noFolder' || b.phase === 'error';
   const box = useRef<HTMLDivElement>(null);
 
   // Close when clicking outside or pressing Escape.
@@ -76,7 +79,7 @@ export function SettingsMenu() {
 
   return (
     <div ref={box} className="relative">
-      {syncOpen && <DriveSyncDialog onClose={() => setSyncOpen(false)} />}
+      {syncOpen && <DriveSyncDialog onClose={() => setSyncOpen(false)} driveMissing={driveMissing} />}
       <button
         type="button"
         onClick={() => {
@@ -118,35 +121,20 @@ export function SettingsMenu() {
             ))}
           </div>
 
-          <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('drive')}</p>
-          <div className="mb-3 flex items-center gap-2 text-[13px]">
-            <HardDrive size={15} strokeWidth={1.7} className="text-sage" />
-            <span className={drive === 'connected' ? 'text-ink' : drive === 'checking' ? 'text-stone' : 'text-danger'}>
-              {t(drive === 'connected' ? 'driveConnected' : drive === 'checking' ? 'driveChecking' : drive === 'error' ? 'driveError' : 'driveNotConnected')}
-            </span>
-            {(drive === 'not_connected' || drive === 'error') && (
-              <button
-                type="button"
-                onClick={() => void connectDrive(pathname)}
-                className="ml-auto rounded-md bg-accent px-2.5 py-0.5 text-[12.5px] text-paper hover:opacity-90"
-              >
-                {t('driveConnect')}
-              </button>
-            )}
-          </div>
-
+          <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('sync')}</p>
           <button
             type="button"
             onClick={() => {
               setOpen(false);
               setSyncOpen(true);
             }}
-            className="-mt-1.5 mb-3 flex w-full items-center gap-2 rounded-md py-0.5 pl-[23px] text-left text-[12.5px] hover:bg-softer"
+            className="mb-3 flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[13px] hover:bg-softer"
           >
-            <span className="text-accent hover:underline">{t('sync')}</span>
-            <span className="ml-auto flex min-w-0 items-center gap-1.5 truncate text-sage">
-              {backup.status.phase === 'running' && <Loader2 size={12} className="shrink-0 animate-spin" />}
-              {syncSummary}
+            <HardDrive size={15} strokeWidth={1.7} className="shrink-0 text-sage" />
+            <span className="text-accent hover:underline">{t('driveLink')}</span>
+            <span className={`ml-auto flex min-w-0 items-center gap-1.5 truncate text-[12.5px] ${statusWarns ? 'text-danger' : 'text-sage'}`}>
+              {b.phase === 'running' && <Loader2 size={12} className="shrink-0 animate-spin" />}
+              {syncStatus}
             </span>
           </button>
 
