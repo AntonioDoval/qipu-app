@@ -1,17 +1,23 @@
 'use client';
 
-// "+ Add → Files": from this computer (drop files here, or click to choose) or from Google Drive
-// (Google's picker; the chosen PDFs are copied into the Qipu folder without downloading them).
+// "+ Add → Source / Bibliography": from this computer (drop files here, or click to choose) or from
+// Google Drive (Google's picker; chosen PDFs are copied into the Qipu folder without downloading them,
+// Google Docs are turned into PDFs). A source can also be pasted text.
 
 import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { HardDrive, Loader2, Upload } from 'lucide-react';
+import { ClipboardPaste, HardDrive, Loader2, Upload } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
-import { pickDrivePdfs } from '@/lib/google/picker';
+import { pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
+import type { UploadKind } from './UploadProvider';
 
 export function AddFilesDialog(props: {
+  /** Chosen in + Add (null: asked after the files are chosen). */
+  kind: UploadKind | null;
   onDevice: (files: File[]) => void;
-  onDrive: (docs: { id: string; name: string }[]) => void;
+  onDrive: (docs: PickerDoc[]) => void;
+  /** Sources only: paste a text instead. */
+  onPaste: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations('addFiles');
@@ -30,8 +36,8 @@ export function AddFilesDialog(props: {
     setError(null);
     setPicking(true);
     try {
-      const docs = await pickDrivePdfs({ title: t('drivePickerTitle'), locale });
-      if (docs?.length) props.onDrive(docs.map((d) => ({ id: d.id, name: d.name })));
+      const docs = await pickDrivePdfs({ title: t('drivePickerTitle'), locale, docs: true });
+      if (docs?.length) props.onDrive(docs.map((d) => ({ id: d.id, name: d.name, mimeType: d.mimeType })));
     } catch (e) {
       setError(t('driveError', { error: e instanceof Error ? e.message : String(e) }));
     } finally {
@@ -40,7 +46,7 @@ export function AddFilesDialog(props: {
   };
 
   return (
-    <Modal title={t('title')} onClose={props.onClose} width="max-w-[520px]">
+    <Modal title={t(props.kind === 'source' ? 'titleSource' : props.kind === 'bibliography' ? 'titleBibliography' : 'title')} onClose={props.onClose} width="max-w-[520px]">
       <input
         ref={input}
         type="file"
@@ -77,8 +83,24 @@ export function AddFilesDialog(props: {
         className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer disabled:opacity-60"
       >
         {picking ? <Loader2 size={16} className="animate-spin" /> : <HardDrive size={16} strokeWidth={1.7} className="text-sage" />}
-        {t('drive')}
+        <span className="flex flex-col items-start">
+          {t('drive')}
+          <span className="text-[12px] text-sage">{t('driveHint')}</span>
+        </span>
       </button>
+      {props.kind === 'source' && (
+        <button
+          type="button"
+          onClick={props.onPaste}
+          className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer"
+        >
+          <ClipboardPaste size={16} strokeWidth={1.7} className="text-sage" />
+          <span className="flex flex-col items-start">
+            {t('paste')}
+            <span className="text-[12px] text-sage">{t('pasteHint')}</span>
+          </span>
+        </button>
+      )}
       {error && (
         <p role="alert" className="text-[13px] text-danger">
           {error}

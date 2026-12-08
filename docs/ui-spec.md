@@ -112,14 +112,14 @@ Trash · Settings
 - **Empty library (first run):** a clear empty state: drop your first PDF, import from Paperpile / Zotero / BibTeX, or write a note.
 
 ### Adding items (+ Add)
-**Menu (decided 2026-12-03):** **Note** · **Files** (a window: from this computer — drop files or click to choose — or from Google Drive, copied without downloading) · **Google Docs** · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others"). The other ways in below (by DOI/ISBN/link, by hand, paste text) come later.
-
-**Google Docs (decided 2026-12-08):** Google's picker (several Docs at once), then a window with one row per Doc and a choice for each:
-- **Source** (the default): a read-only copy of the Doc's text, shown in the text reader and **still linked to the Doc**. You keep editing in Google Docs; the reader has **Open in Docs** and **Update from Docs** (a button, never automatic; it says when the Doc changed since; Undo puts the previous text back).
-- **Note**: an editable copy in Qipu, from then on separate from the Doc.
-- **PDF**: Google converts the Doc into a PDF, which goes through the usual upload (kind, details, the Qipu folder).
-
-Qipu never changes the Doc. A Doc already in the library as a source is marked "Already in your library" (Open it), and is only added again if you tick **Add again**. Images in a Doc are left out of the text for now (the Doc keeps them). Drive does the conversion (Markdown or PDF), with the same `drive.file` permission: picking a Doc is what lets Qipu read it.
+**Menu (decided 2026-12-08, replaces 2026-12-03):** **Note** · **Source** ("Fieldnotes, interviews, documents…") · **Bibliography** ("Articles, books, chapters, theses…") · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others").
+- **Note** opens a new note in the note editor.
+- **Source** opens a window with three ways in: from this computer (drop PDFs or click to choose), from Google Drive, or **Paste text** (the usual details form, kind fixed to Source, plus the text; saved read-only as it was pasted and opened in the text reader; not editable later).
+- **Bibliography** opens the same window without Paste text.
+- The kind is already chosen, so the upload doesn't ask "Bibliography or Source?" again.
+- **Drop PDFs anywhere** on the screen: they are added, and Qipu asks "Bibliography or Source?" first.
+- **Google Docs become PDFs** (decided 2026-12-08): the Drive picker shows Docs next to PDFs. A picked Doc is converted by Drive into a PDF, stored in the Qipu folder and goes through the usual upload (details, processing). The original Doc is never touched. The item quietly keeps which Doc it came from (`metadata.googleDoc`), so picking the same Doc again says "Already in your library" (a converted PDF is never byte-identical, so the usual fingerprint check can't catch it). Keeping the link costs nothing and leaves room for an "Update from Docs" later. Images in a Doc stay in its PDF.
+- Built but hidden for now: the per-Doc choice **Source (linked, read-only Markdown) / Note / PDF** with Open in Docs / Update from Docs. The few Docs already added that way keep working.
 
 **Held (decided 2026-12-08):** Note → Google Docs (send a note to Docs as a new Doc, with the reference list at the end). Not built yet.
 
@@ -129,8 +129,8 @@ Qipu never changes the Doc. A Doc already in the library as a source is marked "
 | Add by DOI / ISBN / link | Bibliography |
 | Import a library (BibTeX/RIS + PDFs, e.g. from Paperpile), §5 | Bibliography |
 | Add reference by hand (no PDF) | **Bibliography only** |
-| Paste text | Source |
-| Google Docs (as Source, Note or PDF) | Source · Note · Bibliography or Source |
+| Paste text (Source window) | Source |
+| Google Docs (from the Drive picker, as PDFs) | Bibliography or Source |
 
 New notes come from **+ New note** or Cmd+K.
 

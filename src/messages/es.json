@@ -110,14 +110,14 @@
     "keywordBadge": "Palabra clave: {keyword}",
     "selectAll": "Seleccionar todo lo visible",
     "selectItem": "Seleccionar «{title}»",
-    "addFiles": "Archivos",
-    "addGoogleDocs": "Google Docs",
-    "addGoogleDocsHint": "Como fuente unida al Doc, como nota o como PDF",
-    "pickDocs": "Elegir Google Docs",
     "addLibrary": "Biblioteca",
     "addLibraryHint": "Importar archivos BibTeX o JSON de Zotero, Mendeley, Paperpile u otros",
     "kind": "Clase",
-    "kindBadge": "Clase: {kind}"
+    "kindBadge": "Clase: {kind}",
+    "addSource": "Fuente",
+    "addSourceHint": "Notas de campo, entrevistas, documentos…",
+    "addBibliography": "Bibliografía",
+    "addBibliographyHint": "Artículos, libros, capítulos, tesis…"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -314,7 +314,8 @@
     "restore": "Restaurarlo",
     "addAnyway": "Agregar igual",
     "restored": "«{title}» volvió de la papelera",
-    "restoredShort": "Restaurado"
+    "restoredShort": "Restaurado",
+    "dropAnywhere": "Soltá los PDFs para agregarlos a tu biblioteca"
   },
   "form": {
     "kind": "Qué es",
@@ -604,7 +605,12 @@
     "deviceHint": "Arrastrá los PDFs acá, o hacé clic para elegirlos",
     "drive": "Desde Google Drive",
     "drivePickerTitle": "Elegí los PDFs para agregar a Qipu",
-    "driveError": "No se pudo abrir Google Drive: {error}"
+    "driveError": "No se pudo abrir Google Drive: {error}",
+    "titleSource": "Agregar fuentes",
+    "titleBibliography": "Agregar bibliografía",
+    "driveHint": "PDFs o Google Docs (los Docs se convierten en PDF)",
+    "paste": "Pegar texto",
+    "pasteHint": "Una entrevista, notas de campo u otro texto"
   },
   "public": {
     "language": "Idioma",
@@ -704,7 +710,7 @@
     "zoomReset": "Tamaño normal",
     "empty": "Este texto está vacío.",
     "fromDocs": "De Google Docs · versión del {date}",
-    "fromDocsHint": "Qipu guarda una copia de solo lectura del Doc. Edítalo en Google Docs y luego trae los cambios aquí.",
+    "fromDocsHint": "Qipu guarda una copia de solo lectura del Doc. Editalo en Google Docs y después traé los cambios acá.",
     "changedInDocs": "Cambió en Google Docs",
     "docGone": "Qipu ya no puede abrir el Doc",
     "openInDocs": "Abrir en Docs",
@@ -719,7 +725,7 @@
     "way_note": "Nota",
     "way_pdf": "PDF",
     "wayLabel": "Cómo agregar «{name}»",
-    "wayHint_source": "Solo lectura, como un PDF. Queda unida al Doc: la editas en Google Docs y luego la actualizas aquí.",
+    "wayHint_source": "Solo lectura, como un PDF. Queda unida al Doc: la editás en Google Docs y después la actualizás acá.",
     "wayHint_note": "Una copia editable en Qipu. Desde ahí queda separada del Doc.",
     "wayHint_pdf": "Google lo convierte en un PDF que va a tu carpeta de Qipu, para leer y resaltar como cualquier PDF.",
     "already": "Ya está en tu biblioteca.",
@@ -730,5 +736,13 @@
     "added": "{count, plural, one {Se agregó # Doc} other {Se agregaron # Docs}}.",
     "done": "Agregado",
     "none": "No quedan Docs para agregar."
+  },
+  "paste": {
+    "title": "Pegar texto como fuente",
+    "text": "Texto",
+    "placeholder": "Pegá el texto acá",
+    "readOnly": "Se guarda tal cual, solo para leer y citar.",
+    "save": "Guardar",
+    "needed": "Falta el título o el texto"
   }
 }

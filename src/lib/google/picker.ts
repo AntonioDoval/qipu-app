@@ -99,10 +99,16 @@ export async function pickDriveFolder(options: { title: string; locale: string }
 }
 
 /**
- * Let the user pick PDFs in their Drive (several at once; folders can be opened).
- * Picking them is what gives Qipu access to those files (drive.file permission).
+ * Let the user pick PDFs in their Drive (several at once; folders can be opened), and with
+ * `docs` also Google Docs (Qipu turns those into PDFs). Picking them is what gives Qipu access to
+ * those files (drive.file permission). In the sample preview, the sample's Docs are offered.
  */
-export async function pickDrivePdfs(options: { title: string; locale: string }): Promise<PickerDoc[] | null> {
+export async function pickDrivePdfs(options: { title: string; locale: string; docs?: boolean }): Promise<PickerDoc[] | null> {
+  if (SAMPLE_MODE && options.docs) {
+    const { SAMPLE_GOOGLE_DOCS } = await import('@/data/sample');
+    return SAMPLE_GOOGLE_DOCS.map((d) => ({ id: d.fileId, name: d.name, mimeType: GOOGLE_DOC_MIME }));
+  }
+  const mimeTypes = options.docs ? `application/pdf,${GOOGLE_DOC_MIME}` : 'application/pdf';
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
   const appId = process.env.NEXT_PUBLIC_GOOGLE_APP_ID;
   if (!apiKey || !appId) throw new PickerNotConfiguredError();
@@ -112,11 +118,11 @@ export async function pickDrivePdfs(options: { title: string; locale: string }):
   const browse = new g.picker.DocsView(g.picker.ViewId.DOCS);
   browse.setIncludeFolders(true);
   browse.setSelectFolderEnabled(false);
-  browse.setMimeTypes('application/pdf');
+  browse.setMimeTypes(mimeTypes);
   browse.setParent('root');
   // All PDFs in one flat list: fastest way to select a whole library.
   const all = new g.picker.DocsView(g.picker.ViewId.DOCS);
-  all.setMimeTypes('application/pdf');
+  all.setMimeTypes(mimeTypes);
   return new Promise((resolve) => {
     new g.picker.PickerBuilder()
       .addView(browse)

@@ -29,6 +29,8 @@ export function DetailsForm(props: {
   onLookup?: () => void;
   /** e.g. "Mayer_2002.pdf" */
   fileName?: string | null;
+  /** The kind cannot change here (e.g. a pasted text is always a source): its switch is hidden. */
+  fixedKind?: boolean;
 }) {
   const t = useTranslations('form');
   const tTypes = useTranslations('types');
@@ -56,7 +58,7 @@ export function DetailsForm(props: {
     <div className="flex flex-col gap-3.5">
       {/* Kind and type */}
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1">
+        <div className={`flex flex-col gap-1 ${props.fixedKind ? 'hidden' : ''}`}>
           <span className={label}>{t('kind')}</span>
           <div className="flex gap-0.5 rounded-md bg-sand p-0.5" role="radiogroup" aria-label={t('kind')}>
             {(['bibliography', 'source'] as const).map((k) => (

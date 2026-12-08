@@ -110,14 +110,14 @@
     "keywordBadge": "Keyword: {keyword}",
     "selectAll": "Select everything shown",
     "selectItem": "Select “{title}”",
-    "addFiles": "Files",
-    "addGoogleDocs": "Google Docs",
-    "addGoogleDocsHint": "As a source linked to the Doc, as a note, or as a PDF",
-    "pickDocs": "Choose Google Docs",
     "addLibrary": "Library",
     "addLibraryHint": "Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others",
     "kind": "Kind",
-    "kindBadge": "Kind: {kind}"
+    "kindBadge": "Kind: {kind}",
+    "addSource": "Source",
+    "addSourceHint": "Fieldnotes, interviews, documents…",
+    "addBibliography": "Bibliography",
+    "addBibliographyHint": "Articles, books, chapters, theses…"
   },
   "auth": {
     "signIn": "Sign in",
@@ -314,7 +314,8 @@
     "restore": "Restore it",
     "addAnyway": "Add anyway",
     "restored": "“{title}” is back from the Trash",
-    "restoredShort": "Restored"
+    "restoredShort": "Restored",
+    "dropAnywhere": "Drop the PDFs to add them to your library"
   },
   "form": {
     "kind": "What is it",
@@ -604,7 +605,12 @@
     "deviceHint": "Drop the PDFs here, or click to choose them",
     "drive": "From Google Drive",
     "drivePickerTitle": "Choose the PDFs to add to Qipu",
-    "driveError": "Could not open Google Drive: {error}"
+    "driveError": "Could not open Google Drive: {error}",
+    "titleSource": "Add sources",
+    "titleBibliography": "Add bibliography",
+    "driveHint": "PDFs or Google Docs (Docs become PDFs)",
+    "paste": "Paste text",
+    "pasteHint": "An interview, fieldnotes or another text"
   },
   "public": {
     "language": "Language",
@@ -730,5 +736,13 @@
     "added": "{count, plural, one {# Doc added} other {# Docs added}}.",
     "done": "Added",
     "none": "No Docs left to add."
+  },
+  "paste": {
+    "title": "Paste text as a source",
+    "text": "Text",
+    "placeholder": "Paste the text here",
+    "readOnly": "Kept as it is, read-only, to read and quote.",
+    "save": "Save",
+    "needed": "The title or the text is missing"
   }
 }
