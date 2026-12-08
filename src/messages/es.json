@@ -301,7 +301,16 @@
     "waitForFile": "Esperá a que termine de subir y leer el archivo.",
     "unsavedNote": "Lo que no guardes queda en la biblioteca con el nombre del archivo; podés completarlo después con ⋯ → Editar datos.",
     "review": "Revisar datos",
-    "pending": "{count, plural, one {# por revisar} other {# por revisar}}"
+    "pending": "{count, plural, one {# por revisar} other {# por revisar}}",
+    "duplicateInLibrary": "Este PDF ya está en tu biblioteca: «{title}»",
+    "duplicateInTrash": "Este PDF está en la papelera: «{title}»",
+    "duplicateShort": "Ya está en tu biblioteca",
+    "duplicateInTrashShort": "Está en la papelera",
+    "openExisting": "Abrirlo",
+    "restore": "Restaurarlo",
+    "addAnyway": "Agregar igual",
+    "restored": "«{title}» volvió de la papelera",
+    "restoredShort": "Restaurado"
   },
   "form": {
     "kind": "Qué es",
@@ -423,7 +432,11 @@
     "byDrive": "mismo archivo en Drive",
     "slashQuestion": "Estas carpetas tienen «/» en el nombre. ¿Es una subcarpeta o parte del nombre?",
     "slashSub": "«{child}» dentro de «{parent}»",
-    "slashName": "Un solo proyecto"
+    "slashName": "Un solo proyecto",
+    "dupInTrash": "en la papelera: marcala para restaurarla",
+    "dupSamePdf": "mismo PDF que «{title}», ya en tu biblioteca: marcalo para agregarlo igual",
+    "dupSamePdfTrash": "mismo PDF que «{title}», en la papelera: marcalo para agregarlo igual",
+    "restoredCount": "{count, plural, one {# ítem volvió de la papelera} other {# ítems volvieron de la papelera}}"
   },
   "batch": {
     "toolbar": "Acciones con lo seleccionado",

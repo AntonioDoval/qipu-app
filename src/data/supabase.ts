@@ -17,6 +17,10 @@ import {
   DriveError,
   fileMeta,
   listFolderFiles,
+  listLabelledFiles,
+  findLabelledFile,
+  labelFile,
+  fileMd5,
   moveFile,
   findFolder,
   listMarkdownCopies as listDriveCopies,
@@ -523,12 +527,23 @@ export function createSupabaseData(
       const token = await driveToken();
       const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
       const done = (f: { id: string; name: string; size: number }) => ({ fileId: f.id, fileName: f.name, fileSize: f.size, sha256: null });
+      const gone = (e: unknown) => e instanceof DriveError && (e.status === 404 || e.status === 403);
+      // Never two copies for one item: overwrite the one it remembers, or else the one labelled with it.
       if (opts.replace) {
         try {
-          return done(await replaceFileContent(token, opts.replace.fileId, blob));
+          const f = await replaceFileContent(token, opts.replace.fileId, blob);
+          await labelFile(token, f.id, 'plaintext', opts.itemId).catch(() => undefined);
+          return done(f);
         } catch (e) {
-          // The old copy was deleted or moved out of reach: make a new one below.
-          if (!(e instanceof DriveError) || (e.status !== 404 && e.status !== 403)) throw e;
+          if (!gone(e)) throw e; // deleted or moved out of reach: look further below
+        }
+      }
+      const labelled = await findLabelledFile(token, 'plaintext', opts.itemId);
+      if (labelled) {
+        try {
+          return done(await replaceFileContent(token, labelled.id, blob));
+        } catch (e) {
+          if (!gone(e)) throw e;
         }
       }
       const parent = profile.storage.folderId;
@@ -541,11 +556,23 @@ export function createSupabaseData(
         textFolders.set(parent, folder);
       }
       try {
-        return done(await uploadFile(token, folder.id, blob, name));
+        return done(await uploadFile(token, folder.id, blob, name, undefined, { qipu: 'plaintext', qipuId: opts.itemId }));
       } catch (e) {
         textFolders.delete(parent); // the subfolder may have been removed meanwhile; look again next time
         throw e;
       }
+    },
+
+    async listLabelledFiles() {
+      return (await listLabelledFiles(await driveToken())).map((f) => ({ fileId: f.id, name: f.name, label: f.label, itemId: f.itemId, md5: f.md5 }));
+    },
+
+    async labelStoredFile(fileId, label, itemId) {
+      await labelFile(await driveToken(), fileId, label, itemId);
+    },
+
+    async storedFileMd5(fileId) {
+      return fileMd5(await driveToken(), fileId);
     },
 
     // ── Items ────────────────────────────────────────────────────────────────

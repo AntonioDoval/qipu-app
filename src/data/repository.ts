@@ -18,6 +18,7 @@ import type {
   MarkdownCopy,
   MarkdownCopyDraft,
   TrashedFile,
+  LabelledFile,
   NoteVersion,
   PaletteSlot,
   Profile,
@@ -48,9 +49,16 @@ export interface QipuData {
   /**
    * Keep a plain-text copy of a document in the user's own storage, inside the Qipu folder's
    * "textoplano" / "plaintext" subfolder (either name is recognised; a missing one is created
-   * as `folderName`). Pass `replace` to overwrite the copy made earlier for the same item.
+   * as `folderName`). Never two per item: it overwrites `replace` (the copy the item remembers) or,
+   * failing that, the copy labelled with `itemId`; only when there is none is a new one made.
    */
-  storeTextCopy(text: string, name: string, options: { folderName: string; replace?: DriveFile | null }): Promise<DriveFile>;
+  storeTextCopy(text: string, name: string, options: { folderName: string; itemId: string; replace?: DriveFile | null }): Promise<DriveFile>;
+  /** Every labelled PDF and plain-text copy (which item each belongs to, and its MD5). */
+  listLabelledFiles(): Promise<LabelledFile[]>;
+  /** Label a stored file with the item it belongs to. */
+  labelStoredFile(fileId: string, label: LabelledFile['label'], itemId: string): Promise<void>;
+  /** Drive's MD5 fingerprint of a file in the user's Drive (null when unknown). */
+  storedFileMd5(fileId: string): Promise<string | null>;
   /** Copy a file the user picked in their Drive into the Qipu folder (the original is not touched). */
   copyIntoStorage(sourceFileId: string, name: string): Promise<DriveFile>;
   /** Give a stored file a new name (never moves or deletes it). */

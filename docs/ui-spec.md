@@ -307,10 +307,15 @@ Each step is tried on staging before the next.
   - **Open in Drive** in the right panel's Info (decided 2026-12-08): for items with a PDF, the PDF; for notes and pasted texts, their `.md` file (greyed out, with an explanation, until the first copy). A reference without a PDF has none.
   - Qipu finds its copies by marks it leaves on them in Drive (note ID and a fingerprint of the text), so moving a file elsewhere in Drive does not break it, and only missing or outdated copies are written. A note deleted for good leaves its file in Drive.
   - One way for now: the database stays the working copy. Editing the files and bringing changes back (two-way sync) comes later; the `qipu-id` makes it possible.
+- **Every file knows its item** (decided 2026-12-08): each PDF and plain-text `.txt` copy carries an invisible Drive label with its item's ID (`qipu: pdf` / `qipu: plaintext`), like the `.md` copies. Files from before get it on the next sync. So:
+  - **One `.txt` per item, always:** processing a PDF again overwrites its copy (the one the item remembers, or else the one labelled with it); a new one is made only when there is none.
+  - **The same PDF is not added twice:** when adding files (upload or import), a PDF identical to one already in the library (same MD5 fingerprint, which Drive keeps for every file) is not added. Qipu says where it is: **Open it**, or **Restore it** if it is in the Trash, or **Add anyway**.
+  - **Importing again what is in the Trash restores it** instead of making a second item (`mayer2002b`): such references are listed under "Already in the library" as "in the Trash", ticked to restore.
+  - Later: a **Check files** pass in the Sync window (leftover files, items missing their file, likely duplicates), with merging duplicates (always asking) and moving leftovers to `Papelera`.
 - **Backups** of everything else (library as CSL-JSON + BibTeX, annotations, projects, tags) go to `Drive/Qipu/Backups/` on a schedule, keeping the last few.
 - **Note version history** with restore.
 - Two tabs editing the same note: detect it and warn instead of overwriting.
-- Trash keeps items 30 days. Qipu never deletes a Drive file unless you explicitly ask.
+- Trash keeps items for now (decided 2026-12-08: nothing is purged yet; later, 30 days). Qipu never deletes a Drive file unless you explicitly ask.
 
 ---
 

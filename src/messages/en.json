@@ -301,7 +301,16 @@
     "waitForFile": "Wait until the file has finished uploading and reading.",
     "unsavedNote": "Anything you don’t save stays in the library under its file name; you can complete it later with ⋯ → Edit details.",
     "review": "Review details",
-    "pending": "{count, plural, one {# to review} other {# to review}}"
+    "pending": "{count, plural, one {# to review} other {# to review}}",
+    "duplicateInLibrary": "This PDF is already in your library: “{title}”",
+    "duplicateInTrash": "This PDF is in the Trash: “{title}”",
+    "duplicateShort": "Already in your library",
+    "duplicateInTrashShort": "In the Trash",
+    "openExisting": "Open it",
+    "restore": "Restore it",
+    "addAnyway": "Add anyway",
+    "restored": "“{title}” is back from the Trash",
+    "restoredShort": "Restored"
   },
   "form": {
     "kind": "What is it",
@@ -423,7 +432,11 @@
     "byDrive": "same file in Drive",
     "slashQuestion": "These folders have “/” in their name. Is it a subfolder or part of the name?",
     "slashSub": "“{child}” inside “{parent}”",
-    "slashName": "One project"
+    "slashName": "One project",
+    "dupInTrash": "in the Trash: tick to restore it",
+    "dupSamePdf": "same PDF as “{title}”, already in your library: tick to add it anyway",
+    "dupSamePdfTrash": "same PDF as “{title}”, in the Trash: tick to add it anyway",
+    "restoredCount": "{count, plural, one {# item came back from the Trash} other {# items came back from the Trash}}"
   },
   "batch": {
     "toolbar": "Actions on the selection",

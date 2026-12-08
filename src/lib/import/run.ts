@@ -19,12 +19,16 @@ export interface PlanRow {
   extraction?: PdfExtraction;
   /** The reference is already in the library without a PDF: only add the PDF to that item. */
   attachTo?: Item;
+  /** That item is in the Trash: bring it back (instead of importing it again). */
+  restore?: boolean;
 }
 
 export interface ImportReport {
   created: Item[];
   /** Existing items that got their PDF. */
   attached: number;
+  /** Items brought back from the Trash instead of imported again. */
+  restored: number;
   failed: { title: string; error: string }[];
   /** Items whose PDF could not be read (they are imported; "Process" can be tried later). */
   unprocessed: number;
@@ -109,7 +113,7 @@ export async function runImport(
     shouldStop?: () => boolean;
   } = {},
 ): Promise<ImportReport> {
-  const report: ImportReport = { created: [], attached: 0, failed: [], unprocessed: 0, stopped: false };
+  const report: ImportReport = { created: [], attached: 0, restored: 0, failed: [], unprocessed: 0, stopped: false };
   const project = projectResolver(data);
   for (const [n, row] of rows.entries()) {
     if (options.shouldStop?.()) {
@@ -153,6 +157,7 @@ export async function runImport(
           contentSource: 'drive_pdf',
           metadata: { ...item.metadata, fileNamePlain: name.plain, originalFileName: row.source.name },
         });
+        await data.labelStoredFile(drive.fileId, 'pdf', item.id).catch(() => undefined);
         if (options.process) {
           try {
             item = await options.process(item, row.source, row.extraction);
@@ -161,8 +166,12 @@ export async function runImport(
           }
         }
       }
-      if (row.attachTo) report.attached++;
-      else report.created.push(item);
+      if (row.attachTo && row.restore) {
+        await data.restoreItems([row.attachTo.id]);
+        report.restored++;
+      }
+      if (row.attachTo && row.source) report.attached++;
+      else if (!row.attachTo) report.created.push(item);
     } catch (e) {
       report.failed.push({ title, error: e instanceof Error ? e.message : String(e) });
     }

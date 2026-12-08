@@ -58,6 +58,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     trashed: f.trashed,
     parents: [...f.parents],
   });
+  // Labels on stored files (which item each belongs to), as Drive's appProperties.
+  const labels = new Map<string, { label: 'pdf' | 'plaintext'; itemId: string }>();
   // Files in the sample's stand-in for Qipu's trash folder, with where they came from.
   const trashFolder = new Map<string, string[]>();
   let items: Item[] = [];
@@ -251,9 +253,27 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async storeTextCopy(text, name, opts) {
       if (!profile.storage) throw new StorageNotSetUpError();
       const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-      const fileId = opts.replace?.fileId ?? newId();
+      const labelled = [...labels].find(([, l]) => l.label === 'plaintext' && l.itemId === opts.itemId)?.[0];
+      const fileId = opts.replace?.fileId ?? labelled ?? newId();
       files.set(fileId, blob);
+      labels.set(fileId, { label: 'plaintext', itemId: opts.itemId });
       return { fileId, fileName: opts.replace?.fileName ?? name, fileSize: blob.size, sha256: null };
+    },
+    async listLabelledFiles() {
+      const { md5File } = await import('@/lib/md5');
+      return Promise.all(
+        [...labels].map(async ([fileId, l]) => {
+          const blob = files.get(fileId);
+          return { fileId, name: fileId, label: l.label, itemId: l.itemId, md5: blob ? await md5File(blob) : null };
+        }),
+      );
+    },
+    async labelStoredFile(fileId, label, itemId) {
+      labels.set(fileId, { label, itemId });
+    },
+    async storedFileMd5(fileId) {
+      const blob = files.get(fileId);
+      return blob ? (await import('@/lib/md5')).md5File(blob) : null;
     },
     async readFile(file) {
       const blob = files.get(file.fileId) ?? (file.fileId.startsWith('sample-') ? await samplePdf(file.fileName ?? 'Sample') : null);

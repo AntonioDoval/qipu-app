@@ -9,7 +9,7 @@ import { Modal } from '@/components/ui/Modal';
 import { DetailsForm } from '@/components/details/DetailsForm';
 import { missing } from '@/components/details/detailsDraft';
 import { previewFileName, useSourceTypes } from '@/components/details/useDetails';
-import { ResultLine, type Upload, type UploadKind } from './UploadProvider';
+import { DuplicateLine, ResultLine, type DuplicateActions, type Upload, type UploadKind } from './UploadProvider';
 
 export function UploadDialog(props: {
   fileCount: number;
@@ -22,6 +22,7 @@ export function UploadDialog(props: {
   onLookup: (key: string) => void;
   onSave: (key: string) => void;
   onClose: () => void;
+  duplicateActions: DuplicateActions;
 }) {
   const t = useTranslations('upload');
   const tCommon = useTranslations('common');
@@ -56,7 +57,7 @@ export function UploadDialog(props: {
           <button type="button" onClick={props.onClose} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
             {tCommon('close')}
           </button>
-          {entry && (
+          {entry && entry.status !== 'duplicate' && entry.status !== 'restored' && (
             <button
               type="button"
               onClick={() => props.onSave(entry.key)}
@@ -86,7 +87,7 @@ export function UploadDialog(props: {
                   {u.saved && <Check size={13} className="shrink-0 text-kind-source" />}
                   <span className="line-clamp-2">{u.draft?.title || u.name}</span>
                 </span>
-                <StatusLine u={u} />
+                {u.status === 'duplicate' || u.status === 'restored' ? <DuplicateNote u={u} /> : <StatusLine u={u} />}
               </button>
             </li>
           ))}
@@ -113,6 +114,10 @@ export function UploadDialog(props: {
                 </p>
               )}
             </>
+          ) : entry && (entry.status === 'duplicate' || entry.status === 'restored') ? (
+            <div className="text-[13.5px]">
+              <DuplicateLine u={entry} actions={props.duplicateActions} />
+            </div>
           ) : (
             <p className="flex items-center gap-2 text-[13.5px] text-sage">
               {entry && (entry.status === 'waiting' || entry.status === 'uploading') && <Loader2 size={15} className="animate-spin" />}
@@ -136,6 +141,16 @@ function KindChoice(props: { icon: React.ReactNode; label: string; hint: string;
       <span className="text-[15px] font-medium">{props.label}</span>
       <span className="text-[12.5px] text-sage">{props.hint}</span>
     </button>
+  );
+}
+
+/** In the file list: a short word; the actions are on the right. */
+function DuplicateNote({ u }: { u: Upload }) {
+  const t = useTranslations('upload');
+  return u.status === 'restored' ? (
+    <span className="text-[12px] text-kind-source">{t('restoredShort')}</span>
+  ) : (
+    <span className="text-[12px] text-accent2">{t(u.duplicateOf?.inTrash ? 'duplicateInTrashShort' : 'duplicateShort')}</span>
   );
 }
 

@@ -14,6 +14,7 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { pickDrivePdfs } from '@/lib/google/picker';
 import { parseBibtex, type BibParseResult } from '@/lib/import/bibtex';
 import { looksLikePaperpileJson, parsePaperpileJson } from '@/lib/import/paperpile';
+import { md5File } from '@/lib/md5';
 import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match } from '@/lib/import/match';
 import { guessFolderNames, runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
 import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
@@ -50,6 +51,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [skipFiles, setSkipFiles] = useState<Set<string>>(new Set());
   /** Duplicates whose PDF is added to the item already in the library (it has none). */
   const [attach, setAttach] = useState<Set<number>>(new Set());
+  /** Items in the Trash (references found there are restored, not imported again). */
+  const [trashedItems, setTrashedItems] = useState<Item[]>([]);
+  /** Duplicates in the Trash to bring back. */
+  const [restore, setRestore] = useState<Set<number>>(new Set());
+  /** PDFs without a reference that are identical to a PDF already in the library (not imported unless ticked). */
+  const [samePdf, setSamePdf] = useState<Map<string, { title: string; inTrash: boolean }>>(new Map());
   const [report, setReport] = useState<ImportReport | null>(null);
   /** Folder paths whose "/" is part of the name (one project), not a subfolder. */
   const [folderNames, setFolderNames] = useState<Set<string>>(new Set());
@@ -113,7 +120,9 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const compare = async () => {
     setStep('matching');
     stop.current = false;
-    const dups = findDuplicates(entries, lib.items);
+    const trashed = await getData().listItems({ trash: true }).catch(() => [] as Item[]);
+    setTrashedItems(trashed);
+    const dups = findDuplicates(entries, [...lib.items, ...trashed]);
     const found = matchByName(entries, files);
     // PDFs whose names say nothing: look inside them (DOI, title on the first pages).
     const used = new Set([...found.values()].map((m) => m.fileId));
@@ -136,13 +145,36 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         // Unreadable PDF: it stays a PDF without reference.
       }
     }
+    // PDFs left without a reference: are they the same file as a PDF already in the library?
+    const same = new Map<string, { title: string; inTrash: boolean }>();
+    const taken = new Set([...found.values()].map((m) => m.fileId));
+    const left = files.filter((f) => !taken.has(f.id));
+    if (left.length && !stop.current) {
+      const known = new Map<string, string>();
+      try {
+        for (const f of await getData().listLabelledFiles()) if (f.label === 'pdf' && f.md5) known.set(f.md5, f.itemId);
+      } catch {
+        // Cannot check now: they are listed as PDFs without reference.
+      }
+      for (const [n, f] of (known.size ? left : []).entries()) {
+        if (stop.current) break;
+        setProgress({ done: n, total: left.length, label: f.name });
+        const md5 = await (f.source.kind === 'local' ? md5File(f.source.file) : getData().storedFileMd5(f.source.id)).catch(() => null);
+        const itemId = md5 ? known.get(md5) : undefined;
+        const item = itemId ? (lib.itemById(itemId) ?? trashed.find((i) => i.id === itemId)) : undefined;
+        if (item) same.set(f.id, { title: item.title, inTrash: !!item.deletedAt });
+      }
+    }
+    const itemOf = (id: string) => lib.itemById(id) ?? trashed.find((i) => i.id === id);
     setExtractions(read);
     setMatches(found);
     setDuplicates(dups);
     setChosenFile(new Map([...found].map(([i, m]) => [i, m.fileId])));
     setSkipEntries(new Set(dups.keys()));
-    setAttach(new Set([...dups].filter(([i, d]) => found.has(i) && d.itemId && !lib.itemById(d.itemId)?.drive).map(([i]) => i)));
-    setSkipFiles(new Set());
+    setAttach(new Set([...dups].filter(([i, d]) => found.has(i) && d.itemId && !itemOf(d.itemId)?.drive).map(([i]) => i)));
+    setRestore(new Set([...dups].filter(([, d]) => d.inTrash).map(([i]) => i)));
+    setSamePdf(same);
+    setSkipFiles(new Set(same.keys()));
     setStep('review');
   };
 
@@ -172,10 +204,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     const rows: PlanRow[] = [];
     entries.forEach((entry, i) => {
       const f = chosenFile.get(i) ? byId.get(chosenFile.get(i)!) : undefined;
-      const existing = duplicates.get(i)?.itemId;
-      if (attach.has(i) && f && existing) {
-        const item = lib.itemById(existing);
-        if (item) rows.push({ entry, source: f.source, extraction: extractions.get(f.id), attachTo: item });
+      const dup = duplicates.get(i);
+      const existing = dup?.itemId ? (lib.itemById(dup.itemId) ?? trashedItems.find((x) => x.id === dup.itemId)) : undefined;
+      const attaching = attach.has(i) && !!f && !!existing;
+      const restoring = !!dup?.inTrash && restore.has(i) && !!existing;
+      if (existing && (attaching || restoring)) {
+        rows.push({ entry, source: attaching ? f!.source : null, extraction: attaching ? extractions.get(f!.id) : undefined, attachTo: existing, restore: restoring });
         return;
       }
       if (skipEntries.has(i)) return;
@@ -183,7 +217,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     });
     for (const f of orphans) if (!skipFiles.has(f.id)) rows.push({ entry: null, source: f.source, extraction: extractions.get(f.id) });
     return rows;
-  }, [entries, files, chosenFile, skipEntries, skipFiles, orphans, extractions, attach, duplicates, lib]);
+  }, [entries, files, chosenFile, skipEntries, skipFiles, orphans, extractions, attach, duplicates, lib, restore, trashedItems]);
 
   // ── Step 4: import ──
   const start = async () => {
@@ -351,23 +385,43 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title} />
             ))}
           </Section>
-          <Section label={t('secOrphans')} count={orphans.length} open={orphans.length <= 20} note={t('orphanNote')}>
-            {orphans.map((f) => (
+          <Section label={t('secOrphans')} count={orphans.filter((f) => !samePdf.has(f.id)).length} open={orphans.length <= 20} note={t('orphanNote')}>
+            {orphans.filter((f) => !samePdf.has(f.id)).map((f) => (
               <Row key={f.id} checked={!skipFiles.has(f.id)} onToggle={() => setSkipFiles(toggle(skipFiles, f.id))} title={f.name} />
             ))}
           </Section>
-          <Section label={t('secDuplicates')} count={groups.dups.length} open={false}>
+          <Section label={t('secDuplicates')} count={groups.dups.length + samePdf.size} open={groups.dups.some((i) => duplicates.get(i)!.inTrash)}>
             {groups.dups.map((i) => {
               const d = duplicates.get(i)!;
               const why = d.why === 'imported' ? 'dupImported' : d.why === 'doi' ? 'dupDoi' : d.why === 'title' ? 'dupTitle' : 'dupRepeated';
               const file = chosenFile.get(i);
-              const canAttach = !!file && !!d.itemId && !lib.itemById(d.itemId)?.drive;
+              const existing = d.itemId ? (lib.itemById(d.itemId) ?? trashedItems.find((x) => x.id === d.itemId)) : undefined;
+              const canAttach = !!file && !!existing && !existing.drive;
+              if (d.inTrash)
+                return (
+                  <Row
+                    key={i}
+                    checked={restore.has(i)}
+                    onToggle={() => setRestore(toggle(restore, i))}
+                    title={entries[i].title}
+                    detail={`${t(why)} · ${t('dupInTrash')}${canAttach && attach.has(i) ? ` · ${t('dupAttach', { file: fileName(file) })}` : ''}`}
+                  />
+                );
               return canAttach ? (
                 <Row key={i} checked={attach.has(i)} onToggle={() => setAttach(toggle(attach, i))} title={entries[i].title} detail={`${t(why)} · ${t('dupAttach', { file: fileName(file) })}`} />
               ) : (
                 <Row key={i} title={entries[i].title} detail={t(why)} />
               );
             })}
+            {[...samePdf].map(([id, same]) => (
+              <Row
+                key={id}
+                checked={!skipFiles.has(id)}
+                onToggle={() => setSkipFiles(toggle(skipFiles, id))}
+                title={files.find((f) => f.id === id)?.name ?? id}
+                detail={t(same.inTrash ? 'dupSamePdfTrash' : 'dupSamePdf', { title: same.title })}
+              />
+            ))}
           </Section>
           {bib && bib.problems.length > 0 && (
             <Section label={t('secProblems')} count={bib.problems.length} open={false}>
@@ -383,6 +437,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col gap-1.5 py-2 text-[14px]">
           <p className="flex items-center gap-2 font-medium"><Check size={16} className="text-kind-source" /> {t('done', { count: report.created.length })}</p>
           {report.attached > 0 && <p className="text-[13px] text-sage">{t('attachedCount', { count: report.attached })}</p>}
+          {report.restored > 0 && <p className="text-[13px] text-sage">{t('restoredCount', { count: report.restored })}</p>}
           {report.stopped && <p className="text-[13px] text-sage">{t('stoppedNote')}</p>}
           {report.unprocessed > 0 && <p className="text-[13px] text-sage">{t('unprocessedCount', { count: report.unprocessed })}</p>}
           {report.failed.length > 0 && (

@@ -4,6 +4,7 @@
 //   Notes → a Markdown copy each, in the "Notas"/"Notes" subfolder.
 //   Pasted texts → a Markdown copy each, in the Qipu folder itself, next to the PDFs, named like a
 //     PDF would be. Read-only in Qipu (a library item, like a PDF).
+//   Labels → each PDF and .txt copy carries an invisible label with its item (see data/drive.ts).
 //   Trash → items in Qipu's trash have their files (Markdown copy, or PDF and its .txt copy) in the
 //     "Papelera"/"Trash" subfolder of the Qipu folder, and get them back where they were when restored.
 // It runs once when Qipu opens (catching up on anything missed, e.g. while the Drive key had
@@ -130,6 +131,16 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
       for (const fileId of live.flatMap(storedFiles)) {
         const there = inTrash.get(fileId);
         if (there) await data.moveStoredFileOutOfTrash(there).catch(keepGoing);
+      }
+
+      // Every PDF and .txt copy carries a label with its item, so Qipu always knows whose file it is
+      // (and never makes a second .txt, or adds the same PDF twice). Files from before get it here, once.
+      const labelOf = new Map((await data.listLabelledFiles()).map((f) => [f.fileId, f.itemId]));
+      for (const item of [...live, ...trashed]) {
+        const pdf = item.contentSource === 'drive_pdf' ? item.drive?.fileId : null;
+        const txt = (item.metadata.plainText as { fileId?: string } | undefined)?.fileId;
+        if (pdf && labelOf.get(pdf) !== item.id) await data.labelStoredFile(pdf, 'pdf', item.id).catch(keepGoing);
+        if (txt && labelOf.get(txt) !== item.id) await data.labelStoredFile(txt, 'plaintext', item.id).catch(keepGoing);
       }
       blockedAt.current = 0;
       setStatus((s) => ({ ...s, phase: 'done', lastRun: new Date() }));

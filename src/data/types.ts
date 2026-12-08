@@ -299,6 +299,18 @@ export interface StorageLocation {
   folderName: string;
 }
 
+/**
+ * Which item a stored file belongs to: an invisible label Qipu puts on each PDF ('pdf') and
+ * plain-text copy ('plaintext'). `md5` is Drive's fingerprint of the file's content.
+ */
+export interface LabelledFile {
+  fileId: string;
+  name: string;
+  label: 'pdf' | 'plaintext';
+  itemId: string;
+  md5: string | null;
+}
+
 /** A file in Qipu's trash folder, and the folders it was moved from (empty when unknown). */
 export interface TrashedFile {
   fileId: string;

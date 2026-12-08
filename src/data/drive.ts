@@ -41,6 +41,7 @@ export async function uploadFile(
   file: Blob,
   name: string,
   onProgress?: (fraction: number) => void,
+  appProperties?: Record<string, string>,
 ): Promise<{ id: string; name: string; size: number }> {
   const type = file.type || 'application/octet-stream';
   const start = await fetch(`${UPLOAD}/files?uploadType=resumable&fields=id,name,size`, {
@@ -51,7 +52,7 @@ export async function uploadFile(
       'X-Upload-Content-Type': type,
       'X-Upload-Content-Length': String(file.size),
     },
-    body: JSON.stringify({ name, parents: [folderId] }),
+    body: JSON.stringify({ name, parents: [folderId], ...(appProperties ? { appProperties } : {}) }),
   });
   if (!start.ok) await fail(start, 'start the upload');
   const session = start.headers.get('Location');
@@ -140,6 +141,80 @@ export async function copyFile(token: string, fileId: string, name: string, fold
   if (!res.ok) await fail(res, 'copy the file');
   const raw = (await res.json()) as { id: string; name: string; size?: string; md5Checksum?: string };
   return { id: raw.id, name: raw.name, size: raw.size !== undefined ? Number(raw.size) : null, md5: raw.md5Checksum ?? null };
+}
+
+// ── Labels: which item a file belongs to ─────────────────────────────────────
+// PDFs and their plain-text copies carry appProperties { qipu: 'pdf' | 'plaintext', qipuId: <item id> }
+// (invisible in Drive, private to Qipu). With them Qipu always knows which item a file belongs to,
+// even after it is renamed or moved, never makes a second .txt for an item, and can tell that a PDF
+// being added is already in the library (Drive keeps an MD5 fingerprint of every file).
+
+export type FileLabel = 'pdf' | 'plaintext';
+
+export interface DriveLabelledFile {
+  id: string;
+  name: string;
+  label: FileLabel;
+  itemId: string;
+  md5: string | null;
+}
+
+const quoteQ = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+type RawLabelled = { id: string; name: string; md5Checksum?: string; appProperties?: Record<string, string> };
+const toLabelled = (f: RawLabelled): DriveLabelledFile => ({
+  id: f.id,
+  name: f.name,
+  label: f.appProperties?.qipu === 'plaintext' ? 'plaintext' : 'pdf',
+  itemId: f.appProperties?.qipuId ?? '',
+  md5: f.md5Checksum ?? null,
+});
+
+async function listWhere(token: string, q: string, what: string): Promise<DriveLabelledFile[]> {
+  const found: DriveLabelledFile[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({ q, fields: 'nextPageToken, files(id,name,md5Checksum,appProperties)', pageSize: '1000', spaces: 'drive' });
+    if (pageToken) params.set('pageToken', pageToken);
+    const res = await fetch(`${API}/files?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) await fail(res, what);
+    const body = (await res.json()) as { nextPageToken?: string; files: RawLabelled[] };
+    found.push(...body.files.map(toLabelled).filter((f) => f.itemId));
+    pageToken = body.nextPageToken;
+  } while (pageToken);
+  return found;
+}
+
+/** Every labelled PDF and plain-text copy Qipu can see, outside Drive's own trash. */
+export function listLabelledFiles(token: string): Promise<DriveLabelledFile[]> {
+  return listWhere(
+    token,
+    "(appProperties has { key='qipu' and value='pdf' } or appProperties has { key='qipu' and value='plaintext' }) and trashed = false",
+    'list the files',
+  );
+}
+
+/** The file with this label for this item (the first one found), or null. */
+export async function findLabelledFile(token: string, label: FileLabel, itemId: string): Promise<DriveLabelledFile | null> {
+  const q = `appProperties has { key='qipu' and value=${quoteQ(label)} } and appProperties has { key='qipuId' and value=${quoteQ(itemId)} } and trashed = false`;
+  return (await listWhere(token, q, 'look for the file'))[0] ?? null;
+}
+
+/** Put the label on a file (replacing any other item id it had). */
+export async function labelFile(token: string, fileId: string, label: FileLabel, itemId: string): Promise<void> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ appProperties: { qipu: label, qipuId: itemId } }),
+  });
+  if (!res.ok) await fail(res, 'label the file');
+}
+
+/** Drive's MD5 fingerprint of a file (null when Qipu cannot see it or Drive keeps none). */
+export async function fileMd5(token: string, fileId: string): Promise<string | null> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=md5Checksum`, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) await fail(res, 'read the file');
+  return ((await res.json()) as { md5Checksum?: string }).md5Checksum ?? null;
 }
 
 // ── Markdown copies of notes and pasted texts (file over app) ────────────────

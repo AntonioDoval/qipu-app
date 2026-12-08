@@ -65,11 +65,22 @@ describe('findDuplicates', () => {
       { id: 'i2', kind: 'bibliography', deletedAt: null, title: 'Other', year: 1990, csl: { DOI: '10.1/X' }, metadata: { importKey: 'b' } },
     ] as unknown as Item[];
     const d = findDuplicates([...entries, entry('f', 'New', 'Z', 1990, { csl: { DOI: '10.1/x' } })], library);
-    expect(d.get(0)).toEqual({ itemId: 'i1', why: 'title' });
-    expect(d.get(1)).toEqual({ itemId: 'i2', why: 'imported' });
-    expect(d.get(4)).toEqual({ itemId: null, why: 'repeated' });
-    expect(d.get(5)).toEqual({ itemId: 'i2', why: 'doi' });
+    expect(d.get(0)).toEqual({ itemId: 'i1', why: 'title', inTrash: false });
+    expect(d.get(1)).toEqual({ itemId: 'i2', why: 'imported', inTrash: false });
+    expect(d.get(4)).toEqual({ itemId: null, why: 'repeated', inTrash: false });
+    expect(d.get(5)).toEqual({ itemId: 'i2', why: 'doi', inTrash: false });
     expect(d.has(2)).toBe(false);
+  });
+
+  it('finds references in the Trash, preferring a copy outside it', () => {
+    const library = [
+      { id: 'live', kind: 'bibliography', deletedAt: null, title: 'Other', year: 1990, csl: {}, metadata: { importKey: 'b' } },
+      { id: 'gone', kind: 'bibliography', deletedAt: '2026-12-01T00:00:00Z', title: 'Other', year: 1990, csl: {}, metadata: { importKey: 'b' } },
+      { id: 'gone2', kind: 'bibliography', deletedAt: '2026-12-01T00:00:00Z', title: 'Reciprocidad e intercambio en los Andes peruanos', year: 1974, csl: {}, metadata: {} },
+    ] as unknown as Item[];
+    const d = findDuplicates(entries, library);
+    expect(d.get(0)).toEqual({ itemId: 'gone2', why: 'title', inTrash: true });
+    expect(d.get(1)).toEqual({ itemId: 'live', why: 'imported', inTrash: false });
   });
 });
 

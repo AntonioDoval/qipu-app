@@ -4,12 +4,15 @@
 // Bibliography or Sources → each file is uploaded to Drive, becomes an item and is processed
 // (text for search, plain-text copy, DOI/ISBN) → for Bibliography, details are looked up online →
 // the upload dialog shows a form per file to check and save (which also renames the file in Drive).
+// A PDF identical to one already in the library (same MD5 fingerprint as Drive's) is not added:
+// Qipu says where it is (open it, or restore it from the Trash) and lets you add it anyway.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from 'lucide-react';
 import { useLibrary } from '@/components/library/LibraryProvider';
+import { md5File } from '@/lib/md5';
 import { getData, saveItemDetails, StorageNotSetUpError, type Item, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
@@ -22,7 +25,7 @@ import { StorageSetupDialog } from './StorageSetupDialog';
 import { AddFilesDialog } from './AddFilesDialog';
 import { UploadDialog } from './UploadDialog';
 
-type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf';
+type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf' | 'duplicate' | 'restored';
 export type UploadKind = 'bibliography' | 'source';
 
 export interface Upload {
@@ -32,6 +35,8 @@ export interface Upload {
   status: UploadStatus;
   error?: string;
   itemId?: string;
+  /** The same PDF is already in the library (or its Trash). */
+  duplicateOf?: { itemId: string; title: string; inTrash: boolean };
   /** While processing: which page is being read. */
   pages?: { done: number; total: number } | null;
   /** After processing. */
@@ -98,6 +103,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [adding, setAdding] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [processing, setProcessing] = useState<ReadonlySet<string>>(new Set());
+  const router = useRouter();
+  // What each row was started with, to add it anyway after a duplicate warning.
+  const jobsRef = useRef(new Map<string, { file: Incoming; kind: UploadKind }>());
   const textFolderName = tStorage('textFolder');
 
   useEffect(() => {
@@ -167,11 +175,43 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   );
 
   const run = useCallback(
-    async (jobs: { file: Incoming; key: string }[], kind: UploadKind) => {
+    async (jobs: { file: Incoming; key: string }[], kind: UploadKind, force = false) => {
+      for (const job of jobs) jobsRef.current.set(job.key, { file: job.file, kind });
+      // Fingerprints of the PDFs already in the library (labelled in Drive) → their item.
+      const known = new Map<string, string>();
+      if (!force) {
+        try {
+          for (const f of await getData().listLabelledFiles()) if (f.label === 'pdf' && f.md5) known.set(f.md5, f.itemId);
+        } catch {
+          // Cannot check now (e.g. Drive not connected): the upload below will say so.
+        }
+      }
+      let trashed: Item[] | null = null;
+      const describe = async (itemId: string) => {
+        const live = lib.itemById(itemId);
+        if (live) return { itemId, title: live.title, inTrash: false };
+        trashed ??= await getData().listItems({ trash: true }).catch(() => []);
+        const gone = trashed.find((i) => i.id === itemId);
+        return gone ? { itemId, title: gone.title, inTrash: true } : null;
+      };
+
       // One at a time: keeps the connection steady for large books.
       for (const { file: incoming, key } of jobs) {
         if (!isPdf(incoming)) continue;
-        patch(key, { status: 'uploading' });
+        let md5: string | null = null;
+        if (!force) {
+          md5 =
+            incoming.from === 'device'
+              ? await md5File(incoming.file).catch(() => null)
+              : await getData().storedFileMd5(incoming.id).catch(() => null);
+          const same = md5 ? known.get(md5) : undefined;
+          const dup = same ? await describe(same) : null;
+          if (dup) {
+            patch(key, { status: 'duplicate', duplicateOf: dup });
+            continue;
+          }
+        }
+        patch(key, { status: 'uploading', duplicateOf: undefined });
         try {
           // From this computer: upload with progress. From Drive: a copy inside Drive (nothing downloaded).
           const drive =
@@ -186,6 +226,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             contentSource: 'drive_pdf',
             drive,
           });
+          await getData().labelStoredFile(drive.fileId, 'pdf', item.id).catch(() => undefined);
+          if (md5) known.set(md5, item.id); // the same file twice in one batch
           lib.upsertItem(item);
           patch(key, (u) => ({ progress: 1, item, itemId: item.id, draft: u.draft ?? draftFromItem(item) }));
           const processed = await processInto(key, item, file);
@@ -202,6 +244,41 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       }
     },
     [lib, patch, processInto, lookupFor],
+  );
+
+  /** After a duplicate warning: add this file anyway. */
+  const addAnyway = useCallback(
+    (key: string) => {
+      const job = jobsRef.current.get(key);
+      if (job) void run([{ file: job.file, key }], job.kind, true);
+    },
+    [run],
+  );
+
+  /** After a duplicate warning: bring the item with this PDF back from the Trash. */
+  const restoreDuplicate = useCallback(
+    async (key: string) => {
+      const dup = queueRef.current.find((u) => u.key === key)?.duplicateOf;
+      if (!dup) return;
+      try {
+        await getData().restoreItems([dup.itemId]);
+        await lib.reload();
+        patch(key, { status: 'restored' });
+      } catch (e) {
+        patch(key, { status: 'error', error: e instanceof Error ? e.message : String(e) });
+      }
+    },
+    [lib, patch],
+  );
+
+  const openDuplicate = useCallback(
+    (key: string) => {
+      const dup = queueRef.current.find((u) => u.key === key)?.duplicateOf;
+      if (!dup) return;
+      setReview((r) => (r ? { ...r, open: false } : r));
+      router.push(`/item/${dup.itemId}`);
+    },
+    [router],
   );
 
   /** Start: ask Bibliography or Sources first (nothing is looked up online before that). */
@@ -327,7 +404,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   );
 
   const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
-  const toReview = reviewEntries.filter((u) => !u.saved && u.status !== 'error' && u.status !== 'drive').length;
+  const toReview = reviewEntries.filter((u) => !u.saved && u.status !== 'error' && u.status !== 'drive' && u.status !== 'duplicate' && u.status !== 'restored').length;
+  const duplicateActions = { onOpen: openDuplicate, onRestore: (key: string) => void restoreDuplicate(key), onAddAnyway: addAnyway };
   const dialogOpen = !!review?.open;
   const active = queue.length > 0 && !dialogOpen;
   const finished = queue.every((u) => u.status !== 'waiting' && u.status !== 'uploading' && u.status !== 'processing');
@@ -375,6 +453,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           onDraftChange={changeDraft}
           onLookup={(key) => void lookupAgain(key)}
           onSave={(key) => void saveEntry(key)}
+          duplicateActions={duplicateActions}
           onClose={() => setReview((r) => (r && r.kind ? { ...r, open: false } : null))}
         />
       )}
@@ -439,6 +518,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 {u.status === 'done' && u.result && <ResultLine result={u.result} />}
                 {u.status === 'waiting' && <span className="text-[12px] text-stone">{t('waiting')}</span>}
                 {u.status === 'notPdf' && <span className="text-[12px] text-danger">{t('notPdf')}</span>}
+                {(u.status === 'duplicate' || u.status === 'restored') && <DuplicateLine u={u} actions={duplicateActions} />}
                 {u.status === 'error' && <span className="text-[12px] text-danger">{u.error}</span>}
                 {u.status === 'drive' && (
                   <span className="flex items-center gap-2 text-[12px] text-danger">
@@ -465,6 +545,40 @@ export function ResultLine({ result }: { result: NonNullable<Upload['result']> }
     <span className="flex flex-col text-[12px] text-stone">
       {t('processedPages', { count: result.pageCount })}
       {result.copyFailed && <span className="text-danger">{t('copyFailed')}</span>}
+    </span>
+  );
+}
+
+export interface DuplicateActions {
+  onOpen: (key: string) => void;
+  onRestore: (key: string) => void;
+  onAddAnyway: (key: string) => void;
+}
+
+/** "Already in your library: …" with what can be done about it. */
+export function DuplicateLine({ u, actions }: { u: Upload; actions: DuplicateActions }) {
+  const t = useTranslations('upload');
+  const dup = u.duplicateOf;
+  if (!dup) return null;
+  if (u.status === 'restored') return <span className="text-[12px] text-kind-source">{t('restored', { title: dup.title })}</span>;
+  const link = 'text-accent hover:underline';
+  return (
+    <span className="flex flex-col gap-1 text-[12px]">
+      <span className="text-accent2">{t(dup.inTrash ? 'duplicateInTrash' : 'duplicateInLibrary', { title: dup.title })}</span>
+      <span className="flex flex-wrap gap-x-3">
+        {dup.inTrash ? (
+          <button type="button" onClick={() => actions.onRestore(u.key)} className={link}>
+            {t('restore')}
+          </button>
+        ) : (
+          <button type="button" onClick={() => actions.onOpen(u.key)} className={link}>
+            {t('openExisting')}
+          </button>
+        )}
+        <button type="button" onClick={() => actions.onAddAnyway(u.key)} className="text-sage hover:text-ink hover:underline">
+          {t('addAnyway')}
+        </button>
+      </span>
     </span>
   );
 }

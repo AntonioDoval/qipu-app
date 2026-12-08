@@ -109,3 +109,29 @@ describe('folders with "/" in their name', () => {
     expect(names).toEqual(['Sem doc Palermo/Perelman', 'Unidad tecnologias', '🍎 sem grado']);
   });
 });
+
+describe('importing again a reference that is in the Trash', () => {
+  it('restores the item instead of making a second one', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.createStorageFolder('Qipu', null);
+    const old = await data.createItem({ kind: 'bibliography', type: 'book', title: 'Méda', csl: { author: [{ family: 'Méda' }], issued: { 'date-parts': [[2007]] } } });
+    await data.trashItems([old.id]);
+    const report = await runImport(data, [{ entry: null, source: null, attachTo: old, restore: true }]);
+    expect(report).toMatchObject({ created: [], attached: 0, restored: 1 });
+    expect((await data.listItems()).map((i) => i.id)).toEqual([old.id]);
+  });
+});
+
+describe('plain-text copies', () => {
+  it('never makes a second .txt for the same item', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.createStorageFolder('Qipu', null);
+    const first = await data.storeTextCopy('one', 'Méda_2007.txt', { folderName: 'textoplano', itemId: 'item-1' });
+    // The item lost track of its copy (no `replace`): the labelled one is reused.
+    const again = await data.storeTextCopy('two', 'Méda_2007b.txt', { folderName: 'textoplano', itemId: 'item-1' });
+    expect(again.fileId).toBe(first.fileId);
+    const other = await data.storeTextCopy('three', 'Méda_2007b.txt', { folderName: 'textoplano', itemId: 'item-2' });
+    expect(other.fileId).not.toBe(first.fileId);
+    expect((await data.listLabelledFiles()).filter((f) => f.label === 'plaintext')).toHaveLength(2);
+  });
+});

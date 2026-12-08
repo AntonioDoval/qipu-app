@@ -67,6 +67,7 @@ export async function processPdf(
     try {
       plainText = await data.storeTextCopy(plainTextCopy(item.title, extraction.pages), textCopyName(item), {
         folderName: options.textFolderName,
+        itemId: item.id,
         replace: previous,
       });
     } catch {

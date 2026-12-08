@@ -197,15 +197,22 @@ export interface Duplicate {
   /** The library item it repeats (null: it repeats an earlier reference of the same export). */
   itemId: string | null;
   why: 'imported' | 'doi' | 'title' | 'repeated';
+  /** That item is in the Trash (it can be restored instead of imported again). */
+  inTrash: boolean;
 }
 
-/** Is this reference already in the library? */
+/**
+ * Is this reference already in the library, or in its Trash? Pass the items in the Trash too:
+ * importing again what was trashed would otherwise make a second item ("mayer2002b").
+ * An item outside the Trash wins over one inside it.
+ */
 export function findDuplicates(entries: BibEntry[], library: Item[]): Map<number, Duplicate> {
   const byImportKey = new Map<string, string>();
   const byDoi = new Map<string, string>();
   const byTitleYear = new Map<string, string>();
-  for (const item of library) {
-    if (item.kind !== 'bibliography' || item.deletedAt) continue;
+  const trashed = new Set(library.filter((i) => i.deletedAt).map((i) => i.id));
+  for (const item of [...library].sort((a, b) => Number(!!b.deletedAt) - Number(!!a.deletedAt))) {
+    if (item.kind !== 'bibliography') continue;
     const key = item.metadata.importKey;
     if (typeof key === 'string') byImportKey.set(key, item.id);
     if (item.csl.DOI) byDoi.set(item.csl.DOI.toLowerCase(), item.id);
@@ -219,10 +226,11 @@ export function findDuplicates(entries: BibEntry[], library: Item[]): Map<number
     const imported = byImportKey.get(e.key);
     const doi = doiKey && byDoi.get(doiKey);
     const same = e.title.trim() ? byTitleYear.get(titleKey) : undefined;
-    if (imported) out.set(i, { itemId: imported, why: 'imported' });
-    else if (doi) out.set(i, { itemId: doi, why: 'doi' });
-    else if (same) out.set(i, { itemId: same, why: 'title' });
-    else if ((doiKey && seen.has(`doi:${doiKey}`)) || (e.title.trim() && seen.has(`t:${titleKey}`))) out.set(i, { itemId: null, why: 'repeated' });
+    const found = (itemId: string, why: Duplicate['why']) => out.set(i, { itemId, why, inTrash: trashed.has(itemId) });
+    if (imported) found(imported, 'imported');
+    else if (doi) found(doi, 'doi');
+    else if (same) found(same, 'title');
+    else if ((doiKey && seen.has(`doi:${doiKey}`)) || (e.title.trim() && seen.has(`t:${titleKey}`))) out.set(i, { itemId: null, why: 'repeated', inTrash: false });
     if (doiKey) seen.add(`doi:${doiKey}`);
     if (e.title.trim()) seen.add(`t:${titleKey}`);
   });
