@@ -139,3 +139,110 @@ export async function copyFile(token: string, fileId: string, name: string, fold
   const raw = (await res.json()) as { id: string; name: string; size?: string; md5Checksum?: string };
   return { id: raw.id, name: raw.name, size: raw.size !== undefined ? Number(raw.size) : null, md5: raw.md5Checksum ?? null };
 }
+
+// ── Markdown copies of notes (file over app) ─────────────────────────────────
+// Each copy carries appProperties { qipu: 'note', qipuId, qipuHash }, so Qipu finds its note files
+// wherever they are in the Drive (drive.file only sees Qipu's own files) and knows which are current.
+
+export interface DriveNoteFile {
+  id: string;
+  name: string;
+  parents: string[];
+  noteId: string;
+  hash: string;
+}
+
+type RawNoteFile = { id: string; name: string; parents?: string[]; appProperties?: Record<string, string> };
+const toNoteFile = (f: RawNoteFile): DriveNoteFile => ({
+  id: f.id,
+  name: f.name,
+  parents: f.parents ?? [],
+  noteId: f.appProperties?.qipuId ?? '',
+  hash: f.appProperties?.qipuHash ?? '',
+});
+
+/** Every note copy Qipu made that is not in Drive's own trash. */
+export async function listNoteFiles(token: string): Promise<DriveNoteFile[]> {
+  const found: DriveNoteFile[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({
+      q: "appProperties has { key='qipu' and value='note' } and trashed = false",
+      fields: 'nextPageToken, files(id,name,parents,appProperties)',
+      pageSize: '1000',
+      spaces: 'drive',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+    const res = await fetch(`${API}/files?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) await fail(res, 'list the notes');
+    const body = (await res.json()) as { nextPageToken?: string; files: RawNoteFile[] };
+    found.push(...body.files.map(toNoteFile).filter((f) => f.noteId));
+    pageToken = body.nextPageToken;
+  } while (pageToken);
+  return found;
+}
+
+/** Metadata and content in one request (Drive's multipart upload). */
+function multipart(metadata: object, content: string): { body: Blob; type: string } {
+  const boundary = `qipu${Math.random().toString(36).slice(2)}`;
+  const body = new Blob([
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+    `--${boundary}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n`,
+    content,
+    `\r\n--${boundary}--`,
+  ]);
+  return { body, type: `multipart/related; boundary=${boundary}` };
+}
+
+const noteProperties = (noteId: string, hash: string) => ({ qipu: 'note', qipuId: noteId, qipuHash: hash });
+
+/** A new note copy in this folder. */
+export async function createNoteFile(token: string, folderId: string, note: { noteId: string; name: string; content: string; hash: string }): Promise<DriveNoteFile> {
+  const { body, type } = multipart(
+    { name: note.name, mimeType: 'text/markdown', parents: [folderId], appProperties: noteProperties(note.noteId, note.hash) },
+    note.content,
+  );
+  const res = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name,parents,appProperties`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+    body,
+  });
+  if (!res.ok) await fail(res, 'save the note');
+  return toNoteFile((await res.json()) as RawNoteFile);
+}
+
+/**
+ * Update a note copy: its name, its content (only when given) and, to follow the note in and out
+ * of the trash, its folder. The file keeps its id.
+ */
+export async function updateNoteFile(
+  token: string,
+  fileId: string,
+  note: { noteId: string; name: string; content: string | null; hash: string },
+  move?: { from: string[]; to: string },
+): Promise<DriveNoteFile> {
+  const params = new URLSearchParams({ fields: 'id,name,parents,appProperties' });
+  if (move) {
+    params.set('addParents', move.to);
+    if (move.from.length) params.set('removeParents', move.from.join(','));
+  }
+  const metadata = { name: note.name, appProperties: noteProperties(note.noteId, note.hash) };
+  const res =
+    note.content === null
+      ? await fetch(`${API}/files/${encodeURIComponent(fileId)}?${params}`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(metadata),
+        })
+      : await (async () => {
+          const { body, type } = multipart(metadata, note.content!);
+          params.set('uploadType', 'multipart');
+          return fetch(`${UPLOAD}/files/${encodeURIComponent(fileId)}?${params}`, {
+            method: 'PATCH',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+            body,
+          });
+        })();
+  if (!res.ok) await fail(res, 'update the note');
+  return toNoteFile((await res.json()) as RawNoteFile);
+}

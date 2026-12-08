@@ -125,9 +125,7 @@
     "signInWithGoogle": "Continue with Google",
     "driveReconnect": "Reconnect your Google Drive",
     "driveReconnectDesc": "Access to Google Drive was revoked. Reconnect to keep viewing and uploading files.",
-    "tagline": "A workspace for research",
-    "authError": "Sign-in failed. Please try again.",
-    "driveNote": "Qipu keeps your PDFs in a “Qipu” folder in your Google Drive. It can only see files it creates or that you give it, never the rest of your Drive."
+    "authError": "Sign-in failed. Please try again."
   },
   "item": {
     "details": "Details",
@@ -585,5 +583,88 @@
     "drive": "From Google Drive",
     "drivePickerTitle": "Choose the PDFs to add to Qipu",
     "driveError": "Could not open Google Drive: {error}"
+  },
+  "public": {
+    "language": "Language",
+    "inTesting": "in testing",
+    "privacy": "Privacy",
+    "contact": "Contact"
+  },
+  "home": {
+    "title": "From reading to writing, in one place.",
+    "lead": "Qipu is a workspace for academic research. Keep your literature and your fieldwork sources together, read and annotate them, and write notes that cite their passages.",
+    "testing": "Qipu is in private testing: only invited testers can sign in.",
+    "featuresLabel": "What Qipu does",
+    "libraryTitle": "Library",
+    "libraryText": "Bibliography and sources side by side: articles, books, fieldnotes, interviews. Import your library from Zotero, Mendeley or Paperpile.",
+    "readingTitle": "Reading",
+    "readingText": "Highlight in five colors you name yourself, draw on the page, add comments. Every highlight is a quote that knows its page.",
+    "notesTitle": "Notes",
+    "notesText": "Plain Markdown with [[links]] and #tags. A note made from a passage quotes it, cites the page and links back to it.",
+    "filesTitle": "Your files",
+    "filesText": "File over app: your PDFs stay in your Google Drive, untouched; your notes are copied there as Markdown files; annotations can be written into the PDF. Your work does not depend on Qipu.",
+    "name": "Named after the khipu, the Andean record kept in knotted cords."
+  },
+  "privacy": {
+    "title": "Privacy",
+    "updated": "Last updated: {date}",
+    "intro": "Qipu is a research tool: a place to keep your literature and sources, read and annotate them, and write. This page says, in plain words, what Qipu keeps, where, and what it does with it. In short: your work is yours. Qipu uses it only to run the features you use. It does not sell it, show ads, track you, or train artificial intelligence with it.",
+    "who": {
+      "title": "Who runs Qipu",
+      "p1": "Qipu is made and run by {name}, as an independent project. It is in testing, open only to invited testers.",
+      "p2": "For any question or request about your data, write to <mail>{email}</mail>."
+    },
+    "keeps": {
+      "title": "What Qipu keeps",
+      "p1": "When you sign in with Google, Qipu receives your name, email address and profile picture, to identify your account.",
+      "p2": "Then, what you put into Qipu: the details of your items (titles, authors, dates…), the text of your PDFs (read in your browser, so you can search inside them), your highlights, drawings and comments, your notes, tags, projects and settings.",
+      "p3": "To reach your Google Drive while you work, Qipu keeps an access key from Google. It is stored encrypted, only Qipu's server can unlock it, and it is never sent to your browser."
+    },
+    "drive": {
+      "title": "Your Google Drive",
+      "p1": "Qipu asks Google for the narrowest Drive permission there is (“drive.file”): it can only see and change files that Qipu itself created, or that you choose in Google's file picker. <b>It cannot see the rest of your Drive.</b>",
+      "p2": "Qipu keeps your PDFs in a “Qipu” folder in your Drive and copies your notes there as Markdown files. It never modifies your PDFs, and it never deletes a file in your Drive unless you ask it to.",
+      "p3": "Qipu's use and transfer to any other app of information received from Google APIs will adhere to the <policy>Google API Services User Data Policy</policy>, including the Limited Use requirements. Information from Google is never used to develop, improve or train artificial intelligence or machine learning models."
+    },
+    "use": {
+      "title": "What Qipu does with it",
+      "p1": "Only what you see in the app: show your library, open your files, search, save your annotations and notes, and back them up to your Drive.",
+      "p2": "There are no ads, no analytics and no tracking. Your data is not sold, shared for advertising, or used to train artificial intelligence. Your material is not looked at, except to fix a problem you report, and only with your permission."
+    },
+    "where": {
+      "title": "Where it is kept, and who else is involved",
+      "p1": "Qipu's database is hosted by Supabase, and the app by Netlify. These companies run the servers and handle data only on Qipu's behalf. Each account can only read its own data (the database itself enforces it), and everything travels encrypted.",
+      "p2": "When you ask Qipu to find the details of a Bibliography item, it sends only its DOI, ISBN or title to CrossRef, Open Library or doi.org. <b>Sources (fieldnotes, interviews and the like) are never sent anywhere.</b>",
+      "p3": "Fonts are served by Qipu itself, so visiting Qipu sends no requests to other sites."
+    },
+    "storage": {
+      "title": "Cookies and browser storage",
+      "p1": "Qipu uses one cookie to keep you signed in and another to remember your language. It saves a few display preferences in your browser (panel sizes, parts of notes you collapsed). There are no advertising or third-party cookies."
+    },
+    "control": {
+      "title": "Your control over your data",
+      "p1": "Your files are yours: your PDFs and the Markdown copies of your notes stay in your Google Drive, readable without Qipu. You can download annotated PDFs and export your library as BibTeX at any time.",
+      "p2": "You can remove Qipu's access to your Google account at any time from your <google>Google account settings</google>.",
+      "p3": "To delete your account and everything Qipu keeps about you, write to <mail>{email}</mail>. It is done within 30 days. Files in your Drive are not touched: they remain yours."
+    },
+    "changes": {
+      "title": "Changes to this page",
+      "p1": "If this page changes in a way that matters, Qipu will tell you in the app. The date at the top shows the last change."
+    }
+  },
+  "backup": {
+    "title": "Notes in Drive",
+    "notesFolder": "Notes",
+    "trashFolder": "Trash",
+    "untitled": "Untitled",
+    "runNow": "Back up now",
+    "chooseFolder": "Choose folder",
+    "connect": "Connect",
+    "running": "Copying notes… {copied} of {total}",
+    "done": "{total, plural, =0 {No notes yet} one {# note} other {# notes}} in {folder}, as Markdown · {ago}",
+    "noFolder": "Choose the Qipu folder in your Drive to keep your notes there as files.",
+    "noDrive": "Drive is not connected: your notes will be copied when you connect it.",
+    "error": "The last copy failed: {message}",
+    "waiting": "Your notes are copied as Markdown files a few seconds after each change."
   }
 }

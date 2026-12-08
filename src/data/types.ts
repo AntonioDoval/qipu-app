@@ -59,6 +59,32 @@ export interface CslData {
 /** Names of the plain-text subfolder inside the Qipu folder (one per language). */
 export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
 
+/** Names of the notes subfolder inside the Qipu folder, and of its trash subfolder (one per language). */
+export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const;
+export const NOTE_TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
+
+/** A note's Markdown copy in the user's storage (Drive). */
+export interface NoteFile {
+  fileId: string;
+  noteId: string;
+  name: string;
+  /** Fingerprint of the content it holds, to tell whether it is current. */
+  hash: string;
+  /** In the notes' trash folder (the note is in Qipu's trash). */
+  trashed: boolean;
+  /** The folders it is in (to move it in and out of the trash folder). */
+  parents: string[];
+}
+
+/** What a note's copy should be: name, full text, fingerprint, and whether it belongs in the trash folder. */
+export interface NoteFileDraft {
+  noteId: string;
+  name: string;
+  content: string;
+  hash: string;
+  trashed: boolean;
+}
+
 export interface DriveFile {
   fileId: string;
   fileName: string | null;

@@ -288,9 +288,19 @@ Each step is tried on staging before the next.
 - Per-user palette (5 slots: hex + name) and custom source types.
 - Migration plan: migration 002 was never applied, so it is **rewritten as one clean 002** containing everything above.
 
+### Public pages (decided 2026-12-08)
+- **Homepage** (`/`, before signing in): short, plain, academic and minimalist. Name, one line on what Qipu is, "Continue with Google", four short blocks (Library · Reading · Notes · Your files), the origin of the name (the khipu), and a footer with Privacy and Contact. Language follows the browser until the person chooses one (es / en switch at the top).
+- **Privacy** (`/privacy`, public): plain-language policy naming the person responsible (Antonio Doval Borthagaray, antoniodovalb@gmail.com), what is kept and where, the Drive permission (`drive.file`), Google's Limited Use statement, no ads/analytics/tracking/AI training, lookups only for Bibliography (sources are never sent anywhere), cookies, and how to remove access or delete everything. Needed to publish the Google app.
+
 ### Files and your data
+**Principle: file over app** (adopted 2026-12-08). Everything you make in Qipu should also exist as an open file you own, readable without Qipu: PDFs in your Drive (never altered), notes as Markdown files, annotations writable into the PDF, the library as CSL-JSON / BibTeX. The database is where Qipu works; the files are what you keep.
+
 - PDFs live in your Google Drive, in `Qipu/`.
-- **Notes are mirrored as Markdown files** in `Drive/Qipu/Notes/`, automatically, a few seconds after you stop typing. Renaming a note renames its file. Each file starts with a header (Qipu ID, dates, projects, attachment such as `malinowski1922, p. 81`) so two-way sync can be added later. The database stays the working copy.
+- **Notes are copied as Markdown files** to `Drive/Qipu/Notas/` (`Notes/` in English; either name is recognised) (decided 2026-12-08), a few seconds after you stop typing, and Qipu catches up on any missing or outdated copy each time it opens. File name = note title (`Mauss 1925 p 17.md`; titles are unique). Renaming a note renames its file. A note moved to the Trash has its file moved to `Notas/Papelera/` (`Notes/Trash/` in English) and back if restored; Qipu never deletes the file.
+  - The file is the note's text exactly, after a minimal header (Obsidian reads it as properties): `qipu-id`, `created` and `updated` (date and time to the minute, in your time zone), and `projects` only when the note is in a project. Tags are not repeated (they are `#tags` in the text); the passages a note was made from are already in the text as citations with links.
+  - Settings shows the backup status (notes copied, last copy, anything pending) and **Back up now**. If the Drive key has expired, it offers **Connect**.
+  - Qipu finds its copies by marks it leaves on them in Drive (note ID and a fingerprint of the text), so moving a file elsewhere in Drive does not break it, and only missing or outdated copies are written. A note deleted for good leaves its file in Drive.
+  - One way for now: the database stays the working copy. Editing the files and bringing changes back (two-way sync) comes later; the `qipu-id` makes it possible.
 - **Backups** of everything else (library as CSL-JSON + BibTeX, annotations, projects, tags) go to `Drive/Qipu/Backups/` on a schedule, keeping the last few.
 - **Note version history** with restore.
 - Two tabs editing the same note: detect it and warn instead of overwriting.

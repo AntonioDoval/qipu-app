@@ -13,6 +13,7 @@ import {
   ConflictError,
   DataError,
   StorageNotSetUpError,
+  type NoteFile,
   type Annotation,
   type AnnotationTag,
   type Item,
@@ -46,6 +47,16 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     storage: null,
   };
   const files = new Map<string, Blob>();
+  // Markdown copies of notes (the sample's stand-in for Drive/Qipu/Notes), with their text.
+  const noteFiles = new Map<string, NoteFile & { content: string }>();
+  const withoutText = (f: NoteFile & { content: string }): NoteFile => ({
+    fileId: f.fileId,
+    noteId: f.noteId,
+    name: f.name,
+    hash: f.hash,
+    trashed: f.trashed,
+    parents: [...f.parents],
+  });
   let items: Item[] = [];
   let projects: Project[] = [];
   let tags: Tag[] = [];
@@ -208,6 +219,17 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     },
     async renameStoredFile(file, name) {
       return { ...file, fileName: name };
+    },
+    async listNoteFiles() {
+      if (!profile.storage) throw new StorageNotSetUpError();
+      return [...noteFiles.values()].map(withoutText);
+    },
+    async writeNoteFile(draft, existing) {
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const fileId = (existing && noteFiles.has(existing.fileId) ? existing.fileId : null) ?? newId();
+      const file = { fileId, noteId: draft.noteId, name: draft.name, hash: draft.hash, trashed: draft.trashed, parents: [], content: draft.content };
+      noteFiles.set(fileId, file);
+      return withoutText(file);
     },
     async freeCitekey(base) {
       return nextCitekey(base, new Set(items.map((i) => i.citekey).filter((k): k is string => !!k)));

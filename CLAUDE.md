@@ -2,6 +2,8 @@
 
 Qipu is one place for the whole academic reading-writing process: discover literature → save it → read it → read fieldnotes and sources → take notes → write papers.
 
+**Guiding principle: file over app** (Steph Ango, Obsidian; adopted 2026-12-08). The person's work must outlive Qipu: it lives in open, durable files they own and can read with any other tool, and Qipu is one way to work on them. In practice: PDFs stay in their Google Drive and are never altered; notes are plain Markdown and are copied as `.md` files to `Drive/Qipu/Notes/`; annotations can be written into the PDF as standard annotations; the library exports as CSL-JSON and BibTeX. When designing a feature, prefer formats other apps can open, avoid anything that only makes sense inside Qipu, and never lock data in.
+
 **Source of truth for what to build: `docs/ui-spec.md`.** Read it before any feature work. The clickable mockup is `docs/design/mockup-v3.html` (layout and flow only; the spec wins where they differ).
 
 ## The person you work with

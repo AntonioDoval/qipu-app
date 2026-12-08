@@ -15,6 +15,8 @@ import type {
   ItemPatch,
   ItemProject,
   ItemTag,
+  NoteFile,
+  NoteFileDraft,
   NoteVersion,
   PaletteSlot,
   Profile,
@@ -52,6 +54,17 @@ export interface QipuData {
   copyIntoStorage(sourceFileId: string, name: string): Promise<DriveFile>;
   /** Give a stored file a new name (never moves or deletes it). */
   renameStoredFile(file: DriveFile, name: string): Promise<DriveFile>;
+  /**
+   * The Markdown copies of notes kept in the user's storage (file over app). Throws
+   * StorageNotSetUpError when there is no Qipu folder yet.
+   */
+  listNoteFiles(): Promise<NoteFile[]>;
+  /**
+   * Write a note's copy: create it (existing null) or update it in place — new text (only when the
+   * fingerprint changed), new name, and into or out of the trash subfolder. Never deletes a file.
+   * `folderNames`: names for subfolders that do not exist yet ("Notas" / "Papelera" in Spanish).
+   */
+  writeNoteFile(draft: NoteFileDraft, existing: NoteFile | null, folderNames: { notes: string; trash: string }): Promise<NoteFile>;
   /** The first free citekey for this base: base, base+b, base+c… */
   freeCitekey(base: string): Promise<string>;
 

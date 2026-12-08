@@ -34,9 +34,10 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Public routes: landing and auth callbacks
+  // Public routes: homepage, privacy page and auth callbacks
   const isPublic =
     pathname === '/' ||
+    pathname === '/privacy' ||
     pathname.startsWith('/auth') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/auth');

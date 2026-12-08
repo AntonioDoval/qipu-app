@@ -9,13 +9,29 @@ import { foldText } from '@/lib/format';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
-import { copyFile, createFolder, downloadFile, DriveError, findFolder, renameFile, replaceFileContent, uploadFile } from './drive';
+import {
+  copyFile,
+  createFolder,
+  createNoteFile,
+  downloadFile,
+  DriveError,
+  findFolder,
+  listNoteFiles as listDriveNoteFiles,
+  renameFile,
+  replaceFileContent,
+  updateNoteFile,
+  uploadFile,
+  type DriveNoteFile,
+} from './drive';
 import type { QipuData } from './repository';
 import {
   ConflictError,
   DataError,
   StorageNotSetUpError,
+  NOTE_FOLDER_NAMES,
+  NOTE_TRASH_FOLDER_NAMES,
   TEXT_FOLDER_NAMES,
+  type NoteFile,
   type Annotation,
   type AnnotationDraft,
   type AnnotationKind,
@@ -177,6 +193,8 @@ export function createSupabaseData(
 ): QipuData {
   // Drive access tokens come from our server (lib/google/driveAuth); tests can pass their own.
   const textFolders = new Map<string, { id: string; name: string }>();
+  // The notes subfolder and its trash subfolder, per Qipu folder, found once per session.
+  const noteFolders = new Map<string, { notes?: string; trash?: string }>();
   const driveToken = options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken());
   // `userId` is only passed by tests (their database has no sign-in service); the app asks Supabase.
   let userId: string | null = options.userId ?? null;
@@ -187,6 +205,36 @@ export function createSupabaseData(
     if (error || !data.user) throw new DataError('You are not signed in.', error);
     userId = data.user.id;
     return userId;
+  }
+
+  /**
+   * The notes subfolder ("Notas"/"Notes") inside the Qipu folder, or its trash subfolder
+   * ("Papelera"/"Trash") inside it. With `create` names, a missing one is made; without, null.
+   */
+  async function noteFolder(token: string, root: string, which: 'notes' | 'trash', create: { notes: string; trash: string } | null): Promise<string | null> {
+    const known = noteFolders.get(root) ?? {};
+    noteFolders.set(root, known);
+    if (!known.notes) {
+      known.notes = (await findFolder(token, root, [...NOTE_FOLDER_NAMES, ...(create ? [create.notes] : [])]))?.id;
+      if (!known.notes && create) known.notes = (await createFolder(token, create.notes, root)).id;
+    }
+    if (which === 'notes' || !known.notes) return known.notes ?? null;
+    if (!known.trash) {
+      known.trash = (await findFolder(token, known.notes, [...NOTE_TRASH_FOLDER_NAMES, ...(create ? [create.trash] : [])]))?.id;
+      if (!known.trash && create) known.trash = (await createFolder(token, create.trash, known.notes)).id;
+    }
+    return known.trash ?? null;
+  }
+
+  function fromDriveNote(f: DriveNoteFile, trashId: string | null, trashed?: boolean): NoteFile {
+    return {
+      fileId: f.id,
+      noteId: f.noteId,
+      name: f.name,
+      hash: f.hash,
+      parents: f.parents,
+      trashed: trashed ?? (!!trashId && f.parents.includes(trashId)),
+    };
   }
 
   async function getItemRow(id: string): Promise<ItemRow | null> {
@@ -381,6 +429,49 @@ export function createSupabaseData(
     async renameStoredFile(file, name) {
       const renamed = await renameFile(await driveToken(), file.fileId, name);
       return { ...file, fileName: renamed.name, fileSize: renamed.size ?? file.fileSize };
+    },
+
+    async listNoteFiles() {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const token = await driveToken();
+      const [files, trashId] = await Promise.all([listDriveNoteFiles(token), noteFolder(token, profile.storage.folderId, 'trash', null)]);
+      return files.map((f) => fromDriveNote(f, trashId));
+    },
+
+    async writeNoteFile(draft, existing, names) {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const root = profile.storage.folderId;
+      const token = await driveToken();
+      const target = async () => (await noteFolder(token, root, draft.trashed ? 'trash' : 'notes', names))!;
+
+      if (existing) {
+        const sameText = existing.hash === draft.hash;
+        const moving = existing.trashed !== draft.trashed;
+        if (sameText && !moving && existing.name === draft.name) return existing;
+        try {
+          const to = moving ? await target() : null;
+          const updated = await updateNoteFile(
+            token,
+            existing.fileId,
+            { noteId: draft.noteId, name: draft.name, content: sameText ? null : draft.content, hash: draft.hash },
+            to ? { from: existing.parents, to } : undefined,
+          );
+          return fromDriveNote(updated, draft.trashed ? to : null, draft.trashed);
+        } catch (e) {
+          // Deleted in Drive meanwhile: make it again below.
+          if (!(e instanceof DriveError) || e.status !== 404) throw e;
+        }
+      }
+      try {
+        return fromDriveNote(await createNoteFile(token, await target(), draft), null, draft.trashed);
+      } catch (e) {
+        // The subfolder was removed meanwhile: look for it (or make it) again, once.
+        if (!(e instanceof DriveError) || e.status !== 404) throw e;
+        noteFolders.delete(root);
+        return fromDriveNote(await createNoteFile(token, await target(), draft), null, draft.trashed);
+      }
     },
 
     async freeCitekey(base) {
