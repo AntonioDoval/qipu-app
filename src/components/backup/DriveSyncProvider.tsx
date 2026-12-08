@@ -4,8 +4,8 @@
 //   Notes → a Markdown copy each, in the "Notas"/"Notes" subfolder.
 //   Pasted texts → a Markdown copy each, in the Qipu folder itself, next to the PDFs, named like a
 //     PDF would be. Read-only in Qipu (a library item, like a PDF).
-//   Trash → items in Qipu's trash have their file (copy or PDF) in the "Papelera"/"Trash" subfolder
-//     of the Qipu folder, and get it back where it was when restored.
+//   Trash → items in Qipu's trash have their files (Markdown copy, or PDF and its .txt copy) in the
+//     "Papelera"/"Trash" subfolder of the Qipu folder, and get them back where they were when restored.
 // It runs once when Qipu opens (catching up on anything missed, e.g. while the Drive key had
 // expired) and a few seconds after any change. Only copies that are missing or out of date are
 // written. Qipu never deletes these files.
@@ -116,15 +116,19 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
         setStatus((s) => ({ ...s, files: countFiles() }));
       }
 
-      // PDFs follow their item into Qipu's trash folder and back out. One file that cannot be moved
-      // (e.g. it lives in a folder Qipu cannot reach) does not stop the rest.
+      // PDFs, and their plain-text .txt copies, follow their item into Qipu's trash folder and back
+      // out (the .txt back to its "textoplano" folder). One file that cannot be moved (e.g. it lives
+      // in a folder Qipu cannot reach) does not stop the rest.
+      const storedFiles = (i: Item) =>
+        [i.contentSource === 'drive_pdf' ? i.drive?.fileId : null, (i.metadata.plainText as { fileId?: string } | undefined)?.fileId].filter(
+          (id): id is string => !!id,
+        );
       const inTrash = new Map((await data.listTrashFolder()).map((f) => [f.fileId, f]));
-      for (const item of trashed.filter(isPdf)) {
-        if (inTrash.has(item.drive!.fileId)) continue;
-        await data.moveStoredFileToTrash(item.drive!.fileId, names.trash).catch(keepGoing);
+      for (const fileId of trashed.flatMap(storedFiles)) {
+        if (!inTrash.has(fileId)) await data.moveStoredFileToTrash(fileId, names.trash).catch(keepGoing);
       }
-      for (const item of live.filter(isPdf)) {
-        const there = inTrash.get(item.drive!.fileId);
+      for (const fileId of live.flatMap(storedFiles)) {
+        const there = inTrash.get(fileId);
         if (there) await data.moveStoredFileOutOfTrash(there).catch(keepGoing);
       }
       blockedAt.current = 0;
