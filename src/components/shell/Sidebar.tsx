@@ -1,12 +1,12 @@
 'use client';
 
 // The left sidebar, the same everywhere:
-//   search everything · All items (A–Z) · Projects (tree with their items) · Tags (tree) · Trash (with count) · Settings
+//   search everything · Library (the whole library, no filters) · Projects (tree with their items) · Tags (tree) · Trash (with count) · Settings
 
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Folder, FolderOpen, Hash, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Folder, FolderOpen, Hash, Library, Plus, Search, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -17,14 +17,15 @@ import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
 import { tagAndParents, tagLabel } from '@/lib/tags';
+import type { LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 import { KindIcon } from './KindIcon';
 import { SettingsMenu } from './SettingsMenu';
 import { useShell } from './ShellProvider';
 
-type Section = 'all' | 'projects' | 'tags';
+type Section = 'projects' | 'tags';
 
-const DEFAULT_SECTIONS: Record<Section, boolean> = { all: false, projects: true, tags: true };
+const DEFAULT_SECTIONS: Record<Section, boolean> = { projects: true, tags: true };
 
 function useOpenSections() {
   const [open, setOpen] = useStored<Record<Section, boolean>>('qipu.sidebar.sections', DEFAULT_SECTIONS);
@@ -49,11 +50,6 @@ export function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const currentId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
-
-  const sortedItems = useMemo(
-    () => [...items].sort((a, b) => foldText(a.title).localeCompare(foldText(b.title))),
-    [items],
-  );
 
   // Items directly in each project, A–Z.
   const itemsByProject = useMemo(() => {
@@ -103,6 +99,11 @@ export function Sidebar() {
   };
   const showTag = (path: string) => {
     ui.setTag(path);
+    go('/library');
+  };
+  // The whole library: no project, tag, keyword, kind or search, and out of the trash.
+  const showLibrary = () => {
+    ui.resetAll();
     go('/library');
   };
   const showTrash = () => {
@@ -200,14 +201,16 @@ export function Sidebar() {
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <SectionHeader label={t('allItems')} count={items.length} open={open.all} onToggle={() => toggleSection('all')} />
-            {open.all && (
-              <div className="-mt-2">
-                {sortedItems.map((i) => (
-                  <ItemRow key={i.id} item={i} current={i.id === currentId} onOpen={go} indent={22} />
-                ))}
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={showLibrary}
+              aria-current={(inLibrary && !ui.trash && isWholeLibrary(ui.query)) || undefined}
+              className="-my-0.5 flex items-center gap-1 rounded px-1 py-0.5 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:text-ink"
+            >
+              <Library size={12} strokeWidth={1.8} />
+              {t('library')}
+              <span className="ml-1 normal-case text-stone">{items.length}</span>
+            </button>
 
             <div>
               <SectionHeader
@@ -293,6 +296,11 @@ export function Sidebar() {
 
 const rowClass =
   'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[12.5px] text-ink hover:bg-sand';
+
+/** No filter or search on: the library as a whole. */
+function isWholeLibrary(q: LibraryQuery): boolean {
+  return !q.text && !q.fullText && q.kind === 'all' && !q.projectId && !q.tag && !q.keyword && !q.has.length;
+}
 
 function SectionHeader(props: {
   label: string;

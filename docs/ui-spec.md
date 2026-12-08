@@ -57,7 +57,7 @@ From left to right:
 
 ```
 [ 🔍 Search everything… ]
-▸ All items                (collapsible, every item and note, A to Z)
+Library  12               (opens the whole library, no filters)
 ▾ Projects            +
    ▸ Thesis
        ▾ Ch. 2 — The Huancayo feria
@@ -69,7 +69,7 @@ Trash · Settings
 ```
 
 - **Search everything:** typing shows matching items, notes, projects and tags, grouped. Enter opens the first result. It is independent of the Library search.
-- **All items:** collapsible list of every item and note, alphabetical. Collapsed by default.
+- **Library** (decided 2026-12-08, replacing the old "All items" list): opens the Library with every filter, search and the Trash view cleared. The number of items and notes sits next to it. No dropdown.
 - **Projects:**
   - **+** creates a project. Hover a project and press its **+** to create a subproject (max depth 20).
   - **▸ / ▾** opens a project in place, showing its subprojects and its items and notes.
