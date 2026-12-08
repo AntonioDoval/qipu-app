@@ -567,7 +567,7 @@ function NoteConnections({ note, onOpenPassage }: { note: Item; onOpenPassage: (
           <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('mentions')}</h3>
           {mentions.map((i) => (
             <Link key={i.id} href={`/item/${i.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind={i.kind} size={13} />
+              <KindIcon kind={i.kind} type={i.type} size={13} />
               <span className="truncate">{i.title}</span>
             </Link>
           ))}

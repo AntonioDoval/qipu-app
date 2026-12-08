@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { Download, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
+import { SearchPick } from '@/components/ui/SearchPick';
 import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { toBibtex } from '@/lib/export/bibtex';
@@ -33,12 +34,19 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
   const uploads = useUploads();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  const [tag, setTag] = useState('');
 
   const ids = items.map((i) => i.id);
   const toProcess = items.filter((i) => i.contentSource === 'drive_pdf' && i.drive && !isProcessed(i));
   const exportable = items.filter((i) => i.kind !== 'note');
-  const tagOptions = [...new Set([...lib.facts.tagPathsByItem.values()].flat())].sort();
+  const tagOptions = [...new Set([...[...lib.facts.tagPathsByItem.values()].flat(), ...lib.tags.map((tg) => tg.path)])]
+    .sort()
+    .map((path) => ({ id: path, label: tagLabel(path) }));
+  const byId = new Map(lib.projects.map((p) => [p.id, p]));
+  const projectPath = (id: string): string => {
+    const p = byId.get(id);
+    return p ? (p.parentId && byId.has(p.parentId) ? `${projectPath(p.parentId)} / ${p.name}` : p.name) : '';
+  };
+  const projectOptions = lib.projects.filter((p) => !p.archived).map((p) => ({ id: p.id, label: projectPath(p.id) }));
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -51,19 +59,21 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
     }
   };
 
-  const addTag = (close: () => void) =>
+  /** An existing tag, or a new one made from what was typed (created on the way). */
+  const addTag = (typed: string, close: () => void) =>
     run(async () => {
-      const path = toTagPath(tag);
+      const path = toTagPath(typed);
       if (!path) return;
       await getData().addTagToItems(ids, path);
       await lib.reload();
-      setTag('');
       close();
       toast(t('tagged', { tag: tagLabel(path), count: ids.length }));
     });
 
-  const addToProject = (projectId: string, name: string, close: () => void) =>
+  /** An existing project (id), or a new one with this name (null id). */
+  const addToProject = (existing: string | null, name: string, close: () => void) =>
     run(async () => {
+      const projectId = existing ?? (await getData().createProject({ name })).id;
       for (const id of ids) {
         const current = [...(lib.facts.projectIdsByItem.get(id) ?? [])];
         if (!current.includes(projectId)) await getData().setItemProjects(id, [...current, projectId]);
@@ -115,60 +125,34 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
         </button>
       ) : (
         <>
-          <Popover button={() => <><TagIcon size={14} /> {t('tag')}</>} buttonClassName={button} panelClassName="w-64">
+          <Popover button={() => <><TagIcon size={14} /> {t('tag')}</>} buttonClassName={button} panelClassName="w-72">
             {(close) => (
-              <form
-                className="flex flex-col gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void addTag(close);
-                }}
-              >
-                <label className="flex flex-col gap-1 text-[13px]">
-                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('tagLabel')}</span>
-                  <input
-                    autoFocus
-                    value={tag}
-                    onChange={(e) => setTag(e.target.value)}
-                    list="qipu-batch-tags"
-                    placeholder={t('tagPlaceholder')}
-                    className="rounded-md border border-dust bg-surface px-2 py-1 placeholder:text-stone"
-                  />
-                  <datalist id="qipu-batch-tags">
-                    {tagOptions.map((p) => (
-                      <option key={p} value={tagLabel(p)} />
-                    ))}
-                  </datalist>
-                </label>
-                <button type="submit" disabled={busy || !tag.trim()} className="self-end rounded-md bg-accent px-3 py-1 text-[13px] text-paper disabled:opacity-50">
-                  {t('add')}
-                </button>
-              </form>
+              <SearchPick
+                options={tagOptions}
+                placeholder={t('tagSearch')}
+                createLabel={(x) => t('createTag', { tag: tagLabel(toTagPath(x) ?? x) })}
+                emptyLabel={t('noTags')}
+                icon={<TagIcon size={13} />}
+                busy={busy}
+                onPick={(o) => void addTag(o.id, close)}
+                onCreate={(x) => void addTag(x, close)}
+              />
             )}
           </Popover>
 
-          <Popover button={() => <><ProjectIcon size={14} /> {t('project')}</>} buttonClassName={button} panelClassName="w-64 p-1">
-            {(close) =>
-              lib.projects.length ? (
-                <div role="menu" className="flex max-h-72 flex-col overflow-y-auto">
-                  {lib.projects.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      role="menuitem"
-                      disabled={busy}
-                      onClick={() => void addToProject(p.id, p.name, close)}
-                      className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-softer"
-                    >
-                      <ProjectIcon size={13} className="shrink-0 text-sage" />
-                      <span className="truncate">{p.name}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="p-2 text-[13px] italic text-sage">{t('noProjects')}</p>
-              )
-            }
+          <Popover button={() => <><ProjectIcon size={14} /> {t('project')}</>} buttonClassName={button} panelClassName="w-72">
+            {(close) => (
+              <SearchPick
+                options={projectOptions}
+                placeholder={t('projectSearch')}
+                createLabel={(x) => t('createProject', { project: x })}
+                emptyLabel={t('noProjects')}
+                icon={<ProjectIcon size={13} />}
+                busy={busy}
+                onPick={(o) => void addToProject(o.id, o.label, close)}
+                onCreate={(x) => void addToProject(null, x, close)}
+              />
+            )}
           </Popover>
 
           {toProcess.length > 0 && (

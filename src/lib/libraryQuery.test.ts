@@ -7,6 +7,7 @@ import {
   nextSort,
   projectAndDescendants,
   quickMatch,
+  searchSuggestions,
   sortItems,
   type LibraryFacts,
   type LibraryQuery,
@@ -47,9 +48,10 @@ describe('quick search', () => {
 });
 
 describe('filters', () => {
-  it('filters by kind', () => {
-    expect(filterItems(items, query({ kind: 'note' }), facts).every((i) => i.kind === 'note')).toBe(true);
-    expect(filterItems(items, query({ kind: 'source' }), facts)).toHaveLength(3);
+  it('filters by kind (each kind turned off on its own)', () => {
+    expect(filterItems(items, query({ hiddenKinds: ['bibliography', 'source'] }), facts).every((i) => i.kind === 'note')).toBe(true);
+    expect(filterItems(items, query({ hiddenKinds: ['bibliography', 'note'] }), facts)).toHaveLength(3);
+    expect(filterItems(items, query({ hiddenKinds: ['note'] }), facts).some((i) => i.kind === 'note')).toBe(false);
   });
   it('a project includes its subprojects', () => {
     const thesis = projects.find((p) => p.name === 'Thesis')!;
@@ -70,7 +72,6 @@ describe('filters', () => {
       'Argonauts of the Western Pacific',
       'Entrevista a Doña R., comerciante de papa',
     ]);
-    expect(titles(filterItems(items, query({ has: ['notes'] }), facts))).toEqual(['Argonauts of the Western Pacific']);
     expect(filterItems(items, query({ has: ['pdf'] }), facts).every((i) => i.contentSource === 'drive_pdf')).toBe(true);
   });
   it('full-text mode shows only the items the search found', () => {
@@ -96,5 +97,23 @@ describe('sorting', () => {
     expect(nextSort({ key: 'title', dir: 'asc' }, 'title')).toEqual({ key: 'title', dir: 'desc' });
     expect(nextSort({ key: 'title', dir: 'asc' }, 'modified')).toEqual({ key: 'modified', dir: 'desc' });
     expect(nextSort({ key: 'created', dir: 'desc' }, 'authors')).toEqual({ key: 'authors', dir: 'asc' });
+  });
+});
+
+describe('searchSuggestions', () => {
+  const tree = [
+    { id: 'p1', name: 'Thesis', parentId: null, archived: false },
+    { id: 'p2', name: 'Ch. 2 — La feria', parentId: 'p1', archived: false },
+    { id: 'p3', name: 'Ferias viejas', parentId: null, archived: true },
+  ] as unknown as Project[];
+
+  it('offers matching tags first, then projects with their place; ignores accents and archived projects', () => {
+    expect(searchSuggestions('fer', ['andes/feria', 'exchange', 'férias_2025'], tree)).toEqual([
+      { kind: 'tag', path: 'férias_2025', label: 'férias 2025' },
+      { kind: 'tag', path: 'andes/feria', label: 'andes/feria' },
+      { kind: 'project', id: 'p2', label: 'Thesis / Ch. 2 — La feria' },
+    ]);
+    expect(searchSuggestions('  ', ['andes'], tree)).toEqual([]);
+    expect(searchSuggestions('#and', ['andes'], [])).toEqual([{ kind: 'tag', path: 'andes', label: 'andes' }]);
   });
 });

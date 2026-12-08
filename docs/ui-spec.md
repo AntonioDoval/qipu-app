@@ -85,9 +85,9 @@ Trash · Settings
 
 ### Search bar (independent from the sidebar)
 - Typing filters by **title and author** instantly. **Enter** searches the **full text** (PDF text, pasted text and notes) and shows the matching passage under each title.
-- **All · Bibliography · Sources · Notes** switch. **All** includes notes.
+- **Suggestions while typing** (decided 2026-12-08): tags and projects whose name matches show under the search bar (projects with their place, "Thesis / Ch. 2"). Choosing one (click, or ↑↓ and Enter) filters the library by it; Enter with nothing chosen searches the full text.
 - **Items | Annotations** toggle (see §7).
-- **Filter** button: project, tag, type, year, has PDF / annotations / notes. Active filters show as removable badges.
+- **Filter** button (decided 2026-12-08), only: **Notes · Sources · Bibliography** as three buttons, each on or off on its own (all on by default), and two on/off switches, **has PDF** and **has annotations**. Tags and projects are filtered from the sidebar or the search suggestions. Active filters show as removable badges.
 - **+ Add** button (items) and **+ New note**; **Columns** picker.
 
 ### List
@@ -105,7 +105,7 @@ Trash · Settings
 - **Smart dates:** "14:32" (today) → "Yesterday" → "Mon" → "12 Mar" (this year) → "12 Mar 2024". Full timestamp on hover. Dates follow the ES/EN setting.
 - Click a header to sort; click again to flip the order. A column picker shows/hides columns (remembered).
 - **Every badge is clickable:** tag → Library filtered by that tag; project → Library filtered by that project; item or note → opens it. In list rows, clicking a badge filters instead of selecting the row.
-- **Multi-select actions:** add tags, add to project, move to trash. For Bibliography items only:
+- **Multi-select actions:** add tags, add to project, move to trash. **Add tag** and **Add to project** open a small search box over the existing ones, with **Create tag / project «…»** when nothing matches (decided 2026-12-08). For Bibliography items only:
   - **Copy citations** (APA 6/7, Chicago, MLA, any CSL style), formatted with italics, sorted alphabetically, ready to paste into a paper's bibliography
   - export BibTeX / RIS
 - Right panel: details of the selected item.
@@ -270,7 +270,7 @@ Each step is tried on staging before the next.
 
 ### Icons and colors (decided 2026-12-08)
 - **One icon family (Lucide), one line weight**, all in `src/components/ui/icons.tsx`: screens import icons only from there, so changing an icon or the family is a one-file change.
-- **One icon per kind, everywhere** (library, menus, upload, panels): **Note** = pencil, **Source** = notebook with pen, **Bibliography** = open book. **Library** = shelf of books.
+- **One icon per kind, everywhere** (library, menus, upload, panels): **Note** = pencil, **Source** = notebook with pen, **Bibliography** = open book; bibliography that is not a whole book (article, chapter, thesis, report…) shows a **page with a folded corner**. **Library** = shelf of books.
 - **Kind colors, a little stronger:** Bibliography blue, Source green, Note violet (tokens `kindBibliography`, `kindSource`, `kindNote`).
 - **Dark theme prepared, not on:** every color token also has a dark value (`C_DARK` in `tokens.ts`), written as CSS variables under `:root[data-theme="dark"]`. Turning it on later = setting that attribute (and a switch in Settings).
 

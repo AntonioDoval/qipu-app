@@ -3,11 +3,10 @@
 
 import type { Item, ItemKind, Project, SearchHit } from '@/data/types';
 import { foldText } from './format';
-import { isTagUnder } from './tags';
+import { isTagUnder, tagLabel } from './tags';
 import { hasKeyword, itemKeywords } from './keywords';
 
-export type KindFilter = 'all' | ItemKind;
-export type HasFilter = 'pdf' | 'annotations' | 'notes';
+export type HasFilter = 'pdf' | 'annotations';
 export type SortKey = 'kind' | 'title' | 'authors' | 'year' | 'created' | 'modified';
 export type SortDir = 'asc' | 'desc';
 
@@ -16,7 +15,8 @@ export interface LibraryQuery {
   text: string;
   /** Set when Enter was pressed: the text searched in full text (titles, authors, notes, PDF pages). */
   fullText: string | null;
-  kind: KindFilter;
+  /** Kinds turned off in the filter (all three are shown by default). */
+  hiddenKinds: ItemKind[];
   projectId: string | null;
   tag: string | null;
   /** A document keyword (the quiet layer under tags). */
@@ -28,7 +28,7 @@ export interface LibraryQuery {
 export const DEFAULT_QUERY: LibraryQuery = {
   text: '',
   fullText: null,
-  kind: 'all',
+  hiddenKinds: [],
   projectId: null,
   tag: null,
   keyword: null,
@@ -75,14 +75,13 @@ export function quickMatch(item: Item, text: string): boolean {
 export function filterItems(items: Item[], q: LibraryQuery, facts: LibraryFacts): Item[] {
   const inProject = q.projectId ? projectAndDescendants(facts.projects, q.projectId) : null;
   return items.filter((item) => {
-    if (q.kind !== 'all' && item.kind !== q.kind) return false;
+    if (q.hiddenKinds.includes(item.kind)) return false;
     if (inProject && ![...(facts.projectIdsByItem.get(item.id) ?? [])].some((p) => inProject.has(p))) return false;
     if (q.tag && !(facts.tagPathsByItem.get(item.id) ?? []).some((path) => isTagUnder(path, q.tag!))) return false;
     if (q.keyword && !hasKeyword(item, q.keyword)) return false;
     for (const h of q.has) {
       if (h === 'pdf' && item.contentSource !== 'drive_pdf') return false;
       if (h === 'annotations' && !facts.annotationCount.get(item.id)) return false;
-      if (h === 'notes' && !facts.noteCount.get(item.id)) return false;
     }
     if (q.fullText) return facts.fullTextHits?.has(item.id) ?? false;
     return quickMatch(item, q.text);
@@ -127,4 +126,38 @@ export function nextSort(current: LibraryQuery['sort'], key: SortKey): LibraryQu
   if (current.key === key) return { key, dir: current.dir === 'asc' ? 'desc' : 'asc' };
   const newestFirst = key === 'created' || key === 'modified' || key === 'year';
   return { key, dir: newestFirst ? 'desc' : 'asc' };
+}
+
+/** A tag or project offered under the search bar, to use as a filter. */
+export type Suggestion = { kind: 'tag'; path: string; label: string } | { kind: 'project'; id: string; label: string };
+
+/**
+ * Tags and projects whose name matches what is typed (accents and case ignored): names that start
+ * with it first. A project shows its place ("Thesis / Ch. 2"). At most `max` of each.
+ */
+export function searchSuggestions(text: string, tagPaths: string[], projects: Project[], max = 4): Suggestion[] {
+  const q = foldText(text.trim().replace(/^#/, ''));
+  if (!q) return [];
+  const rank = (label: string) => {
+    const f = foldText(label);
+    if (f.startsWith(q)) return 0;
+    if (f.split(/[\s/_-]+/).some((w) => w.startsWith(q))) return 1;
+    return f.includes(q) ? 2 : -1;
+  };
+  const best = <T extends Suggestion>(list: T[]) =>
+    list
+      .map((s) => ({ s, r: rank(s.label) }))
+      .filter((x) => x.r >= 0)
+      .sort((a, b) => a.r - b.r || a.s.label.localeCompare(b.s.label))
+      .slice(0, max)
+      .map((x) => x.s);
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  const pathOf = (p: Project): string => {
+    const names = [p.name];
+    for (let up = p.parentId ? byId.get(p.parentId) : undefined; up && names.length < 10; up = up.parentId ? byId.get(up.parentId) : undefined) names.unshift(up.name);
+    return names.join(' / ');
+  };
+  const tags = best(tagPaths.map((path): Suggestion & { kind: 'tag' } => ({ kind: 'tag', path, label: tagLabel(path) })));
+  const projs = best(projects.filter((p) => !p.archived).map((p): Suggestion & { kind: 'project' } => ({ kind: 'project', id: p.id, label: pathOf(p) })));
+  return [...tags, ...projs];
 }

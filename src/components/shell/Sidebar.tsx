@@ -299,7 +299,7 @@ const rowClass =
 
 /** No filter or search on: the library as a whole. */
 function isWholeLibrary(q: LibraryQuery): boolean {
-  return !q.text && !q.fullText && q.kind === 'all' && !q.projectId && !q.tag && !q.keyword && !q.has.length;
+  return !q.text && !q.fullText && !q.hiddenKinds.length && !q.projectId && !q.tag && !q.keyword && !q.has.length;
 }
 
 function SectionHeader(props: {
@@ -370,7 +370,7 @@ function ItemRow(props: { item: Item; current: boolean; onOpen: (href: string) =
       className={`${rowClass} aria-[current]:bg-soft aria-[current]:text-accent`}
       style={{ paddingLeft: props.indent }}
     >
-      <KindIcon kind={item.kind} size={13} />
+      <KindIcon kind={item.kind} type={item.type} size={13} />
       <span className="truncate">{item.title}</span>
     </button>
   );

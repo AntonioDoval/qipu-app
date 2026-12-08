@@ -146,7 +146,7 @@ export function ItemDetails({
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2">
         <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-sage">
-          <KindIcon kind={item.kind} size={13} />
+          <KindIcon kind={item.kind} type={item.type} size={13} />
           {typeLabel(item)}
         </p>
         <h2 className="font-display text-[17px] font-medium leading-snug text-balance">{item.title}</h2>

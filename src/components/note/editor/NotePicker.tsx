@@ -86,7 +86,7 @@ export function NotePicker(props: {
         >
           {o.kind === 'item' && (
             <>
-              <KindIcon kind={o.item.kind} size={14} />
+              <KindIcon kind={o.item.kind} type={o.item.type} size={14} />
               <span className="min-w-0 flex-1 truncate">{o.item.title}</span>
               {o.item.kind !== 'note' && (
                 <span className="shrink-0 font-mono text-[10.5px] text-stone">

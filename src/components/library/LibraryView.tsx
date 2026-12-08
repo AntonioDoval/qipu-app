@@ -6,15 +6,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { OpenExternalIcon, ArrowDown, ArrowUp, BibliographyIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, NoteIcon, PdfIcon, Plus, Search, SlidersHorizontal, SourceIcon, X } from '@/components/ui/icons';
+import { ArrowDown, ArrowUp, BibliographyIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, X } from '@/components/ui/icons';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { getData, storedFolderUrl, type Item } from '@/data';
+import { getData, storedFolderUrl, type Item, type ItemKind } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort, splitSnippet } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
-import { filterItems, sortItems, type HasFilter, type KindFilter, type SortKey } from '@/lib/libraryQuery';
+import { filterItems, searchSuggestions, sortItems, type HasFilter, type SortKey, type Suggestion } from '@/lib/libraryQuery';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
@@ -52,8 +52,8 @@ const DENSITY = [
 ] as const;
 const DEFAULT_DENSITY = 1;
 
-const KINDS: KindFilter[] = ['all', 'bibliography', 'source', 'note'];
-const HAS: HasFilter[] = ['pdf', 'annotations', 'notes'];
+const KINDS: ItemKind[] = ['note', 'source', 'bibliography'];
+const HAS: HasFilter[] = ['pdf', 'annotations'];
 const SORTABLE: Partial<Record<Column, SortKey>> = {
   kind: 'kind',
   title: 'title',
@@ -137,14 +137,46 @@ export function LibraryView() {
     () => [...new Set([...lib.facts.tagPathsByItem.values()].flat())].sort(),
     [lib.facts.tagPathsByItem],
   );
-  const activeFilters = !!(query.kind !== 'all' || query.projectId || query.tag || query.keyword || query.has.length);
-  const filterCount = (query.kind !== 'all' ? 1 : 0) + (query.projectId ? 1 : 0) + (query.tag ? 1 : 0) + query.has.length;
+  const activeFilters = !!(query.hiddenKinds.length || query.projectId || query.tag || query.keyword || query.has.length);
+  // The filter button counts what its panel sets (kinds turned off, "has"); tags and projects show as badges.
+  const filterCount = query.hiddenKinds.length + query.has.length;
+
+  // Suggestions under the search bar: tags and projects whose name matches, to use as filters.
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestIndex, setSuggestIndex] = useState(-1);
+  const suggestions = useMemo(
+    () => searchSuggestions(query.text, [...new Set([...tagOptions, ...lib.tags.map((tg) => tg.path)])], lib.projects),
+    [query.text, tagOptions, lib.tags, lib.projects],
+  );
+  const showSuggestions = suggestOpen && suggestions.length > 0;
+  const pickSuggestion = (s: Suggestion) => {
+    if (s.kind === 'tag') ui.setTag(s.path);
+    else ui.setProject(s.id);
+    ui.setText('');
+    setSuggestIndex(-1);
+    setSuggestOpen(false);
+  };
   const heading = ui.trash ? t('trashTitle') : t('title');
   const show = (c: Column) => ui.columns.includes(c);
 
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') void ui.runFullText();
-    if (e.key === 'Escape') ui.clearFullText();
+    if (showSuggestions && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const n = suggestions.length;
+      setSuggestIndex((i) => (e.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n));
+      return;
+    }
+    if (e.key === 'Enter') {
+      if (showSuggestions && suggestIndex >= 0) pickSuggestion(suggestions[suggestIndex]);
+      else {
+        setSuggestOpen(false);
+        void ui.runFullText();
+      }
+    }
+    if (e.key === 'Escape') {
+      if (showSuggestions) setSuggestOpen(false);
+      else ui.clearFullText();
+    }
   };
 
   const panel = selected ? (
@@ -220,11 +252,22 @@ export function LibraryView() {
       {/* Search, kind, filters, columns */}
       {!ui.trash && (
         <div className="flex flex-wrap items-center gap-2 border-b border-sand px-5 py-1.5 md:px-6">
-          <label className="flex min-w-0 flex-[1_1_260px] items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
+          <div className="relative flex min-w-0 flex-[1_1_260px]">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
             <Search size={14} className="shrink-0 text-sage" />
             <input
               value={query.text}
-              onChange={(e) => ui.setText(e.target.value)}
+              onChange={(e) => {
+                ui.setText(e.target.value);
+                setSuggestOpen(true);
+                setSuggestIndex(-1);
+              }}
+              onFocus={() => setSuggestOpen(true)}
+              onBlur={() => setSuggestOpen(false)}
+              role="combobox"
+              aria-expanded={showSuggestions}
+              aria-controls="qipu-search-suggestions"
+              aria-activedescendant={showSuggestions && suggestIndex >= 0 ? `qipu-suggestion-${suggestIndex}` : undefined}
               onKeyDown={onSearchKey}
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchPlaceholder')}
@@ -236,6 +279,36 @@ export function LibraryView() {
               </button>
             )}
           </label>
+          {showSuggestions && (
+            <ul
+              id="qipu-search-suggestions"
+              role="listbox"
+              aria-label={t('suggestions')}
+              className="absolute left-0 right-0 top-full z-40 mt-1 flex flex-col rounded-md border border-dust bg-surface p-1 shadow-lg"
+            >
+              {suggestions.map((sg, i) => (
+                <li
+                  key={sg.kind === 'tag' ? `t-${sg.path}` : `p-${sg.id}`}
+                  id={`qipu-suggestion-${i}`}
+                  role="option"
+                  aria-selected={i === suggestIndex}
+                  // mousedown: before the search box loses focus and closes the list
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    pickSuggestion(sg);
+                  }}
+                  onMouseEnter={() => setSuggestIndex(i)}
+                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] aria-selected:bg-softer"
+                >
+                  {sg.kind === 'tag' ? <TagIcon size={13} className="shrink-0 text-sage" /> : <ProjectIcon size={13} className="shrink-0 text-sage" />}
+                  <span className="truncate">{sg.label}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[10.5px] uppercase tracking-wider text-stone">{t(sg.kind === 'tag' ? 'suggestTag' : 'suggestProject')}</span>
+                </li>
+              ))}
+              <li className="px-2 pb-0.5 pt-1 text-[11.5px] text-stone">{t('suggestHint')}</li>
+            </ul>
+          )}
+          </div>
 
           <Popover
             button={() => (
@@ -248,55 +321,34 @@ export function LibraryView() {
             panelClassName="w-72"
           >
             <div className="flex flex-col gap-3 text-[13px]">
-              <label className="flex flex-col gap-1">
-                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('kind')}</span>
-                <select value={query.kind} onChange={(e) => ui.setKind(e.target.value as KindFilter)} className="rounded-md border border-dust bg-surface px-2 py-1">
-                  {KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {k === 'all' ? t('all') : tKinds(k)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('project')}</span>
-                <select
-                  value={query.projectId ?? ''}
-                  onChange={(e) => ui.setProject(e.target.value || null)}
-                  className="rounded-md border border-dust bg-surface px-2 py-1"
-                >
-                  <option value="">{t('anyProject')}</option>
-                  {lib.projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('tag')}</span>
-                <select
-                  value={query.tag ?? ''}
-                  onChange={(e) => ui.setTag(e.target.value || null)}
-                  className="rounded-md border border-dust bg-surface px-2 py-1"
-                >
-                  <option value="">{t('anyTag')}</option>
-                  {tagOptions.map((path) => (
-                    <option key={path} value={path}>
-                      {tagLabel(path)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <fieldset className="flex flex-col gap-1">
-                <legend className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('has')}</legend>
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('show')}</span>
+                <div className="flex gap-1.5">
+                  {KINDS.map((k) => {
+                    const on = !query.hiddenKinds.includes(k);
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => ui.toggleKind(k)}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-dust px-2 py-1.5 text-[12.5px] text-stone aria-pressed:border-accent2 aria-pressed:bg-softer aria-pressed:text-ink"
+                      >
+                        <KindIcon kind={k} size={14} className={on ? '' : 'opacity-40'} /> {tKinds(k)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('has')}</span>
                 {HAS.map((h) => (
-                  <label key={h} className="flex items-center gap-2">
-                    <input type="checkbox" checked={query.has.includes(h)} onChange={() => ui.toggleHas(h)} className="accent-accent" />
-                    {t(h === 'pdf' ? 'hasPdf' : h === 'annotations' ? 'hasAnnotations' : 'hasNotes')}
+                  <label key={h} className="flex cursor-pointer items-center justify-between gap-2">
+                    {t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}
+                    <Switch on={query.has.includes(h)} onChange={() => ui.toggleHas(h)} label={t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')} />
                   </label>
                 ))}
-              </fieldset>
+              </div>
             </div>
           </Popover>
 
@@ -347,13 +399,15 @@ export function LibraryView() {
       {/* Active filters as removable badges */}
       {!ui.trash && (activeFilters || query.fullText) && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
-          {query.kind !== 'all' && <Badge onRemove={() => ui.setKind('all')}>{t('kindBadge', { kind: tKinds(query.kind) })}</Badge>}
+          {query.hiddenKinds.map((k) => (
+            <Badge key={k} onRemove={() => ui.toggleKind(k)}>{t('kindHidden', { kind: tKinds(k) })}</Badge>
+          ))}
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
           {query.tag && <Badge onRemove={() => ui.setTag(null)}>#{tagLabel(query.tag)}</Badge>}
           {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
           {query.has.map((h) => (
             <Badge key={h} onRemove={() => ui.toggleHas(h)}>
-              {t('has')}: {t(h === 'pdf' ? 'hasPdf' : h === 'annotations' ? 'hasAnnotations' : 'hasNotes')}
+              {t('has')}: {t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}
             </Badge>
           ))}
           {query.fullText && <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge>}
@@ -572,7 +626,7 @@ function Row(props: {
     kind: (
       <td key="kind" className={`qipu-col-kind ${cell}`}>
         <span className="flex min-w-0 items-center gap-1.5 leading-snug" title={props.typeLabel}>
-          <KindIcon kind={item.kind} size={14} />
+          <KindIcon kind={item.kind} type={item.type} size={14} />
           <span className="truncate font-mono text-[0.76em] text-sage">{props.typeLabel}</span>
         </span>
       </td>
@@ -736,5 +790,21 @@ function TrashFolderLink() {
     <span title={folder === null ? t('noTrashFolder') : undefined} className={`${look} cursor-default text-stone`}>
       <OpenExternalIcon size={13} /> {t('openTrashFolder')}
     </span>
+  );
+}
+
+/** An on/off switch. */
+function Switch({ on, onChange, label }: { on: boolean; onChange: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onChange}
+      className="relative h-[18px] w-8 shrink-0 rounded-full bg-dust transition-colors aria-checked:bg-accent"
+    >
+      <span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-surface shadow transition-[left] ${on ? 'left-[16px]' : 'left-[2px]'}`} />
+    </button>
   );
 }

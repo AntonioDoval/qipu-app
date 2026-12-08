@@ -19,7 +19,7 @@ export function ItemPlaceholder() {
       <div className="mx-auto mt-16 flex max-w-lg flex-col items-center gap-3 px-6 text-center">
         {item ? (
           <>
-            <KindIcon kind={item.kind} size={28} />
+            <KindIcon kind={item.kind} type={item.type} size={28} />
             <h1 className="font-display text-[22px] font-medium">{item.title}</h1>
             <p className="text-[14px] text-sage">{t('comingSoon')}</p>
           </>

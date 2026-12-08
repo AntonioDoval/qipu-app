@@ -5,8 +5,8 @@
 // Sorting and visible columns are also remembered in this browser.
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { getData, type Item, type SearchHit } from '@/data';
-import { DEFAULT_QUERY, nextSort, type HasFilter, type KindFilter, type LibraryQuery, type SortKey } from '@/lib/libraryQuery';
+import { getData, type Item, type ItemKind, type SearchHit } from '@/data';
+import { DEFAULT_QUERY, nextSort, type HasFilter, type LibraryQuery, type SortKey } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 
 export const ALL_COLUMNS = ['kind', 'title', 'authors', 'year', 'created', 'modified', 'tags', 'has'] as const;
@@ -22,7 +22,8 @@ interface LibraryUI {
   clearFullText: () => void;
   fullTextHits: Map<string, SearchHit> | null;
   searchStatus: SearchStatus;
-  setKind: (kind: KindFilter) => void;
+  /** Show or hide one kind of item (the three are independent). */
+  toggleKind: (kind: ItemKind) => void;
   setProject: (projectId: string | null) => void;
   setTag: (tag: string | null) => void;
   setKeyword: (keyword: string | null) => void;
@@ -101,9 +102,9 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
       clearFullText,
       fullTextHits,
       searchStatus,
-      setKind: (kind) => {
+      toggleKind: (kind) => {
         leaveTrash();
-        setFilters((f) => ({ ...f, kind }));
+        setFilters((f) => ({ ...f, hiddenKinds: f.hiddenKinds.includes(kind) ? f.hiddenKinds.filter((k) => k !== kind) : [...f.hiddenKinds, kind] }));
       },
       setProject: (projectId) => {
         leaveTrash();
@@ -119,7 +120,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
       },
       toggleHas: (h) =>
         setFilters((f) => ({ ...f, has: f.has.includes(h) ? f.has.filter((x) => x !== h) : [...f.has, h] })),
-      clearFilters: () => setFilters((f) => ({ ...f, kind: 'all', projectId: null, tag: null, keyword: null, has: [] })),
+      clearFilters: () => setFilters((f) => ({ ...f, hiddenKinds: [], projectId: null, tag: null, keyword: null, has: [] })),
       resetAll: () => {
         leaveTrash();
         setFilters(DEFAULT_QUERY);

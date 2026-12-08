@@ -20,6 +20,8 @@ function styled(Icon: LucideIcon): LucideIcon {
 export const NoteIcon = styled(L.PenLine);
 export const SourceIcon = styled(L.NotebookPen);
 export const BibliographyIcon = styled(L.BookOpen);
+/** Bibliography that is not a whole book (article, chapter, thesis, report…): a page with a folded corner. */
+export const ArticleIcon = styled(L.File);
 export const LibraryIcon = styled(L.LibraryBig);
 export const TrashIcon = styled(L.Trash2);
 export const ProjectIcon = styled(L.Folder);
@@ -32,6 +34,13 @@ export const PdfIcon = styled(L.FileText);
 
 /** One icon per kind of item. */
 export const KIND_ICONS: Record<ItemKind, LucideIcon> = { bibliography: BibliographyIcon, source: SourceIcon, note: NoteIcon };
+/** Bibliography types shown as a book; every other bibliography type is a page (ArticleIcon). */
+const BOOK_TYPES = new Set(['book']);
+/** Which icon an item gets: its kind's, except that articles, chapters… are a page instead of a book. */
+export function iconKey(kind: ItemKind, type?: string): ItemKind | 'article' {
+  return kind === 'bibliography' && type && !BOOK_TYPES.has(type) ? 'article' : kind;
+}
+export const ITEM_ICONS: Record<ItemKind | 'article', LucideIcon> = { ...KIND_ICONS, article: ArticleIcon };
 /** Their colors (Tailwind classes generated from tokens.ts). */
 export const KIND_COLORS: Record<ItemKind, string> = { bibliography: 'text-kind-bibliography', source: 'text-kind-source', note: 'text-kind-note' };
 
