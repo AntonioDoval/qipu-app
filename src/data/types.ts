@@ -101,6 +101,14 @@ export interface DriveFile {
   sha256: string | null;
 }
 
+/** A Google Doc the user picked in Google's picker. Qipu only reads it, through Drive; it never changes it. */
+export interface GoogleDocInfo {
+  fileId: string;
+  name: string;
+  /** When the Doc last changed (ISO). */
+  modifiedTime: string;
+}
+
 export interface Item {
   id: string;
   kind: ItemKind;

@@ -87,6 +87,14 @@ describe('pasted texts as Markdown files', () => {
     expect(md).not.toMatch(/authors|date:|tags|projects/);
   });
 
+  it('says which Google Doc a linked text came from', () => {
+    const md = pastedTextMarkdown(
+      { ...pasted, metadata: { googleDoc: { fileId: 'doc1', importedAt: '2026-12-01T10:00:00Z', modifiedTime: '2026-12-01T10:00:00Z' } } },
+      { typeLabel: 'Documento', tags: [], projects: [] },
+    );
+    expect(md).toContain('google-doc: "https://docs.google.com/document/d/doc1/edit"\n');
+  });
+
   it('is named like its PDF would be, and follows the item into the trash', () => {
     const d = pastedTextDraft(pasted, { typeLabel: 'Diario de campo', tags: [], projects: [] });
     expect(d).toMatchObject({ kind: 'text', itemId: pasted.id, name: 'Diario de campo, feria dominical (marzo 2026)_2026.md', trashed: false });

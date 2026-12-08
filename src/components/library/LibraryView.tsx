@@ -5,8 +5,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, Columns3, FileText, Highlighter, Inbox, Library, Loader2, PenLine, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { ArrowDown, ArrowUp, Columns3, FileText, Highlighter, Inbox, Library, Loader2, PenLine, Plus, ScrollText, Search, SlidersHorizontal, X } from 'lucide-react';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
@@ -25,6 +25,8 @@ import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { ImportDialog } from '@/components/import/ImportDialog';
+import { GoogleDocsDialog } from '@/components/googleDocs/GoogleDocsDialog';
+import { pickGoogleDocs, type PickerDoc } from '@/lib/google/picker';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
@@ -82,6 +84,16 @@ export function LibraryView() {
   const tagColor = useTagColor();
   const [editing, setEditing] = useState<Item | null>(null);
   const [importing, setImporting] = useState(false);
+  const [pickedDocs, setPickedDocs] = useState<PickerDoc[] | null>(null);
+  const locale = useLocale();
+  const addGoogleDocs = async () => {
+    try {
+      const docs = await pickGoogleDocs({ title: t('pickDocs'), locale });
+      if (docs?.length) setPickedDocs(docs);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
   // Checked rows (batch actions). Only rows still visible count as selected.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [lastChecked, setLastChecked] = useState<string | null>(null);
@@ -191,6 +203,15 @@ export function LibraryView() {
                     onClick={() => {
                       close();
                       uploads.addFiles();
+                    }}
+                  />
+                  <MenuItem
+                    icon={<ScrollText size={15} strokeWidth={1.7} className="text-kind-source" />}
+                    label={t('addGoogleDocs')}
+                    hint={t('addGoogleDocsHint')}
+                    onClick={() => {
+                      close();
+                      void addGoogleDocs();
                     }}
                   />
                   <MenuItem
@@ -505,6 +526,7 @@ export function LibraryView() {
         )}
       </div>
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
+      {pickedDocs && <GoogleDocsDialog docs={pickedDocs} onClose={() => setPickedDocs(null)} />}
       {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
     </ViewWithPanel>
   );

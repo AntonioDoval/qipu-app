@@ -14,6 +14,7 @@ import { itemKeywords } from '@/lib/keywords';
 import { tagLabel, toTagPath } from '@/lib/tags';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { useUploads } from '@/components/upload/UploadProvider';
+import { googleDocLink } from '@/lib/googleDocs';
 import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
@@ -127,7 +128,9 @@ export function ItemDetails({
                 ? t('pdfNoText')
                 : t('pdfPages', { count: item.pageCount ?? 0 })
               : item.contentSource === 'pasted'
-                ? t('pasted')
+                ? googleDocLink(item)
+                  ? t('fromGoogleDoc')
+                  : t('pasted')
                 : t('noContent'),
           ],
         ];

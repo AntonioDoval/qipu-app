@@ -98,3 +98,12 @@ export function splitSnippet(snippet: string): SnippetPart[] {
   }
   return parts;
 }
+
+/** Every author in full: "Giorgio Alberti, Enrique Mayer" (else editors, else interviewers). */
+export function authorsFull(csl: CslData): string {
+  const people = [csl.author, csl.editor, csl.interviewer].find((list) => list && list.length > 0) ?? [];
+  return people
+    .map((n) => n.literal?.trim() || [n.given, n.family].filter(Boolean).join(' ').trim())
+    .filter(Boolean)
+    .join(', ');
+}

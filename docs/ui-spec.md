@@ -112,7 +112,16 @@ Trash · Settings
 - **Empty library (first run):** a clear empty state: drop your first PDF, import from Paperpile / Zotero / BibTeX, or write a note.
 
 ### Adding items (+ Add)
-**Menu (decided 2026-12-03):** **Note** · **Files** (a window: from this computer — drop files or click to choose — or from Google Drive, copied without downloading) · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others"). The other ways in below (by DOI/ISBN/link, by hand, paste text) come later.
+**Menu (decided 2026-12-03):** **Note** · **Files** (a window: from this computer — drop files or click to choose — or from Google Drive, copied without downloading) · **Google Docs** · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others"). The other ways in below (by DOI/ISBN/link, by hand, paste text) come later.
+
+**Google Docs (decided 2026-12-08):** Google's picker (several Docs at once), then a window with one row per Doc and a choice for each:
+- **Source** (the default): a read-only copy of the Doc's text, shown in the text reader and **still linked to the Doc**. You keep editing in Google Docs; the reader has **Open in Docs** and **Update from Docs** (a button, never automatic; it says when the Doc changed since; Undo puts the previous text back).
+- **Note**: an editable copy in Qipu, from then on separate from the Doc.
+- **PDF**: Google converts the Doc into a PDF, which goes through the usual upload (kind, details, the Qipu folder).
+
+Qipu never changes the Doc. A Doc already in the library as a source is marked "Already in your library" (Open it), and is only added again if you tick **Add again**. Images in a Doc are left out of the text for now (the Doc keeps them). Drive does the conversion (Markdown or PDF), with the same `drive.file` permission: picking a Doc is what lets Qipu read it.
+
+**Held (decided 2026-12-08):** Note → Google Docs (send a note to Docs as a new Doc, with the reference list at the end). Not built yet.
 
 | Option | Kind |
 |---|---|
@@ -121,6 +130,7 @@ Trash · Settings
 | Import a library (BibTeX/RIS + PDFs, e.g. from Paperpile), §5 | Bibliography |
 | Add reference by hand (no PDF) | **Bibliography only** |
 | Paste text | Source |
+| Google Docs (as Source, Note or PDF) | Source · Note · Bibliography or Source |
 
 New notes come from **+ New note** or Cmd+K.
 
@@ -198,7 +208,7 @@ Tabs: **Info · Annotations · Search**.
 - The original file in Drive is **never modified**.
 
 ### Other
-- Pasted-text sources are **read-only** for now (their `.md` copy in Drive is described under *Files and your data*).
+- **Text reader** (decided 2026-12-08): pasted-text sources and Google Docs open **read-only, as a printed page** on the sand-colored desk, like a PDF, so they are never mistaken for notes. The page header shows the type, title, authors and date; the text is the Markdown shown formatted (headings, quotes, lists, tables, links; line breaks kept). Toolbar: word count, text size (remembered on this device), and for Docs: which version it shows, **Open in Docs**, **Update from Docs**. The right panel is Info. Highlighting pasted text comes later. (Their `.md` copy in Drive is described under *Files and your data*.)
 - A Bibliography reference without a PDF opens its details with an "Attach PDF" drop area.
 - Scanned PDFs without a text layer are marked "no text layer": shapes and pen work, highlighting and search don't.
 
@@ -300,7 +310,7 @@ Each step is tried on staging before the next.
 - **Notes are copied as Markdown files** to `Drive/Qipu/Notas/` (`Notes/` in English; either name is recognised) (decided 2026-12-08), a few seconds after you stop typing, and Qipu catches up on any missing or outdated copy each time it opens. File name = note title (`Mauss 1925 p 17.md`; titles are unique). Renaming a note renames its file.
   - The file is the note's text exactly, after a minimal header (Obsidian reads it as properties): `qipu-id`, `created` and `updated` (date and time to the minute, in your time zone), and `projects` only when the note is in a project. Tags are not repeated (they are `#tags` in the text); the passages a note was made from are already in the text as citations with links.
 - **Pasted texts are copied as Markdown files too** (decided 2026-12-08), in the Qipu folder itself, next to the PDFs, named like a PDF would be (`Diario de campo, feria dominical (marzo 2026)_2026.md`, `Mayer_2002.md`). They stay **read-only library items** in Qipu (not notes): the file is a copy for you to keep and open elsewhere. Changing the details renames the file.
-  - The file is the text exactly, after a header with what is not in the text: `qipu-id`, `title`, `type` (as you see it, e.g. "Entrevista"), `authors` and `date` when set, `created`, `updated`, and `tags` and `projects` when it has any.
+  - The file is the text exactly, after a header with what is not in the text: `qipu-id`, `title`, `type` (as you see it, e.g. "Entrevista"), `authors` and `date` when set, `created`, `updated`, `tags` and `projects` when it has any, and `google-doc` (the Doc's address) for a source linked to a Google Doc.
   - Copies of notes and pasted texts carry a hidden Drive mark (`qipu: note` / `qipu: text` and the item's id), so Qipu finds them wherever they are moved inside Drive.
 - **One trash folder in Drive** (decided 2026-12-08): `Qipu/Papelera/` (`Trash/` in English), in the Qipu folder itself. An item moved to Qipu's Trash has its file moved there (a note's or pasted text's `.md`, an item's PDF and its plain-text `.txt` copy) and back when restored; a PDF or `.txt` goes back to the folder it came from (the Qipu folder if that one is gone or out of reach). Qipu never deletes these files. (Note copies that were in the old `Notas/Papelera/` move over on their own; the old empty folder is left for you to delete.)
 - **Settings → Sync** (decided 2026-12-08): one line, **Google Drive**, with a very short status on the right ("sincronizado hace 3 min", "sin conexión", "elegí una carpeta", "falló la última"). It opens the **Sync window**, which shows only: the Qipu folder's name, **Open in Drive**, **Change folder**, last sync, the number of files (PDFs, pasted texts and notes, not counting the trash), and **Sync now**; Connect / Choose folder in its place when something blocks it.

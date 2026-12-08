@@ -1,7 +1,7 @@
 // Example library for local previews and tests (never used on staging or production).
 // Malinowski 1922 is public domain; the Spanish sources and the notes are invented examples.
 
-import type { AnnotationDraft, ItemDraft } from './types';
+import type { AnnotationDraft, GoogleDocInfo, ItemDraft } from './types';
 
 export interface SampleItem extends ItemDraft {
   key: string;
@@ -82,4 +82,48 @@ export const SAMPLE_ANNOTATIONS: (Omit<AnnotationDraft, 'itemId'> & { item: stri
   { item: 'malinowski', kind: 'highlight', color: 1, page: 81, text: 'The Kula is a form of exchange, of extensive, inter-tribal character', quote: { exact: 'The Kula is a form of exchange, of extensive, inter-tribal character', prefix: 'performance. ', suffix: '; it is carried' }, locator: 'p. 81' },
   { item: 'malinowski', kind: 'highlight', color: 3, page: 81, text: 'Each of these articles, as it travels in its own direction on the closed circuit, meets on its way articles of the other class', quote: { exact: 'Each of these articles, as it travels in its own direction on the closed circuit, meets on its way articles of the other class', prefix: 'called mwali. ', suffix: ', and is' }, locator: 'p. 81' },
   { item: 'rosa', kind: 'highlight', color: 3, text: 'Acá nadie fía, dicen, pero todos deben.', quote: { exact: 'Acá nadie fía, dicen, pero todos deben.', prefix: 'Se le fía, pues. ', suffix: ' Es como' }, locator: '¶4' },
+];
+
+/** Google Docs the sample's picker offers, as Drive would convert them to Markdown. */
+export const SAMPLE_GOOGLE_DOCS: (GoogleDocInfo & { markdown: string })[] = [
+  {
+    fileId: 'sample-doc-guia',
+    name: 'Guía de entrevista (feria)',
+    modifiedTime: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    markdown: String.raw`# Guía de entrevista: comerciantes de la feria
+
+*Versión de campo, marzo 2026*
+
+## Antes de empezar
+
+Explicar el consentimiento y pedir un **alias**. Nunca anotar nombres reales.
+
+> Lo que no se dice también es dato.
+
+## Preguntas
+
+1. ¿Desde cuándo vende en la feria?
+2. ¿Quién le enseñó el oficio?
+3. Cuando alguien no puede pagar:
+   - ¿se fía?
+   - ¿quién lleva la cuenta?
+
+| Tema | Duración |
+| :---- | :---- |
+| Trayectoria | 15 min |
+| Crédito y deuda | 20 min |
+
+Ver también el [protocolo del comité de ética](https://example.org/etica)\. Precio de la papa: S/ 2\.50 el kilo\.
+
+![][image1]
+
+[image1]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==>
+`,
+  },
+  {
+    fileId: 'sample-doc-borrador',
+    name: 'Borrador capítulo 2: la feria',
+    modifiedTime: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+    markdown: '# La feria como archivo\n\nLa feria dominical funciona como un archivo sin papeles: nadie anota nada, pero todas saben quién debe a quién.\n\nEste capítulo sigue esa memoria.\n',
+  },
 ];

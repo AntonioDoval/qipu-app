@@ -16,10 +16,11 @@
 // A pasted text (next to the PDFs in the Qipu folder). Both kinds wait in Qipu/Papelera while the
 // item is in Qipu's trash. A pasted text's details are not in its text, so the
 // header carries them: qipu-id, title, type, authors and date (when set), created, updated, and
-// tags and projects (when it has any).
+// tags and projects (when it has any), and google-doc (the Doc's address) when it came from one.
 
 import type { CslName, Item, MarkdownCopy, MarkdownCopyDraft } from '@/data/types';
 import { storedFileName } from './fileName';
+import { docsUrl, googleDocLink } from './googleDocs';
 
 /** A file name from the note title; characters that file systems refuse become "-". */
 export function noteFileName(title: string, untitled: string): string {
@@ -97,7 +98,8 @@ function itemDate(item: Pick<Item, 'csl'>): string | null {
   return parts.map((p, i) => (i === 0 ? String(p) : String(p).padStart(2, '0'))).join('-');
 }
 
-export type PastedText = Pick<Item, 'id' | 'kind' | 'title' | 'body' | 'csl' | 'year' | 'citekey' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
+export type PastedText = Pick<Item, 'id' | 'kind' | 'title' | 'body' | 'csl' | 'year' | 'citekey' | 'createdAt' | 'updatedAt' | 'deletedAt'> &
+  Partial<Pick<Item, 'metadata'>>;
 
 export interface PastedTextContext {
   /** The type as the person sees it ("Entrevista", "Fieldnotes"…). */
@@ -109,6 +111,7 @@ export interface PastedTextContext {
 export function pastedTextMarkdown(item: PastedText, ctx: PastedTextContext): string {
   const sorted = (list: string[]) => [...list].sort((a, b) => a.localeCompare(b));
   const people = [...(item.csl.author ?? []), ...(item.csl.editor ?? [])].map(personName).filter(Boolean);
+  const googleDoc = googleDocLink({ metadata: item.metadata ?? {} });
   return withHeader(
     [
       ...field('qipu-id', item.id, true),
@@ -120,6 +123,7 @@ export function pastedTextMarkdown(item: PastedText, ctx: PastedTextContext): st
       ...field('updated', localStamp(item.updatedAt), true),
       ...field('tags', sorted(ctx.tags)),
       ...field('projects', sorted(ctx.projects)),
+      ...field('google-doc', googleDoc ? docsUrl(googleDoc.fileId) : ''),
     ],
     item.body,
   );

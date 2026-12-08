@@ -2,7 +2,7 @@
 // Qipu uses the `drive.file` permission: it only sees files and folders it created,
 // or that the user picked in Google's picker.
 
-import type { MarkdownCopyKind } from './types';
+import type { GoogleDocInfo, MarkdownCopyKind } from './types';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
@@ -380,4 +380,28 @@ export async function fileMeta(token: string, fileId: string): Promise<{ id: str
   if (!res.ok) await fail(res, 'read the folder');
   const raw = (await res.json()) as { id: string; name: string; parents?: string[] };
   return { id: raw.id, name: raw.name, parents: raw.parents ?? [] };
+}
+
+// ── Google Docs (picked in the picker; read only) ─────────────────────────────
+
+export const GOOGLE_DOC_MIME = 'application/vnd.google-apps.document';
+
+/** A picked Google Doc's name and last change (null when it is gone, in the trash, or no longer reachable). */
+export async function googleDocMeta(token: string, fileId: string): Promise<GoogleDocInfo | null> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id,name,modifiedTime,trashed`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) await fail(res, 'read the Google Doc');
+  const raw = (await res.json()) as { id: string; name: string; modifiedTime: string; trashed?: boolean };
+  return raw.trashed ? null : { fileId: raw.id, name: raw.name, modifiedTime: raw.modifiedTime };
+}
+
+/** A Google Doc converted by Drive into Markdown or a PDF (Drive's limit: 10 MB). */
+export async function exportGoogleDoc(token: string, fileId: string, mimeType: 'text/markdown' | 'application/pdf'): Promise<Blob> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}/export?mimeType=${encodeURIComponent(mimeType)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) await fail(res, 'convert the Google Doc');
+  return res.blob();
 }

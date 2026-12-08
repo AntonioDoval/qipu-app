@@ -8,7 +8,7 @@ import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
 import { itemKeywords } from '@/lib/keywords';
 import type { QipuData } from './repository';
-import { SAMPLE_ANCHORS, SAMPLE_ANNOTATIONS, SAMPLE_ITEMS, SAMPLE_PROJECTS } from './sample';
+import { SAMPLE_ANCHORS, SAMPLE_ANNOTATIONS, SAMPLE_GOOGLE_DOCS, SAMPLE_ITEMS, SAMPLE_PROJECTS } from './sample';
 import {
   ConflictError,
   DataError,
@@ -271,6 +271,20 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async labelStoredFile(fileId, label, itemId) {
       labels.set(fileId, { label, itemId });
     },
+    async googleDocInfo(fileId) {
+      const doc = SAMPLE_GOOGLE_DOCS.find((d) => d.fileId === fileId);
+      return doc ? { fileId: doc.fileId, name: doc.name, modifiedTime: doc.modifiedTime } : null;
+    },
+    async readGoogleDoc(fileId) {
+      const doc = SAMPLE_GOOGLE_DOCS.find((d) => d.fileId === fileId);
+      if (!doc) throw new DataError('Qipu can no longer open this Google Doc.');
+      return { ...doc };
+    },
+    async googleDocPdf(fileId) {
+      const doc = SAMPLE_GOOGLE_DOCS.find((d) => d.fileId === fileId);
+      if (!doc) throw new DataError('Qipu can no longer open this Google Doc.');
+      return samplePdf(doc.name);
+    },
     async storedFileMd5(fileId) {
       const blob = files.get(fileId);
       return blob ? (await import('@/lib/md5')).md5File(blob) : null;
@@ -295,6 +309,11 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       if (!item) throw new DataError('Item not found.');
       if (expectedRevision !== undefined && item.revision !== expectedRevision) throw new ConflictError(id);
       return structuredClone(touch(item, patch as Partial<Item>));
+    },
+    async replacePastedText(id, body, metadata) {
+      const item = get(id);
+      if (!item || item.contentSource !== 'pasted') throw new DataError('Item not found.');
+      return structuredClone(touch(item, { body, metadata }));
     },
     async renameItem(id, title) {
       const item = get(id);

@@ -1,0 +1,161 @@
+'use client';
+
+// The text reader: a pasted text or a Google Doc shown read-only, as a printed page on the desk
+// (like a PDF, so it is never mistaken for a note). Texts from a Google Doc can be opened in Docs
+// and brought up to date from it. The right panel shows the text's details.
+
+import { useEffect, useMemo, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { ExternalLink, Loader2, Minus, Plus, RefreshCw } from 'lucide-react';
+import { getData } from '@/data';
+import type { GoogleDocInfo, Item } from '@/data/types';
+import { useLibrary } from '@/components/library/LibraryProvider';
+import { ItemDetails } from '@/components/library/ItemDetails';
+import { useTypeLabel } from '@/components/library/labels';
+import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
+import { useToast } from '@/components/ui/Toaster';
+import { dateText } from '@/components/details/detailsDraft';
+import { authorsFull } from '@/lib/format';
+import { changedSince, cleanDocMarkdown, docsUrl, googleDocLink } from '@/lib/googleDocs';
+import { MarkdownPage } from './MarkdownPage';
+
+const ZOOM_KEY = 'qipu.textZoom';
+const ZOOMS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+
+function savedZoom(): number {
+  try {
+    const z = Number(localStorage.getItem(ZOOM_KEY));
+    return ZOOMS.includes(z) ? z : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function TextReader({ item }: { item: Item }) {
+  const t = useTranslations('textReader');
+  const tCommon = useTranslations('common');
+  const locale = useLocale();
+  const lib = useLibrary();
+  const { toast } = useToast();
+  const typeLabel = useTypeLabel();
+  const [zoom, setZoom] = useState(1);
+  const link = googleDocLink(item);
+  /** The Doc as it is now in Google (undefined while checking, null when Qipu cannot open it). */
+  const [doc, setDoc] = useState<GoogleDocInfo | null | undefined>(undefined);
+  const [updating, setUpdating] = useState(false);
+
+  useEffect(() => {
+    // Reading browser storage after the first render keeps the server and browser pages the same.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setZoom(savedZoom());
+  }, []);
+  const zoomTo = (z: number) => {
+    setZoom(z);
+    try {
+      localStorage.setItem(ZOOM_KEY, String(z));
+    } catch {
+      // private window: the zoom just isn't remembered
+    }
+  };
+  const step = (dir: 1 | -1) => {
+    const i = ZOOMS.indexOf(zoom);
+    zoomTo(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (i < 0 ? 2 : i) + dir))]);
+  };
+
+  const fileId = link?.fileId;
+  useEffect(() => {
+    if (!fileId) return;
+    let alive = true;
+    getData()
+      .googleDocInfo(fileId)
+      .then((info) => alive && setDoc(info))
+      .catch(() => alive && setDoc(null));
+    return () => {
+      alive = false;
+    };
+  }, [fileId]);
+
+  const update = async () => {
+    if (!link) return;
+    setUpdating(true);
+    const before = { body: item.body ?? '', metadata: item.metadata };
+    try {
+      const fresh = await getData().readGoogleDoc(link.fileId);
+      const updated = await getData().replacePastedText(item.id, cleanDocMarkdown(fresh.markdown), {
+        ...item.metadata,
+        googleDoc: { ...link, modifiedTime: fresh.modifiedTime },
+      });
+      lib.upsertItem(updated);
+      setDoc({ fileId: fresh.fileId, name: fresh.name, modifiedTime: fresh.modifiedTime });
+      toast(t('updated'), {
+        label: tCommon('undo'),
+        onClick: () => void getData().replacePastedText(item.id, before.body, before.metadata).then(lib.upsertItem),
+      });
+    } catch (e) {
+      toast(t('updateFailed', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const text = item.body ?? '';
+  const words = useMemo(() => (text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length, [text]);
+  const authors = authorsFull(item.csl);
+  const date = dateText(item.csl);
+  const dayFormat = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const changed = link && doc ? changedSince(link, doc) : false;
+
+  return (
+    <ViewWithPanel panelLabel={t('panel')} panel={<ItemDetails item={item} inTrash={false} showOpen={false} />}>
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px]">
+        <span className="font-mono text-sage">{t('words', { count: words })}</span>
+        <span className="ml-2 flex items-center gap-0.5">
+          <button type="button" onClick={() => step(-1)} disabled={zoom === ZOOMS[0]} aria-label={t('zoomOut')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink disabled:opacity-40">
+            <Minus size={14} />
+          </button>
+          <button type="button" onClick={() => zoomTo(1)} title={t('zoomReset')} className="min-w-[46px] rounded px-1 py-0.5 font-mono text-sage hover:bg-sand hover:text-ink">
+            {Math.round(zoom * 100)}%
+          </button>
+          <button type="button" onClick={() => step(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label={t('zoomIn')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink disabled:opacity-40">
+            <Plus size={14} />
+          </button>
+        </span>
+        {link && (
+          <span className="ml-auto flex flex-wrap items-center gap-2">
+            <span className="text-stone" title={t('fromDocsHint')}>
+              {doc === null ? <span className="text-danger">{t('docGone')}</span> : changed ? <span className="text-accent">{t('changedInDocs')}</span> : t('fromDocs', { date: dayFormat.format(new Date(link.modifiedTime)) })}
+            </span>
+            <a href={docsUrl(link.fileId)} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded px-1.5 py-0.5 text-sage hover:bg-sand hover:text-ink">
+              <ExternalLink size={13} /> {t('openInDocs')}
+            </a>
+            <button
+              type="button"
+              onClick={() => void update()}
+              disabled={updating || doc === null}
+              title={t('updateHint')}
+              className={`flex items-center gap-1 rounded px-1.5 py-0.5 disabled:opacity-40 ${changed ? 'bg-accent text-paper hover:opacity-90' : 'text-sage hover:bg-sand hover:text-ink'}`}
+            >
+              {updating ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t('updateFromDocs')}
+            </button>
+          </span>
+        )}
+      </div>
+
+      {/* The page */}
+      <div className="min-h-[60vh] flex-1 overflow-y-auto bg-sand px-3 py-6 sm:px-6 sm:py-8">
+        <article
+          className="mx-auto w-full max-w-[44em] bg-surface px-[clamp(1.25rem,6vw,4.5em)] py-[clamp(1.5rem,6vw,4em)] font-body leading-[1.7] text-ink shadow-md"
+          style={{ fontSize: `${16 * zoom}px` }}
+        >
+          <header className="mb-[2em] border-b border-sand pb-[1.2em]">
+            <p className="mb-[0.6em] font-mono text-[0.7em] uppercase tracking-wider text-kind-source">{typeLabel(item)}</p>
+            <h1 className="font-display text-[1.7em] font-medium leading-tight">{item.title}</h1>
+            {(authors || date) && <p className="mt-[0.5em] text-[0.95em] text-sage">{[authors, date].filter(Boolean).join(' · ')}</p>}
+          </header>
+          {text.trim() ? <MarkdownPage text={text} /> : <p className="italic text-stone">{t('empty')}</p>}
+        </article>
+      </div>
+    </ViewWithPanel>
+  );
+}

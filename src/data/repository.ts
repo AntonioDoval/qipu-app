@@ -9,6 +9,7 @@ import type {
   AnnotationDraft,
   AnnotationPatch,
   AnnotationTag,
+  GoogleDocInfo,
   Item,
   ItemDraft,
   ItemLink,
@@ -83,6 +84,13 @@ export interface QipuData {
   moveStoredFileToTrash(fileId: string, trashFolderName: string): Promise<void>;
   /** Move a file out of Qipu's trash folder, back where it was (the Qipu folder when unknown). */
   moveStoredFileOutOfTrash(file: TrashedFile): Promise<void>;
+  // ── Google Docs (read only: Qipu never changes a Doc) ────────────────────
+  /** A picked Doc's name and last change; null when it is gone or Qipu can no longer open it. */
+  googleDocInfo(fileId: string): Promise<GoogleDocInfo | null>;
+  /** A picked Doc's text as Markdown (Drive converts it). */
+  readGoogleDoc(fileId: string): Promise<GoogleDocInfo & { markdown: string }>;
+  /** A picked Doc as a PDF (Drive converts it). */
+  googleDocPdf(fileId: string): Promise<Blob>;
   /** The first free citekey for this base: base, base+b, base+c… */
   freeCitekey(base: string): Promise<string>;
 
@@ -93,6 +101,8 @@ export interface QipuData {
   createItem(draft: ItemDraft): Promise<Item>;
   /** Pass `expectedRevision` to refuse the save if the item changed elsewhere (throws ConflictError). */
   updateItem(id: string, patch: ItemPatch, expectedRevision?: number): Promise<Item>;
+  /** Replace a pasted text's words (e.g. brought up to date from its Google Doc) and its metadata. */
+  replacePastedText(id: string, body: string, metadata: Record<string, unknown>): Promise<Item>;
   /** Changes the title and rewrites [[Old title]] in every note that links to the item. */
   renameItem(id: string, title: string): Promise<Item>;
   /** Move to the trash (kept 30 days). Never touches Google Drive. */

@@ -12,6 +12,8 @@ import { sha256Hex } from '@/lib/fileHash';
 import {
   copyFile,
   createFolder,
+  exportGoogleDoc,
+  googleDocMeta,
   createMarkdownCopy,
   downloadFile,
   DriveError,
@@ -575,6 +577,21 @@ export function createSupabaseData(
       return fileMd5(await driveToken(), fileId);
     },
 
+    async googleDocInfo(fileId) {
+      return googleDocMeta(await driveToken(), fileId);
+    },
+
+    async readGoogleDoc(fileId) {
+      const token = await driveToken();
+      const info = await googleDocMeta(token, fileId);
+      if (!info) throw new DataError('Qipu can no longer open this Google Doc.');
+      return { ...info, markdown: await (await exportGoogleDoc(token, fileId, 'text/markdown')).text() };
+    },
+
+    async googleDocPdf(fileId) {
+      return exportGoogleDoc(await driveToken(), fileId, 'application/pdf');
+    },
+
     // ── Items ────────────────────────────────────────────────────────────────
     async listItems(options) {
       const rows = await fetchAll((from, to) => {
@@ -605,6 +622,19 @@ export function createSupabaseData(
       const { data, error } = await q.select(ITEM_COLUMNS).maybeSingle();
       check(error, 'save the item');
       if (!data) throw expectedRevision !== undefined ? new ConflictError(id) : new DataError('Item not found.');
+      return toItem(data);
+    },
+
+    async replacePastedText(id, body, metadata) {
+      const { data, error } = await client
+        .from('items')
+        .update(itemFields({ body, metadata }))
+        .eq('id', id)
+        .eq('content_source', 'pasted')
+        .select(ITEM_COLUMNS)
+        .maybeSingle();
+      check(error, 'save the text');
+      if (!data) throw new DataError('Item not found.');
       return toItem(data);
     },
 
