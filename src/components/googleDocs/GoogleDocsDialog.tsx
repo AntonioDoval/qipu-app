@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Check, FileText, Loader2, X } from 'lucide-react';
+import { Check, Loader2, PdfIcon, X } from '@/components/ui/icons';
 import { getData } from '@/data';
 import type { Item } from '@/data/types';
 import { Modal } from '@/components/ui/Modal';
@@ -128,7 +128,7 @@ export function GoogleDocsDialog(props: { docs: PickerDoc[]; onClose: () => void
           return (
             <li key={r.doc.id} className="flex flex-col gap-2 rounded-lg border border-dust bg-surface p-3">
               <div className="flex items-start gap-2">
-                <FileText size={16} strokeWidth={1.7} className="mt-0.5 shrink-0 text-accent" />
+                <PdfIcon size={16} className="mt-0.5 shrink-0 text-accent" />
                 <span className={`min-w-0 flex-1 text-[14px] ${skipped ? 'text-stone' : ''}`}>{r.doc.name}</span>
                 {r.state === 'working' && <Loader2 size={15} className="animate-spin text-sage" />}
                 {r.state === 'done' && <Check size={15} className="text-accent" aria-label={t('done')} />}

@@ -4,7 +4,7 @@
 // for contrast. Used in the sidebar, the library list and the details panel.
 
 import { useCallback, useMemo } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { readableOn } from '@/lib/color';
 import { effectiveTagColor, tagLabel } from '@/lib/tags';
@@ -45,7 +45,7 @@ export function TagBadge(props: {
           {text}
         </button>
         <button type="button" onClick={props.onRemove} aria-label={props.removeLabel} title={props.removeLabel} className="grid h-4 w-4 shrink-0 place-items-center rounded-full opacity-60 hover:opacity-100">
-          <X size={11} strokeWidth={2.2} />
+          <X size={11} />
         </button>
       </span>
     );

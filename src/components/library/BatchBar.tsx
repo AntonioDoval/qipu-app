@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Download, FileText, Folder, RotateCcw, Tag as TagIcon, Trash2, X } from 'lucide-react';
+import { Download, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { useToast } from '@/components/ui/Toaster';
@@ -111,11 +111,11 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
       <span className="mr-2 text-[13px] font-medium text-accent">{t('selected', { count: items.length })}</span>
       {ui.trash ? (
         <button type="button" disabled={busy} onClick={() => void restore()} className={button}>
-          <RotateCcw size={14} strokeWidth={1.7} /> {t('restore')}
+          <RotateCcw size={14} /> {t('restore')}
         </button>
       ) : (
         <>
-          <Popover button={() => <><TagIcon size={14} strokeWidth={1.7} /> {t('tag')}</>} buttonClassName={button} panelClassName="w-64">
+          <Popover button={() => <><TagIcon size={14} /> {t('tag')}</>} buttonClassName={button} panelClassName="w-64">
             {(close) => (
               <form
                 className="flex flex-col gap-2"
@@ -147,7 +147,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
             )}
           </Popover>
 
-          <Popover button={() => <><Folder size={14} strokeWidth={1.7} /> {t('project')}</>} buttonClassName={button} panelClassName="w-64 p-1">
+          <Popover button={() => <><ProjectIcon size={14} /> {t('project')}</>} buttonClassName={button} panelClassName="w-64 p-1">
             {(close) =>
               lib.projects.length ? (
                 <div role="menu" className="flex max-h-72 flex-col overflow-y-auto">
@@ -160,7 +160,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
                       onClick={() => void addToProject(p.id, p.name, close)}
                       className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-softer"
                     >
-                      <Folder size={13} strokeWidth={1.7} className="shrink-0 text-sage" />
+                      <ProjectIcon size={13} className="shrink-0 text-sage" />
                       <span className="truncate">{p.name}</span>
                     </button>
                   ))}
@@ -173,16 +173,16 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
 
           {toProcess.length > 0 && (
             <button type="button" disabled={busy} onClick={() => void processAll()} className={button}>
-              <FileText size={14} strokeWidth={1.7} /> {t('process', { count: toProcess.length })}
+              <PdfIcon size={14} /> {t('process', { count: toProcess.length })}
             </button>
           )}
 
           <button type="button" disabled={exportable.length === 0} onClick={exportBib} className={button}>
-            <Download size={14} strokeWidth={1.7} /> {t('exportBibtex')}
+            <Download size={14} /> {t('exportBibtex')}
           </button>
 
           <button type="button" disabled={busy} onClick={() => void trash()} className={`${button} text-danger`}>
-            <Trash2 size={14} strokeWidth={1.7} /> {t('trash')}
+            <TrashIcon size={14} /> {t('trash')}
           </button>
         </>
       )}

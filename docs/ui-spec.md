@@ -268,6 +268,12 @@ Each step is tried on staging before the next.
 
 ## 10. Foundations (agreed in the review of 2026-11-25)
 
+### Icons and colors (decided 2026-12-08)
+- **One icon family (Lucide), one line weight**, all in `src/components/ui/icons.tsx`: screens import icons only from there, so changing an icon or the family is a one-file change.
+- **One icon per kind, everywhere** (library, menus, upload, panels): **Note** = pencil, **Source** = notebook with pen, **Bibliography** = open book. **Library** = shelf of books.
+- **Kind colors, a little stronger:** Bibliography blue, Source green, Note violet (tokens `kindBibliography`, `kindSource`, `kindNote`).
+- **Dark theme prepared, not on:** every color token also has a dark value (`C_DARK` in `tokens.ts`), written as CSS variables under `:root[data-theme="dark"]`. Turning it on later = setting that attribute (and a switch in Settings).
+
 ### Tooling and process
 - Next.js 16 (not 14 as the old handoff said). Upgrade to the versions Next 16 expects (React 19, ESLint 9 flat config). Remove `legacy-peer-deps`. Rename `middleware.ts` → `proxy.ts`.
 - Every push runs a GitHub check: type-check, lint, build, and all migrations on a throwaway Postgres.
@@ -326,6 +332,7 @@ Each step is tried on staging before the next.
 - **Note version history** with restore.
 - Two tabs editing the same note: detect it and warn instead of overwriting.
 - Trash keeps items for now (decided 2026-12-08: nothing is purged yet; later, 30 days). Qipu never deletes a Drive file unless you explicitly ask.
+- The Trash view has **Open the Trash folder in Drive** at the top right (greyed out until that folder exists), in place of a link back to the library (decided 2026-12-08).
 
 ---
 

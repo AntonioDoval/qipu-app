@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import { signInWithGoogle } from '@/lib/google/driveAuth';
 import { PublicFrame } from './PublicFrame';
 

@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { FolderOpen, Loader2 } from 'lucide-react';
+import { FolderOpen, Loader2 } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { getData, type StorageLocation } from '@/data';
 import { pickDriveFolder } from '@/lib/google/picker';
@@ -77,7 +77,7 @@ export function StorageSetupDialog(props: { current: StorageLocation | null; onD
         <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('location')}</span>
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 text-[14px]">
-            <FolderOpen size={15} strokeWidth={1.7} className="text-sage" />
+            <FolderOpen size={15} className="text-sage" />
             {parent ? parent.name : t('myDrive')}
           </span>
           <button type="button" onClick={() => void choose()} disabled={busy} className="text-[13px] text-accent hover:underline">

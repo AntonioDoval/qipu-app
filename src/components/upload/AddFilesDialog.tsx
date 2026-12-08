@@ -6,7 +6,7 @@
 
 import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ClipboardPaste, HardDrive, Loader2, Upload } from 'lucide-react';
+import { ClipboardPaste, DriveIcon, Loader2, Upload } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
 import type { UploadKind } from './UploadProvider';
@@ -72,7 +72,7 @@ export function AddFilesDialog(props: {
         data-over={over || undefined}
         className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-dust bg-surface px-4 py-8 text-center hover:border-accent2 hover:bg-softer data-[over]:border-accent2 data-[over]:bg-soft"
       >
-        <Upload size={22} strokeWidth={1.6} className="text-sage" />
+        <Upload size={22} className="text-sage" />
         <span className="text-[14px] font-medium">{t('deviceTitle')}</span>
         <span className="text-[12.5px] text-sage">{t('deviceHint')}</span>
       </button>
@@ -82,7 +82,7 @@ export function AddFilesDialog(props: {
         disabled={picking}
         className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer disabled:opacity-60"
       >
-        {picking ? <Loader2 size={16} className="animate-spin" /> : <HardDrive size={16} strokeWidth={1.7} className="text-sage" />}
+        {picking ? <Loader2 size={16} className="animate-spin" /> : <DriveIcon size={16} className="text-sage" />}
         <span className="flex flex-col items-start">
           {t('drive')}
           <span className="text-[12px] text-sage">{t('driveHint')}</span>
@@ -94,7 +94,7 @@ export function AddFilesDialog(props: {
           onClick={props.onPaste}
           className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer"
         >
-          <ClipboardPaste size={16} strokeWidth={1.7} className="text-sage" />
+          <ClipboardPaste size={16} className="text-sage" />
           <span className="flex flex-col items-start">
             {t('paste')}
             <span className="text-[12px] text-sage">{t('pasteHint')}</span>

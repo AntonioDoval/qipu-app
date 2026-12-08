@@ -2,15 +2,15 @@
 
 // The library: search bar, kind switch, filters, columns, the sortable list, and details on the right.
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { BookOpen, NotebookPen, ArrowDown, ArrowUp, Columns3, FileText, Highlighter, Inbox, Library, Loader2, PenLine, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { OpenExternalIcon, ArrowDown, ArrowUp, BibliographyIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, NoteIcon, PdfIcon, Plus, Search, SlidersHorizontal, SourceIcon, X } from '@/components/ui/icons';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { getData, type Item } from '@/data';
+import { getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort, splitSnippet } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
@@ -160,16 +160,14 @@ export function LibraryView() {
         <h1 className="font-display text-[18px] font-medium">{heading}</h1>
         {lib.status === 'ready' && <span className="text-[12.5px] text-sage">{t('count', { count: visible.length })}</span>}
         {ui.trash ? (
-          <button type="button" onClick={ui.resetAll} className="ml-auto text-[13px] text-accent hover:underline">
-            {t('backToLibrary')}
-          </button>
+          <TrashFolderLink />
         ) : (
           <div className="ml-auto self-center">
             <Popover
               align="right"
               button={() => (
                 <>
-                  <Plus size={14} strokeWidth={2} /> {t('addNew')}
+                  <Plus size={14} /> {t('addNew')}
                 </>
               )}
               buttonClassName="flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-[3px] text-[12.5px] text-paper hover:opacity-90 disabled:opacity-50"
@@ -178,7 +176,7 @@ export function LibraryView() {
               {(close) => (
                 <div role="menu" className="flex flex-col">
                   <MenuItem
-                    icon={<PenLine size={15} strokeWidth={1.7} className="text-kind-note" />}
+                    icon={<NoteIcon size={15} className="text-kind-note" />}
                     label={t('addNote')}
                     onClick={() => {
                       close();
@@ -186,7 +184,7 @@ export function LibraryView() {
                     }}
                   />
                   <MenuItem
-                    icon={<NotebookPen size={15} strokeWidth={1.7} className="text-kind-source" />}
+                    icon={<SourceIcon size={15} className="text-kind-source" />}
                     label={t('addSource')}
                     hint={t('addSourceHint')}
                     onClick={() => {
@@ -195,7 +193,7 @@ export function LibraryView() {
                     }}
                   />
                   <MenuItem
-                    icon={<BookOpen size={15} strokeWidth={1.7} className="text-kind-bibliography" />}
+                    icon={<BibliographyIcon size={15} className="text-kind-bibliography" />}
                     label={t('addBibliography')}
                     hint={t('addBibliographyHint')}
                     onClick={() => {
@@ -204,7 +202,7 @@ export function LibraryView() {
                     }}
                   />
                   <MenuItem
-                    icon={<Library size={15} strokeWidth={1.7} className="text-kind-bibliography" />}
+                    icon={<LibraryIcon size={15} className="text-kind-bibliography" />}
                     label={t('addLibrary')}
                     hint={t('addLibraryHint')}
                     onClick={() => {
@@ -223,7 +221,7 @@ export function LibraryView() {
       {!ui.trash && (
         <div className="flex flex-wrap items-center gap-2 border-b border-sand px-5 py-1.5 md:px-6">
           <label className="flex min-w-0 flex-[1_1_260px] items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
-            <Search size={14} strokeWidth={1.7} className="shrink-0 text-sage" />
+            <Search size={14} className="shrink-0 text-sage" />
             <input
               value={query.text}
               onChange={(e) => ui.setText(e.target.value)}
@@ -242,7 +240,7 @@ export function LibraryView() {
           <Popover
             button={() => (
               <>
-                <SlidersHorizontal size={13} strokeWidth={1.7} /> {t('filter')}
+                <SlidersHorizontal size={13} /> {t('filter')}
                 {filterCount > 0 && <span className="rounded-full bg-soft px-1.5 font-mono text-[10.5px] text-accent">{filterCount}</span>}
               </>
             )}
@@ -303,7 +301,7 @@ export function LibraryView() {
           </Popover>
 
           <Popover
-            button={() => <Columns3 size={15} strokeWidth={1.7} />}
+            button={() => <Columns3 size={15} />}
             buttonLabel={t('columns')}
             buttonClassName="hidden rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink md:block"
             align="right"
@@ -402,7 +400,7 @@ export function LibraryView() {
 
         {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
           <div className="mx-auto mt-16 flex max-w-md flex-col items-center gap-3 px-6 text-center">
-            <Inbox size={36} strokeWidth={1.3} className="text-stone" />
+            <Inbox size={36} className="text-stone" />
             <h2 className="font-display text-[19px] font-medium">{t('emptyTitle')}</h2>
             <p className="text-[14px] text-sage">{t('emptyBody')}</p>
           </div>
@@ -655,18 +653,17 @@ function Row(props: {
           <span className="inline-flex w-[14px] justify-center">
             {item.contentSource === 'drive_pdf' &&
               (isProcessed(item) ? (
-                <FileText
+                <PdfIcon
                   size={13}
-                  strokeWidth={2}
                   className={item.hasTextLayer === false ? 'text-sage' : 'text-ink'}
                   aria-label={item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}
                 >
                   <title>{item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}</title>
-                </FileText>
+                </PdfIcon>
               ) : (
-                <FileText size={13} strokeWidth={1.5} className="text-dust" aria-label={t('pdfNotProcessed')}>
+                <PdfIcon size={13} className="text-dust" aria-label={t('pdfNotProcessed')}>
                   <title>{t('pdfNotProcessed')}</title>
-                </FileText>
+                </PdfIcon>
               ))}
           </span>
           <span className="inline-flex w-[14px] justify-center">
@@ -713,5 +710,31 @@ function Row(props: {
       {props.columns.map((c) => cells[c])}
       <td className="border-b border-sand py-[var(--row-pad)] pr-3 align-top">{props.menu}</td>
     </tr>
+  );
+}
+
+/** In the trash: open Qipu's trash folder in Drive (greyed out until it exists). */
+function TrashFolderLink() {
+  const t = useTranslations('library');
+  const [folder, setFolder] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    getData()
+      .trashFolderId()
+      .then((id) => alive && setFolder(id))
+      .catch(() => alive && setFolder(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const look = 'ml-auto flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px]';
+  return folder ? (
+    <a href={storedFolderUrl(folder)} target="_blank" rel="noreferrer" className={`${look} hover:border-stone`}>
+      <OpenExternalIcon size={13} /> {t('openTrashFolder')}
+    </a>
+  ) : (
+    <span title={folder === null ? t('noTrashFolder') : undefined} className={`${look} cursor-default text-stone`}>
+      <OpenExternalIcon size={13} /> {t('openTrashFolder')}
+    </span>
   );
 }

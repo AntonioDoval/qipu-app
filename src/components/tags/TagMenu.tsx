@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { FolderInput, Loader2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { FolderInput, Loader2, MoreHorizontal, Pencil, TrashIcon } from '@/components/ui/icons';
 import { getData } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
@@ -89,17 +89,17 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
       <Popover
         align="right"
         buttonLabel={t('menu', { tag: tagLabel(props.path) })}
-        button={() => <MoreHorizontal size={14} strokeWidth={1.8} />}
+        button={() => <MoreHorizontal size={14} />}
         buttonClassName="grid h-5 w-5 place-items-center rounded text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 aria-expanded:opacity-100 group-hover/tag:opacity-100"
         panelClassName="w-[200px] p-1"
       >
         {(closeMenu) => (
           <div role="menu" className="flex flex-col">
             <button type="button" role="menuitem" className={entry} onClick={() => (closeMenu(), setNewName(tagLabel(name)), setDialog('rename'))}>
-              <Pencil size={14} strokeWidth={1.7} /> {t('rename')}
+              <Pencil size={14} /> {t('rename')}
             </button>
             <button type="button" role="menuitem" className={entry} onClick={() => (closeMenu(), setNewParent(parent), setDialog('move'))}>
-              <FolderInput size={14} strokeWidth={1.7} /> {t('move')}
+              <FolderInput size={14} /> {t('move')}
             </button>
             <div className="my-1 border-t border-sand" />
             <p className="px-2.5 pb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('color')}</p>
@@ -122,7 +122,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
             </button>
             <div className="my-1 border-t border-sand" />
             <button type="button" role="menuitem" className={`${entry} text-danger`} onClick={() => (closeMenu(), setDialog('delete'))}>
-              <Trash2 size={14} strokeWidth={1.7} /> {t('delete')}
+              <TrashIcon size={14} /> {t('delete')}
             </button>
           </div>
         )}

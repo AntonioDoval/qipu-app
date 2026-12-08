@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { HardDrive, Loader2, LogOut, Settings } from 'lucide-react';
+import { DriveIcon, Loader2, LogOut, Settings } from '@/components/ui/icons';
 import { locales, type Locale } from '@/i18n/locales';
 import { signOut } from '@/lib/auth';
 import { MESSAGES, useLocaleSwitch } from '@/components/i18n/LocaleProvider';
@@ -96,7 +96,7 @@ export function SettingsMenu() {
         aria-expanded={open}
         className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12.5px] text-ink hover:bg-sand"
       >
-        <Settings size={15} strokeWidth={1.7} className="text-sage" />
+        <Settings size={15} className="text-sage" />
         {tSide('settings')}
       </button>
 
@@ -130,7 +130,7 @@ export function SettingsMenu() {
             }}
             className="mb-3 flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[13px] hover:bg-softer"
           >
-            <HardDrive size={15} strokeWidth={1.7} className="shrink-0 text-sage" />
+            <DriveIcon size={15} className="shrink-0 text-sage" />
             <span className="text-accent hover:underline">{t('driveLink')}</span>
             <span className={`ml-auto flex min-w-0 items-center gap-1.5 truncate text-[12.5px] ${statusWarns ? 'text-danger' : 'text-sage'}`}>
               {b.phase === 'running' && <Loader2 size={12} className="shrink-0 animate-spin" />}
@@ -151,7 +151,7 @@ export function SettingsMenu() {
             onClick={doSignOut}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-danger hover:bg-softer"
           >
-            <LogOut size={15} strokeWidth={1.7} />
+            <LogOut size={15} />
             {t('signOut')}
           </button>
         </div>

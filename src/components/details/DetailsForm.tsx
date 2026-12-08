@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Plus, Search, X } from 'lucide-react';
+import { Loader2, Plus, Search, X } from '@/components/ui/icons';
 import { BIBLIOGRAPHY_TYPES, BUILTIN_SOURCE_TYPES } from '@/data';
 import type { Candidate } from '@/lib/lookup';
 import { applyCandidate, fieldsFor, metaFor, type DetailsDraft } from './detailsDraft';

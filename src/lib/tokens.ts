@@ -16,16 +16,43 @@ export const C = {
   softer:  '#eef2f8',
   surface: '#ffffff',
   danger:  '#a4462f',
-  // one color per kind of item
-  kindBibliography: '#4a5b78',
-  kindSource:       '#7a6a3e',
-  kindNote:         '#8a5a7a',
+  // one color per kind of item: blue, green, violet (readable on paper and on white)
+  kindBibliography: '#2f5fa8',
+  kindSource:       '#2f7d4e',
+  kindNote:         '#7444b8',
   // search matches in the reader: all of them, and the current one
   searchHit:        '#b9d4f2',
   searchCurrent:    '#5b93d6',
 } as const;
 
 export type ColorToken = keyof typeof C;
+
+/**
+ * Dark theme, prepared but not switched on yet: the same tokens with dark values. They are written
+ * as CSS variables under :root[data-theme="dark"], so turning it on later only means setting that
+ * attribute (and removing "color-scheme: only light" in globals.css). Inline styles that read C
+ * directly do not follow the theme: prefer the Tailwind classes.
+ */
+export const C_DARK: Record<ColorToken, string> = {
+  paper:   '#1d1c1a',
+  cream:   '#262420',
+  sand:    '#2e2b26',
+  dust:    '#45403a',
+  stone:   '#857b6c',
+  sage:    '#a99f8e',
+  ink:     '#ece7dd',
+  accent:  '#8fa6cf',
+  accent2: '#7d93b8',
+  soft:    '#283244',
+  softer:  '#232a36',
+  surface: '#24221f',
+  danger:  '#e07a5f',
+  kindBibliography: '#7ea6e6',
+  kindSource:       '#6cc08d',
+  kindNote:         '#b48ae6',
+  searchHit:        '#2d4a6b',
+  searchCurrent:    '#4f86c6',
+};
 
 /** Default highlight colors (keys 1–5): Okabe–Ito, told apart with common color blindness. Same as the database default. */
 export const HIGHLIGHT_DEFAULTS = ['#F0E442', '#009E73', '#CC79A7', '#56B4E9', '#E69F00'] as const;

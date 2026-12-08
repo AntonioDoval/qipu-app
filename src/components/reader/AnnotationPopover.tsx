@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Link2, MessageSquare, PenLine, Trash2, Type, X } from "lucide-react";
+import { Copy, Link2, MessageSquare, NoteIcon, TrashIcon, Type, X } from '@/components/ui/icons';
 import type { Annotation, ColorSlot, PaletteSlot } from "@/data";
 import { TagBadge, useTagColor } from "@/components/tags/TagBadge";
 import { tagLabel, toTagPath } from "@/lib/tags";
@@ -64,7 +64,7 @@ export function AnnotationPopover(props: {
           onClick={props.onContinue}
           className="flex items-center gap-1.5 self-start rounded-md border border-dust px-2 py-1 text-[12.5px] hover:border-accent2 hover:bg-softer"
         >
-          <Link2 size={13} strokeWidth={1.8} /> {t("continue")}
+          <Link2 size={13} /> {t("continue")}
         </button>
       )}
       <div className="flex items-center gap-1.5">
@@ -119,7 +119,7 @@ export function AnnotationPopover(props: {
                   onClick={() => !on && props.onShow(show)}
                   className="flex items-center gap-1 rounded px-2 py-0.5 text-[12px] text-sage aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
                 >
-                  <Icon size={12} strokeWidth={1.8} /> {t(show === "text" ? "showAsText" : "showAsIcon")}
+                  <Icon size={12} /> {t(show === "text" ? "showAsText" : "showAsIcon")}
                 </button>
               );
             })}
@@ -190,7 +190,7 @@ export function AnnotationPopover(props: {
               onClick={() => props.onOpenNote(n.id)}
               className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-[12.5px] hover:bg-softer"
             >
-              <PenLine size={12} className="shrink-0 text-kind-note" />
+              <NoteIcon size={12} className="shrink-0 text-kind-note" />
               <span className="truncate">{n.title}</span>
             </button>
           ))}
@@ -203,7 +203,7 @@ export function AnnotationPopover(props: {
           onClick={props.onNewNote}
           className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand"
         >
-          <PenLine size={13} strokeWidth={1.7} /> {t("note")}
+          <NoteIcon size={13} /> {t("note")}
         </button>
         {(a.kind === "highlight" || a.kind === "comment") && (
           <button
@@ -211,7 +211,7 @@ export function AnnotationPopover(props: {
             onClick={props.onCopy}
             className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand"
           >
-            <Copy size={13} strokeWidth={1.7} /> {t("copy")}
+            <Copy size={13} /> {t("copy")}
           </button>
         )}
         <button
@@ -219,7 +219,7 @@ export function AnnotationPopover(props: {
           onClick={props.onDelete}
           className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] text-danger hover:bg-sand"
         >
-          <Trash2 size={13} strokeWidth={1.7} /> {t("delete")}
+          <TrashIcon size={13} /> {t("delete")}
         </button>
       </div>
     </FloatingPanel>

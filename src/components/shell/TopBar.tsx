@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, PanelLeft, PanelRight } from 'lucide-react';
+import { ArrowLeft, PanelLeft, PanelRight } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { shortLabel } from '@/lib/format';
@@ -26,7 +26,7 @@ export function TopBar() {
   return (
     <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-dust bg-cream px-3 md:px-4">
       <ToggleButton label={t('toggleSidebar', { keys: keys.toggleSidebar })} pressed={sidebarOpen} onClick={toggleSidebar}>
-        <PanelLeft size={18} strokeWidth={1.7} />
+        <PanelLeft size={18} />
       </ToggleButton>
 
       <Link
@@ -44,7 +44,7 @@ export function TopBar() {
             href="/library"
             className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[13.5px] text-sage hover:bg-sand hover:text-ink"
           >
-            <ArrowLeft size={15} strokeWidth={1.8} />
+            <ArrowLeft size={15} />
             {t('backToLibrary')}
           </Link>
           {openItem && (
@@ -58,7 +58,7 @@ export function TopBar() {
       <span className="flex-1" />
 
       <ToggleButton label={t('togglePanel', { keys: keys.togglePanel })} pressed={panelOpen} onClick={togglePanel}>
-        <PanelRight size={18} strokeWidth={1.7} />
+        <PanelRight size={18} />
       </ToggleButton>
     </header>
   );

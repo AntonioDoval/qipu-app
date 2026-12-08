@@ -85,7 +85,6 @@
     "noMatches": "Nada coincide con la búsqueda o los filtros.",
     "trashTitle": "Papelera",
     "trashEmpty": "La papelera está vacía. Los ítems quedan acá 30 días.",
-    "backToLibrary": "Volver a la biblioteca",
     "restore": "Restaurar",
     "restored": "Restaurado",
     "open": "Abrir",
@@ -117,7 +116,9 @@
     "addSource": "Fuente",
     "addSourceHint": "Notas de campo, entrevistas, documentos…",
     "addBibliography": "Bibliografía",
-    "addBibliographyHint": "Artículos, libros, capítulos, tesis…"
+    "addBibliographyHint": "Artículos, libros, capítulos, tesis…",
+    "openTrashFolder": "Abrir carpeta Papelera en Drive",
+    "noTrashFolder": "La carpeta Papelera se crea en Drive la primera vez que algo va a la papelera."
   },
   "auth": {
     "signIn": "Iniciar sesión",

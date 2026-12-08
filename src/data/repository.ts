@@ -75,6 +75,8 @@ export interface QipuData {
    * `folderNames`: names for folders that do not exist yet ("Notas" / "Papelera" in Spanish).
    */
   writeMarkdownCopy(draft: MarkdownCopyDraft, existing: MarkdownCopy | null, folderNames: { notes: string; trash: string }): Promise<MarkdownCopy>;
+  /** Qipu's trash folder in the user's storage (null while it does not exist, or with no Qipu folder). */
+  trashFolderId(): Promise<string | null>;
   /** The files directly in Qipu's trash folder (none while it does not exist). */
   listTrashFolder(): Promise<TrashedFile[]>;
   /**

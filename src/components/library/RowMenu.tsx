@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ExternalLink, FileText, MoreHorizontal, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { MoreHorizontal, OpenExternalIcon, PdfIcon, Pencil, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import type { Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { isProcessed } from '@/lib/pdf/process';
@@ -30,7 +30,7 @@ export function RowMenu(props: {
       <Popover
         align="right"
         buttonLabel={t('rowMenu', { title: item.title })}
-        button={() => <MoreHorizontal size={16} strokeWidth={1.8} />}
+        button={() => <MoreHorizontal size={16} />}
         buttonClassName="qipu-row-menu rounded-md p-0.5 text-stone hover:bg-sand hover:text-ink aria-expanded:bg-sand aria-expanded:text-ink"
         panelClassName="w-52 p-1"
       >
@@ -38,26 +38,26 @@ export function RowMenu(props: {
           <div role="menu" className="flex flex-col">
             {props.trash ? (
               <button type="button" role="menuitem" className={entry} onClick={() => (close(), props.onRestore())}>
-                <RotateCcw size={14} strokeWidth={1.7} /> {t('restore')}
+                <RotateCcw size={14} /> {t('restore')}
               </button>
             ) : (
               <>
                 {item.kind !== 'note' && (
                   <button type="button" role="menuitem" className={entry} onClick={() => (close(), props.onEdit())}>
-                    <Pencil size={14} strokeWidth={1.7} /> {t('editDetails')}
+                    <Pencil size={14} /> {t('editDetails')}
                   </button>
                 )}
                 <Link href={`/item/${item.id}`} role="menuitem" className={entry} onClick={close}>
-                  <ExternalLink size={14} strokeWidth={1.7} /> {t('open')}
+                  <OpenExternalIcon size={14} /> {t('open')}
                 </Link>
                 {canProcess && (
                   <button type="button" role="menuitem" className={entry} onClick={() => (close(), props.onProcess())}>
-                    <FileText size={14} strokeWidth={1.7} /> {tDetails('process')}
+                    <PdfIcon size={14} /> {tDetails('process')}
                   </button>
                 )}
                 <div className="my-1 border-t border-sand" />
                 <button type="button" role="menuitem" className={`${entry} text-danger`} onClick={() => (close(), props.onTrash())}>
-                  <Trash2 size={14} strokeWidth={1.7} /> {t('moveToTrash')}
+                  <TrashIcon size={14} /> {t('moveToTrash')}
                 </button>
               </>
             )}

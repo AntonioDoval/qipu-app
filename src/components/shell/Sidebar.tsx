@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Folder, FolderOpen, Hash, Library, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Hash, LibraryIcon, Plus, ProjectIcon, ProjectOpenIcon, Search, TrashIcon } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -165,7 +165,7 @@ export function Sidebar() {
     <nav aria-label="Qipu" className="flex h-full min-h-0 flex-col bg-cream">
       <div className="p-3 pb-2">
         <label className="flex items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
-          <Search size={14} strokeWidth={1.7} className="shrink-0 text-sage" />
+          <Search size={14} className="shrink-0 text-sage" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -185,13 +185,13 @@ export function Sidebar() {
             ))}
             {results.projects.map((p) => (
               <button key={p.id} type="button" onClick={() => showProject(p.id)} className={rowClass}>
-                <Folder size={14} strokeWidth={1.7} className="text-sage" />
+                <ProjectIcon size={14} className="text-sage" />
                 <span className="truncate">{p.name}</span>
               </button>
             ))}
             {results.tags.map((tg) => (
               <button key={tg.path} type="button" onClick={() => showTag(tg.path)} className={rowClass}>
-                <Hash size={14} strokeWidth={1.7} className="text-sage" />
+                <Hash size={14} className="text-sage" />
                 <span className="truncate">{tagLabel(tg.path)}</span>
               </button>
             ))}
@@ -207,7 +207,7 @@ export function Sidebar() {
               aria-current={(inLibrary && !ui.trash && isWholeLibrary(ui.query)) || undefined}
               className="-my-0.5 flex items-center gap-1 rounded px-1 py-0.5 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:text-ink"
             >
-              <Library size={12} strokeWidth={1.8} />
+              <LibraryIcon size={12} />
               {t('library')}
               <span className="ml-1 normal-case text-stone">{items.length}</span>
             </button>
@@ -281,7 +281,7 @@ export function Sidebar() {
           aria-current={(inLibrary && ui.trash) || undefined}
           className="flex w-full items-center gap-1 rounded px-1 py-1 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:bg-soft aria-[current]:text-accent"
         >
-          <Trash2 size={12} strokeWidth={1.8} />
+          <TrashIcon size={12} />
           {t('trash')}
           {trashCount !== null && <span className="ml-auto text-stone">{trashCount}</span>}
           <span aria-hidden className="w-5 shrink-0" />
@@ -317,7 +317,7 @@ function SectionHeader(props: {
         aria-expanded={props.open}
         className="group flex flex-1 items-center gap-1 px-1 py-0.5 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink"
       >
-        <ChevronRight size={12} strokeWidth={2} className="transition-transform group-aria-expanded:rotate-90" />
+        <ChevronRight size={12} className="transition-transform group-aria-expanded:rotate-90" />
         {props.label}
         {props.count !== undefined && <span className="ml-1 normal-case text-stone">{props.count}</span>}
       </button>
@@ -329,7 +329,7 @@ function SectionHeader(props: {
           title={props.action.label}
           className="grid h-6 w-6 place-items-center rounded text-stone hover:bg-sand hover:text-ink"
         >
-          <Plus size={14} strokeWidth={1.8} />
+          <Plus size={14} />
         </button>
       )}
     </div>
@@ -410,7 +410,7 @@ function ProjectTree(props: {
                 aria-label={p.name}
                 className={`group grid h-6 w-5 shrink-0 place-items-center rounded text-stone hover:bg-sand hover:text-ink ${hasContent ? '' : 'invisible'}`}
               >
-                <ChevronRight size={12} strokeWidth={2} className="transition-transform group-aria-expanded:rotate-90" />
+                <ChevronRight size={12} className="transition-transform group-aria-expanded:rotate-90" />
               </button>
               <button
                 type="button"
@@ -419,9 +419,9 @@ function ProjectTree(props: {
                 className={`${rowClass} aria-[current]:bg-soft aria-[current]:text-accent`}
               >
                 {isOpen ? (
-                  <FolderOpen size={14} strokeWidth={1.7} className="shrink-0 text-sage" aria-hidden />
+                  <ProjectOpenIcon size={14} className="shrink-0 text-sage" aria-hidden />
                 ) : (
-                  <Folder size={14} strokeWidth={1.7} className="shrink-0 text-sage" aria-hidden />
+                  <ProjectIcon size={14} className="shrink-0 text-sage" aria-hidden />
                 )}
                 <span className="truncate">{p.name}</span>
               </button>
@@ -434,7 +434,7 @@ function ProjectTree(props: {
                   title={props.addInsideLabel(p.name)}
                   className="grid h-6 w-6 shrink-0 place-items-center rounded text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 group-hover/row:opacity-100"
                 >
-                  <Plus size={13} strokeWidth={1.8} />
+                  <Plus size={13} />
                 </button>
               )}
             </div>

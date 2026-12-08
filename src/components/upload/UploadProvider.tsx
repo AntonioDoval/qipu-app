@@ -13,7 +13,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Check, Loader2, X } from 'lucide-react';
+import { Check, Loader2, X } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { md5File } from '@/lib/md5';
 import { getData, saveItemDetails, StorageNotSetUpError, type Item, type StorageLocation } from '@/data';

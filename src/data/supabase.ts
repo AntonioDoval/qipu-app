@@ -573,6 +573,12 @@ export function createSupabaseData(
       await labelFile(await driveToken(), fileId, label, itemId);
     },
 
+    async trashFolderId() {
+      const profile = await api.getProfile();
+      if (!profile.storage) return null;
+      return qipuFolder(await driveToken(), profile.storage.folderId, 'trash', null);
+    },
+
     async storedFileMd5(fileId) {
       return fileMd5(await driveToken(), fileId);
     },

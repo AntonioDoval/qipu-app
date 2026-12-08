@@ -5,7 +5,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ExternalLink, Folder, Loader2 } from 'lucide-react';
+import { Folder, Loader2, OpenExternalIcon } from '@/components/ui/icons';
 import { storedFolderUrl } from '@/data';
 import { Modal } from '@/components/ui/Modal';
 import { useUploads } from '@/components/upload/UploadProvider';
@@ -60,7 +60,7 @@ export function DriveSyncDialog({ onClose, driveMissing }: { onClose: () => void
       {folder ? (
         <div className="flex flex-col gap-1.5">
           <p className="flex items-center gap-2 text-[15px] font-medium">
-            <Folder size={16} strokeWidth={1.7} className="text-sage" /> {folder.folderName}
+            <Folder size={16} className="text-sage" /> {folder.folderName}
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-6">
             <a
@@ -69,7 +69,7 @@ export function DriveSyncDialog({ onClose, driveMissing }: { onClose: () => void
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-[13px] text-accent hover:underline"
             >
-              <ExternalLink size={13} strokeWidth={1.8} /> {t('openFolder')}
+              <OpenExternalIcon size={13} /> {t('openFolder')}
             </a>
             <button type="button" onClick={chooseFolder} className="text-[13px] text-sage hover:text-ink hover:underline">
               {t('changeFolder')}

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, Palette, PenLine, PenTool, Plus, Search, Square, Star, Trash2, Type, X } from 'lucide-react';
+import { Highlighter, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
 import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -36,7 +36,7 @@ const TOOLS: { id: Tool; icon: typeof Square }[] = [
   { id: 'comment', icon: MessageSquare },
   { id: 'eraser', icon: Eraser },
 ];
-const KIND_ICONS: Record<Annotation['kind'], typeof Square> = { highlight: PenLine, square: Square, circle: Circle, star: Star, ink: PenTool, comment: MessageSquare };
+const KIND_ICONS: Record<Annotation['kind'], typeof Square> = { highlight: Highlighter, square: Square, circle: Circle, star: Star, ink: PenTool, comment: MessageSquare };
 
 /** Quotes longer than this get a "Show more" arrow in the Annotations list. */
 const LONG_QUOTE = 220;
@@ -644,7 +644,7 @@ export function Reader({ item }: { item: Item }) {
           {ticked.size > 0 && (
             <div className="flex items-center gap-2 rounded-md bg-soft px-2 py-1 text-[12.5px]">
               <button type="button" onClick={() => void newNote([...ticked])} title={t('noteOnTheseFull', { count: ticked.size })} className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline">
-                <PenLine size={13} /> {t('noteOnThese', { count: ticked.size })}
+                <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
               </button>
               {confirmDelete === 'batch' ? (
                 <button type="button" onClick={() => void removeMany([...ticked])} className="ml-auto rounded bg-danger px-2 py-0.5 text-[12px] text-paper hover:opacity-90">
@@ -652,7 +652,7 @@ export function Reader({ item }: { item: Item }) {
                 </button>
               ) : (
                 <button type="button" onClick={() => setConfirmDelete('batch')} className="ml-auto flex items-center gap-1 text-danger hover:underline">
-                  <Trash2 size={12} /> {t('deleteMany', { count: ticked.size })}
+                  <TrashIcon size={12} /> {t('deleteMany', { count: ticked.size })}
                 </button>
               )}
               <button type="button" onClick={() => (setTicked(new Set()), setConfirmDelete(null))} aria-label={t('clearTicks')} className="text-stone hover:text-ink">
@@ -732,14 +732,14 @@ export function Reader({ item }: { item: Item }) {
                             a.text
                           ) : a.kind === 'comment' ? (
                             <span className="flex items-start gap-1.5">
-                              <MessageSquare size={13} strokeWidth={1.8} className="mt-0.5 shrink-0" style={{ color: colors[a.color - 1] }} />
+                              <MessageSquare size={13} className="mt-0.5 shrink-0" style={{ color: colors[a.color - 1] }} />
                               <span className={a.text?.trim() ? '' : 'italic text-stone'}>{a.text?.trim() ? a.text : t('emptyComment')}</span>
                             </span>
                           ) : (
                             <span className="flex items-center gap-1.5 italic text-sage">
                               {(() => {
                                 const Icon = KIND_ICONS[a.kind];
-                                return <Icon size={13} strokeWidth={1.8} style={{ color: colors[a.color - 1] }} />;
+                                return <Icon size={13} style={{ color: colors[a.color - 1] }} />;
                               })()}
                               {t(`kind_${a.kind}`)}
                             </span>
@@ -750,7 +750,7 @@ export function Reader({ item }: { item: Item }) {
                           {own.length ? ` · ${own.map(tagLabel).join(', ')}` : ''}
                           {notesOn(a.id).length > 0 && (
                             <span className="ml-1 inline-flex items-center gap-0.5 text-kind-note">
-                              <PenLine size={10} /> {notesOn(a.id).length}
+                              <NoteIcon size={10} /> {notesOn(a.id).length}
                             </span>
                           )}
                           {(a.text?.length ?? 0) > LONG_QUOTE && (
@@ -908,7 +908,7 @@ export function Reader({ item }: { item: Item }) {
               aria-label={t(`tool_${id}`)}
               className="rounded p-1 text-sage hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
             >
-              <Icon size={14} strokeWidth={1.8} />
+              <Icon size={14} />
             </button>
           ))}
         </span>

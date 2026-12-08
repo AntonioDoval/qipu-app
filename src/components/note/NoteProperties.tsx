@@ -6,7 +6,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { CalendarClock, ChevronDown, Fingerprint, FolderClosed } from 'lucide-react';
+import { CalendarClock, ChevronDown, Fingerprint, FolderClosed } from '@/components/ui/icons';
 import type { Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
@@ -42,23 +42,23 @@ export function NoteProperties({ note }: { note: Item }) {
         aria-expanded={shown}
         className="-ml-[18px] flex items-center gap-1 self-start rounded px-0.5 py-0.5 text-[12.5px] text-stone hover:text-ink"
       >
-        <ChevronDown size={13} strokeWidth={2} className={`transition-transform ${shown ? '' : '-rotate-90'}`} />
+        <ChevronDown size={13} className={`transition-transform ${shown ? '' : '-rotate-90'}`} />
         {t('properties')}
       </button>
       {shown && (
         <div className="mt-1 flex flex-col rounded-md">
           {row(
-            <Fingerprint size={12} strokeWidth={1.8} />,
+            <Fingerprint size={12} />,
             'qipu-id',
             <span className="select-all break-all font-mono text-[11.5px] text-sage" title={t('qipuIdHint')}>
               {props['qipu-id']}
             </span>,
           )}
-          {row(<CalendarClock size={12} strokeWidth={1.8} />, 'created', fullDate(props.created, locale))}
-          {row(<CalendarClock size={12} strokeWidth={1.8} />, 'updated', fullDate(props.updated, locale))}
+          {row(<CalendarClock size={12} />, 'created', fullDate(props.created, locale))}
+          {row(<CalendarClock size={12} />, 'updated', fullDate(props.updated, locale))}
           {props.projects &&
             row(
-              <FolderClosed size={12} strokeWidth={1.8} />,
+              <FolderClosed size={12} />,
               'projects',
               <span className="flex flex-wrap gap-1">
                 {projects.map((p) => (

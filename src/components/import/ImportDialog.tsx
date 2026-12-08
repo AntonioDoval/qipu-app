@@ -6,7 +6,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, ChevronDown, ChevronRight, FileText, FolderOpen, HardDrive, Loader2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, DriveIcon, FolderOpen, Loader2, PdfIcon } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { Modal } from '@/components/ui/Modal';
@@ -288,7 +288,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         <>
           <p className="text-[13.5px] text-sage">{t('bibIntro')}</p>
           <button type="button" onClick={() => bibInput.current?.click()} className="flex items-center gap-2 self-start rounded-md border border-dust bg-surface px-3 py-1.5 text-[13.5px] hover:border-stone">
-            <FileText size={15} strokeWidth={1.7} /> {t('chooseBib')}
+            <PdfIcon size={15} /> {t('chooseBib')}
           </button>
           {bib && (
             <div className="flex flex-col gap-1 rounded-md bg-cream px-3 py-2 text-[13px]">
@@ -333,8 +333,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       {step === 'files' && (
         <>
           <p className="text-[13.5px] text-sage">{t('filesIntro')}</p>
-          <SourceButton icon={<HardDrive size={16} strokeWidth={1.7} />} label={t('pickDrive')} hint={t('pickDriveHint')} onClick={() => void addFromDrive()} />
-          <SourceButton icon={<FolderOpen size={16} strokeWidth={1.7} />} label={t('pickFolder')} hint={t('pickFolderHint')} onClick={() => folderInput.current?.click()} />
+          <SourceButton icon={<DriveIcon size={16} />} label={t('pickDrive')} hint={t('pickDriveHint')} onClick={() => void addFromDrive()} />
+          <SourceButton icon={<FolderOpen size={16} />} label={t('pickFolder')} hint={t('pickFolderHint')} onClick={() => folderInput.current?.click()} />
           <button type="button" onClick={() => filesInput.current?.click()} className="self-start text-[13px] text-accent hover:underline">{t('pickFiles')}</button>
           {files.length > 0 && <p className="flex items-center gap-1.5 text-[13.5px] font-medium"><Check size={14} className="text-kind-source" /> {t('filesChosen', { count: files.length })}</p>}
         </>

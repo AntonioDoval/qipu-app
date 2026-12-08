@@ -6,7 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { ExternalLink, FileText, Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import { getData, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -156,7 +156,7 @@ export function ItemDetails({
             onClick={() => void restore()}
             className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
           >
-            <RotateCcw size={14} strokeWidth={1.7} /> {tLib('restore')}
+            <RotateCcw size={14} /> {tLib('restore')}
           </button>
         ) : (
           <div className="flex flex-wrap gap-2">
@@ -171,7 +171,7 @@ export function ItemDetails({
                 onClick={() => setEditing(true)}
                 className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
               >
-                <Pencil size={13} strokeWidth={1.7} /> {tLib('editDetails')}
+                <Pencil size={13} /> {tLib('editDetails')}
               </button>
             )}
             {fileId ? (
@@ -182,7 +182,7 @@ export function ItemDetails({
                 title={t(item.kind === 'note' ? 'openNoteInDriveHint' : copied ? 'openTextInDriveHint' : 'openInDriveHint')}
                 className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
               >
-                <ExternalLink size={13} strokeWidth={1.7} /> {t('openInDrive')}
+                <OpenExternalIcon size={13} /> {t('openInDrive')}
               </a>
             ) : (
               copied && (
@@ -190,7 +190,7 @@ export function ItemDetails({
                   title={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')}
                   className="flex cursor-default items-center gap-1.5 rounded-md border border-dust px-3 py-1 text-[12.5px] text-stone"
                 >
-                  <ExternalLink size={13} strokeWidth={1.7} /> {t('openInDrive')}
+                  <OpenExternalIcon size={13} /> {t('openInDrive')}
                 </span>
               )
             )}
@@ -223,7 +223,7 @@ export function ItemDetails({
             onClick={() => void uploads.process(item)}
             className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-60"
           >
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} strokeWidth={1.7} />}
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <PdfIcon size={14} />}
             {busy ? t('processing') : t('process')}
           </button>
         </div>
@@ -269,7 +269,7 @@ export function ItemDetails({
                     aria-label={t('keywordToTag', { keyword: k })}
                     className="-ml-1 hidden pr-1.5 text-stone hover:text-accent group-hover/kw:inline focus:inline"
                   >
-                    <Plus size={11} strokeWidth={2} />
+                    <Plus size={11} />
                   </button>
                 )}
               </span>
@@ -336,7 +336,7 @@ export function ItemDetails({
           onClick={() => void moveToTrash()}
           className="flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-[12.5px] text-danger hover:bg-softer"
         >
-          <Trash2 size={14} strokeWidth={1.7} /> {tLib('moveToTrash')}
+          <TrashIcon size={14} /> {tLib('moveToTrash')}
         </button>
       )}
     </div>

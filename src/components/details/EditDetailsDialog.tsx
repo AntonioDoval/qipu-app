@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import { getData, saveItemDetails, type Item } from '@/data';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
 import { useLibrary } from '@/components/library/LibraryProvider';

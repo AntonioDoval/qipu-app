@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ExternalLink, Loader2, Minus, Plus, RefreshCw } from 'lucide-react';
+import { Loader2, Minus, OpenExternalIcon, Plus, RefreshCw } from '@/components/ui/icons';
 import { getData } from '@/data';
 import type { GoogleDocInfo, Item } from '@/data/types';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -127,7 +127,7 @@ export function TextReader({ item }: { item: Item }) {
               {doc === null ? <span className="text-danger">{t('docGone')}</span> : changed ? <span className="text-accent">{t('changedInDocs')}</span> : t('fromDocs', { date: dayFormat.format(new Date(link.modifiedTime)) })}
             </span>
             <a href={docsUrl(link.fileId)} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded px-1.5 py-0.5 text-sage hover:bg-sand hover:text-ink">
-              <ExternalLink size={13} /> {t('openInDocs')}
+              <OpenExternalIcon size={13} /> {t('openInDocs')}
             </a>
             <button
               type="button"

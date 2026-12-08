@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import type { PaletteSlot } from '@/data';
 import { Modal } from '@/components/ui/Modal';
 import { DEFAULT_PALETTE } from './usePalette';

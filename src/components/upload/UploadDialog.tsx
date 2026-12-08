@@ -4,7 +4,7 @@
 // and the details form of the selected file on the right. Every file is checked and saved on its own.
 
 import { useTranslations } from 'next-intl';
-import { BookOpen, Check, Loader2, NotebookPen } from 'lucide-react';
+import { BibliographyIcon, Check, Loader2, SourceIcon } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { DetailsForm } from '@/components/details/DetailsForm';
 import { missing } from '@/components/details/detailsDraft';
@@ -37,8 +37,8 @@ export function UploadDialog(props: {
       <Modal title={t('reviewTitle', { count: props.fileCount })} onClose={props.onClose} width="max-w-[540px]">
         <p className="font-display text-[17px]">{t('whatAreThey')}</p>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <KindChoice icon={<BookOpen size={20} strokeWidth={1.6} className="text-kind-bibliography" />} label={t('chooseBibliography')} hint={t('chooseBibliographyHint')} onClick={() => props.onChooseKind('bibliography')} />
-          <KindChoice icon={<NotebookPen size={20} strokeWidth={1.6} className="text-kind-source" />} label={t('chooseSource')} hint={t('chooseSourceHint')} onClick={() => props.onChooseKind('source')} />
+          <KindChoice icon={<BibliographyIcon size={20} className="text-kind-bibliography" />} label={t('chooseBibliography')} hint={t('chooseBibliographyHint')} onClick={() => props.onChooseKind('bibliography')} />
+          <KindChoice icon={<SourceIcon size={20} className="text-kind-source" />} label={t('chooseSource')} hint={t('chooseSourceHint')} onClick={() => props.onChooseKind('source')} />
         </div>
         <p className="text-[12.5px] text-sage">{t('whatHint')}</p>
       </Modal>

@@ -285,6 +285,9 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       if (!doc) throw new DataError('Qipu can no longer open this Google Doc.');
       return samplePdf(doc.name);
     },
+    async trashFolderId() {
+      return profile.storage ? 'sample-trash-folder' : null;
+    },
     async storedFileMd5(fileId) {
       const blob = files.get(fileId);
       return blob ? (await import('@/lib/md5')).md5File(blob) : null;

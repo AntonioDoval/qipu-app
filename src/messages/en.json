@@ -85,7 +85,6 @@
     "noMatches": "Nothing matches the search or filters.",
     "trashTitle": "Trash",
     "trashEmpty": "The trash is empty. Items stay here for 30 days.",
-    "backToLibrary": "Back to the library",
     "restore": "Restore",
     "restored": "Restored",
     "open": "Open",
@@ -117,7 +116,9 @@
     "addSource": "Source",
     "addSourceHint": "Fieldnotes, interviews, documents…",
     "addBibliography": "Bibliography",
-    "addBibliographyHint": "Articles, books, chapters, theses…"
+    "addBibliographyHint": "Articles, books, chapters, theses…",
+    "openTrashFolder": "Open the Trash folder in Drive",
+    "noTrashFolder": "The Trash folder is created in Drive the first time something goes to the trash."
   },
   "auth": {
     "signIn": "Sign in",

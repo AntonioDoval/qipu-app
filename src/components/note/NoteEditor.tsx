@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from 'lucide-react';
+import { Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
 import type { EditorView } from '@codemirror/view';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -442,7 +442,7 @@ export function NoteEditor({ id }: { id: string }) {
                 aria-label={b.label}
                 className="rounded p-1 text-sage hover:bg-surface hover:text-ink"
               >
-                <b.icon size={14} strokeWidth={1.8} />
+                <b.icon size={14} />
               </button>
             ))}
           </span>

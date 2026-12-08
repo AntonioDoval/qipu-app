@@ -4,7 +4,7 @@
 // it searches items and notes, or tags, as you type; arrows choose, Enter inserts.
 
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { Plus } from '@/components/ui/icons';
 import type { Item } from '@/data';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { TagBadge } from '@/components/tags/TagBadge';
