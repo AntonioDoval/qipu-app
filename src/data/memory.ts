@@ -220,6 +220,10 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async renameStoredFile(file, name) {
       return { ...file, fileName: name };
     },
+    async describeStorage() {
+      if (!profile.storage) return null;
+      return { ...profile.storage, above: [], top: 'myDrive' as const, notesFolderId: noteFiles.size ? 'sample-notes' : null };
+    },
     async listNoteFiles() {
       if (!profile.storage) throw new StorageNotSetUpError();
       return [...noteFiles.values()].map(withoutText);

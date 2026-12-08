@@ -1,12 +1,12 @@
 'use client';
 
-// Settings, opened from the bottom of the sidebar: language, Google Drive (and the notes' Markdown
-// copies there), keyboard shortcuts, sign out.
+// Settings, opened from the bottom of the sidebar: language, Google Drive (connection, and the Sync
+// window: Qipu's folder and the notes' Markdown copies), keyboard shortcuts, sign out.
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
-import { FileText, HardDrive, Loader2, LogOut, Settings } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { HardDrive, Loader2, LogOut, Settings } from 'lucide-react';
 import { locales, type Locale } from '@/i18n/locales';
 import { signOut } from '@/lib/auth';
 import { MESSAGES, useLocaleSwitch } from '@/components/i18n/LocaleProvider';
@@ -15,6 +15,7 @@ import { useShortcutLabels } from '@/lib/shortcuts';
 import { connectDrive, isDriveConnected } from '@/lib/google/driveAuth';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useNotesBackup } from '@/components/backup/NotesBackupProvider';
+import { DriveSyncDialog } from '@/components/backup/DriveSyncDialog';
 import { timeAgo } from '@/lib/format';
 
 const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English' };
@@ -31,7 +32,18 @@ export function SettingsMenu() {
   const pathname = usePathname();
   const uploads = useUploads();
   const backup = useNotesBackup();
-  const tBackup = useTranslations('backup');
+  const [syncOpen, setSyncOpen] = useState(false);
+  const b = backup.status;
+  const syncSummary =
+    b.phase === 'noFolder'
+      ? t('syncNoFolder')
+      : b.phase === 'noDrive'
+        ? t('syncNoDrive')
+        : b.phase === 'error'
+          ? t('syncFailed')
+          : b.lastRun
+            ? t('syncSummary', { total: b.total, ago: timeAgo(b.lastRun, locale) })
+            : '';
   const box = useRef<HTMLDivElement>(null);
 
   // Close when clicking outside or pressing Escape.
@@ -64,6 +76,7 @@ export function SettingsMenu() {
 
   return (
     <div ref={box} className="relative">
+      {syncOpen && <DriveSyncDialog onClose={() => setSyncOpen(false)} />}
       <button
         type="button"
         onClick={() => {
@@ -122,35 +135,20 @@ export function SettingsMenu() {
             )}
           </div>
 
-          {drive === 'connected' && (
-            <div className="-mt-1.5 mb-3 flex items-center gap-2 pl-[23px] text-[12.5px] text-sage">
-              <span className="truncate">
-                {uploads.storage ? t('driveFolder', { name: uploads.storage.folderName }) : t('driveNoFolder')}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  uploads.openStorageSetup();
-                }}
-                className="ml-auto shrink-0 text-accent hover:underline"
-              >
-                {uploads.storage ? t('driveChangeFolder') : t('driveChooseFolder')}
-              </button>
-            </div>
-          )}
-
-          <BackupLine
-            status={backup.status}
-            folder={uploads.storage?.folderName ?? 'Qipu'}
-            onRun={backup.runNow}
-            onChooseFolder={() => {
+          <button
+            type="button"
+            onClick={() => {
               setOpen(false);
-              uploads.openStorageSetup();
+              setSyncOpen(true);
             }}
-            onConnect={() => void connectDrive(pathname)}
-            t={tBackup}
-          />
+            className="-mt-1.5 mb-3 flex w-full items-center gap-2 rounded-md py-0.5 pl-[23px] text-left text-[12.5px] hover:bg-softer"
+          >
+            <span className="text-accent hover:underline">{t('sync')}</span>
+            <span className="ml-auto flex min-w-0 items-center gap-1.5 truncate text-sage">
+              {backup.status.phase === 'running' && <Loader2 size={12} className="shrink-0 animate-spin" />}
+              {syncSummary}
+            </span>
+          </button>
 
           <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('shortcuts')}</p>
           <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
@@ -170,52 +168,6 @@ export function SettingsMenu() {
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-/** "Notes in Drive": how many notes have a current Markdown copy, and the way to fix what blocks it. */
-function BackupLine(props: {
-  status: ReturnType<typeof useNotesBackup>['status'];
-  folder: string;
-  onRun: () => void;
-  onChooseFolder: () => void;
-  onConnect: () => void;
-  t: ReturnType<typeof useTranslations<'backup'>>;
-}) {
-  const { status: s, t } = props;
-  const locale = useLocale();
-  const action = (label: string, onClick: () => void) => (
-    <button type="button" onClick={onClick} className="ml-auto shrink-0 text-accent hover:underline">
-      {label}
-    </button>
-  );
-  return (
-    <div className="mb-3 flex flex-col gap-0.5 text-[12.5px]">
-      <div className="flex items-center gap-2">
-        {s.phase === 'running' ? (
-          <Loader2 size={15} className="animate-spin text-sage" />
-        ) : (
-          <FileText size={15} strokeWidth={1.7} className="text-sage" />
-        )}
-        <span className="text-[13px]">{t('title')}</span>
-        {(s.phase === 'done' || s.phase === 'error' || s.phase === 'waiting') && action(t('runNow'), props.onRun)}
-        {s.phase === 'noFolder' && action(t('chooseFolder'), props.onChooseFolder)}
-        {s.phase === 'noDrive' && action(t('connect'), props.onConnect)}
-      </div>
-      <p aria-live="polite" className={`pl-[23px] ${s.phase === 'error' || s.phase === 'noDrive' ? 'text-danger' : 'text-sage'}`}>
-        {s.phase === 'running'
-          ? t('running', { copied: s.copied, total: s.total })
-          : s.phase === 'done'
-            ? t('done', { total: s.total, folder: `${props.folder}/${t('notesFolder')}`, ago: s.lastRun ? timeAgo(s.lastRun, locale) : '' })
-            : s.phase === 'noFolder'
-              ? t('noFolder')
-              : s.phase === 'noDrive'
-                ? t('noDrive')
-                : s.phase === 'error'
-                  ? t('error', { message: s.error ?? '' })
-                  : t('waiting')}
-      </p>
     </div>
   );
 }

@@ -37,13 +37,35 @@ export function localStamp(iso: string): string {
 /** A YAML value: plain when it is safe to write plainly, quoted otherwise. */
 const yamlText = (s: string) => (/^[\p{L}\p{N}][\p{L}\p{N} _.()-]*$/u.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) ? s : JSON.stringify(s));
 
+/**
+ * A note's properties: the header of its file, and what the note editor shows under the title.
+ * One definition for both, so they always match.
+ */
+export interface NoteProperties {
+  'qipu-id': string;
+  created: string;
+  updated: string;
+  /** Only present when the note is in a project. */
+  projects?: string[];
+}
+
+export function noteProperties(note: Pick<Item, 'id' | 'createdAt' | 'updatedAt'>, projects: string[]): NoteProperties {
+  return {
+    'qipu-id': note.id,
+    created: note.createdAt,
+    updated: note.updatedAt,
+    ...(projects.length ? { projects: [...projects].sort((a, b) => a.localeCompare(b)) } : {}),
+  };
+}
+
 export function noteMarkdown(note: Pick<Item, 'id' | 'body' | 'createdAt' | 'updatedAt'>, projects: string[]): string {
+  const p = noteProperties(note, projects);
   const header = [
     '---',
-    `qipu-id: ${note.id}`,
-    `created: ${localStamp(note.createdAt)}`,
-    `updated: ${localStamp(note.updatedAt)}`,
-    ...(projects.length ? ['projects:', ...[...projects].sort((a, b) => a.localeCompare(b)).map((p) => `  - ${yamlText(p)}`)] : []),
+    `qipu-id: ${p['qipu-id']}`,
+    `created: ${localStamp(p.created)}`,
+    `updated: ${localStamp(p.updated)}`,
+    ...(p.projects ? ['projects:', ...p.projects.map((name) => `  - ${yamlText(name)}`)] : []),
     '---',
     '',
   ].join('\n');

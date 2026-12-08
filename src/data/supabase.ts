@@ -15,6 +15,7 @@ import {
   createNoteFile,
   downloadFile,
   DriveError,
+  fileMeta,
   findFolder,
   listNoteFiles as listDriveNoteFiles,
   renameFile,
@@ -429,6 +430,33 @@ export function createSupabaseData(
     async renameStoredFile(file, name) {
       const renamed = await renameFile(await driveToken(), file.fileId, name);
       return { ...file, fileName: renamed.name, fileSize: renamed.size ?? file.fileSize };
+    },
+
+    async describeStorage() {
+      const profile = await api.getProfile();
+      if (!profile.storage) return null;
+      const { folderId, folderName } = profile.storage;
+      const token = await driveToken();
+      const [self, root, notesFolderId] = await Promise.all([
+        fileMeta(token, folderId),
+        fileMeta(token, 'root').catch(() => null),
+        noteFolder(token, folderId, 'notes', null),
+      ]);
+      // Walk up from the Qipu folder while Qipu can see the folders above it.
+      const above: string[] = [];
+      let parents = self?.parents ?? [];
+      let top: 'myDrive' | 'partial' = 'partial';
+      for (let depth = 0; depth < 12 && parents.length; depth++) {
+        if (root && parents[0] === root.id) {
+          top = 'myDrive';
+          break;
+        }
+        const parent = await fileMeta(token, parents[0]).catch(() => null);
+        if (!parent) break;
+        above.unshift(parent.name);
+        parents = parent.parents;
+      }
+      return { folderId, folderName: self?.name ?? folderName, above, top, notesFolderId };
     },
 
     async listNoteFiles() {

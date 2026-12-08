@@ -6,8 +6,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { FileText, Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { getData, type CslName, type Item } from '@/data';
+import { ExternalLink, FileText, Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { getData, storedFileUrl, type CslName, type Item } from '@/data';
+import { useNotesBackup } from '@/components/backup/NotesBackupProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
 import { tagLabel, toTagPath } from '@/lib/tags';
@@ -48,6 +49,7 @@ export function ItemDetails({
   const dates = useDates();
   const { facts, projects, reload, notesAbout } = useLibrary();
   const newNote = useNewNote();
+  const backup = useNotesBackup();
   const { toast } = useToast();
   const tCommon = useTranslations('common');
   const ui = useLibraryUI();
@@ -88,6 +90,9 @@ export function ItemDetails({
   const [editing, setEditing] = useState(false);
   const needsProcessing = item.contentSource === 'drive_pdf' && !!item.drive && !isProcessed(item);
   const busy = uploads.processing.has(item.id);
+
+  // File over app: the file behind this item in Drive (a note's Markdown copy, or the PDF).
+  const fileId = item.kind === 'note' ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' ? (item.drive?.fileId ?? null) : null;
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
@@ -163,6 +168,26 @@ export function ItemDetails({
               >
                 <Pencil size={13} strokeWidth={1.7} /> {tLib('editDetails')}
               </button>
+            )}
+            {fileId ? (
+              <a
+                href={storedFileUrl(fileId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t(item.kind === 'note' ? 'openNoteInDriveHint' : 'openInDriveHint')}
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
+              >
+                <ExternalLink size={13} strokeWidth={1.7} /> {t('openInDrive')}
+              </a>
+            ) : (
+              item.kind === 'note' && (
+                <span
+                  title={t('notCopiedYet')}
+                  className="flex cursor-default items-center gap-1.5 rounded-md border border-dust px-3 py-1 text-[12.5px] text-stone"
+                >
+                  <ExternalLink size={13} strokeWidth={1.7} /> {t('openInDrive')}
+                </span>
+              )
             )}
           </div>
         )}

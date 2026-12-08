@@ -63,6 +63,18 @@ export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
 export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const;
 export const NOTE_TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
 
+/** Where the Qipu folder is, for showing it (Settings → Sync). */
+export interface StorageDetails {
+  folderId: string;
+  folderName: string;
+  /** Names of the folders above it, top first, as far as Qipu can see them. */
+  above: string[];
+  /** 'myDrive': the path starts at the top of My Drive · 'partial': folders higher up are not visible to Qipu. */
+  top: 'myDrive' | 'partial';
+  /** The notes subfolder, once it exists. */
+  notesFolderId: string | null;
+}
+
 /** A note's Markdown copy in the user's storage (Drive). */
 export interface NoteFile {
   fileId: string;

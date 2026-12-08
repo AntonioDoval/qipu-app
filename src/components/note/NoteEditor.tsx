@@ -28,6 +28,7 @@ import { findMatches } from '@/lib/textSearch';
 import { setHeading, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
 import { NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
+import { NoteProperties } from './NoteProperties';
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 const AUTOSAVE_MS = 800;
@@ -492,6 +493,7 @@ export function NoteEditor({ id }: { id: string }) {
               {t('titleTaken', { title: freeTitle(title, otherTitles) })}
             </p>
           )}
+          <NoteProperties note={note} />
           <div className="mt-2">
             <MarkdownEditor
               key={loaded.count}

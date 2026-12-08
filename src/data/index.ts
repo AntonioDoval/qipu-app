@@ -18,3 +18,4 @@ export function getData(): QipuData {
 export type { QipuData } from './repository';
 export * from './types';
 export { saveItemDetails, citekeyFits, type ItemDetailsInput, type SavedDetails } from './details';
+export { storedFileUrl, storedFolderUrl } from './links';

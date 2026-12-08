@@ -48,10 +48,11 @@
     "driveChecking": "Comprobando…",
     "driveConnect": "Conectar",
     "driveError": "No se pudo comprobar",
-    "driveFolder": "Carpeta: {name}",
-    "driveNoFolder": "Todavía sin carpeta",
-    "driveChangeFolder": "Cambiar",
-    "driveChooseFolder": "Elegir"
+    "sync": "Sincronización",
+    "syncSummary": "{total, plural, one {# nota} other {# notas}} · {ago}",
+    "syncNoFolder": "elegí una carpeta",
+    "syncNoDrive": "sin conexión",
+    "syncFailed": "falló la última"
   },
   "kinds": {
     "bibliography": "Bibliografía",
@@ -180,7 +181,11 @@
     "removeTag": "Quitar «{tag}» de este ítem",
     "tagRemoved": "«{tag}» quitada de este ítem",
     "newNoteOn": "Nueva nota",
-    "mentionedIn": "Notas que la mencionan"
+    "mentionedIn": "Notas que la mencionan",
+    "openInDrive": "Abrir en Drive",
+    "openInDriveHint": "Abrir el PDF en tu Google Drive",
+    "openNoteInDriveHint": "Abrir el archivo Markdown de esta nota en tu Google Drive",
+    "notCopiedYet": "Esta nota todavía no se copió a Drive (ver Configuración → Sincronización)"
   },
   "types": {
     "book": "Libro",
@@ -242,7 +247,9 @@
     "titleTaken": "Ya hay una nota con este título. Elegí otro; si lo dejás así, se va a llamar «{title}».",
     "fold": "Plegar",
     "unfold": "Desplegar",
-    "folded": "Contenido plegado: clic para desplegar"
+    "folded": "Contenido plegado: clic para desplegar",
+    "properties": "Propiedades",
+    "qipuIdHint": "La identidad de la nota: no cambia aunque cambie el título, en Qipu y en el archivo de la nota en Drive."
   },
   "storage": {
     "title": "¿Dónde guarda Qipu tus archivos?",
@@ -653,18 +660,32 @@
     }
   },
   "backup": {
-    "title": "Notas en Drive",
     "notesFolder": "Notas",
     "trashFolder": "Papelera",
-    "untitled": "Sin título",
-    "runNow": "Copiar ahora",
-    "chooseFolder": "Elegir carpeta",
-    "connect": "Conectar",
+    "untitled": "Sin título"
+  },
+  "sync": {
+    "title": "Sincronización con Google Drive",
+    "folder": "Carpeta de Qipu",
+    "loading": "Buscando la carpeta…",
+    "myDrive": "Mi unidad",
+    "openFolder": "Abrir en Drive",
+    "changeFolder": "Cambiar carpeta",
+    "noDrive": "Drive no está conectado. Conectalo para guardar ahí tus archivos.",
+    "noFolder": "Todavía no elegiste una carpeta. Qipu guarda tus PDF y tus notas en una carpeta de tu Drive.",
+    "folderError": "No se pudo leer la carpeta en Drive.",
+    "notes": "Notas",
     "running": "Copiando notas… {copied} de {total}",
-    "done": "{total, plural, =0 {Todavía no hay notas} one {# nota} other {# notas}} en {folder}, como Markdown · {ago}",
-    "noFolder": "Elegí la carpeta de Qipu en tu Drive para guardar ahí tus notas como archivos.",
-    "noDrive": "Drive no está conectado: tus notas se copian cuando lo conectes.",
-    "error": "Falló la última copia: {message}",
-    "waiting": "Tus notas se copian como archivos Markdown unos segundos después de cada cambio."
+    "notesCopied": "{copied} de {total, plural, one {# nota copiada} other {# notas copiadas}} como archivos Markdown en {folder}",
+    "notesWaiting": "Las notas se copian como archivos Markdown en {folder}.",
+    "openNotesFolder": "Abrir la carpeta de notas",
+    "lastSync": "Última sincronización",
+    "never": "Todavía no",
+    "failed": "Falló la última sincronización: {message}",
+    "syncNow": "Sincronizar ahora",
+    "connect": "Conectar Drive",
+    "chooseFolder": "Elegir carpeta",
+    "close": "Cerrar",
+    "oneWay": "Por ahora en un solo sentido: lo que cambiás en Qipu se copia a Drive unos segundos después. Editar los archivos en Drive no cambia Qipu. Qipu nunca borra estos archivos; las notas en la papelera van a la subcarpeta Papelera."
   }
 }

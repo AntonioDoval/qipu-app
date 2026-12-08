@@ -246,3 +246,14 @@ export async function updateNoteFile(
   if (!res.ok) await fail(res, 'update the note');
   return toNoteFile((await res.json()) as RawNoteFile);
 }
+
+/** A file's or folder's name and parents (null when Qipu cannot see it). */
+export async function fileMeta(token: string, fileId: string): Promise<{ id: string; name: string; parents: string[] } | null> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id,name,parents`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) await fail(res, 'read the folder');
+  const raw = (await res.json()) as { id: string; name: string; parents?: string[] };
+  return { id: raw.id, name: raw.name, parents: raw.parents ?? [] };
+}

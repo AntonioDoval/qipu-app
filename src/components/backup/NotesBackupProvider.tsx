@@ -31,8 +31,10 @@ export interface BackupStatus {
 
 interface BackupApi {
   status: BackupStatus;
-  /** Check every note now (the "Back up now" button). */
+  /** Check every note now (the "Sync now" button). */
   runNow: () => void;
+  /** The Drive file holding this note's Markdown copy, once there is one. */
+  fileOf: (noteId: string) => string | null;
 }
 
 const BackupContext = createContext<BackupApi | null>(null);
@@ -45,6 +47,9 @@ export function NotesBackupProvider({ children }: { children: React.ReactNode })
 
   // What Drive holds, by note (null until listed once this session).
   const files = useRef<Map<string, NoteFile> | null>(null);
+  // The same, for screens (note id → Drive file id).
+  const [copies, setCopies] = useState<ReadonlyMap<string, string>>(new Map());
+  const publish = () => setCopies(new Map([...(files.current ?? new Map<string, NoteFile>()).values()].map((f) => [f.noteId, f.fileId])));
   const running = useRef(false);
   const again = useRef(false);
   const blockedAt = useRef(0);
@@ -66,6 +71,7 @@ export function NotesBackupProvider({ children }: { children: React.ReactNode })
       const { lib: l, names, untitled } = latest.current;
       if (!files.current || manual) {
         files.current = new Map((await data.listNoteFiles()).map((f) => [f.noteId, f]));
+        publish();
       }
       const trashed = (await data.listItems({ trash: true })).filter((i) => i.kind === 'note');
       const notes: Item[] = [...l.items.filter((i) => i.kind === 'note' && !i.deletedAt), ...trashed];
@@ -83,6 +89,7 @@ export function NotesBackupProvider({ children }: { children: React.ReactNode })
       for (const { draft, existing } of jobs) {
         const written = await data.writeNoteFile(draft, existing, names);
         files.current.set(draft.noteId, written);
+        if (!existing || existing.fileId !== written.fileId) publish();
         copied++;
         setStatus((s) => ({ ...s, copied }));
       }
@@ -122,7 +129,11 @@ export function NotesBackupProvider({ children }: { children: React.ReactNode })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads the latest values through a ref
   }, [ready, lib.items, lib.projects, lib.itemProjects]);
 
-  return <BackupContext.Provider value={{ status, runNow: () => void run(true) }}>{children}</BackupContext.Provider>;
+  return (
+    <BackupContext.Provider value={{ status, runNow: () => void run(true), fileOf: (noteId) => copies.get(noteId) ?? null }}>
+      {children}
+    </BackupContext.Provider>
+  );
 }
 
 export function useNotesBackup(): BackupApi {

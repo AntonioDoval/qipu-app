@@ -6,6 +6,7 @@ import type {
   Annotation,
   DriveFile,
   StorageLocation,
+  StorageDetails,
   AnnotationDraft,
   AnnotationPatch,
   AnnotationTag,
@@ -54,6 +55,8 @@ export interface QipuData {
   copyIntoStorage(sourceFileId: string, name: string): Promise<DriveFile>;
   /** Give a stored file a new name (never moves or deletes it). */
   renameStoredFile(file: DriveFile, name: string): Promise<DriveFile>;
+  /** Where the Qipu folder is (name, path, notes subfolder), or null when none was chosen yet. */
+  describeStorage(): Promise<StorageDetails | null>;
   /**
    * The Markdown copies of notes kept in the user's storage (file over app). Throws
    * StorageNotSetUpError when there is no Qipu folder yet.

@@ -48,10 +48,11 @@
     "driveChecking": "Checking…",
     "driveConnect": "Connect",
     "driveError": "Could not check",
-    "driveFolder": "Folder: {name}",
-    "driveNoFolder": "No folder yet",
-    "driveChangeFolder": "Change",
-    "driveChooseFolder": "Choose"
+    "sync": "Sync",
+    "syncSummary": "{total, plural, one {# note} other {# notes}} · {ago}",
+    "syncNoFolder": "choose a folder",
+    "syncNoDrive": "not connected",
+    "syncFailed": "last sync failed"
   },
   "kinds": {
     "bibliography": "Bibliography",
@@ -180,7 +181,11 @@
     "removeTag": "Remove “{tag}” from this item",
     "tagRemoved": "“{tag}” removed from this item",
     "newNoteOn": "New note",
-    "mentionedIn": "Notes that mention it"
+    "mentionedIn": "Notes that mention it",
+    "openInDrive": "Open in Drive",
+    "openInDriveHint": "Open the PDF in your Google Drive",
+    "openNoteInDriveHint": "Open this note's Markdown file in your Google Drive",
+    "notCopiedYet": "This note has not been copied to Drive yet (see Settings → Sync)"
   },
   "types": {
     "book": "Book",
@@ -242,7 +247,9 @@
     "titleTaken": "Another note already has this title. Choose another; if you leave it, it will be called “{title}”.",
     "fold": "Collapse",
     "unfold": "Expand",
-    "folded": "Collapsed: click to expand"
+    "folded": "Collapsed: click to expand",
+    "properties": "Properties",
+    "qipuIdHint": "The note's identity: it stays the same when the title changes, in Qipu and in the note's file in Drive."
   },
   "storage": {
     "title": "Where should Qipu keep your files?",
@@ -653,18 +660,32 @@
     }
   },
   "backup": {
-    "title": "Notes in Drive",
     "notesFolder": "Notes",
     "trashFolder": "Trash",
-    "untitled": "Untitled",
-    "runNow": "Back up now",
-    "chooseFolder": "Choose folder",
-    "connect": "Connect",
+    "untitled": "Untitled"
+  },
+  "sync": {
+    "title": "Sync with Google Drive",
+    "folder": "Qipu folder",
+    "loading": "Looking up the folder…",
+    "myDrive": "My Drive",
+    "openFolder": "Open in Drive",
+    "changeFolder": "Change folder",
+    "noDrive": "Drive is not connected. Connect it to keep your files there.",
+    "noFolder": "No folder chosen yet. Qipu keeps your PDFs and notes in a folder of your Drive.",
+    "folderError": "Could not read the folder from Drive.",
+    "notes": "Notes",
     "running": "Copying notes… {copied} of {total}",
-    "done": "{total, plural, =0 {No notes yet} one {# note} other {# notes}} in {folder}, as Markdown · {ago}",
-    "noFolder": "Choose the Qipu folder in your Drive to keep your notes there as files.",
-    "noDrive": "Drive is not connected: your notes will be copied when you connect it.",
-    "error": "The last copy failed: {message}",
-    "waiting": "Your notes are copied as Markdown files a few seconds after each change."
+    "notesCopied": "{copied} of {total, plural, one {# note} other {# notes}} copied as Markdown files to {folder}",
+    "notesWaiting": "Notes are copied as Markdown files to {folder}.",
+    "openNotesFolder": "Open the notes folder",
+    "lastSync": "Last sync",
+    "never": "Not yet",
+    "failed": "The last sync failed: {message}",
+    "syncNow": "Sync now",
+    "connect": "Connect Drive",
+    "chooseFolder": "Choose folder",
+    "close": "Close",
+    "oneWay": "One way for now: what you change in Qipu is copied to Drive a few seconds later. Editing the files in Drive does not change Qipu. Qipu never deletes these files; notes in the trash go to the Trash subfolder."
   }
 }
