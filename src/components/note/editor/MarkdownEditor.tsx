@@ -7,8 +7,8 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
-import { EditorState, Prec } from '@codemirror/state';
-import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/view';
+import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
+import { Decoration, EditorView, keymap, placeholder as placeholderExt, type DecorationSet } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { findTrigger, formatKeymap, type Trigger } from './commands';
 import { livePreview, refreshPreview, type PreviewOptions } from './livePreview';
@@ -21,6 +21,29 @@ const highlight = HighlightStyle.define([
   { tag: tags.processingInstruction, class: 'cm-mark' },
   { tag: tags.url, class: 'cm-url' },
 ]);
+
+/** The matches of the panel's search, marked in the text (the current one stronger). */
+const setMatches = StateEffect.define<{ ranges: { from: number; to: number }[]; current: number }>();
+const matchMark = Decoration.mark({ class: 'cm-match' });
+const currentMark = Decoration.mark({ class: 'cm-match cm-match-current' });
+const matches = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(set, tr) {
+    let next = set.map(tr.changes);
+    for (const e of tr.effects) {
+      if (e.is(setMatches)) {
+        const len = tr.state.doc.length;
+        next = Decoration.set(
+          e.value.ranges
+            .filter((r) => r.to <= len && r.from < r.to)
+            .map((r, i) => (i === e.value.current ? currentMark : matchMark).range(r.from, r.to)),
+        );
+      }
+    }
+    return next;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
 
 /** What a click on something in the text opens. */
 export type OpenTarget =
@@ -37,6 +60,8 @@ export interface EditorHandle {
   focus: () => void;
   /** Put the cursor at the end of the text, ready to write. */
   focusEnd: () => void;
+  /** Mark the search matches (current: the one to bring into view, or -1). */
+  showMatches: (ranges: { from: number; to: number }[], current: number) => void;
 }
 
 /** Keys the picker wants while it is open (arrows, Enter, Tab, Escape). Return true if handled. */
@@ -86,6 +111,7 @@ export const MarkdownEditor = forwardRef<
           syntaxHighlighting(highlight),
           EditorView.lineWrapping,
           livePreview(() => latest.current.preview),
+          matches,
           placeholderExt(latest.current.placeholder),
           EditorView.contentAttributes.of({ 'aria-label': latest.current.label, spellcheck: 'true' }),
           EditorView.updateListener.of((u) => {
@@ -147,6 +173,19 @@ export const MarkdownEditor = forwardRef<
       if (!v) return;
       v.dispatch({ selection: { anchor: v.state.doc.length }, scrollIntoView: true });
       v.focus();
+    },
+    showMatches: (ranges, current) => {
+      const v = view.current;
+      if (!v) return;
+      const at = ranges[current];
+      v.dispatch({
+        effects: [
+          setMatches.of({ ranges, current }),
+          ...(at ? [EditorView.scrollIntoView(at.from, { y: 'center' })] : []),
+        ],
+        // The current match is also selected, so typing or ⌘C acts on it.
+        ...(at ? { selection: { anchor: at.from, head: at.to } } : {}),
+      });
     },
   }));
 

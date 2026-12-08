@@ -6,7 +6,7 @@
 
 import { authorDate } from '@/components/reader/geometry';
 import type { Item } from '@/data/types';
-import { authorsShort } from '@/lib/format';
+import { authorsShort, foldText } from '@/lib/format';
 
 /** "Mauss 1925, p. 81" — the citation that goes with a quote. */
 export function citationFor(item: Pick<Item, 'csl' | 'year' | 'title'>, locator: string | null): string {
@@ -19,14 +19,36 @@ export function plainTitle(citation: string): string {
   return citation.replace(/[.,;:]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-/** The title itself if no note has it yet, else "title - 2", "title - 3"… (case-insensitive). */
+/** Titles compare the way [[links]] find them: ignoring case and accents. */
+const sameTitle = (taken: Iterable<string>) => {
+  const used = new Set([...taken].map(foldText));
+  return (title: string) => used.has(foldText(title));
+};
+
+/** A note made from annotations: the title itself if no note has it yet, else "title - 2", "title - 3"… */
 export function uniqueTitle(base: string, taken: Iterable<string>): string {
-  const used = new Set([...taken].map((t) => t.trim().toLowerCase()));
-  if (!used.has(base.toLowerCase())) return base;
+  const isTaken = sameTitle(taken);
+  if (!isTaken(base)) return base;
   for (let n = 2; ; n++) {
     const next = `${base} - ${n}`;
-    if (!used.has(next.toLowerCase())) return next;
+    if (!isTaken(next)) return next;
   }
+}
+
+/** Any other note (two notes never share a title): the title itself, else "title (1)", "title (2)"… */
+export function freeTitle(base: string, taken: Iterable<string>): string {
+  const isTaken = sameTitle(taken);
+  const clean = base.trim();
+  if (!isTaken(clean)) return clean;
+  for (let n = 1; ; n++) {
+    const next = `${clean} (${n})`;
+    if (!isTaken(next)) return next;
+  }
+}
+
+/** The titles of the user's notes (not in the trash), leaving one note out (the one being renamed). */
+export function noteTitles(items: Pick<Item, 'id' | 'kind' | 'title' | 'deletedAt'>[], except?: string): string[] {
+  return items.filter((i) => i.kind === 'note' && !i.deletedAt && i.id !== except).map((i) => i.title);
 }
 
 /** What one annotation brings into a note. */

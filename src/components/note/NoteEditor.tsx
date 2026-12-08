@@ -3,13 +3,14 @@
 // The note editor (spec §8): title, a formatting bar (same place and shape as the reader's
 // annotation bar) and the text, written in Markdown with live preview (like Obsidian). Typing
 // [[ or # opens a picker for links and tags. Saved automatically. The right panel shows what the
-// note mentions, the annotations it came from, and its details.
+// note's details (what it mentions and was made from right below the title), and a search inside it.
+// Two notes never share a title: a taken title is not saved, and leaving the title adds "(1)".
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Bold, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, TextQuote } from 'lucide-react';
+import { Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from 'lucide-react';
 import type { EditorView } from '@codemirror/view';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -22,7 +23,8 @@ import { useToast } from '@/components/ui/Toaster';
 import { ConflictError, getData, type Item } from '@/data';
 import { readableOn } from '@/lib/color';
 import { foldText, timeAgo } from '@/lib/format';
-import { citationFor, linkableTitle } from '@/lib/noteFrom';
+import { citationFor, freeTitle, linkableTitle, noteTitles } from '@/lib/noteFrom';
+import { findMatches } from '@/lib/textSearch';
 import { setHeading, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
 import { NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
@@ -40,14 +42,18 @@ export function NoteEditor({ id }: { id: string }) {
   const { toast } = useToast();
   const tagColor = useTagColor();
   const editor = useRef<EditorHandle>(null);
-  const titleInput = useRef<HTMLInputElement>(null);
-  const tLib = useTranslations('library');
+  const titleInput = useRef<HTMLTextAreaElement>(null);
 
   const [note, setNote] = useState<Item | null>(null);
   const [missing, setMissing] = useState(false);
   const [title, setTitle] = useState('');
   /** The text as loaded from the database; a new load starts the editor again with it. */
   const [loaded, setLoaded] = useState({ body: '', count: 0 });
+  /** The text as typed (for the search tab). */
+  const [body, setBody] = useState('');
+  const [tab, setTab] = useState<'info' | 'search'>('info');
+  const [query, setQuery] = useState('');
+  const [hitIndex, setHitIndex] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [now, setNow] = useState(() => new Date());
 
@@ -68,6 +74,7 @@ export function NoteEditor({ id }: { id: string }) {
     setNote(item);
     setTitle(item.title);
     setLoaded((l) => ({ body: item.body ?? '', count: l.count + 1 }));
+    setBody(item.body ?? '');
     setSaveState('saved');
   };
 
@@ -114,6 +121,23 @@ export function NoteEditor({ id }: { id: string }) {
     saveNow.current = save;
   });
 
+  // ── The title: never the same as another note's ──
+  const otherTitles = useMemo(() => noteTitles(lib.items, id), [lib.items, id]);
+  const clash = (value: string) => !!value.trim() && freeTitle(value, otherTitles) !== value.trim();
+  const titleTaken = clash(title);
+  const typeTitle = (value: string) => {
+    const one = value.replace(/\s*\n\s*/g, ' ');
+    setTitle(one);
+    // A taken title is not saved; the note keeps its last free one until the title is left.
+    if (!clash(one)) changed({ title: one });
+  };
+  const leaveTitle = () => {
+    if (!titleTaken) return;
+    const free = freeTitle(title, otherTitles);
+    setTitle(free);
+    changed({ title: free });
+  };
+
   const changed = (next: Partial<{ title: string; body: string }>) => {
     latest.current = { ...latest.current, ...next };
     if (saveState === 'conflict') return;
@@ -144,12 +168,23 @@ export function NoteEditor({ id }: { id: string }) {
     if (!note || !loaded.count || readied.current || Date.now() - new Date(note.createdAt).getTime() > 15_000) return;
     const timer = setTimeout(() => {
       readied.current = true;
-      if (!loaded.body.trim() && note.title === tLib('untitledNote')) titleInput.current?.select();
+      if (!loaded.body.trim()) titleInput.current?.select();
       else editor.current?.focusEnd();
     }, 60);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the note first loads
   }, [loaded.count]);
+
+  // Mark the search matches in the text, and bring the current one into view.
+  const matchKey = tab === 'search' && query.trim().length >= 2 ? `${query}\u0000${hitIndex}` : '';
+  useEffect(() => {
+    const found = matchKey ? findMatches(latest.current.body, query) : [];
+    editor.current?.showMatches(
+      found.map((m) => ({ from: m.from, to: m.to })),
+      found.length ? Math.min(hitIndex, found.length - 1) : -1,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the query and the chosen match, not every keystroke
+  }, [matchKey, loaded.count]);
 
   // Keep "Saved 2 minutes ago" current.
   useEffect(() => {
@@ -258,6 +293,11 @@ export function NoteEditor({ id }: { id: string }) {
           ? t('saveError')
           : t('saved', { ago: timeAgo(note.updatedAt, locale, now) });
 
+  // ── Search inside the note ──
+  const hits = tab === 'search' && query.trim().length >= 2 ? findMatches(body, query) : [];
+  const current = hits.length ? Math.min(hitIndex, hits.length - 1) : -1;
+  const goToHit = (i: number) => setHitIndex(hits.length ? (i + hits.length) % hits.length : 0);
+
   // ── The formatting bar ──
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const keys = (combo: string) =>
@@ -283,10 +323,105 @@ export function NoteEditor({ id }: { id: string }) {
     ],
   ];
 
+  const tabButton = (which: 'info' | 'search', label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === which}
+      onClick={() => setTab(which)}
+      className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded px-1.5 py-1 text-[12.5px] text-sage aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-sm"
+    >
+      {label}
+    </button>
+  );
+
   const panel = (
-    <div className="flex flex-col gap-5">
-      <NoteConnections note={note} onOpenPassage={(annotationId) => void open({ kind: 'passage', annotationId })} />
-      <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
+    <div className="flex flex-col gap-4">
+      <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
+        {tabButton('info', t('tabInfo'))}
+        {tabButton('search', t('tabSearch'))}
+      </div>
+
+      {tab === 'info' && (
+        <ItemDetails
+          item={lib.itemById(id) ?? note}
+          inTrash={false}
+          showOpen={false}
+          afterTitle={<NoteConnections note={note} onOpenPassage={(annotationId) => void open({ kind: 'passage', annotationId })} />}
+        />
+      )}
+
+      {tab === 'search' && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
+            <Search size={14} className="shrink-0 text-stone" />
+            <input
+              value={query}
+              autoFocus
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setHitIndex(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  goToHit(e.shiftKey ? current - 1 : current + 1);
+                }
+              }}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              className="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] outline-none placeholder:text-stone"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          {query.trim().length >= 2 && (
+            <div className="flex items-center gap-2 text-[12.5px] text-sage">
+              <span aria-live="polite">{hits.length ? t('matches', { count: hits.length }) : t('notFound')}</span>
+              <span className="ml-auto flex gap-1">
+                {(['previous', 'next'] as const).map((dir) => (
+                  <button
+                    key={dir}
+                    type="button"
+                    disabled={!hits.length}
+                    onClick={() => goToHit(dir === 'previous' ? current - 1 : current + 1)}
+                    aria-label={t(dir)}
+                    className="rounded border border-dust p-0.5 hover:bg-sand disabled:opacity-40"
+                  >
+                    {dir === 'previous' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+          {hits.length > 0 ? (
+            <ol className="flex flex-col">
+              {hits.map((h, i) => (
+                <li key={h.from}>
+                  {h.heading && (i === 0 || hits[i - 1].heading !== h.heading) && (
+                    <p className="mb-1 mt-2 truncate font-mono text-[10.5px] uppercase tracking-wider text-stone">{h.heading}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => goToHit(i)}
+                    aria-current={i === current || undefined}
+                    className="mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
+                  >
+                    …{h.before}
+                    <mark className={`rounded-sm px-0.5 ${i === current ? 'bg-accent2 text-paper' : 'bg-soft text-ink'}`}>{h.match}</mark>
+                    {h.after}…
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            query.trim().length < 2 && <p className="text-[12px] text-stone">{t('searchHint')}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -326,30 +461,46 @@ export function NoteEditor({ id }: { id: string }) {
               </button>
             </div>
           )}
-          <input
-            ref={titleInput}
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              changed({ title: e.target.value });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                editor.current?.focus();
-              }
-            }}
-            aria-label={t('titleLabel')}
-            placeholder={t('untitled')}
-            maxLength={1000}
-            className="w-full bg-transparent font-display text-[30px] font-medium tracking-tight outline-none placeholder:text-stone"
-          />
+          {/* The title wraps onto as many lines as it needs: the textarea sits on top of an
+              invisible copy of its text, which gives it its height. */}
+          <div className="grid font-display text-[30px] font-medium leading-tight tracking-tight">
+            <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre-wrap break-words">
+              {(title || t('untitled')) + ' '}
+            </span>
+            <textarea
+              ref={titleInput}
+              value={title}
+              rows={1}
+              onChange={(e) => typeTitle(e.target.value)}
+              onBlur={leaveTitle}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  editor.current?.focus();
+                }
+              }}
+              aria-label={t('titleLabel')}
+              aria-invalid={titleTaken || undefined}
+              aria-describedby={titleTaken ? 'note-title-taken' : undefined}
+              placeholder={t('untitled')}
+              maxLength={1000}
+              className="col-start-1 row-start-1 w-full resize-none overflow-hidden break-words bg-transparent outline-none placeholder:text-stone"
+            />
+          </div>
+          {titleTaken && (
+            <p id="note-title-taken" role="alert" className="text-[12.5px] text-danger">
+              {t('titleTaken', { title: freeTitle(title, otherTitles) })}
+            </p>
+          )}
           <div className="mt-2">
             <MarkdownEditor
               key={loaded.count}
               ref={editor}
               initial={loaded.body}
-              onChange={(body) => changed({ body })}
+              onChange={(text) => {
+                setBody(text);
+                changed({ body: text });
+              }}
               preview={preview}
               onOpen={(target) => void open(target)}
               onTrigger={(next, at) => {

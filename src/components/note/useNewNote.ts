@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useToast } from '@/components/ui/Toaster';
-import { citationFor, noteBody, plainTitle, uniqueTitle, type NotePart } from '@/lib/noteFrom';
+import { citationFor, freeTitle, noteBody, noteTitles, plainTitle, uniqueTitle, type NotePart } from '@/lib/noteFrom';
 
 export function useNewNote() {
   const lib = useLibrary();
@@ -19,7 +19,7 @@ export function useNewNote() {
 
   return useCallback(
     async (opts: { item: Item; locator?: string | null; parts?: NotePart[]; annotationIds?: string[] }) => {
-      const taken = items.filter((i) => i.kind === 'note').map((i) => i.title);
+      const taken = noteTitles(items);
       const title = uniqueTitle(plainTitle(citationFor(opts.item, opts.locator ?? null)), taken);
       try {
         const note = await getData().createItem({ kind: 'note', type: 'note', title, body: noteBody(opts.item.title, opts.parts ?? []) });
@@ -42,14 +42,14 @@ export function useNewNoteShortcut(title: string) {
   const lib = useLibrary();
   const router = useRouter();
   const { toast } = useToast();
-  const { upsertItem } = lib;
+  const { upsertItem, items } = lib;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // e.code: on a Mac, Option changes the letter itself (⌥N types "˜").
       if (!(e.metaKey || e.ctrlKey) || !e.altKey || e.shiftKey || e.code !== 'KeyN') return;
       e.preventDefault();
       getData()
-        .createItem({ kind: 'note', type: 'note', title, body: '' })
+        .createItem({ kind: 'note', type: 'note', title: freeTitle(title, noteTitles(items)), body: '' })
         .then((note) => {
           upsertItem(note);
           router.push(`/item/${note.id}`);
@@ -58,5 +58,5 @@ export function useNewNoteShortcut(title: string) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [title, upsertItem, router, toast]);
+  }, [title, items, upsertItem, router, toast]);
 }

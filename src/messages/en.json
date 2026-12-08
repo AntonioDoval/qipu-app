@@ -231,7 +231,17 @@
     "passageMissing": "That passage no longer exists (was the annotation deleted?)",
     "mentions": "Mentions",
     "madeFrom": "Made from",
-    "drawing": "Drawing"
+    "drawing": "Drawing",
+    "tabInfo": "Info",
+    "tabSearch": "Search",
+    "clearSearch": "Clear search",
+    "matches": "{count, plural, one {# result} other {# results}}",
+    "notFound": "No results",
+    "previous": "Previous",
+    "next": "Next",
+    "searchPlaceholder": "Search this note",
+    "searchHint": "Type at least two letters. Enter goes to the next match; Shift+Enter to the previous one.",
+    "titleTaken": "Another note already has this title. Choose another; if you leave it, it will be called “{title}”."
   },
   "storage": {
     "title": "Where should Qipu keep your files?",

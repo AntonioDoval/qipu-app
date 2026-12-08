@@ -28,6 +28,7 @@ import { ImportDialog } from '@/components/import/ImportDialog';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
+import { freeTitle, noteTitles } from '@/lib/noteFrom';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
 const COLUMN_WIDTH: Record<Column, string> = {
@@ -87,7 +88,7 @@ export function LibraryView() {
 
   const newNote = async () => {
     try {
-      const note = await getData().createItem({ kind: 'note', type: 'note', title: t('untitledNote'), body: '' });
+      const note = await getData().createItem({ kind: 'note', type: 'note', title: freeTitle(t('untitledNote'), noteTitles(lib.items)), body: '' });
       lib.upsertItem(note);
       router.push(`/item/${note.id}`);
     } catch (e) {

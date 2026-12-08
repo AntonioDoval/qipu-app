@@ -234,7 +234,8 @@ Matrix and board views were discussed and **not adopted**.
 - **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`), shown as colored badges; clicking one filters the Library.
 - Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags, items and notes, or create a new one. Clicking a link to a missing note creates it.
 - **Autosave**, with the save status at the right end of the formatting bar.
-- Right panel: what the note mentions, the annotations it was made from, and its details (tags, projects, links/backlinks).
+- **Titles** wrap onto as many lines as they need. **Two notes never share a title** (case and accents ignored, as for `[[links]]`; decided 2026-12-08): a new note whose title is taken gets `(1)`, `(2)`…; renaming to a taken title shows a warning and, on leaving the title, adds `(1)`. Notes made from annotations keep their own `- 2` rule (§6).
+- Right panel with two tabs, styled like the reader's: **Info** (same layout as an item's details in the Library, with *Mentions* and *Made from* right below the title) and **Search** (inside this note, ignoring case and accents; results grouped by heading, matches marked in the text, Enter / Shift+Enter to move).
 
 ---
 

@@ -231,7 +231,17 @@
     "passageMissing": "Ese pasaje ya no existe (¿se borró la anotación?)",
     "mentions": "Menciona",
     "madeFrom": "Hecha a partir de",
-    "drawing": "Dibujo"
+    "drawing": "Dibujo",
+    "tabInfo": "Info",
+    "tabSearch": "Buscar",
+    "clearSearch": "Borrar búsqueda",
+    "matches": "{count, plural, one {# resultado} other {# resultados}}",
+    "notFound": "Sin resultados",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "searchPlaceholder": "Buscar en esta nota",
+    "searchHint": "Escribí al menos dos letras. Enter va a la siguiente; Mayús+Enter, a la anterior.",
+    "titleTaken": "Ya hay una nota con este título. Elegí otro; si lo dejás así, se va a llamar «{title}»."
   },
   "storage": {
     "title": "¿Dónde guarda Qipu tus archivos?",

@@ -30,7 +30,18 @@ function cslDate(item: Item): string | null {
   return parts.map((p, i) => (i === 0 ? String(p) : String(p).padStart(2, '0'))).join('-');
 }
 
-export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; inTrash: boolean; showOpen?: boolean }) {
+export function ItemDetails({
+  item,
+  inTrash,
+  showOpen = true,
+  afterTitle,
+}: {
+  item: Item;
+  inTrash: boolean;
+  showOpen?: boolean;
+  /** Extra sections right below the title (a note's mentions and sources). */
+  afterTitle?: React.ReactNode;
+}) {
   const t = useTranslations('details');
   const tLib = useTranslations('library');
   const typeLabel = useTypeLabel();
@@ -157,6 +168,8 @@ export function ItemDetails({ item, inTrash, showOpen = true }: { item: Item; in
         )}
         {editing && <EditDetailsDialog item={item} onClose={() => setEditing(false)} />}
       </section>
+
+      {afterTitle}
 
       {rows.some(([, v]) => v) && (
         <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">

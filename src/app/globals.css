@@ -181,3 +181,6 @@ body.qipu-resizing * { cursor: col-resize !important; }
 .qipu-md .cm-passage:hover, .qipu-md .cm-wikilink:hover { color: var(--ink); }
 .qipu-md .cm-extlink { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .qipu-md .cm-tag { background: var(--sand); border-radius: 999px; padding: 1px 7px; font-size: 0.86em; cursor: pointer; }
+/* Search matches inside a note */
+.qipu-md .cm-match { background: var(--soft); border-radius: 2px; }
+.qipu-md .cm-match-current { background: var(--accent2); color: var(--paper); }
