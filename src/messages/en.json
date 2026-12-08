@@ -49,7 +49,7 @@
     "driveConnect": "Connect",
     "driveError": "Could not check",
     "sync": "Sync",
-    "syncSummary": "{total, plural, one {# note} other {# notes}} · {ago}",
+    "syncSummary": "{total, plural, one {# file} other {# files}} · {ago}",
     "syncNoFolder": "choose a folder",
     "syncNoDrive": "not connected",
     "syncFailed": "last sync failed"
@@ -185,7 +185,9 @@
     "openInDrive": "Open in Drive",
     "openInDriveHint": "Open the PDF in your Google Drive",
     "openNoteInDriveHint": "Open this note's Markdown file in your Google Drive",
-    "notCopiedYet": "This note has not been copied to Drive yet (see Settings → Sync)"
+    "notCopiedYet": "This note has not been copied to Drive yet (see Settings → Sync)",
+    "openTextInDriveHint": "Open this text's Markdown file in your Google Drive",
+    "textNotCopiedYet": "This text has not been copied to Drive yet (see Settings → Sync)"
   },
   "types": {
     "book": "Book",
@@ -672,7 +674,7 @@
     "openFolder": "Open in Drive",
     "changeFolder": "Change folder",
     "noDrive": "Drive is not connected. Connect it to keep your files there.",
-    "noFolder": "No folder chosen yet. Qipu keeps your PDFs and notes in a folder of your Drive.",
+    "noFolder": "No folder chosen yet. Qipu keeps your PDFs, pasted texts and notes in a folder of your Drive.",
     "folderError": "Could not read the folder from Drive.",
     "notes": "Notes",
     "running": "Copying notes… {copied} of {total}",
@@ -686,6 +688,10 @@
     "connect": "Connect Drive",
     "chooseFolder": "Choose folder",
     "close": "Close",
-    "oneWay": "One way for now: what you change in Qipu is copied to Drive a few seconds later. Editing the files in Drive does not change Qipu. Qipu never deletes these files; notes in the trash go to the Trash subfolder."
+    "oneWay": "One way for now: what you change in Qipu is copied to Drive a few seconds later. Editing the files in Drive does not change Qipu. Qipu never deletes these files; notes in the trash go to the Trash subfolder.",
+    "texts": "Pasted texts",
+    "runningTexts": "Copying pasted texts… {copied} of {total}",
+    "textsCopied": "{copied} of {total, plural, one {# pasted text} other {# pasted texts}} copied as Markdown files to {folder}, next to the PDFs",
+    "textsWaiting": "Pasted texts are copied as Markdown files to {folder}, next to the PDFs."
   }
 }

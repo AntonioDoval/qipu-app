@@ -11,7 +11,7 @@ import type { Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { fullDate } from '@/lib/format';
-import { noteProperties } from '@/lib/notesBackup';
+import { noteProperties } from '@/lib/markdownCopies';
 import { useStored } from '@/lib/useStored';
 
 export function NoteProperties({ note }: { note: Item }) {
@@ -20,7 +20,7 @@ export function NoteProperties({ note }: { note: Item }) {
   const lib = useLibrary();
   const ui = useLibraryUI();
   const router = useRouter();
-  const [shown, setShown] = useStored('qipu.note.properties', true);
+  const [shown, setShown] = useStored('qipu.note.properties', false);
 
   const projects = lib.projects.filter((p) => lib.facts.projectIdsByItem.get(note.id)?.has(p.id));
   const props = noteProperties(note, projects.map((p) => p.name));

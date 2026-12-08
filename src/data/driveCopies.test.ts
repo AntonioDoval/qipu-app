@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createNoteFile, listNoteFiles, updateNoteFile } from './drive';
+import { createMarkdownCopy, listMarkdownCopies, updateMarkdownCopy } from './drive';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const raw = (id: string, over: object = {}) => ({ id, name: `${id}.md`, parents: ['notes'], appProperties: { qipu: 'note', qipuId: `n-${id}`, qipuHash: 'h1' }, ...over });
@@ -7,27 +7,27 @@ type Call = [string, { method?: string; body?: Blob | string; headers: Record<st
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('notes as files in Google Drive (Google simulated)', () => {
-  it("finds Qipu's note copies anywhere in Drive, page by page", async () => {
+describe('notes and pasted texts as files in Google Drive (Google simulated)', () => {
+  it("finds Qipu's copies anywhere in Drive, page by page, and tells notes from pasted texts", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(json({ nextPageToken: 'p2', files: [raw('a')] }))
-      .mockResolvedValueOnce(json({ files: [raw('b'), { id: 'x', name: 'x.md' }] }));
+      .mockResolvedValueOnce(json({ files: [raw('b', { appProperties: { qipu: 'text', qipuId: 'n-b', qipuHash: 'h1' } }), { id: 'x', name: 'x.md' }] }));
     vi.stubGlobal('fetch', fetchMock);
-    const files = await listNoteFiles('tok');
-    expect(files.map((f) => [f.id, f.noteId, f.hash])).toEqual([
-      ['a', 'n-a', 'h1'],
-      ['b', 'n-b', 'h1'],
+    const files = await listMarkdownCopies('tok');
+    expect(files.map((f) => [f.id, f.kind, f.itemId, f.hash])).toEqual([
+      ['a', 'note', 'n-a', 'h1'],
+      ['b', 'text', 'n-b', 'h1'],
     ]); // a file without Qipu's marks is ignored
     const first = new URL((fetchMock.mock.calls[0] as Call)[0]);
-    expect(first.searchParams.get('q')).toBe("appProperties has { key='qipu' and value='note' } and trashed = false");
+    expect(first.searchParams.get('q')).toBe("(appProperties has { key='qipu' and value='note' } or appProperties has { key='qipu' and value='text' }) and trashed = false");
     expect(new URL((fetchMock.mock.calls[1] as Call)[0]).searchParams.get('pageToken')).toBe('p2');
   });
 
   it('creates a copy with its marks and text in one request', async () => {
     const fetchMock = vi.fn(async () => json(raw('new')));
     vi.stubGlobal('fetch', fetchMock);
-    await createNoteFile('tok', 'notes', { noteId: 'n-new', name: 'Ayni.md', content: '---\nqipu-id: n-new\n---\n\nTexto', hash: 'h9' });
+    await createMarkdownCopy('tok', 'notes', { kind: 'note', itemId: 'n-new', name: 'Ayni.md', content: '---\nqipu-id: n-new\n---\n\nTexto', hash: 'h9' });
     const [url, init] = fetchMock.mock.calls[0] as unknown as Call;
     expect(url).toContain('uploadType=multipart');
     expect(init.method).toBe('POST');
@@ -41,7 +41,7 @@ describe('notes as files in Google Drive (Google simulated)', () => {
   it('renames and moves to the trash folder without resending unchanged text', async () => {
     const fetchMock = vi.fn(async () => json(raw('a', { parents: ['trash'] })));
     vi.stubGlobal('fetch', fetchMock);
-    const out = await updateNoteFile('tok', 'a', { noteId: 'n-a', name: 'Nuevo.md', content: null, hash: 'h1' }, { from: ['notes'], to: 'trash' });
+    const out = await updateMarkdownCopy('tok', 'a', { kind: 'note', itemId: 'n-a', name: 'Nuevo.md', content: null, hash: 'h1' }, { from: ['notes'], to: 'trash' });
     const [url, init] = fetchMock.mock.calls[0] as unknown as Call;
     const u = new URL(url);
     expect(u.pathname).toBe('/drive/v3/files/a');
@@ -51,15 +51,17 @@ describe('notes as files in Google Drive (Google simulated)', () => {
     expect(out.parents).toEqual(['trash']);
   });
 
-  it('sends new text to the upload address when the note changed', async () => {
+  it('sends new text to the upload address when the item changed', async () => {
     const fetchMock = vi.fn(async () => json(raw('a')));
     vi.stubGlobal('fetch', fetchMock);
-    await updateNoteFile('tok', 'a', { noteId: 'n-a', name: 'a.md', content: 'nuevo', hash: 'h2' });
+    await updateMarkdownCopy('tok', 'a', { kind: 'text', itemId: 'n-a', name: 'a.md', content: 'nuevo', hash: 'h2' });
     const [url, init] = fetchMock.mock.calls[0] as unknown as Call;
     expect(url).toMatch(/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\/a\?/);
     expect(new URL(url).searchParams.get('uploadType')).toBe('multipart');
     expect(new URL(url).searchParams.has('addParents')).toBe(false);
     expect(init.method).toBe('PATCH');
-    expect(await (init.body as Blob).text()).toContain('nuevo');
+    const body = await (init.body as Blob).text();
+    expect(body).toContain('nuevo');
+    expect(body).toContain('"qipu":"text"');
   });
 });

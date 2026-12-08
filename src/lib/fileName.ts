@@ -1,4 +1,4 @@
-// File names Qipu gives to PDFs (and their plain-text copies) in the user's Drive.
+// File names Qipu gives to PDFs (and their plain-text copies) and to pasted texts in the user's Drive.
 //   Bibliography: Mayer_2002 · Alberti-Mayer_1974 · Alberti-etal_1974 · Mayer_2002b (letter from the citekey)
 //   Source:       <title>_<year> (title and year as set by the user; the title starts as the file name)
 // Two versions: `name` keeps accents (used in Drive); `plain` is ASCII only, no spaces
@@ -103,7 +103,7 @@ function plainTitle(title: string): string {
   );
 }
 
-export function storedFileName(item: NamingInput, extension: 'pdf' | 'txt'): StoredName {
+export function storedFileName(item: NamingInput, extension: 'pdf' | 'txt' | 'md'): StoredName {
   const base = storedBaseName(item);
   return { name: `${base.name}.${extension}`, plain: `${base.plain}.${extension}` };
 }

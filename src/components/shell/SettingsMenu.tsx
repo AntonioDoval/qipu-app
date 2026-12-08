@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/Toaster';
 import { useShortcutLabels } from '@/lib/shortcuts';
 import { connectDrive, isDriveConnected } from '@/lib/google/driveAuth';
 import { useUploads } from '@/components/upload/UploadProvider';
-import { useNotesBackup } from '@/components/backup/NotesBackupProvider';
+import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { DriveSyncDialog } from '@/components/backup/DriveSyncDialog';
 import { timeAgo } from '@/lib/format';
 
@@ -31,7 +31,7 @@ export function SettingsMenu() {
   const [drive, setDrive] = useState<'checking' | 'connected' | 'not_connected' | 'error'>('checking');
   const pathname = usePathname();
   const uploads = useUploads();
-  const backup = useNotesBackup();
+  const backup = useDriveSync();
   const [syncOpen, setSyncOpen] = useState(false);
   const b = backup.status;
   const syncSummary =

@@ -75,22 +75,30 @@ export interface StorageDetails {
   notesFolderId: string | null;
 }
 
-/** A note's Markdown copy in the user's storage (Drive). */
-export interface NoteFile {
+/**
+ * What a Markdown copy in Drive holds (file over app): a note (in the "Notas" folder, editable in
+ * Qipu) or a pasted text (next to the PDFs in the Qipu folder; read-only in Qipu, like a PDF).
+ */
+export type MarkdownCopyKind = 'note' | 'text';
+
+/** A note's or a pasted text's Markdown copy in the user's storage (Drive). */
+export interface MarkdownCopy {
   fileId: string;
-  noteId: string;
+  kind: MarkdownCopyKind;
+  itemId: string;
   name: string;
   /** Fingerprint of the content it holds, to tell whether it is current. */
   hash: string;
-  /** In the notes' trash folder (the note is in Qipu's trash). */
+  /** In the notes' trash folder (the note is in Qipu's trash). Always false for pasted texts. */
   trashed: boolean;
   /** The folders it is in (to move it in and out of the trash folder). */
   parents: string[];
 }
 
-/** What a note's copy should be: name, full text, fingerprint, and whether it belongs in the trash folder. */
-export interface NoteFileDraft {
-  noteId: string;
+/** What a copy should be: name, full text, fingerprint, and whether it belongs in the notes' trash folder. */
+export interface MarkdownCopyDraft {
+  kind: MarkdownCopyKind;
+  itemId: string;
   name: string;
   content: string;
   hash: string;
@@ -304,7 +312,7 @@ export interface StorageLocation {
 
 export interface NoteVersion {
   id: string;
-  noteId: string;
+  itemId: string;
   title: string;
   body: string | null;
   savedAt: string;

@@ -12,17 +12,17 @@ import { sha256Hex } from '@/lib/fileHash';
 import {
   copyFile,
   createFolder,
-  createNoteFile,
+  createMarkdownCopy,
   downloadFile,
   DriveError,
   fileMeta,
   findFolder,
-  listNoteFiles as listDriveNoteFiles,
+  listMarkdownCopies as listDriveCopies,
   renameFile,
   replaceFileContent,
-  updateNoteFile,
+  updateMarkdownCopy,
   uploadFile,
-  type DriveNoteFile,
+  type DriveCopy,
 } from './drive';
 import type { QipuData } from './repository';
 import {
@@ -32,7 +32,7 @@ import {
   NOTE_FOLDER_NAMES,
   NOTE_TRASH_FOLDER_NAMES,
   TEXT_FOLDER_NAMES,
-  type NoteFile,
+  type MarkdownCopy,
   type Annotation,
   type AnnotationDraft,
   type AnnotationKind,
@@ -227,14 +227,15 @@ export function createSupabaseData(
     return known.trash ?? null;
   }
 
-  function fromDriveNote(f: DriveNoteFile, trashId: string | null, trashed?: boolean): NoteFile {
+  function fromDriveCopy(f: DriveCopy, trashId: string | null, trashed?: boolean): MarkdownCopy {
     return {
       fileId: f.id,
-      noteId: f.noteId,
+      kind: f.kind,
+      itemId: f.itemId,
       name: f.name,
       hash: f.hash,
       parents: f.parents,
-      trashed: trashed ?? (!!trashId && f.parents.includes(trashId)),
+      trashed: f.kind === 'note' && (trashed ?? (!!trashId && f.parents.includes(trashId))),
     };
   }
 
@@ -459,20 +460,21 @@ export function createSupabaseData(
       return { folderId, folderName: self?.name ?? folderName, above, top, notesFolderId };
     },
 
-    async listNoteFiles() {
+    async listMarkdownCopies() {
       const profile = await api.getProfile();
       if (!profile.storage) throw new StorageNotSetUpError();
       const token = await driveToken();
-      const [files, trashId] = await Promise.all([listDriveNoteFiles(token), noteFolder(token, profile.storage.folderId, 'trash', null)]);
-      return files.map((f) => fromDriveNote(f, trashId));
+      const [files, trashId] = await Promise.all([listDriveCopies(token), noteFolder(token, profile.storage.folderId, 'trash', null)]);
+      return files.map((f) => fromDriveCopy(f, trashId));
     },
 
-    async writeNoteFile(draft, existing, names) {
+    async writeMarkdownCopy(draft, existing, names) {
       const profile = await api.getProfile();
       if (!profile.storage) throw new StorageNotSetUpError();
       const root = profile.storage.folderId;
       const token = await driveToken();
-      const target = async () => (await noteFolder(token, root, draft.trashed ? 'trash' : 'notes', names))!;
+      // Notes go to Notas (or Notas/Papelera); pasted texts sit next to the PDFs, in the Qipu folder itself.
+      const target = async () => (draft.kind === 'text' ? root : (await noteFolder(token, root, draft.trashed ? 'trash' : 'notes', names))!);
 
       if (existing) {
         const sameText = existing.hash === draft.hash;
@@ -480,25 +482,25 @@ export function createSupabaseData(
         if (sameText && !moving && existing.name === draft.name) return existing;
         try {
           const to = moving ? await target() : null;
-          const updated = await updateNoteFile(
+          const updated = await updateMarkdownCopy(
             token,
             existing.fileId,
-            { noteId: draft.noteId, name: draft.name, content: sameText ? null : draft.content, hash: draft.hash },
+            { kind: draft.kind, itemId: draft.itemId, name: draft.name, content: sameText ? null : draft.content, hash: draft.hash },
             to ? { from: existing.parents, to } : undefined,
           );
-          return fromDriveNote(updated, draft.trashed ? to : null, draft.trashed);
+          return fromDriveCopy(updated, draft.trashed ? to : null, draft.trashed);
         } catch (e) {
           // Deleted in Drive meanwhile: make it again below.
           if (!(e instanceof DriveError) || e.status !== 404) throw e;
         }
       }
       try {
-        return fromDriveNote(await createNoteFile(token, await target(), draft), null, draft.trashed);
+        return fromDriveCopy(await createMarkdownCopy(token, await target(), draft), null, draft.trashed);
       } catch (e) {
         // The subfolder was removed meanwhile: look for it (or make it) again, once.
         if (!(e instanceof DriveError) || e.status !== 404) throw e;
         noteFolders.delete(root);
-        return fromDriveNote(await createNoteFile(token, await target(), draft), null, draft.trashed);
+        return fromDriveCopy(await createMarkdownCopy(token, await target(), draft), null, draft.trashed);
       }
     },
 
@@ -633,14 +635,14 @@ export function createSupabaseData(
       return note;
     },
 
-    async listNoteVersions(noteId) {
+    async listNoteVersions(itemId) {
       const { data, error } = await client
         .from('note_versions')
         .select('id, note_id, title, body, saved_at')
-        .eq('note_id', noteId)
+        .eq('note_id', itemId)
         .order('created_at', { ascending: false });
       check(error, 'load the note\'s history');
-      return (data ?? []).map((v) => ({ id: v.id, noteId: v.note_id, title: v.title, body: v.body, savedAt: v.saved_at }));
+      return (data ?? []).map((v) => ({ id: v.id, itemId: v.note_id, title: v.title, body: v.body, savedAt: v.saved_at }));
     },
 
     // ── Tags ─────────────────────────────────────────────────────────────────
@@ -911,21 +913,21 @@ export function createSupabaseData(
       await replaceTagLinks('annotation', annotationId, paths);
     },
 
-    async attachNoteToAnnotations(noteId, annotationIds) {
+    async attachNoteToAnnotations(itemId, annotationIds) {
       if (annotationIds.length) {
         const res = await client
           .from('note_annotations')
-          .upsert(annotationIds.map((annotation_id) => ({ note_id: noteId, annotation_id })), {
+          .upsert(annotationIds.map((annotation_id) => ({ note_id: itemId, annotation_id })), {
             onConflict: 'note_id,annotation_id',
             ignoreDuplicates: true,
           });
         check(res.error, 'attach the note');
       }
-      return api.listNoteAnnotations(noteId);
+      return api.listNoteAnnotations(itemId);
     },
 
-    async listNoteAnnotations(noteId) {
-      const { data, error } = await client.from('note_annotations').select('annotation_id').eq('note_id', noteId);
+    async listNoteAnnotations(itemId) {
+      const { data, error } = await client.from('note_annotations').select('annotation_id').eq('note_id', itemId);
       check(error, 'load the note\'s highlights');
       return (data ?? []).map((r) => r.annotation_id);
     },

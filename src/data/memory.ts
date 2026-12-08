@@ -13,7 +13,7 @@ import {
   ConflictError,
   DataError,
   StorageNotSetUpError,
-  type NoteFile,
+  type MarkdownCopy,
   type Annotation,
   type AnnotationTag,
   type Item,
@@ -47,11 +47,12 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     storage: null,
   };
   const files = new Map<string, Blob>();
-  // Markdown copies of notes (the sample's stand-in for Drive/Qipu/Notes), with their text.
-  const noteFiles = new Map<string, NoteFile & { content: string }>();
-  const withoutText = (f: NoteFile & { content: string }): NoteFile => ({
+  // Markdown copies of notes and pasted texts (the sample's stand-in for Drive), with their text.
+  const noteFiles = new Map<string, MarkdownCopy & { content: string }>();
+  const withoutText = (f: MarkdownCopy & { content: string }): MarkdownCopy => ({
     fileId: f.fileId,
-    noteId: f.noteId,
+    kind: f.kind,
+    itemId: f.itemId,
     name: f.name,
     hash: f.hash,
     trashed: f.trashed,
@@ -65,7 +66,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
   let links: ItemLink[] = [];
   let annotations: Annotation[] = [];
   let annotationTags: { annotationId: string; tagId: string }[] = [];
-  let noteAnnotations: { noteId: string; annotationId: string }[] = [];
+  let noteAnnotations: { itemId: string; annotationId: string }[] = [];
   const versions: NoteVersion[] = [];
   const activity = new Map<string, string>();
   const pages = new Map<string, string[]>();
@@ -222,16 +223,16 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     },
     async describeStorage() {
       if (!profile.storage) return null;
-      return { ...profile.storage, above: [], top: 'myDrive' as const, notesFolderId: noteFiles.size ? 'sample-notes' : null };
+      return { ...profile.storage, above: [], top: 'myDrive' as const, notesFolderId: [...noteFiles.values()].some((f) => f.kind === 'note') ? 'sample-notes' : null };
     },
-    async listNoteFiles() {
+    async listMarkdownCopies() {
       if (!profile.storage) throw new StorageNotSetUpError();
       return [...noteFiles.values()].map(withoutText);
     },
-    async writeNoteFile(draft, existing) {
+    async writeMarkdownCopy(draft, existing) {
       if (!profile.storage) throw new StorageNotSetUpError();
       const fileId = (existing && noteFiles.has(existing.fileId) ? existing.fileId : null) ?? newId();
-      const file = { fileId, noteId: draft.noteId, name: draft.name, hash: draft.hash, trashed: draft.trashed, parents: [], content: draft.content };
+      const file = { fileId, kind: draft.kind, itemId: draft.itemId, name: draft.name, hash: draft.hash, trashed: draft.trashed, parents: [], content: draft.content };
       noteFiles.set(fileId, file);
       return withoutText(file);
     },
@@ -289,12 +290,12 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async saveNote(id, content, expectedRevision) {
       const note = get(id);
       if (!note || note.kind !== 'note' || note.revision !== expectedRevision) throw new ConflictError(id);
-      versions.unshift({ id: newId(), noteId: id, title: note.title, body: note.body, savedAt: note.updatedAt });
+      versions.unshift({ id: newId(), itemId: id, title: note.title, body: note.body, savedAt: note.updatedAt });
       const saved = touch(note, { title: content.title.trim() || 'Untitled', body: content.body });
       syncNote(saved);
       return structuredClone(saved);
     },
-    listNoteVersions: (noteId) => later(versions.filter((v) => v.noteId === noteId)),
+    listNoteVersions: (itemId) => later(versions.filter((v) => v.itemId === itemId)),
 
     listTags: () => later([...tags].sort((a, b) => a.path.localeCompare(b.path))),
     listItemTags: () => later(itemTags),
@@ -430,15 +431,15 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       const wanted = ensureTags(paths).map((t) => t.id);
       annotationTags = [...annotationTags.filter((r) => r.annotationId !== annotationId), ...wanted.map((tagId) => ({ annotationId, tagId }))];
     },
-    async attachNoteToAnnotations(noteId, annotationIds) {
+    async attachNoteToAnnotations(itemId, annotationIds) {
       for (const annotationId of annotationIds) {
-        if (!noteAnnotations.some((r) => r.noteId === noteId && r.annotationId === annotationId)) {
-          noteAnnotations = [...noteAnnotations, { noteId, annotationId }];
+        if (!noteAnnotations.some((r) => r.itemId === itemId && r.annotationId === annotationId)) {
+          noteAnnotations = [...noteAnnotations, { itemId, annotationId }];
         }
       }
-      return noteAnnotations.filter((r) => r.noteId === noteId).map((r) => r.annotationId);
+      return noteAnnotations.filter((r) => r.itemId === itemId).map((r) => r.annotationId);
     },
-    listNoteAnnotations: (noteId) => later(noteAnnotations.filter((r) => r.noteId === noteId).map((r) => r.annotationId)),
+    listNoteAnnotations: (itemId) => later(noteAnnotations.filter((r) => r.itemId === itemId).map((r) => r.annotationId)),
 
     async savePageTexts(itemId, texts) {
       pages.set(itemId, texts);

@@ -2,6 +2,8 @@
 // Qipu uses the `drive.file` permission: it only sees files and folders it created,
 // or that the user picked in Google's picker.
 
+import type { MarkdownCopyKind } from './types';
+
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 export const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -140,43 +142,46 @@ export async function copyFile(token: string, fileId: string, name: string, fold
   return { id: raw.id, name: raw.name, size: raw.size !== undefined ? Number(raw.size) : null, md5: raw.md5Checksum ?? null };
 }
 
-// ── Markdown copies of notes (file over app) ─────────────────────────────────
-// Each copy carries appProperties { qipu: 'note', qipuId, qipuHash }, so Qipu finds its note files
-// wherever they are in the Drive (drive.file only sees Qipu's own files) and knows which are current.
+// ── Markdown copies of notes and pasted texts (file over app) ────────────────
+// Each copy carries appProperties { qipu: 'note' | 'text', qipuId, qipuHash }, so Qipu finds its
+// copies wherever they are in the Drive (drive.file only sees Qipu's own files) and knows which are
+// current.
 
-export interface DriveNoteFile {
+export interface DriveCopy {
   id: string;
+  kind: MarkdownCopyKind;
   name: string;
   parents: string[];
-  noteId: string;
+  itemId: string;
   hash: string;
 }
 
-type RawNoteFile = { id: string; name: string; parents?: string[]; appProperties?: Record<string, string> };
-const toNoteFile = (f: RawNoteFile): DriveNoteFile => ({
+type RawMarkdownCopy = { id: string; name: string; parents?: string[]; appProperties?: Record<string, string> };
+const toMarkdownCopy = (f: RawMarkdownCopy): DriveCopy => ({
   id: f.id,
+  kind: f.appProperties?.qipu === 'text' ? 'text' : 'note',
   name: f.name,
   parents: f.parents ?? [],
-  noteId: f.appProperties?.qipuId ?? '',
+  itemId: f.appProperties?.qipuId ?? '',
   hash: f.appProperties?.qipuHash ?? '',
 });
 
-/** Every note copy Qipu made that is not in Drive's own trash. */
-export async function listNoteFiles(token: string): Promise<DriveNoteFile[]> {
-  const found: DriveNoteFile[] = [];
+/** Every copy Qipu made (of notes and pasted texts) that is not in Drive's own trash. */
+export async function listMarkdownCopies(token: string): Promise<DriveCopy[]> {
+  const found: DriveCopy[] = [];
   let pageToken: string | undefined;
   do {
     const params = new URLSearchParams({
-      q: "appProperties has { key='qipu' and value='note' } and trashed = false",
+      q: "(appProperties has { key='qipu' and value='note' } or appProperties has { key='qipu' and value='text' }) and trashed = false",
       fields: 'nextPageToken, files(id,name,parents,appProperties)',
       pageSize: '1000',
       spaces: 'drive',
     });
     if (pageToken) params.set('pageToken', pageToken);
     const res = await fetch(`${API}/files?${params}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) await fail(res, 'list the notes');
-    const body = (await res.json()) as { nextPageToken?: string; files: RawNoteFile[] };
-    found.push(...body.files.map(toNoteFile).filter((f) => f.noteId));
+    if (!res.ok) await fail(res, 'list the Markdown copies');
+    const body = (await res.json()) as { nextPageToken?: string; files: RawMarkdownCopy[] };
+    found.push(...body.files.map(toMarkdownCopy).filter((f) => f.itemId));
     pageToken = body.nextPageToken;
   } while (pageToken);
   return found;
@@ -194,12 +199,13 @@ function multipart(metadata: object, content: string): { body: Blob; type: strin
   return { body, type: `multipart/related; boundary=${boundary}` };
 }
 
-const noteProperties = (noteId: string, hash: string) => ({ qipu: 'note', qipuId: noteId, qipuHash: hash });
+type CopyFields = { kind: MarkdownCopyKind; itemId: string; name: string; hash: string };
+const copyProperties = (c: CopyFields) => ({ qipu: c.kind, qipuId: c.itemId, qipuHash: c.hash });
 
-/** A new note copy in this folder. */
-export async function createNoteFile(token: string, folderId: string, note: { noteId: string; name: string; content: string; hash: string }): Promise<DriveNoteFile> {
+/** A new copy in this folder. */
+export async function createMarkdownCopy(token: string, folderId: string, note: CopyFields & { content: string }): Promise<DriveCopy> {
   const { body, type } = multipart(
-    { name: note.name, mimeType: 'text/markdown', parents: [folderId], appProperties: noteProperties(note.noteId, note.hash) },
+    { name: note.name, mimeType: 'text/markdown', parents: [folderId], appProperties: copyProperties(note) },
     note.content,
   );
   const res = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name,parents,appProperties`, {
@@ -207,26 +213,26 @@ export async function createNoteFile(token: string, folderId: string, note: { no
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
     body,
   });
-  if (!res.ok) await fail(res, 'save the note');
-  return toNoteFile((await res.json()) as RawNoteFile);
+  if (!res.ok) await fail(res, 'save the Markdown copy');
+  return toMarkdownCopy((await res.json()) as RawMarkdownCopy);
 }
 
 /**
- * Update a note copy: its name, its content (only when given) and, to follow the note in and out
- * of the trash, its folder. The file keeps its id.
+ * Update a copy: its name, its content (only when given) and, to follow a note in and out of the
+ * trash, its folder. The file keeps its id.
  */
-export async function updateNoteFile(
+export async function updateMarkdownCopy(
   token: string,
   fileId: string,
-  note: { noteId: string; name: string; content: string | null; hash: string },
+  note: CopyFields & { content: string | null },
   move?: { from: string[]; to: string },
-): Promise<DriveNoteFile> {
+): Promise<DriveCopy> {
   const params = new URLSearchParams({ fields: 'id,name,parents,appProperties' });
   if (move) {
     params.set('addParents', move.to);
     if (move.from.length) params.set('removeParents', move.from.join(','));
   }
-  const metadata = { name: note.name, appProperties: noteProperties(note.noteId, note.hash) };
+  const metadata = { name: note.name, appProperties: copyProperties(note) };
   const res =
     note.content === null
       ? await fetch(`${API}/files/${encodeURIComponent(fileId)}?${params}`, {
@@ -243,8 +249,8 @@ export async function updateNoteFile(
             body,
           });
         })();
-  if (!res.ok) await fail(res, 'update the note');
-  return toNoteFile((await res.json()) as RawNoteFile);
+  if (!res.ok) await fail(res, 'update the Markdown copy');
+  return toMarkdownCopy((await res.json()) as RawMarkdownCopy);
 }
 
 /** A file's or folder's name and parents (null when Qipu cannot see it). */

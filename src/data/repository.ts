@@ -16,8 +16,8 @@ import type {
   ItemPatch,
   ItemProject,
   ItemTag,
-  NoteFile,
-  NoteFileDraft,
+  MarkdownCopy,
+  MarkdownCopyDraft,
   NoteVersion,
   PaletteSlot,
   Profile,
@@ -61,13 +61,13 @@ export interface QipuData {
    * The Markdown copies of notes kept in the user's storage (file over app). Throws
    * StorageNotSetUpError when there is no Qipu folder yet.
    */
-  listNoteFiles(): Promise<NoteFile[]>;
+  listMarkdownCopies(): Promise<MarkdownCopy[]>;
   /**
    * Write a note's copy: create it (existing null) or update it in place — new text (only when the
    * fingerprint changed), new name, and into or out of the trash subfolder. Never deletes a file.
    * `folderNames`: names for subfolders that do not exist yet ("Notas" / "Papelera" in Spanish).
    */
-  writeNoteFile(draft: NoteFileDraft, existing: NoteFile | null, folderNames: { notes: string; trash: string }): Promise<NoteFile>;
+  writeMarkdownCopy(draft: MarkdownCopyDraft, existing: MarkdownCopy | null, folderNames: { notes: string; trash: string }): Promise<MarkdownCopy>;
   /** The first free citekey for this base: base, base+b, base+c… */
   freeCitekey(base: string): Promise<string>;
 

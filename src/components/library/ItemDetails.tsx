@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { ExternalLink, FileText, Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { getData, storedFileUrl, type CslName, type Item } from '@/data';
-import { useNotesBackup } from '@/components/backup/NotesBackupProvider';
+import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
 import { tagLabel, toTagPath } from '@/lib/tags';
@@ -49,7 +49,7 @@ export function ItemDetails({
   const dates = useDates();
   const { facts, projects, reload, notesAbout } = useLibrary();
   const newNote = useNewNote();
-  const backup = useNotesBackup();
+  const backup = useDriveSync();
   const { toast } = useToast();
   const tCommon = useTranslations('common');
   const ui = useLibraryUI();
@@ -92,7 +92,9 @@ export function ItemDetails({
   const busy = uploads.processing.has(item.id);
 
   // File over app: the file behind this item in Drive (a note's Markdown copy, or the PDF).
-  const fileId = item.kind === 'note' ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' ? (item.drive?.fileId ?? null) : null;
+  // A note's or a pasted text's Markdown copy, or the PDF itself.
+  const copied = item.kind === 'note' || item.contentSource === 'pasted';
+  const fileId = copied ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' ? (item.drive?.fileId ?? null) : null;
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
@@ -174,15 +176,15 @@ export function ItemDetails({
                 href={storedFileUrl(fileId)}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={t(item.kind === 'note' ? 'openNoteInDriveHint' : 'openInDriveHint')}
+                title={t(item.kind === 'note' ? 'openNoteInDriveHint' : copied ? 'openTextInDriveHint' : 'openInDriveHint')}
                 className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
               >
                 <ExternalLink size={13} strokeWidth={1.7} /> {t('openInDrive')}
               </a>
             ) : (
-              item.kind === 'note' && (
+              copied && (
                 <span
-                  title={t('notCopiedYet')}
+                  title={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')}
                   className="flex cursor-default items-center gap-1.5 rounded-md border border-dust px-3 py-1 text-[12.5px] text-stone"
                 >
                   <ExternalLink size={13} strokeWidth={1.7} /> {t('openInDrive')}

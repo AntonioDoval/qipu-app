@@ -198,7 +198,7 @@ Tabs: **Info · Annotations · Search**.
 - The original file in Drive is **never modified**.
 
 ### Other
-- Pasted-text sources are **read-only** for now.
+- Pasted-text sources are **read-only** for now (their `.md` copy in Drive is described under *Files and your data*).
 - A Bibliography reference without a PDF opens its details with an "Attach PDF" drop area.
 - Scanned PDFs without a text layer are marked "no text layer": shapes and pen work, highlighting and search don't.
 
@@ -234,7 +234,7 @@ Matrix and board views were discussed and **not adopted**.
 - **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`), shown as colored badges; clicking one filters the Library.
 - Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags, items and notes, or create a new one. Clicking a link to a missing note creates it.
 - **Collapsing** (like Obsidian; decided 2026-12-08): an arrow left of each heading hides its section (up to the next heading of the same or a higher level); an arrow by a list item hides its sub-items. Arrows show while the pointer is over the note; a collapsed part shows as `…` (click to open). Keys: ⌘⌥[ / ⌘⌥] (Ctrl+Shift+[ / ] elsewhere). What is collapsed is remembered per note, in that browser only.
-- **Properties** under the title (like Obsidian; decided 2026-12-08): the same fields as the header of the note's Markdown file (`qipu-id`, `created`, `updated`, `projects` when any), read-only; projects are clickable. Collapsible with its arrow; the choice is remembered in this browser.
+- **Properties** under the title (like Obsidian; decided 2026-12-08): the same fields as the header of the note's Markdown file (`qipu-id`, `created`, `updated`, `projects` when any), read-only; projects are clickable. Collapsed by default; open it with its arrow (the choice is remembered in this browser).
 - **Autosave**, with the save status at the right end of the formatting bar.
 - **Titles** wrap onto as many lines as they need. **Two notes never share a title** (case and accents ignored, as for `[[links]]`; decided 2026-12-08): a new note whose title is taken gets `(1)`, `(2)`…; renaming to a taken title shows a warning and, on leaving the title, adds `(1)`.
 - Right panel with two tabs, styled like the reader's: **Info** (same layout as an item's details in the Library, with *Mentions* and *Made from* right below the title) and **Search** (inside this note, ignoring case and accents; results grouped by heading, matches marked in the text, Enter / Shift+Enter to move).
@@ -299,8 +299,11 @@ Each step is tried on staging before the next.
 - PDFs live in your Google Drive, in `Qipu/`.
 - **Notes are copied as Markdown files** to `Drive/Qipu/Notas/` (`Notes/` in English; either name is recognised) (decided 2026-12-08), a few seconds after you stop typing, and Qipu catches up on any missing or outdated copy each time it opens. File name = note title (`Mauss 1925 p 17.md`; titles are unique). Renaming a note renames its file. A note moved to the Trash has its file moved to `Notas/Papelera/` (`Notes/Trash/` in English) and back if restored; Qipu never deletes the file.
   - The file is the note's text exactly, after a minimal header (Obsidian reads it as properties): `qipu-id`, `created` and `updated` (date and time to the minute, in your time zone), and `projects` only when the note is in a project. Tags are not repeated (they are `#tags` in the text); the passages a note was made from are already in the text as citations with links.
-  - **Settings → Sync** (a link with a short summary, "2 notas · ahora") opens the **Sync window** (decided 2026-12-08): the Qipu folder (name, path from My Drive, **Open in Drive**, Change folder), notes copied as Markdown (with a link to the notes folder), last sync, **Sync now**; Connect / Choose folder when something blocks it. It says plainly that sync is one way for now.
-  - **Open in Drive** in the right panel's Info (decided 2026-12-08): for items with a PDF, the PDF; for notes, their `.md` file (greyed out, with an explanation, until the first copy). Items without a file (a reference without a PDF, pasted text) have none yet.
+- **Pasted texts are copied as Markdown files too** (decided 2026-12-08), in the Qipu folder itself, next to the PDFs, named like a PDF would be (`Diario de campo, feria dominical (marzo 2026)_2026.md`, `Mayer_2002.md`). They stay **read-only library items** in Qipu (not notes): the file is a copy for you to keep and open elsewhere. Changing the details renames the file. Like PDFs, a pasted text in the Trash keeps its file where it is.
+  - The file is the text exactly, after a header with what is not in the text: `qipu-id`, `title`, `type` (as you see it, e.g. "Entrevista"), `authors` and `date` when set, `created`, `updated`, and `tags` and `projects` when it has any.
+  - Copies of notes and pasted texts carry a hidden Drive mark (`qipu: note` / `qipu: text` and the item's id), so Qipu finds them wherever they are moved inside Drive.
+  - **Settings → Sync** (a link with a short summary, "4 archivos · ahora") opens the **Sync window** (decided 2026-12-08): the Qipu folder (name, path from My Drive, **Open in Drive**, Change folder), notes copied as Markdown (with a link to the notes folder), pasted texts copied as Markdown, last sync, **Sync now**; Connect / Choose folder when something blocks it. It says plainly that sync is one way for now.
+  - **Open in Drive** in the right panel's Info (decided 2026-12-08): for items with a PDF, the PDF; for notes and pasted texts, their `.md` file (greyed out, with an explanation, until the first copy). A reference without a PDF has none.
   - Qipu finds its copies by marks it leaves on them in Drive (note ID and a fingerprint of the text), so moving a file elsewhere in Drive does not break it, and only missing or outdated copies are written. A note deleted for good leaves its file in Drive.
   - One way for now: the database stays the working copy. Editing the files and bringing changes back (two-way sync) comes later; the `qipu-id` makes it possible.
 - **Backups** of everything else (library as CSL-JSON + BibTeX, annotations, projects, tags) go to `Drive/Qipu/Backups/` on a schedule, keeping the last few.
