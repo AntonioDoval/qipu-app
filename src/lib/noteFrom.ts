@@ -25,17 +25,7 @@ const sameTitle = (taken: Iterable<string>) => {
   return (title: string) => used.has(foldText(title));
 };
 
-/** A note made from annotations: the title itself if no note has it yet, else "title - 2", "title - 3"… */
-export function uniqueTitle(base: string, taken: Iterable<string>): string {
-  const isTaken = sameTitle(taken);
-  if (!isTaken(base)) return base;
-  for (let n = 2; ; n++) {
-    const next = `${base} - ${n}`;
-    if (!isTaken(next)) return next;
-  }
-}
-
-/** Any other note (two notes never share a title): the title itself, else "title (1)", "title (2)"… */
+/** Two notes never share a title: the title itself, else "title (1)", "title (2)"… */
 export function freeTitle(base: string, taken: Iterable<string>): string {
   const isTaken = sameTitle(taken);
   const clean = base.trim();

@@ -513,6 +513,8 @@ export function NoteEditor({ id }: { id: string }) {
               pickerKeys={pickerKeys}
               placeholder={t('placeholder')}
               label={t('bodyLabel')}
+              noteId={id}
+              foldLabels={{ fold: t('fold'), unfold: t('unfold'), folded: t('folded') }}
             />
           </div>
         </div>

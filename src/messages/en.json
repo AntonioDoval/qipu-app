@@ -241,7 +241,10 @@
     "next": "Next",
     "searchPlaceholder": "Search this note",
     "searchHint": "Type at least two letters. Enter goes to the next match; Shift+Enter to the previous one.",
-    "titleTaken": "Another note already has this title. Choose another; if you leave it, it will be called “{title}”."
+    "titleTaken": "Another note already has this title. Choose another; if you leave it, it will be called “{title}”.",
+    "fold": "Collapse",
+    "unfold": "Expand",
+    "folded": "Collapsed: click to expand"
   },
   "storage": {
     "title": "Where should Qipu keep your files?",

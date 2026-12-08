@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annotationIdOf, citationFor, freeTitle, noteBody, noteTitles, plainTitle, uniqueTitle } from './noteFrom';
+import { annotationIdOf, citationFor, freeTitle, noteBody, noteTitles, plainTitle } from './noteFrom';
 
 const mauss = { title: 'Essai sur le don', year: 1925, csl: { author: [{ family: 'Mauss', given: 'Marcel' }] } };
 
@@ -8,8 +8,8 @@ describe('notes from reading', () => {
     expect(plainTitle(citationFor(mauss, 'p. 17'))).toBe('Mauss 1925 p 17');
     expect(plainTitle(citationFor(mauss, 'pp. 17–20'))).toBe('Mauss 1925 pp 17–20');
     expect(plainTitle(citationFor(mauss, null))).toBe('Mauss 1925');
-    expect(uniqueTitle('Mauss 1925 p 17', ['Other'])).toBe('Mauss 1925 p 17');
-    expect(uniqueTitle('Mauss 1925 p 17', ['mauss 1925 p 17', 'Mauss 1925 p 17 - 2'])).toBe('Mauss 1925 p 17 - 3');
+    expect(freeTitle('Mauss 1925 p 17', ['Other'])).toBe('Mauss 1925 p 17');
+    expect(freeTitle('Mauss 1925 p 17', ['mauss 1925 p 17', 'Mauss 1925 p 17 (1)'])).toBe('Mauss 1925 p 17 (2)');
   });
 
   it('never gives two notes the same title', () => {

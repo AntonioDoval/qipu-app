@@ -241,7 +241,10 @@
     "next": "Siguiente",
     "searchPlaceholder": "Buscar en esta nota",
     "searchHint": "Escribí al menos dos letras. Enter va a la siguiente; Mayús+Enter, a la anterior.",
-    "titleTaken": "Ya hay una nota con este título. Elegí otro; si lo dejás así, se va a llamar «{title}»."
+    "titleTaken": "Ya hay una nota con este título. Elegí otro; si lo dejás así, se va a llamar «{title}».",
+    "fold": "Plegar",
+    "unfold": "Desplegar",
+    "folded": "Contenido plegado: clic para desplegar"
   },
   "storage": {
     "title": "¿Dónde guarda Qipu tus archivos?",

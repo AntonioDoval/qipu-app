@@ -182,7 +182,7 @@ Tabs: **Info · Annotations · Search**.
 - **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
 - **Highlights inherit their item's tags** (central, decided 2026-11-26): a highlight in an interview tagged `feria` counts as tagged `feria` without tagging it. Its own tags add to the inherited ones. Inherited tags look slightly different (lighter) from the highlight's own tags.
 - **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader.
-  - Title `Mauss 1925 p 17` (no punctuation); if taken, `Mauss 1925 p 17 - 2`.
+  - Title `Mauss 1925 p 17` (no punctuation); if taken, `Mauss 1925 p 17 (1)` (same rule as every note, decided 2026-12-08).
   - Body starts with `[[Item title]]`, then, in reading order: highlight → its text as a quote; shape → the PDF text inside the shape as a quote (or just the citation if none); pen → the citation only; comment → its words as a paragraph.
   - Each citation links back to its passage (`[Mauss 1925, p. 17](qipu:annotation/<id>)`); clicking it opens the reader with that annotation selected.
 - **New note from item** (Info tab): a note starting with `[[Item title]]`, opened in the note editor.
@@ -233,8 +233,9 @@ Matrix and board views were discussed and **not adopted**.
 - **Shortcuts** (⌘ on Mac, Ctrl elsewhere): headings ⌘⌥1/2/3 · bold ⌘B · italic ⌘I · bullet list ⌘⇧8 · numbered list ⌘⇧7 · quote ⌘⇧. · link ⌘K · tag ⌘⇧E (⌘⇧T is taken by the browser) · new note anywhere ⌘⌥N.
 - **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`), shown as colored badges; clicking one filters the Library.
 - Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags, items and notes, or create a new one. Clicking a link to a missing note creates it.
+- **Collapsing** (like Obsidian; decided 2026-12-08): an arrow left of each heading hides its section (up to the next heading of the same or a higher level); an arrow by a list item hides its sub-items. Arrows show while the pointer is over the note; a collapsed part shows as `…` (click to open). Keys: ⌘⌥[ / ⌘⌥] (Ctrl+Shift+[ / ] elsewhere). What is collapsed is remembered per note, in that browser only.
 - **Autosave**, with the save status at the right end of the formatting bar.
-- **Titles** wrap onto as many lines as they need. **Two notes never share a title** (case and accents ignored, as for `[[links]]`; decided 2026-12-08): a new note whose title is taken gets `(1)`, `(2)`…; renaming to a taken title shows a warning and, on leaving the title, adds `(1)`. Notes made from annotations keep their own `- 2` rule (§6).
+- **Titles** wrap onto as many lines as they need. **Two notes never share a title** (case and accents ignored, as for `[[links]]`; decided 2026-12-08): a new note whose title is taken gets `(1)`, `(2)`…; renaming to a taken title shows a warning and, on leaving the title, adds `(1)`.
 - Right panel with two tabs, styled like the reader's: **Info** (same layout as an item's details in the Library, with *Mentions* and *Made from* right below the title) and **Search** (inside this note, ignoring case and accents; results grouped by heading, matches marked in the text, Enter / Shift+Enter to move).
 
 ---

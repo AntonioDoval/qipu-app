@@ -11,6 +11,7 @@ import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, keymap, placeholder as placeholderExt, type DecorationSet } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { findTrigger, formatKeymap, type Trigger } from './commands';
+import { folding, noSyntaxFolding, restoreFolds } from './folding';
 import { livePreview, refreshPreview, type PreviewOptions } from './livePreview';
 
 const highlight = HighlightStyle.define([
@@ -79,6 +80,9 @@ export const MarkdownEditor = forwardRef<
     pickerKeys: PickerKeys;
     placeholder: string;
     label: string;
+    /** Remembers which headings and lists are collapsed in this note. */
+    noteId?: string;
+    foldLabels: { fold: string; unfold: string; folded: string };
   }
 >(function MarkdownEditor(props, ref) {
   const host = useRef<HTMLDivElement>(null);
@@ -107,7 +111,8 @@ export const MarkdownEditor = forwardRef<
           ),
           Prec.high(keymap.of(formatKeymap)),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-          markdown({ base: markdownLanguage }),
+          markdown({ base: markdownLanguage, extensions: [{ props: [noSyntaxFolding] }] }),
+          folding(() => latest.current.noteId, latest.current.foldLabels),
           syntaxHighlighting(highlight),
           EditorView.lineWrapping,
           livePreview(() => latest.current.preview),
@@ -146,6 +151,7 @@ export const MarkdownEditor = forwardRef<
       }),
     });
     view.current = v;
+    restoreFolds(v, latest.current.noteId);
     return () => {
       v.destroy();
       view.current = null;
