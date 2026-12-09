@@ -1,0 +1,176 @@
+'use client';
+
+// The library's Filter panel: the three kinds as equal buttons (on/off), each with a list of its
+// types underneath (all ticked by default; tick one or several), and "Has": PDF and annotations,
+// each any / with / without (e.g. "without PDF" to find references still to complete).
+
+import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ChevronDown } from '@/components/ui/icons';
+import { KindIcon } from '@/components/shell/KindIcon';
+import type { ItemKind } from '@/data';
+import { foldText } from '@/lib/format';
+import { typeKey, type HasFilter, type HasState } from '@/lib/libraryQuery';
+import { useLibrary } from './LibraryProvider';
+import { useLibraryUI } from './LibraryUIProvider';
+import { useTypeLabel } from './labels';
+
+export const FILTER_KINDS: ItemKind[] = ['note', 'source', 'bibliography'];
+const HAS: HasFilter[] = ['pdf', 'annotations'];
+/** A note's type until notes get their own types. */
+const NOTE_TYPE = 'note';
+
+/** Each kind's types in the library (with how many items have each), by name. */
+export function useKindTypes(): Map<ItemKind, { type: string; label: string; count: number }[]> {
+  const lib = useLibrary();
+  const typeLabel = useTypeLabel();
+  return useMemo(() => {
+    const counts = new Map<ItemKind, Map<string, number>>(FILTER_KINDS.map((k) => [k, new Map()]));
+    for (const i of lib.items) {
+      if (i.deletedAt) continue;
+      const m = counts.get(i.kind);
+      if (m) m.set(i.type, (m.get(i.type) ?? 0) + 1);
+    }
+    if (!counts.get('note')!.size) counts.get('note')!.set(NOTE_TYPE, 0);
+    return new Map(
+      [...counts].map(([kind, m]) => [
+        kind,
+        [...m]
+          .map(([type, count]) => ({ type, label: typeLabel({ type }), count }))
+          .sort((a, b) => foldText(a.label).localeCompare(foldText(b.label))),
+      ]),
+    );
+  }, [lib.items, typeLabel]);
+}
+
+export function FilterPanel() {
+  const t = useTranslations('library');
+  const tKinds = useTranslations('kinds');
+  const ui = useLibraryUI();
+  const { query } = ui;
+  const kindTypes = useKindTypes();
+  const [openKind, setOpenKind] = useState<ItemKind | null>(null);
+
+  const shownOf = (kind: ItemKind) => (kindTypes.get(kind) ?? []).filter((x) => !query.hiddenTypes.includes(typeKey(kind, x.type)));
+  const label = 'font-mono text-[10.5px] uppercase tracking-wider text-sage';
+
+  return (
+    <div className="flex flex-col gap-3 text-[13px]">
+      <div className="flex flex-col gap-1.5">
+        <span className={label}>{t('show')}</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {FILTER_KINDS.map((k) => {
+            const on = !query.hiddenKinds.includes(k);
+            const all = kindTypes.get(k) ?? [];
+            const shown = shownOf(k).length;
+            return (
+              <div key={k} className={`flex min-w-0 flex-col overflow-hidden rounded-md border ${on ? 'border-accent2 bg-softer' : 'border-dust'}`}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    ui.toggleKind(k);
+                    if (on && openKind === k) setOpenKind(null);
+                  }}
+                  className="flex min-w-0 flex-col items-center gap-1 px-1 pb-1 pt-2 text-[12.5px] text-stone aria-pressed:text-ink"
+                >
+                  <KindIcon kind={k} size={16} className={on ? '' : 'opacity-40'} />
+                  <span className="max-w-full truncate">{tKinds(k)}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!on}
+                  aria-expanded={openKind === k}
+                  aria-label={t('typesOf', { kind: tKinds(k) })}
+                  onClick={() => setOpenKind(openKind === k ? null : k)}
+                  className="flex items-center justify-center gap-0.5 border-t border-dust px-1 py-0.5 text-[11.5px] text-sage hover:bg-sand hover:text-ink disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-sand aria-expanded:text-ink"
+                >
+                  <span className="truncate">{shown === all.length ? t('allTypes') : t('someTypes', { shown, total: all.length })}</span>
+                  <ChevronDown size={12} className={`shrink-0 transition-transform ${openKind === k ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {openKind && (
+          <TypeList
+            title={t('typesOf', { kind: tKinds(openKind) })}
+            types={kindTypes.get(openKind) ?? []}
+            shown={shownOf(openKind).map((x) => x.type)}
+            onChange={(shown) => ui.setShownTypes(openKind, shown, (kindTypes.get(openKind) ?? []).map((x) => x.type))}
+          />
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={label}>{t('has')}</span>
+        {HAS.map((h) => (
+          <div key={h} className="flex items-center justify-between gap-2">
+            <span>{t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}</span>
+            <HasChoice value={query.has[h] ?? null} onChange={(v) => ui.setHas(h, v)} name={t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TypeList(props: { title: string; types: { type: string; label: string; count: number }[]; shown: string[]; onChange: (shown: string[]) => void }) {
+  const t = useTranslations('library');
+  const { types, shown, onChange } = props;
+  return (
+    <fieldset className="flex flex-col gap-0.5 rounded-md border border-sand bg-surface p-2">
+      <legend className="sr-only">{props.title}</legend>
+      <div className="mb-1 flex items-center gap-2 text-[12px]">
+        <button type="button" onClick={() => onChange(types.map((x) => x.type))} className="text-accent hover:underline disabled:text-stone disabled:no-underline" disabled={shown.length === types.length}>
+          {t('typesAll')}
+        </button>
+        <span className="text-stone">·</span>
+        <button type="button" onClick={() => onChange([])} className="text-accent hover:underline disabled:text-stone disabled:no-underline" disabled={shown.length === 0}>
+          {t('typesNone')}
+        </button>
+      </div>
+      <div className="flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+        {types.map((x) => (
+          <label key={x.type} className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-softer">
+            <input
+              type="checkbox"
+              checked={shown.includes(x.type)}
+              onChange={() => onChange(shown.includes(x.type) ? shown.filter((s) => s !== x.type) : [...shown, x.type])}
+              className="accent-accent"
+            />
+            <span className="min-w-0 flex-1 truncate">{x.label}</span>
+            <span className="font-mono text-[11px] text-stone">{x.count}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Any · With · Without. */
+function HasChoice({ value, onChange, name }: { value: HasState | null; onChange: (v: HasState | null) => void; name: string }) {
+  const t = useTranslations('library');
+  const options: [HasState | null, string][] = [
+    [null, t('hasAny')],
+    ['yes', t('hasYes')],
+    ['no', t('hasNo')],
+  ];
+  return (
+    <div role="radiogroup" aria-label={name} className="flex shrink-0 gap-0.5 rounded-md bg-sand p-0.5">
+      {options.map(([v, text]) => (
+        <button
+          key={text}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+          className="rounded px-2 py-0.5 text-[12px] text-sage aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}

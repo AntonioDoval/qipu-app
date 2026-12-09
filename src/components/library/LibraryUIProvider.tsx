@@ -6,7 +6,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { getData, type Item, type ItemKind, type SearchHit } from '@/data';
-import { DEFAULT_QUERY, nextSort, type HasFilter, type LibraryQuery, type SortKey } from '@/lib/libraryQuery';
+import { DEFAULT_QUERY, nextSort, typeKey, type HasFilter, type HasState, type LibraryQuery, type SortKey } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 
 export const ALL_COLUMNS = ['kind', 'title', 'authors', 'year', 'created', 'modified', 'tags', 'has'] as const;
@@ -27,7 +27,10 @@ interface LibraryUI {
   setProject: (projectId: string | null) => void;
   setTag: (tag: string | null) => void;
   setKeyword: (keyword: string | null) => void;
-  toggleHas: (has: HasFilter) => void;
+  /** Types shown within one kind (the others are hidden); all of them = no type filter. */
+  setShownTypes: (kind: ItemKind, shown: string[], all: string[]) => void;
+  /** With / without a PDF or annotations; null = either. */
+  setHas: (has: HasFilter, state: HasState | null) => void;
   clearFilters: () => void;
   /** The Qipu logo: everything back to the start. */
   resetAll: () => void;
@@ -118,9 +121,24 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
         leaveTrash();
         setFilters((f) => ({ ...f, keyword }));
       },
-      toggleHas: (h) =>
-        setFilters((f) => ({ ...f, has: f.has.includes(h) ? f.has.filter((x) => x !== h) : [...f.has, h] })),
-      clearFilters: () => setFilters((f) => ({ ...f, hiddenKinds: [], projectId: null, tag: null, keyword: null, has: [] })),
+      setShownTypes: (kind, shown, all) => {
+        leaveTrash();
+        setFilters((f) => ({
+          ...f,
+          hiddenTypes: [
+            ...f.hiddenTypes.filter((k) => !k.startsWith(`${kind}:`)),
+            ...all.filter((type) => !shown.includes(type)).map((type) => typeKey(kind, type)),
+          ],
+        }));
+      },
+      setHas: (h, state) =>
+        setFilters((f) => {
+          const has = { ...f.has };
+          if (state) has[h] = state;
+          else delete has[h];
+          return { ...f, has };
+        }),
+      clearFilters: () => setFilters((f) => ({ ...f, hiddenKinds: [], hiddenTypes: [], projectId: null, tag: null, keyword: null, has: {} })),
       resetAll: () => {
         leaveTrash();
         setFilters(DEFAULT_QUERY);

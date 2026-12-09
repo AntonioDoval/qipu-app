@@ -139,7 +139,20 @@
     "suggestTag": "etiqueta",
     "suggestProject": "proyecto",
     "suggestHint": "↑↓ para elegir · Enter busca en el texto completo",
-    "kindHidden": "Sin {kind}"
+    "kindHidden": "Sin {kind}",
+    "typesOf": "Tipos de {kind}",
+    "allTypes": "Todos",
+    "someTypes": "{shown} de {total}",
+    "typesAll": "Todos",
+    "typesNone": "Ninguno",
+    "typesBadge": "{kind}: {shown} de {total} tipos",
+    "hasAny": "Todos",
+    "hasYes": "Con",
+    "hasNo": "Sin",
+    "pdfWith": "Con PDF",
+    "pdfWithout": "Sin PDF",
+    "annotationsWith": "Con anotaciones",
+    "annotationsWithout": "Sin anotaciones"
   },
   "auth": {
     "signIn": "Iniciar sesión",

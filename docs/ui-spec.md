@@ -86,7 +86,10 @@ Trash · Settings
 - Typing filters by **title and author** instantly. **Enter** searches the **full text** (PDF text, pasted text and notes) and shows the matching passage under each title.
 - **Suggestions while typing** (decided 2026-12-08): tags and projects whose name matches show under the search bar (projects with their place, "Thesis / Ch. 2"). Choosing one (click, or ↑↓ and Enter) filters the library by it; Enter with nothing chosen searches the full text.
 - **Items | Annotations** toggle (see §7).
-- **Filter** button (decided 2026-12-08), only: **Notes · Sources · Bibliography** as three buttons, each on or off on its own (all on by default), and two on/off switches, **has PDF** and **has annotations**. Tags and projects are filtered from the sidebar or the search suggestions. Active filters show as removable badges.
+- **Filter** button (decided 2026-12-08; redesigned 2026-12-09). The panel opens toward the left (under the button's right edge), so it is never cut off. It has:
+  - **Notes · Sources · Bibliography** as three equal buttons, each on or off on its own (all on by default). Under each, a small **types** dropdown ("All" / "3 of 7"). It opens a list of that kind's types in the library, with counts and **All · None**; all are ticked by default, and you tick one or several. Notes have a single type for now; the list is ready for note types.
+  - **Has**: **PDF** and **Annotations**, each **Any · With · Without**. "Without" finds what is still to complete, e.g. references without a PDF, or PDFs without annotations.
+  - Tags and projects are filtered from the sidebar or the search suggestions. Active filters show as removable badges ("Bibliography: 1 of 2 types", "Without PDF").
 - **+ Add** button (items) and **+ New note**; **Columns** picker.
 
 ### List

@@ -139,7 +139,20 @@
     "suggestTag": "tag",
     "suggestProject": "project",
     "suggestHint": "↑↓ to choose · Enter searches the full text",
-    "kindHidden": "No {kind}"
+    "kindHidden": "No {kind}",
+    "typesOf": "Types of {kind}",
+    "allTypes": "All",
+    "someTypes": "{shown} of {total}",
+    "typesAll": "All",
+    "typesNone": "None",
+    "typesBadge": "{kind}: {shown} of {total} types",
+    "hasAny": "Any",
+    "hasYes": "With",
+    "hasNo": "Without",
+    "pdfWith": "With PDF",
+    "pdfWithout": "Without PDF",
+    "annotationsWith": "With annotations",
+    "annotationsWithout": "Without annotations"
   },
   "auth": {
     "signIn": "Sign in",

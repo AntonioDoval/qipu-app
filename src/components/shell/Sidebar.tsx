@@ -241,7 +241,7 @@ const rowClass =
 
 /** No filter or search on: the library as a whole. */
 function isWholeLibrary(q: LibraryQuery): boolean {
-  return !q.text && !q.fullText && !q.hiddenKinds.length && !q.projectId && !q.tag && !q.keyword && !q.has.length;
+  return !q.text && !q.fullText && !q.hiddenKinds.length && !q.hiddenTypes.length && !q.projectId && !q.tag && !q.keyword && !Object.keys(q.has).length;
 }
 
 function SectionHeader(props: {

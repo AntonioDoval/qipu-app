@@ -9,6 +9,7 @@ import {
   quickMatch,
   searchSuggestions,
   sortItems,
+  typeKey,
   type LibraryFacts,
   type LibraryQuery,
 } from './libraryQuery';
@@ -68,11 +69,27 @@ describe('filters', () => {
     expect(exchange).not.toContain('The Articulated Peasant');
   });
   it('filters by what an item has', () => {
-    expect(titles(filterItems(items, query({ has: ['annotations'] }), facts)).sort()).toEqual([
+    expect(titles(filterItems(items, query({ has: { annotations: 'yes' } }), facts)).sort()).toEqual([
       'Argonauts of the Western Pacific',
       'Entrevista a Doña R., comerciante de papa',
     ]);
-    expect(filterItems(items, query({ has: ['pdf'] }), facts).every((i) => i.contentSource === 'drive_pdf')).toBe(true);
+    expect(filterItems(items, query({ has: { pdf: 'yes' } }), facts).every((i) => i.contentSource === 'drive_pdf')).toBe(true);
+  });
+  it('filters by what an item lacks, to complete it', () => {
+    const noPdf = filterItems(items, query({ has: { pdf: 'no' } }), facts);
+    expect(noPdf.length).toBeGreaterThan(0);
+    expect(noPdf.every((i) => i.contentSource !== 'drive_pdf')).toBe(true);
+    const pdfsWithout = filterItems(items, query({ has: { pdf: 'yes', annotations: 'no' } }), facts);
+    expect(titles(pdfsWithout)).not.toContain('Argonauts of the Western Pacific');
+    expect(pdfsWithout.length + filterItems(items, query({ has: { pdf: 'yes', annotations: 'yes' } }), facts).length).toBe(
+      filterItems(items, query({ has: { pdf: 'yes' } }), facts).length,
+    );
+  });
+  it('hides types within a kind', () => {
+    const noBooks = filterItems(items, query({ hiddenTypes: [typeKey('bibliography', 'book')] }), facts);
+    expect(noBooks.some((i) => i.kind === 'bibliography' && i.type === 'book')).toBe(false);
+    expect(noBooks.some((i) => i.kind === 'bibliography')).toBe(true); // the article is still there
+    expect(noBooks.some((i) => i.kind === 'note')).toBe(true);
   });
   it('full-text mode shows only the items the search found', () => {
     const argonauts = items.find((i) => i.title.startsWith('Argonauts'))!;

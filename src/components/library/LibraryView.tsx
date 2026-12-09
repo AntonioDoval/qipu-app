@@ -12,16 +12,17 @@ import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { getData, storedFolderUrl, type Item, type ItemKind } from '@/data';
+import { getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort, splitSnippet } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
-import { filterItems, searchSuggestions, sortItems, type HasFilter, type SortKey, type Suggestion } from '@/lib/libraryQuery';
+import { filterItems, searchSuggestions, sortItems, typeKey, type SortKey, type Suggestion } from '@/lib/libraryQuery';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
 import { BatchBar } from './BatchBar';
+import { FILTER_KINDS, FilterPanel, useKindTypes } from './FilterPanel';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
@@ -54,8 +55,6 @@ const DENSITY = [
 ] as const;
 const DEFAULT_DENSITY = 1;
 
-const KINDS: ItemKind[] = ['note', 'source', 'bibliography'];
-const HAS: HasFilter[] = ['pdf', 'annotations'];
 const SORTABLE: Partial<Record<Column, SortKey>> = {
   kind: 'kind',
   title: 'title',
@@ -139,9 +138,17 @@ export function LibraryView() {
     () => [...new Set([...lib.facts.tagPathsByItem.values()].flat())].sort(),
     [lib.facts.tagPathsByItem],
   );
-  const activeFilters = !!(query.hiddenKinds.length || query.projectId || query.tag || query.keyword || query.has.length);
-  // The filter button counts what its panel sets (kinds turned off, "has"); tags and projects show as badges.
-  const filterCount = query.hiddenKinds.length + query.has.length;
+  const hasSet = Object.entries(query.has) as [keyof typeof query.has, 'yes' | 'no'][];
+  const kindTypes = useKindTypes();
+  // Kinds whose types are narrowed (some ticked off), with how many of their types are shown.
+  const narrowed = FILTER_KINDS.filter((k) => !query.hiddenKinds.includes(k)).flatMap((k) => {
+    const all = kindTypes.get(k) ?? [];
+    const shown = all.filter((x) => !query.hiddenTypes.includes(typeKey(k, x.type))).length;
+    return shown < all.length ? [{ kind: k, shown, total: all.length, types: all.map((x) => x.type) }] : [];
+  });
+  const activeFilters = !!(query.hiddenKinds.length || narrowed.length || query.projectId || query.tag || query.keyword || hasSet.length);
+  // The filter button counts what its panel sets (kinds turned off, types narrowed, "has"); tags and projects show as badges.
+  const filterCount = query.hiddenKinds.length + narrowed.length + hasSet.length;
 
   // Suggestions under the search bar: tags and projects whose name matches, to use as filters.
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -323,38 +330,10 @@ export function LibraryView() {
               </>
             )}
             buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
-            panelClassName="w-72"
+            align="right"
+            panelClassName="w-80"
           >
-            <div className="flex flex-col gap-3 text-[13px]">
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('show')}</span>
-                <div className="flex gap-1.5">
-                  {KINDS.map((k) => {
-                    const on = !query.hiddenKinds.includes(k);
-                    return (
-                      <button
-                        key={k}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => ui.toggleKind(k)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-dust px-2 py-1.5 text-[12.5px] text-stone aria-pressed:border-accent2 aria-pressed:bg-softer aria-pressed:text-ink"
-                      >
-                        <KindIcon kind={k} size={14} className={on ? '' : 'opacity-40'} /> {tKinds(k)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('has')}</span>
-                {HAS.map((h) => (
-                  <label key={h} className="flex cursor-pointer items-center justify-between gap-2">
-                    {t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}
-                    <Switch on={query.has.includes(h)} onChange={() => ui.toggleHas(h)} label={t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')} />
-                  </label>
-                ))}
-              </div>
-            </div>
+            <FilterPanel />
           </Popover>
 
           <Popover
@@ -410,9 +389,14 @@ export function LibraryView() {
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
           {query.tag && <Badge onRemove={() => ui.setTag(null)}>#{tagLabel(query.tag)}</Badge>}
           {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
-          {query.has.map((h) => (
-            <Badge key={h} onRemove={() => ui.toggleHas(h)}>
-              {t('has')}: {t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}
+          {narrowed.map((n) => (
+            <Badge key={n.kind} onRemove={() => ui.setShownTypes(n.kind, n.types, n.types)}>
+              {t('typesBadge', { kind: tKinds(n.kind), shown: n.shown, total: n.total })}
+            </Badge>
+          ))}
+          {hasSet.map(([h, v]) => (
+            <Badge key={h} onRemove={() => ui.setHas(h, null)}>
+              {t(`${h === 'pdf' ? 'pdf' : 'annotations'}${v === 'yes' ? 'With' : 'Without'}`)}
             </Badge>
           ))}
           {query.fullText && <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge>}
@@ -879,18 +863,3 @@ function EmptyTrashButton({ count }: { count: number }) {
   );
 }
 
-/** An on/off switch. */
-function Switch({ on, onChange, label }: { on: boolean; onChange: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={onChange}
-      className="relative h-[18px] w-8 shrink-0 rounded-full bg-dust transition-colors aria-checked:bg-accent"
-    >
-      <span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-surface shadow transition-[left] ${on ? 'left-[16px]' : 'left-[2px]'}`} />
-    </button>
-  );
-}

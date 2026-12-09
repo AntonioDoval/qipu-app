@@ -7,6 +7,11 @@ import { isTagUnder, tagLabel } from './tags';
 import { hasKeyword, itemKeywords } from './keywords';
 
 export type HasFilter = 'pdf' | 'annotations';
+/** "With" or "without" (a PDF, annotations); not set = either. */
+export type HasState = 'yes' | 'no';
+
+/** A type within a kind, as kept in `hiddenTypes` ("bibliography:book"). */
+export const typeKey = (kind: ItemKind, type: string) => `${kind}:${type}`;
 export type SortKey = 'kind' | 'title' | 'authors' | 'year' | 'created' | 'modified';
 export type SortDir = 'asc' | 'desc';
 
@@ -17,11 +22,13 @@ export interface LibraryQuery {
   fullText: string | null;
   /** Kinds turned off in the filter (all three are shown by default). */
   hiddenKinds: ItemKind[];
+  /** Types turned off within a kind (`typeKey`); all are shown by default. */
+  hiddenTypes: string[];
   projectId: string | null;
   tag: string | null;
   /** A document keyword (the quiet layer under tags). */
   keyword: string | null;
-  has: HasFilter[];
+  has: Partial<Record<HasFilter, HasState>>;
   sort: { key: SortKey; dir: SortDir };
 }
 
@@ -29,10 +36,11 @@ export const DEFAULT_QUERY: LibraryQuery = {
   text: '',
   fullText: null,
   hiddenKinds: [],
+  hiddenTypes: [],
   projectId: null,
   tag: null,
   keyword: null,
-  has: [],
+  has: {},
   sort: { key: 'created', dir: 'desc' },
 };
 
@@ -79,10 +87,9 @@ export function filterItems(items: Item[], q: LibraryQuery, facts: LibraryFacts)
     if (inProject && ![...(facts.projectIdsByItem.get(item.id) ?? [])].some((p) => inProject.has(p))) return false;
     if (q.tag && !(facts.tagPathsByItem.get(item.id) ?? []).some((path) => isTagUnder(path, q.tag!))) return false;
     if (q.keyword && !hasKeyword(item, q.keyword)) return false;
-    for (const h of q.has) {
-      if (h === 'pdf' && item.contentSource !== 'drive_pdf') return false;
-      if (h === 'annotations' && !facts.annotationCount.get(item.id)) return false;
-    }
+    if (q.hiddenTypes.length && q.hiddenTypes.includes(typeKey(item.kind, item.type))) return false;
+    if (q.has.pdf && (item.contentSource === 'drive_pdf') !== (q.has.pdf === 'yes')) return false;
+    if (q.has.annotations && !!facts.annotationCount.get(item.id) !== (q.has.annotations === 'yes')) return false;
     if (q.fullText) return facts.fullTextHits?.has(item.id) ?? false;
     return quickMatch(item, q.text);
   });
