@@ -110,6 +110,13 @@ export interface QipuData {
   /** Move to the trash (kept 30 days). Never touches Google Drive. */
   trashItems(ids: string[]): Promise<void>;
   restoreItems(ids: string[]): Promise<void>;
+  /**
+   * Empty Qipu's trash, only when the user asks: every item in it leaves Qipu for good, with its
+   * annotations, tags, project places and links. Its files in the user's storage (PDF, .txt and .md
+   * copies) go to Drive's own trash, where Google keeps them 30 days; a file still used by an item
+   * outside the trash is left alone. `filesLeft`: files Drive refused to move (they stay where they were).
+   */
+  emptyTrash(): Promise<{ removed: number; filesLeft: number }>;
 
   // ── Notes ─────────────────────────────────────────────────────────────────
   /**

@@ -21,7 +21,6 @@
     "resize": "Arrastrá para cambiar el ancho · doble clic: tamaño original"
   },
   "sidebar": {
-    "search": "Buscar en todo…",
     "library": "Biblioteca",
     "projects": "Proyectos",
     "tags": "Etiquetas",
@@ -113,6 +112,14 @@
     "addBibliographyHint": "Artículos, libros, capítulos, tesis…",
     "openTrashFolder": "Abrir carpeta Papelera en Drive",
     "noTrashFolder": "La carpeta Papelera se crea en Drive la primera vez que algo va a la papelera.",
+    "emptyTrash": "Vaciar papelera",
+    "emptyTrashTitle": "¿Vaciar la papelera?",
+    "emptyTrashWhat": "{count, plural, one {# ítem se borra} other {# ítems se borran}} de Qipu para siempre, con sus anotaciones, etiquetas, enlaces y lugares en proyectos. No se puede deshacer.",
+    "emptyTrashFiles": "Sus archivos en Drive (PDF, .txt y .md) pasan a la papelera de Google Drive. Google los guarda ahí 30 días: hasta entonces los podés recuperar desde Drive.",
+    "emptyTrashConfirm": "Vaciar papelera",
+    "emptyTrashNoDrive": "Google Drive no está conectado. Conectalo en Ajustes y volvé a intentar: no se borró nada.",
+    "trashEmptied": "Papelera vaciada: {count, plural, one {# ítem borrado} other {# ítems borrados}}",
+    "trashEmptiedFilesLeft": "Papelera vaciada: {count, plural, one {# ítem borrado} other {# ítems borrados}}. {files, plural, one {# archivo no se pudo mover} other {# archivos no se pudieron mover}} a la papelera de Drive; siguen en la carpeta Papelera.",
     "show": "Mostrar",
     "suggestions": "Sugerencias",
     "suggestTag": "etiqueta",

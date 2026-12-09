@@ -46,6 +46,21 @@ describe('memory data layer', () => {
     expect(await data.listItems({ trash: true })).toHaveLength(0);
   });
 
+  it('empties the trash for good, leaving everything else', async () => {
+    const data = createMemoryData();
+    expect(await data.emptyTrash()).toEqual({ removed: 0, filesLeft: 0 });
+    const items = await data.listItems();
+    const mauss = items.find((i) => i.title === 'Essai sur le don')!;
+    const ayni = items.find((i) => i.title === 'Ayni vs. the Maussian gift')!;
+    await data.trashItems([mauss.id]);
+    expect(await data.emptyTrash()).toEqual({ removed: 1, filesLeft: 0 });
+    expect(await data.listItems({ trash: true })).toHaveLength(0);
+    expect(await data.getItem(mauss.id)).toBeNull();
+    expect(await data.getItem(ayni.id)).not.toBeNull();
+    expect((await data.listLinks()).some((l) => l.toItemId === mauss.id)).toBe(false);
+    expect((await data.listItems()).length).toBe(items.length - 1);
+  });
+
   it('stores files only after a folder was chosen, and reads them back', async () => {
     const data = createMemoryData();
     const pdf = new Blob(['%PDF-1.7'], { type: 'application/pdf' });

@@ -6,7 +6,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, BibliographyIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, X } from '@/components/ui/icons';
+import { ArrowDown, ArrowUp, BibliographyIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, TrashIcon, X } from '@/components/ui/icons';
+import { Modal } from '@/components/ui/Modal';
+import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
@@ -192,7 +194,10 @@ export function LibraryView() {
         <h1 className="font-display text-[18px] font-medium">{heading}</h1>
         {lib.status === 'ready' && <span className="text-[12.5px] text-sage">{t('count', { count: visible.length })}</span>}
         {ui.trash ? (
-          <TrashFolderLink />
+          <div className="ml-auto flex items-center gap-2 self-center">
+            <TrashFolderLink />
+            <EmptyTrashButton count={ui.trashItems.length} />
+          </div>
         ) : (
           <div className="ml-auto self-center">
             <Popover
@@ -781,7 +786,7 @@ function TrashFolderLink() {
       alive = false;
     };
   }, []);
-  const look = 'ml-auto flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px]';
+  const look = 'flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px]';
   return folder ? (
     <a href={storedFolderUrl(folder)} target="_blank" rel="noreferrer" className={`${look} hover:border-stone`}>
       <OpenExternalIcon size={13} /> {t('openTrashFolder')}
@@ -790,6 +795,79 @@ function TrashFolderLink() {
     <span title={folder === null ? t('noTrashFolder') : undefined} className={`${look} cursor-default text-stone`}>
       <OpenExternalIcon size={13} /> {t('openTrashFolder')}
     </span>
+  );
+}
+
+/** In the trash: remove everything in it for good (asks first). Its files go to Drive's own trash. */
+function EmptyTrashButton({ count }: { count: number }) {
+  const t = useTranslations('library');
+  const tCommon = useTranslations('common');
+  const lib = useLibrary();
+  const ui = useLibraryUI();
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const close = () => {
+    setOpen(false);
+    setError(null);
+  };
+  const empty = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { removed, filesLeft } = await getData().emptyTrash();
+      ui.select(null);
+      await Promise.all([lib.reload(), ui.showTrash()]);
+      setOpen(false);
+      toast(filesLeft ? t('trashEmptiedFilesLeft', { count: removed, files: filesLeft }) : t('trashEmptied', { count: removed }));
+    } catch (e) {
+      setError(e instanceof DriveNotConnectedError ? t('emptyTrashNoDrive') : e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        disabled={!count}
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px] text-danger hover:border-danger disabled:cursor-default disabled:border-dust disabled:text-stone"
+      >
+        <TrashIcon size={13} /> {t('emptyTrash')}
+      </button>
+      {open && (
+        <Modal
+          title={t('emptyTrashTitle')}
+          onClose={close}
+          busy={busy}
+          footer={
+            <>
+              <button type="button" onClick={close} disabled={busy} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
+                {tCommon('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void empty()}
+                className="flex items-center gap-1.5 rounded-md bg-danger px-3 py-1.5 text-[13.5px] text-paper hover:opacity-90 disabled:opacity-50"
+              >
+                {busy && <Loader2 size={14} className="animate-spin" />} {t('emptyTrashConfirm')}
+              </button>
+            </>
+          }
+        >
+          <p className="text-[13.5px]">{t('emptyTrashWhat', { count })}</p>
+          <p className="text-[13px] text-sage">{t('emptyTrashFiles')}</p>
+          {error && (
+            <p role="alert" className="text-[13px] text-danger">
+              {error}
+            </p>
+          )}
+        </Modal>
+      )}
+    </>
   );
 }
 

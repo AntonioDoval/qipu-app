@@ -8,6 +8,7 @@ import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
 import { itemKeywords } from '@/lib/keywords';
 import type { QipuData } from './repository';
+import { storedFileIds } from './links';
 import { SAMPLE_ANCHORS, SAMPLE_ANNOTATIONS, SAMPLE_GOOGLE_DOCS, SAMPLE_ITEMS, SAMPLE_PROJECTS } from './sample';
 import {
   ConflictError,
@@ -336,6 +337,28 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     },
     async restoreItems(ids) {
       items = items.map((i) => (ids.includes(i.id) ? { ...i, deletedAt: null } : i));
+    },
+    async emptyTrash() {
+      const gone = new Set(items.filter((i) => i.deletedAt).map((i) => i.id));
+      if (!gone.size) return { removed: 0, filesLeft: 0 };
+      const inUse = new Set(items.filter((i) => !gone.has(i.id)).flatMap(storedFileIds));
+      for (const fileId of items.filter((i) => gone.has(i.id)).flatMap(storedFileIds)) {
+        if (inUse.has(fileId)) continue;
+        files.delete(fileId);
+        labels.delete(fileId);
+        trashFolder.delete(fileId);
+      }
+      for (const [fileId, copy] of noteFiles) if (gone.has(copy.itemId)) noteFiles.delete(fileId);
+      const goneAnnotations = new Set(annotations.filter((a) => gone.has(a.itemId)).map((a) => a.id));
+      items = items.filter((i) => !gone.has(i.id));
+      itemTags = itemTags.filter((x) => !gone.has(x.itemId));
+      itemProjects = itemProjects.filter((x) => !gone.has(x.itemId));
+      links = links.filter((x) => !gone.has(x.fromItemId) && !gone.has(x.toItemId));
+      annotations = annotations.filter((a) => !goneAnnotations.has(a.id));
+      annotationTags = annotationTags.filter((x) => !goneAnnotations.has(x.annotationId));
+      noteAnnotations = noteAnnotations.filter((x) => !gone.has(x.itemId) && !goneAnnotations.has(x.annotationId));
+      for (const id of gone) pages.delete(id);
+      return { removed: gone.size, filesLeft: 0 };
     },
 
     async saveNote(id, content, expectedRevision) {

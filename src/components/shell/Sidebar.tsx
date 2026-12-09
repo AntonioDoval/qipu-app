@@ -1,12 +1,12 @@
 'use client';
 
 // The left sidebar, the same everywhere:
-//   search everything · Library (the whole library, no filters) · Projects (tree with their items) · Tags (tree) · Trash (with count) · Settings
+//   Library (the whole library, no filters) · Projects (tree with their items) · Tags (tree) · Trash (with count) · Settings
 
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Hash, LibraryIcon, Plus, ProjectIcon, ProjectOpenIcon, Search, TrashIcon } from '@/components/ui/icons';
+import { ChevronRight, LibraryIcon, Plus, ProjectIcon, ProjectOpenIcon, TrashIcon } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -16,7 +16,7 @@ import { ProjectMenu } from './ProjectMenu';
 import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
-import { tagAndParents, tagLabel } from '@/lib/tags';
+import { tagAndParents } from '@/lib/tags';
 import type { LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 import { KindIcon } from './KindIcon';
@@ -46,7 +46,6 @@ export function Sidebar() {
   const { closeSidebarIfNarrow } = useShell();
   const ui = useLibraryUI();
   const { open, openProjects, toggleSection, toggleProject } = useOpenSections();
-  const [query, setQuery] = useState('');
   const router = useRouter();
   const pathname = usePathname();
   const currentId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
@@ -76,18 +75,6 @@ export function Sidebar() {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([path, ids]) => ({ path, depth: path.split('/').length - 1, count: ids.size }));
   }, [tags, itemTags]);
-
-  // Search everything: items and notes, projects, tags.
-  const results = useMemo(() => {
-    const q = foldText(query);
-    if (!q) return null;
-    const match = (s: string) => foldText(s).includes(q);
-    return {
-      items: items.filter((i) => match(`${i.title} ${i.creatorsText} ${i.citekey ?? ''}`)).slice(0, 12),
-      projects: projects.filter((p) => match(p.name)).slice(0, 6),
-      tags: tagTree.filter((tg) => match(tagLabel(tg.path))).slice(0, 6),
-    };
-  }, [query, items, projects, tagTree]);
 
   const go = (href: string) => {
     router.push(href);
@@ -152,54 +139,10 @@ export function Sidebar() {
     />
   );
 
-  const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape') setQuery('');
-    if (e.key !== 'Enter' || !results) return;
-    const first = results.items[0];
-    if (first) go(`/item/${first.id}`);
-    else if (results.projects[0]) showProject(results.projects[0].id);
-    else if (results.tags[0]) showTag(results.tags[0].path);
-  };
-
   return (
     <nav aria-label="Qipu" className="flex h-full min-h-0 flex-col bg-cream">
-      <div className="p-3 pb-2">
-        <label className="flex items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
-          <Search size={14} className="shrink-0 text-sage" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onSearchKey}
-            placeholder={t('search')}
-            aria-label={t('search')}
-            className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
-          />
-        </label>
-      </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-        {results ? (
-          <div className="flex flex-col gap-3 pt-1">
-            {results.items.map((i) => (
-              <ItemRow key={i.id} item={i} current={i.id === currentId} onOpen={go} indent={8} />
-            ))}
-            {results.projects.map((p) => (
-              <button key={p.id} type="button" onClick={() => showProject(p.id)} className={rowClass}>
-                <ProjectIcon size={14} className="text-sage" />
-                <span className="truncate">{p.name}</span>
-              </button>
-            ))}
-            {results.tags.map((tg) => (
-              <button key={tg.path} type="button" onClick={() => showTag(tg.path)} className={rowClass}>
-                <Hash size={14} className="text-sage" />
-                <span className="truncate">{tagLabel(tg.path)}</span>
-              </button>
-            ))}
-            {!results.items.length && !results.projects.length && !results.tags.length && (
-              <p className="px-2 text-[12.5px] italic text-sage">—</p>
-            )}
-          </div>
-        ) : (
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-3">
           <div className="flex flex-col gap-3">
             <button
               type="button"
@@ -271,7 +214,6 @@ export function Sidebar() {
                 ))}
             </div>
           </div>
-        )}
       </div>
 
       <div className="border-t border-dust px-2 py-1.5">

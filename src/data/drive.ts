@@ -371,6 +371,20 @@ export async function moveFile(token: string, fileId: string, move: { add: strin
   if (!res.ok) await fail(res, 'move the file');
 }
 
+/**
+ * Move a file to Drive's own trash (Google keeps it there 30 days before deleting it; the user can
+ * restore it from Drive). Only for files the user asked Qipu to remove. A file already gone is fine.
+ */
+export async function trashFile(token: string, fileId: string): Promise<void> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trashed: true }),
+  });
+  if (res.status === 404) return;
+  if (!res.ok) await fail(res, 'move the file to the trash');
+}
+
 /** A file's or folder's name and parents (null when Qipu cannot see it). */
 export async function fileMeta(token: string, fileId: string): Promise<{ id: string; name: string; parents: string[] } | null> {
   const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id,name,parents`, {

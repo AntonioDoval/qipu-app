@@ -24,6 +24,7 @@ import {
   labelFile,
   fileMd5,
   moveFile,
+  trashFile,
   findFolder,
   listMarkdownCopies as listDriveCopies,
   renameFile,
@@ -33,6 +34,7 @@ import {
   type DriveCopy,
 } from './drive';
 import type { QipuData } from './repository';
+import { storedFileIds } from './links';
 import {
   ConflictError,
   DataError,
@@ -686,6 +688,35 @@ export function createSupabaseData(
         const res = await client.from('items').update({ deleted_at: null }).in('id', part);
         check(res.error, 'restore from the trash');
       }
+    },
+
+    async emptyTrash() {
+      const [trashed, live] = await Promise.all([api.listItems({ trash: true }), api.listItems()]);
+      if (!trashed.length) return { removed: 0, filesLeft: 0 };
+      const ids = new Set(trashed.map((i) => i.id));
+      const inUse = new Set(live.flatMap(storedFileIds));
+      const fileIds = new Set(trashed.flatMap(storedFileIds));
+      const profile = await api.getProfile();
+      let filesLeft = 0;
+      if (profile.storage || fileIds.size) {
+        // Files first: if Drive is not connected, nothing is removed and the user can connect and retry.
+        const token = await driveToken();
+        if (profile.storage) for (const c of await listDriveCopies(token)) if (ids.has(c.itemId)) fileIds.add(c.id);
+        for (const fileId of fileIds) {
+          if (inUse.has(fileId)) continue;
+          try {
+            await trashFile(token, fileId);
+          } catch (e) {
+            if (!(e instanceof DriveError)) throw e;
+            filesLeft++;
+          }
+        }
+      }
+      for (const part of chunks([...ids])) {
+        const res = await client.from('items').delete().in('id', part).not('deleted_at', 'is', null);
+        check(res.error, 'empty the trash');
+      }
+      return { removed: ids.size, filesLeft };
     },
 
     // ── Notes ────────────────────────────────────────────────────────────────

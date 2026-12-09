@@ -13,7 +13,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { getData, StorageNotSetUpError, type Item, type MarkdownCopy } from '@/data';
+import { getData, storedFileIds, StorageNotSetUpError, type Item, type MarkdownCopy } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
@@ -120,15 +120,11 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
       // PDFs, and their plain-text .txt copies, follow their item into Qipu's trash folder and back
       // out (the .txt back to its "textoplano" folder). One file that cannot be moved (e.g. it lives
       // in a folder Qipu cannot reach) does not stop the rest.
-      const storedFiles = (i: Item) =>
-        [i.contentSource === 'drive_pdf' ? i.drive?.fileId : null, (i.metadata.plainText as { fileId?: string } | undefined)?.fileId].filter(
-          (id): id is string => !!id,
-        );
       const inTrash = new Map((await data.listTrashFolder()).map((f) => [f.fileId, f]));
-      for (const fileId of trashed.flatMap(storedFiles)) {
+      for (const fileId of trashed.flatMap(storedFileIds)) {
         if (!inTrash.has(fileId)) await data.moveStoredFileToTrash(fileId, names.trash).catch(keepGoing);
       }
-      for (const fileId of live.flatMap(storedFiles)) {
+      for (const fileId of live.flatMap(storedFileIds)) {
         const there = inTrash.get(fileId);
         if (there) await data.moveStoredFileOutOfTrash(there).catch(keepGoing);
       }

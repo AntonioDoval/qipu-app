@@ -1,6 +1,6 @@
 'use client';
 
-// [◧] Qipu   (← Library  Malinowski, 1922)                                  [◨]
+// [◧] Qipu   ([← Library] [▤ Article] Malinowski, 1922)                        [◨]
 // The two toggles stay in the same place whether the panels are open or closed.
 
 import Link from 'next/link';
@@ -12,12 +12,15 @@ import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { shortLabel } from '@/lib/format';
 import { useShortcutLabels } from '@/lib/shortcuts';
 import { useShell } from './ShellProvider';
+import { KindIcon } from './KindIcon';
+import { useTypeLabel } from '@/components/library/labels';
 
 export function TopBar() {
   const t = useTranslations('shell');
   const { sidebarOpen, panelOpen, toggleSidebar, togglePanel } = useShell();
   const { itemById } = useLibrary();
   const keys = useShortcutLabels();
+  const typeLabel = useTypeLabel();
   const { resetAll } = useLibraryUI();
   const pathname = usePathname();
   const openId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
@@ -42,15 +45,21 @@ export function TopBar() {
         <div className="ml-4 flex min-w-0 items-center gap-2 md:ml-6">
           <Link
             href="/library"
-            className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[13.5px] text-sage hover:bg-sand hover:text-ink"
+            className="flex shrink-0 items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-1 text-[13px] font-medium text-ink shadow-sm hover:border-stone hover:bg-paper"
           >
             <ArrowLeft size={15} />
             {t('backToLibrary')}
           </Link>
           {openItem && (
-            <span className="truncate text-[13.5px] text-ink" title={openItem.title}>
-              {shortLabel(openItem)}
-            </span>
+            <>
+              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-sand px-2.5 py-[3px] text-[12.5px] text-ink">
+                <KindIcon kind={openItem.kind} type={openItem.type} size={14} />
+                {typeLabel(openItem)}
+              </span>
+              <span className="truncate text-[13.5px] text-ink" title={openItem.title}>
+                {shortLabel(openItem)}
+              </span>
+            </>
           )}
         </div>
       )}

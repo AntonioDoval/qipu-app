@@ -37,13 +37,13 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 
 ```
 In the library:   [◧]  Qipu                                                        [◨]
-Item open:        [◧]  Qipu   ← Library   Malinowski, 1922 · Argonauts of the…     [◨]
+Item open:        [◧]  Qipu   [← Library]  (▤ Article)  Mauss, 1925                [◨]
 ```
 
 From left to right:
 1. **Left sidebar toggle** (⌃⌘S; Ctrl+Alt+S on Windows). Fixed position whether the sidebar is open or closed.
 2. **Qipu logo/name.** Goes to the Library home: no filters, no search.
-3. Only while something is open: **← Library**, then the item's short name.
+3. Only while something is open: **← Library** as a clearly visible button (white, bordered), then a badge with the item's icon and type ("Article", "Book", "Interview", "Note"…; decided 2026-12-08), then the item's short name.
    - Bibliography / Sources: `author, year`. The author is cut at 15 characters, with "…" **only if it was cut** (e.g. "Malinowski, 1922", "Municipalidad P…, 2019"). If there is no author, the title is used.
    - Notes: the note's title, cut at 15 characters with "…" only if cut.
 4. Far right: **right panel toggle** (⌃⌘I; Ctrl+Alt+I on Windows). Fixed position whether the panel is open or closed.
@@ -56,7 +56,6 @@ From left to right:
 ## 3. Left sidebar (the same everywhere)
 
 ```
-[ 🔍 Search everything… ]
 Library  12               (opens the whole library, no filters)
 ▾ Projects            +
    ▸ Thesis
@@ -68,7 +67,7 @@ Library  12               (opens the whole library, no filters)
 Trash · Settings
 ```
 
-- **Search everything:** typing shows matching items, notes, projects and tags, grouped. Enter opens the first result. It is independent of the Library search.
+- **No search box in the sidebar** (removed 2026-12-08: it duplicated the Library search, which also suggests tags and projects).
 - **Library** (decided 2026-12-08, replacing the old "All items" list): opens the Library with every filter, search and the Trash view cleared. The number of items and notes sits next to it. No dropdown.
 - **Projects:**
   - **+** creates a project. Hover a project and press its **+** to create a subproject (max depth 20).
@@ -331,8 +330,9 @@ Each step is tried on staging before the next.
 - **Backups** of everything else (library as CSL-JSON + BibTeX, annotations, projects, tags) go to `Drive/Qipu/Backups/` on a schedule, keeping the last few.
 - **Note version history** with restore.
 - Two tabs editing the same note: detect it and warn instead of overwriting.
-- Trash keeps items for now (decided 2026-12-08: nothing is purged yet; later, 30 days). Qipu never deletes a Drive file unless you explicitly ask.
-- The Trash view has **Open the Trash folder in Drive** at the top right (greyed out until that folder exists), in place of a link back to the library (decided 2026-12-08).
+- Trash keeps items until you empty it (nothing is purged on its own yet; later, perhaps after 30 days). Qipu never deletes a Drive file unless you explicitly ask.
+- **Empty trash** (decided 2026-12-08): a button in the Trash view, greyed out when it is empty. It asks once, saying how many items go. The items leave Qipu for good, with their annotations, tags, links and places in projects. Their files (PDF, `.txt` and `.md` copies) go to **Google Drive's own trash**, where Google keeps them 30 days, so they can still be recovered from Drive; a file still used by an item outside the trash stays. If Drive is not connected, nothing is removed and Qipu says to connect it first. Files Drive refuses to move stay in `Papelera`, and Qipu says how many.
+- The Trash view has **Open the Trash folder in Drive** and **Empty trash** at the top right (the first greyed out until that folder exists), in place of a link back to the library (decided 2026-12-08).
 
 ---
 
