@@ -73,7 +73,9 @@ export function SettingsMenu() {
     toast(MESSAGES[next].settings.languageChanged);
   };
 
+  const [signingOut, setSigningOut] = useState(false);
   const doSignOut = async () => {
+    setSigningOut(true);
     await signOut();
     router.replace('/');
     router.refresh();
@@ -165,9 +167,10 @@ export function SettingsMenu() {
           <button
             type="button"
             onClick={doSignOut}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-danger hover:bg-softer"
+            disabled={signingOut}
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-danger hover:bg-softer disabled:opacity-60"
           >
-            <LogOut size={15} />
+            {signingOut ? <Loader2 size={15} className="animate-spin" /> : <LogOut size={15} />}
             {t('signOut')}
           </button>
         </div>

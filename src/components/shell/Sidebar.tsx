@@ -40,7 +40,7 @@ function useOpenSections() {
 
 export function Sidebar() {
   const t = useTranslations('sidebar');
-  const { items, projects, tags, itemProjects, itemTags, reload } = useLibrary();
+  const { items, projects, tags, itemProjects, itemTags, reloadProjects, track } = useLibrary();
   const tagColor = useTagColor();
   const { toast } = useToast();
   const { closeSidebarIfNarrow } = useShell();
@@ -104,8 +104,8 @@ export function Sidebar() {
   useEffect(() => {
     let live = true;
     getData()
-      .listItems({ trash: true })
-      .then((list) => live && setTrashCount(list.length))
+      .countTrash()
+      .then((n) => live && setTrashCount(n))
       .catch(() => live && setTrashCount(null));
     return () => {
       live = false;
@@ -123,8 +123,8 @@ export function Sidebar() {
     const parentId = creatingIn ?? null;
     setCreatingIn(undefined);
     try {
-      await getData().createProject({ name, parentId });
-      await reload();
+      await track(getData().createProject({ name, parentId }));
+      await reloadProjects();
       toast(t('projectCreated', { name }));
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));

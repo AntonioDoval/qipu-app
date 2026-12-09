@@ -621,6 +621,12 @@ export function createSupabaseData(
       return rows.map(toItem);
     },
 
+    async countTrash() {
+      const { count, error } = await client.from('items').select('id', { count: 'exact', head: true }).not('deleted_at', 'is', null);
+      check(error, 'count the trash');
+      return count ?? 0;
+    },
+
     async getItem(id) {
       const row = await getItemRow(id);
       return row ? toItem(row) : null;

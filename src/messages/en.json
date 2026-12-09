@@ -18,7 +18,8 @@
     "togglePanel": "Show or hide the right panel ({keys})",
     "home": "Library home",
     "backToLibrary": "Library",
-    "resize": "Drag to change the width · double-click: original size"
+    "resize": "Drag to change the width · double-click: original size",
+    "working": "Updating…"
   },
   "sidebar": {
     "library": "Library",

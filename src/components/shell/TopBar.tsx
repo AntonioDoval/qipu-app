@@ -6,7 +6,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, PanelLeft, PanelRight } from '@/components/ui/icons';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Loader2, PanelLeft, PanelRight } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { shortLabel } from '@/lib/format';
@@ -66,10 +67,33 @@ export function TopBar() {
 
       <span className="flex-1" />
 
+      <Working />
+
       <ToggleButton label={t('togglePanel', { keys: keys.togglePanel })} pressed={panelOpen} onClick={togglePanel}>
         <PanelRight size={18} />
       </ToggleButton>
     </header>
+  );
+}
+
+/** "Updating…" while the library saves or reloads. Waits a moment, so quick work doesn't flicker. */
+function Working() {
+  const t = useTranslations('shell');
+  const { busy } = useLibrary();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShow(busy), busy ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [busy]);
+  return (
+    <span role="status" aria-live="polite" className="mr-2 flex items-center gap-1.5 text-[12.5px] text-sage">
+      {show && (
+        <>
+          <Loader2 size={14} className="animate-spin" />
+          {t('working')}
+        </>
+      )}
+    </span>
   );
 }
 

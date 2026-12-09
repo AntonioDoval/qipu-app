@@ -12,30 +12,37 @@ import { useLibraryUI } from './LibraryUIProvider';
 export function useItemActions() {
   const tLib = useTranslations('library');
   const tCommon = useTranslations('common');
-  const { reload } = useLibrary();
+  const { reload, track, dropItems, upsertItem } = useLibrary();
   const ui = useLibraryUI();
   const { toast } = useToast();
 
   const trash = useCallback(
     async (item: Item) => {
-      await getData().trashItems([item.id]);
+      await track(getData().trashItems([item.id]));
       if (ui.selectedId === item.id) ui.select(null);
-      await reload();
+      // Gone from the list at once; the full reload (counts, links) follows in the background.
+      dropItems([item.id]);
+      void reload();
       toast(tLib('movedToTrash', { title: item.title }), {
         label: tCommon('undo'),
-        onClick: () => void getData().restoreItems([item.id]).then(reload),
+        onClick: () => {
+          upsertItem({ ...item, deletedAt: null });
+          void track(getData().restoreItems([item.id])).then(reload);
+        },
       });
     },
-    [ui, reload, toast, tLib, tCommon],
+    [ui, reload, track, dropItems, upsertItem, toast, tLib, tCommon],
   );
 
   const restore = useCallback(
     async (item: Item) => {
-      await getData().restoreItems([item.id]);
-      await Promise.all([reload(), ui.showTrash()]);
+      await track(getData().restoreItems([item.id]));
+      upsertItem({ ...item, deletedAt: null });
       toast(tLib('restored'));
+      void reload();
+      await ui.showTrash();
     },
-    [ui, reload, toast, tLib],
+    [ui, reload, track, upsertItem, toast, tLib],
   );
 
   return { trash, restore };

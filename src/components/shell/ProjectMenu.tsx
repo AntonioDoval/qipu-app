@@ -52,7 +52,7 @@ export function ProjectMenu({ project, itemCount }: { project: Project; itemCoun
     setError(null);
     try {
       await work();
-      await lib.reload();
+      await lib.reloadProjects();
       close();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

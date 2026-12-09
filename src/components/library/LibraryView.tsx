@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ArrowDown, ArrowUp, BibliographyIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, TrashIcon, X } from '@/components/ui/icons';
+import { Loading } from '@/components/ui/Loading';
 import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -93,7 +94,7 @@ export function LibraryView() {
 
   const newNote = async () => {
     try {
-      const note = await getData().createItem({ kind: 'note', type: 'note', title: freeTitle(t('untitledNote'), noteTitles(lib.items)), body: '' });
+      const note = await lib.track(getData().createItem({ kind: 'note', type: 'note', title: freeTitle(t('untitledNote'), noteTitles(lib.items)), body: '' }));
       lib.upsertItem(note);
       router.push(`/item/${note.id}`);
     } catch (e) {
@@ -470,11 +471,7 @@ export function LibraryView() {
         onScroll={(e) => ui.rememberScroll(e.currentTarget.scrollTop)}
         className="qipu-list min-h-0 flex-1 overflow-auto"
       >
-        {lib.status === 'loading' && (
-          <p className="flex items-center gap-2 p-6 text-[13px] text-sage">
-            <Loader2 size={15} className="animate-spin" /> {tCommon('loading')}
-          </p>
-        )}
+        {lib.status === 'loading' && <Loading />}
 
         {lib.status === 'error' && (
           <div className="m-6 rounded-lg border border-dust bg-surface p-4 text-[13.5px]">

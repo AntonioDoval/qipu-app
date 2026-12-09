@@ -4,7 +4,7 @@
 // sidebar, the top bar and the views. It lives in the app layout, so it survives
 // moving between the library and an open item.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemTag, type Project, type Tag } from '@/data';
 import type { LibraryFacts } from '@/lib/libraryQuery';
 
@@ -33,6 +33,8 @@ interface LibraryState {
   reload: () => Promise<void>;
   /** Show a just-saved or just-created item right away, before the next full reload. */
   upsertItem: (item: Item) => void;
+  /** Take items out of the list right away (e.g. just moved to the trash). */
+  dropItems: (ids: string[]) => void;
   /** Put a new or changed annotation in the shared list (the reader keeps it up to date). */
   upsertAnnotation: (a: Annotation) => void;
   /** Take a deleted annotation out of the shared list. */
@@ -41,6 +43,12 @@ interface LibraryState {
   reloadTags: () => Promise<void>;
   /** Refresh only links (e.g. after a note was saved with new [[links]]). */
   reloadLinks: () => Promise<void>;
+  /** Refresh only projects and which items are in them. */
+  reloadProjects: () => Promise<void>;
+  /** True while something is being saved or reloaded (the top bar shows it). */
+  busy: boolean;
+  /** Mark a piece of work as in progress until it ends, so the top bar shows it. */
+  track: <T>(work: Promise<T>) => Promise<T>;
 }
 
 const LibraryContext = createContext<LibraryState | null>(null);
@@ -63,7 +71,19 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [annotationTags, setAnnotationTags] = useState<AnnotationTag[]>([]);
   const [links, setLinks] = useState<ItemLink[]>([]);
 
-  const reload = useCallback(async () => {
+  // Work in progress: a counter, so overlapping saves and reloads keep the indicator on.
+  const pending = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const track = useCallback(<T,>(work: Promise<T>): Promise<T> => {
+    pending.current++;
+    setBusy(true);
+    return work.finally(() => {
+      pending.current--;
+      if (!pending.current) setBusy(false);
+    });
+  }, []);
+
+  const loadAll = useCallback(async () => {
     const data = getData();
     try {
       const [i, p, t, it, ip, an, ln, at] = await Promise.all([
@@ -91,9 +111,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setStatus('error');
     }
   }, []);
+  const reload = useCallback(() => track(loadAll()), [track, loadAll]);
 
   const upsertItem = useCallback((item: Item) => {
     setItems((list) => (list.some((i) => i.id === item.id) ? list.map((i) => (i.id === item.id ? item : i)) : [item, ...list]));
+  }, []);
+
+  const dropItems = useCallback((ids: string[]) => {
+    const gone = new Set(ids);
+    setItems((list) => list.filter((i) => !gone.has(i.id)));
   }, []);
 
   const upsertAnnotation = useCallback((a: Annotation) => {
@@ -103,15 +129,24 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     setAnnotations((list) => list.filter((x) => x.id !== id));
   }, []);
 
-  const reloadTags = useCallback(async () => {
+  const loadTags = useCallback(async () => {
     const data = getData();
     const [t, it, at] = await Promise.all([data.listTags(), data.listItemTags(), data.listAnnotationTags()]);
     setTags(t);
     setItemTags(it);
     setAnnotationTags(at);
   }, []);
+  const reloadTags = useCallback(() => track(loadTags()), [track, loadTags]);
 
-  const reloadLinks = useCallback(async () => setLinks(await getData().listLinks()), []);
+  const reloadLinks = useCallback(() => track(getData().listLinks().then(setLinks)), [track]);
+
+  const loadProjects = useCallback(async () => {
+    const data = getData();
+    const [p, ip] = await Promise.all([data.listProjects(), data.listItemProjects()]);
+    setProjects(p);
+    setItemProjects(ip);
+  }, []);
+  const reloadProjects = useCallback(() => track(loadProjects()), [track, loadProjects]);
 
   useEffect(() => {
     // Load the library once, when the app opens. The state only changes after the data
@@ -161,12 +196,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       facts,
       reload,
       upsertItem,
+      dropItems,
       reloadTags,
       reloadLinks,
+      reloadProjects,
+      busy,
+      track,
       upsertAnnotation,
       removeAnnotation,
     };
-  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, reload, upsertItem, reloadTags, reloadLinks, upsertAnnotation, removeAnnotation]);
+  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, reload, upsertItem, dropItems, reloadTags, reloadLinks, reloadProjects, busy, track, upsertAnnotation, removeAnnotation]);
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

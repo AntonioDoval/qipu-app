@@ -50,7 +50,7 @@ export function ItemDetails({
   const tLib = useTranslations('library');
   const typeLabel = useTypeLabel();
   const dates = useDates();
-  const { facts, projects, reload, notesAbout } = useLibrary();
+  const { facts, projects, reloadTags, track, notesAbout } = useLibrary();
   const newNote = useNewNote();
   const backup = useDriveSync();
   const { toast } = useToast();
@@ -68,11 +68,11 @@ export function ItemDetails({
   // Notes get their tags from their text (#tag), so only other items have a remove button.
   const removeTag = async (path: string) => {
     try {
-      await getData().setItemTags(item.id, tagPaths.filter((p) => p !== path));
-      await reload();
+      await track(getData().setItemTags(item.id, tagPaths.filter((p) => p !== path)));
+      await reloadTags();
       toast(t('tagRemoved', { tag: tagLabel(path) }), {
         label: tCommon('undo'),
-        onClick: () => void getData().setItemTags(item.id, tagPaths).then(reload),
+        onClick: () => void track(getData().setItemTags(item.id, tagPaths)).then(reloadTags),
       });
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
@@ -83,8 +83,8 @@ export function ItemDetails({
     const tag = toTagPath(k);
     if (!tag || tagPaths.some((p) => p.toLowerCase() === tag.toLowerCase())) return;
     try {
-      await getData().setItemTags(item.id, [...tagPaths, tag]);
-      await reload();
+      await track(getData().setItemTags(item.id, [...tagPaths, tag]));
+      await reloadTags();
       toast(t('keywordPromoted', { tag: tagLabel(tag) }));
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));

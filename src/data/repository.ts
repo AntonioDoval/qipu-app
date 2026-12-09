@@ -102,6 +102,8 @@ export interface QipuData {
   // ── Items (bibliography, sources, notes) ──────────────────────────────────
   /** Everything not in the trash, or only what is in the trash. */
   listItems(options?: { trash?: boolean }): Promise<Item[]>;
+  /** How many items are in the trash (just the number: cheap). */
+  countTrash(): Promise<number>;
   getItem(id: string): Promise<Item | null>;
   createItem(draft: ItemDraft): Promise<Item>;
   /** Pass `expectedRevision` to refuse the save if the item changed elsewhere (throws ConflictError). */

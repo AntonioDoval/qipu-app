@@ -4,11 +4,11 @@
 // a click on a highlight to change it, Cmd/Ctrl+Z to undo, and the right panel
 // (Info · Annotations · Search).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Highlighter, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
-import { getData, itemComment, type Annotation, type AnnotationTag, type ColorSlot, type Item } from '@/data';
+import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -91,7 +91,7 @@ export function Reader({ item }: { item: Item }) {
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [hitIndex, setHitIndex] = useState(-1);
   const [searching, setSearching] = useState<{ done: number; total: number } | null>(null);
-  const [annotationTags, setAnnotationTags] = useState<AnnotationTag[]>([]);
+  const annotationTags = lib.annotationTags;
   const undo = useRef<UndoStep[]>([]);
   // Notes made from annotations: which annotations each note came from,
   // and annotations ticked in the list for "Note from these".
@@ -128,12 +128,6 @@ export function Reader({ item }: { item: Item }) {
     };
   }, [item.id, item.drive]);
 
-  const loadTags = useCallback(async () => setAnnotationTags(await getData().listAnnotationTags()), []);
-  useEffect(() => {
-    // Fetching from outside: state changes only when the answer arrives.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadTags().catch(() => undefined);
-  }, [loadTags]);
 
   // Notes about this text (they mention it with [[…]]); some were made from its annotations.
   const readingNotes = lib.notesAbout(item.id);
@@ -504,8 +498,8 @@ export function Reader({ item }: { item: Item }) {
 
   const setTags = async (a: Annotation, paths: string[]) => {
     try {
-      await getData().setAnnotationTags(a.id, paths);
-      await Promise.all([loadTags(), lib.reloadTags()]);
+      await lib.track(getData().setAnnotationTags(a.id, paths));
+      await lib.reloadTags();
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     }

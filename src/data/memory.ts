@@ -301,6 +301,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     },
 
     listItems: (o) => later(items.filter((i) => (o?.trash ? !!i.deletedAt : !i.deletedAt))),
+    countTrash: () => later(items.filter((i) => !!i.deletedAt).length),
     getItem: (id) => later(get(id) ?? null),
     async createItem(draft) {
       const item = build(draft, draft.createdAt ?? new Date().toISOString());

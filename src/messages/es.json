@@ -18,7 +18,8 @@
     "togglePanel": "Mostrar u ocultar el panel derecho ({keys})",
     "home": "Inicio de la biblioteca",
     "backToLibrary": "Biblioteca",
-    "resize": "Arrastrá para cambiar el ancho · doble clic: tamaño original"
+    "resize": "Arrastrá para cambiar el ancho · doble clic: tamaño original",
+    "working": "Actualizando…"
   },
   "sidebar": {
     "library": "Biblioteca",

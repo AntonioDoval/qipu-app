@@ -4,7 +4,7 @@
 // (and the annotations' text), named after the citation ("Mauss 1925 p 17", "… (1)" if taken),
 // and opened in the note editor.
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -15,25 +15,36 @@ export function useNewNote() {
   const lib = useLibrary();
   const router = useRouter();
   const { toast } = useToast();
-  const { items, upsertItem, reloadLinks } = lib;
+  const { items, upsertItem, reloadLinks, track } = lib;
+  // One note at a time: a second click while the first is being made does nothing.
+  const creating = useRef(false);
 
   return useCallback(
     async (opts: { item: Item; locator?: string | null; parts?: NotePart[]; annotationIds?: string[] }) => {
+      if (creating.current) return null;
+      creating.current = true;
       const taken = noteTitles(items);
       const title = freeTitle(plainTitle(citationFor(opts.item, opts.locator ?? null)), taken);
       try {
-        const note = await getData().createItem({ kind: 'note', type: 'note', title, body: noteBody(opts.item.title, opts.parts ?? []) });
+        const note = await track(
+          (async () => {
+            const made = await getData().createItem({ kind: 'note', type: 'note', title, body: noteBody(opts.item.title, opts.parts ?? []) });
+            if (opts.annotationIds?.length) await getData().attachNoteToAnnotations(made.id, opts.annotationIds);
+            return made;
+          })(),
+        );
         upsertItem(note);
-        if (opts.annotationIds?.length) await getData().attachNoteToAnnotations(note.id, opts.annotationIds);
         void reloadLinks().catch(() => undefined);
         router.push(`/item/${note.id}`);
         return note;
       } catch (e) {
         toast(e instanceof Error ? e.message : String(e));
         return null;
+      } finally {
+        creating.current = false;
       }
     },
-    [items, upsertItem, reloadLinks, router, toast],
+    [items, upsertItem, reloadLinks, track, router, toast],
   );
 }
 
@@ -42,14 +53,13 @@ export function useNewNoteShortcut(title: string) {
   const lib = useLibrary();
   const router = useRouter();
   const { toast } = useToast();
-  const { upsertItem, items } = lib;
+  const { upsertItem, items, track } = lib;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // e.code: on a Mac, Option changes the letter itself (⌥N types "˜").
       if (!(e.metaKey || e.ctrlKey) || !e.altKey || e.shiftKey || e.code !== 'KeyN') return;
       e.preventDefault();
-      getData()
-        .createItem({ kind: 'note', type: 'note', title: freeTitle(title, noteTitles(items)), body: '' })
+      track(getData().createItem({ kind: 'note', type: 'note', title: freeTitle(title, noteTitles(items)), body: '' }))
         .then((note) => {
           upsertItem(note);
           router.push(`/item/${note.id}`);
@@ -58,5 +68,5 @@ export function useNewNoteShortcut(title: string) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [title, items, upsertItem, router, toast]);
+  }, [title, items, upsertItem, track, router, toast]);
 }

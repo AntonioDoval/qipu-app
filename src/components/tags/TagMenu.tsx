@@ -71,8 +71,8 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
     });
 
   const setColor = (color: string | null) =>
-    void getData()
-      .setTagColorByPath(props.path, color)
+    void lib
+      .track(getData().setTagColorByPath(props.path, color))
       .then(lib.reloadTags)
       .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e)));
 

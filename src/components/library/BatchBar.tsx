@@ -52,7 +52,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     try {
-      await work();
+      await lib.track(work());
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     } finally {
@@ -66,7 +66,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
       const path = toTagPath(typed);
       if (!path) return;
       await getData().addTagToItems(ids, path);
-      await lib.reload();
+      await lib.reloadTags();
       close();
       toast(t('tagged', { tag: tagLabel(path), count: ids.length }));
     });
@@ -75,11 +75,8 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
   const addToProject = (existing: string | null, name: string, close: () => void) =>
     run(async () => {
       const projectId = existing ?? (await getData().createProject({ name })).id;
-      for (const id of ids) {
-        const current = [...(lib.facts.projectIdsByItem.get(id) ?? [])];
-        if (!current.includes(projectId)) await getData().setItemProjects(id, [...current, projectId]);
-      }
-      await lib.reload();
+      await getData().addItemsToProject(ids, projectId);
+      await lib.reloadProjects();
       close();
       toast(t('addedToProject', { project: name, count: ids.length }));
     });
@@ -88,10 +85,12 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
     run(async () => {
       await getData().trashItems(ids);
       onClear();
-      await lib.reload();
+      // Gone from the list at once; the full reload (counts, links) follows in the background.
+      lib.dropItems(ids);
+      void lib.reload();
       toast(t('trashed', { count: ids.length }), {
         label: tCommon('undo'),
-        onClick: () => void getData().restoreItems(ids).then(lib.reload),
+        onClick: () => void lib.track(getData().restoreItems(ids)).then(lib.reload),
       });
     });
 
@@ -99,8 +98,10 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
     run(async () => {
       await getData().restoreItems(ids);
       onClear();
-      await Promise.all([lib.reload(), ui.showTrash()]);
+      for (const item of items) lib.upsertItem({ ...item, deletedAt: null });
       toast(t('restored', { count: ids.length }));
+      void lib.reload();
+      await ui.showTrash();
     });
 
   // Read in the background, a few at a time (shown in the panel at the bottom right).
