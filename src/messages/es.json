@@ -47,7 +47,19 @@
     "syncFailed": "falló la última",
     "driveLink": "Google Drive",
     "syncRunning": "sincronizando…",
-    "syncedAgo": "sincronizado {ago}"
+    "syncedAgo": "sincronizado {ago}",
+    "testing": "Pruebas",
+    "clearAll": "Borrar todos los datos…",
+    "clearTitle": "¿Borrar todos los datos?",
+    "clearItems": "{count, plural, one {# elemento va} other {# elementos van}} a la papelera (podés recuperarlos desde ahí).",
+    "clearProjects": "{count, plural, =0 {No hay proyectos.} one {# proyecto se borra} other {# proyectos se borran}} para siempre.",
+    "clearTags": "{count, plural, =0 {No hay etiquetas.} one {# etiqueta se borra} other {# etiquetas se borran}} para siempre.",
+    "clearKept": "Tus archivos en Google Drive no se tocan. Las notas conservan su texto (con sus #etiquetas escritas). Para borrar los elementos del todo, después vaciá la papelera.",
+    "clearContinue": "Continuar",
+    "clearType": "Para confirmar, escribí <b>{word}</b>:",
+    "clearWord": "BORRAR",
+    "clearConfirm": "Borrar todo",
+    "cleared": "Listo: {items, plural, one {# elemento} other {# elementos}} en la papelera, {projects, plural, one {# proyecto} other {# proyectos}} y {tags, plural, one {# etiqueta} other {# etiquetas}} borrados."
   },
   "kinds": {
     "bibliography": "Bibliografía",
@@ -777,5 +789,18 @@
     "readOnly": "Se guarda tal cual, solo para leer y citar.",
     "save": "Guardar",
     "needed": "Falta el título o el texto"
+  },
+  "download": {
+    "download": "Descargar",
+    "original": "Archivos originales",
+    "originalHint": "Los PDF tal como están en Drive; notas y textos como Markdown (.md).",
+    "annotated": "Con anotaciones",
+    "annotatedHint": "Los PDF con resaltados, comentarios y notas escritos adentro (una copia; el archivo en Drive no cambia).",
+    "nothing": "Nada para descargar: estas referencias no tienen archivo.",
+    "preparing": "Preparando {count, plural, one {# archivo} other {# archivos}}…",
+    "done": "{count, plural, one {# archivo descargado.} other {# archivos descargados (en un .zip).}}",
+    "leftOut": "{count, plural, one {# referencia sin archivo quedó afuera.} other {# referencias sin archivo quedaron afuera.}}",
+    "failed": "{count, plural, one {# no se pudo descargar} other {# no se pudieron descargar}}: {titles}.",
+    "error": "No se pudo descargar: {error}"
   }
 }

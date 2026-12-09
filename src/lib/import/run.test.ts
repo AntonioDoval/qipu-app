@@ -102,6 +102,8 @@ describe('Paperpile JSON import', () => {
 describe('folders with "/" in their name', () => {
   it('guesses: subfolder when the parent folder exists on its own', () => {
     expect([...guessFolderNames(['🍎 sem grado', '🍎 sem grado/Unidad tecnologias', 'Sem doc Palermo/Perelman'])]).toEqual(['Sem doc Palermo/Perelman']);
+    // "z_Archivo/MELAT" itself is not listed, but "z_Archivo" is: still subfolders.
+    expect([...guessFolderNames(['z_Archivo', 'z_Archivo/MELAT/Lecturas', 'z_Archivo/MELAT/Campo'])]).toEqual([]);
   });
   it('a name with "/" becomes one project', async () => {
     const data = createMemoryData({ sample: false });
@@ -122,6 +124,30 @@ describe('importing again a reference that is in the Trash', () => {
     const report = await runImport(data, [{ entry: null, source: null, attachTo: old, restore: true }]);
     expect(report).toMatchObject({ created: [], attached: 0, restored: 1 });
     expect((await data.listItems()).map((i) => i.id)).toEqual([old.id]);
+  });
+
+  it('after Clear all data, gives restored items their tags and folders again', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.createStorageFolder('Qipu', null);
+    const { entries } = parseBibtex(`@book{M1, title={Méda}, author={Méda, D.}, year=2007, mendeley-tags={trabajo}}`);
+    const entry = { ...entries[0], folders: ['z_Archivo/MELAT/Lecturas'] };
+    const [item] = (await runImport(data, [{ entry, source: null }])).created;
+    await data.addTagToItems([item.id], 'mine');
+    const cleared = await data.clearLibrary();
+    expect(cleared).toMatchObject({ items: 1, tags: 2 });
+    expect(await data.listItems()).toEqual([]);
+    expect(await data.listProjects()).toEqual([]);
+
+    const trashed = (await data.listItems({ trash: true }))[0];
+    const report = await runImport(data, [{ entry, source: null, attachTo: trashed, restore: true }], { folderNames: guessFolderNames(['z_Archivo', 'z_Archivo/MELAT/Lecturas']) });
+    expect(report.restored).toBe(1);
+    const tags = await data.listTags();
+    expect((await data.listItemTags()).map((r) => tags.find((t) => t.id === r.tagId)?.path)).toEqual(['trabajo']);
+    const projects = await data.listProjects();
+    expect(projects.map((p) => p.name).sort()).toEqual(['Lecturas', 'MELAT', 'z_Archivo']);
+    const lecturas = projects.find((p) => p.name === 'Lecturas')!;
+    expect(projects.find((p) => p.id === lecturas.parentId)?.name).toBe('MELAT');
+    expect((await data.listItemProjects()).map((r) => r.projectId)).toEqual([lecturas.id]);
   });
 });
 

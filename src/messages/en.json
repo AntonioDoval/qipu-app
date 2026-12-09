@@ -47,7 +47,19 @@
     "syncFailed": "last sync failed",
     "driveLink": "Google Drive",
     "syncRunning": "syncing…",
-    "syncedAgo": "synced {ago}"
+    "syncedAgo": "synced {ago}",
+    "testing": "Testing",
+    "clearAll": "Clear all data…",
+    "clearTitle": "Clear all data?",
+    "clearItems": "{count, plural, one {# item goes} other {# items go}} to the trash (you can restore them from there).",
+    "clearProjects": "{count, plural, =0 {There are no projects.} one {# project is deleted} other {# projects are deleted}} for good.",
+    "clearTags": "{count, plural, =0 {There are no tags.} one {# tag is deleted} other {# tags are deleted}} for good.",
+    "clearKept": "Your files in Google Drive are not touched. Notes keep their text (with their written #tags). To remove the items for good, empty the trash afterwards.",
+    "clearContinue": "Continue",
+    "clearType": "To confirm, type <b>{word}</b>:",
+    "clearWord": "CLEAR",
+    "clearConfirm": "Clear everything",
+    "cleared": "Done: {items, plural, one {# item} other {# items}} in the trash, {projects, plural, one {# project} other {# projects}} and {tags, plural, one {# tag} other {# tags}} deleted."
   },
   "kinds": {
     "bibliography": "Bibliography",
@@ -777,5 +789,18 @@
     "readOnly": "Kept as it is, read-only, to read and quote.",
     "save": "Save",
     "needed": "The title or the text is missing"
+  },
+  "download": {
+    "download": "Download",
+    "original": "Original files",
+    "originalHint": "PDFs as they are in Drive; notes and texts as Markdown (.md).",
+    "annotated": "With annotations",
+    "annotatedHint": "PDFs with highlights, comments and notes written in (a copy; the file in Drive does not change).",
+    "nothing": "Nothing to download: these references have no file.",
+    "preparing": "Preparing {count, plural, one {# file} other {# files}}…",
+    "done": "{count, plural, one {# file downloaded.} other {# files downloaded (in a .zip).}}",
+    "leftOut": "{count, plural, one {# reference without a file was left out.} other {# references without a file were left out.}}",
+    "failed": "{count, plural, one {# could not be downloaded} other {# could not be downloaded}}: {titles}.",
+    "error": "Could not download: {error}"
   }
 }

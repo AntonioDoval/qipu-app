@@ -699,6 +699,20 @@ export function createSupabaseData(
       }
     },
 
+    async clearLibrary() {
+      // Row-level security limits each statement to this user's rows; the filter only satisfies
+      // the client, which refuses an update or delete without one.
+      const items = await client.from('items').update({ deleted_at: now() }).is('deleted_at', null).select('id');
+      check(items.error, 'move everything to the trash');
+      const projects = await client.from('projects').delete().not('id', 'is', null).select('id');
+      check(projects.error, 'delete the projects');
+      // Removing the tags also removes them from items and highlights (on delete cascade). Notes keep
+      // their words: a "#tag" in a note's text stays there.
+      const tags = await client.from('tags').delete().not('id', 'is', null).select('id');
+      check(tags.error, 'delete the tags');
+      return { items: items.data?.length ?? 0, projects: projects.data?.length ?? 0, tags: tags.data?.length ?? 0 };
+    },
+
     async emptyTrash(onProgress) {
       const [trashed, live] = await Promise.all([api.listItems({ trash: true }), api.listItems()]);
       if (!trashed.length) return { removed: 0, filesLeft: 0 };

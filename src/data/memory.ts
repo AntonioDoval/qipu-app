@@ -339,6 +339,18 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async restoreItems(ids) {
       items = items.map((i) => (ids.includes(i.id) ? { ...i, deletedAt: null } : i));
     },
+    async clearLibrary() {
+      const stamp = new Date().toISOString();
+      const live = items.filter((i) => !i.deletedAt).length;
+      items = items.map((i) => (i.deletedAt ? i : { ...i, deletedAt: stamp }));
+      const counts = { items: live, projects: projects.length, tags: tags.length };
+      projects = [];
+      itemProjects = [];
+      tags = [];
+      itemTags = [];
+      annotationTags = [];
+      return counts;
+    },
     async emptyTrash(onProgress) {
       const gone = new Set(items.filter((i) => i.deletedAt).map((i) => i.id));
       if (!gone.size) return { removed: 0, filesLeft: 0 };

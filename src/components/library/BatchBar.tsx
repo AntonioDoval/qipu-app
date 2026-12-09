@@ -1,7 +1,7 @@
 'use client';
 
 // Actions on several selected items (checkboxes in the library list): add a tag, add to a
-// project, process PDFs, export BibTeX, move to trash (or restore, in the trash).
+// project, process PDFs, download their files, export BibTeX, move to trash (or restore, in the trash).
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -16,6 +16,7 @@ import { isProcessed } from '@/lib/pdf/process';
 import { tagLabel, toTagPath } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
+import { DownloadButton } from './DownloadButton';
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -157,6 +158,8 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
               <PdfIcon size={14} /> {t('process', { count: toProcess.length })}
             </button>
           )}
+
+          <DownloadButton items={items} className={button} />
 
           <button type="button" disabled={exportable.length === 0} onClick={exportBib} className={button}>
             <Download size={14} /> {t('exportBibtex')}

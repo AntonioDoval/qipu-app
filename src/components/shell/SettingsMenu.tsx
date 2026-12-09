@@ -1,12 +1,12 @@
 'use client';
 
 // Settings, opened from the bottom of the sidebar: language, Sync (Google Drive, with a short status;
-// it opens the Sync window), keyboard shortcuts, sign out.
+// it opens the Sync window), keyboard shortcuts, sign out, and (for the testing stage) Clear all data.
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { DriveIcon, Loader2, LogOut, Settings } from '@/components/ui/icons';
+import { DriveIcon, Loader2, LogOut, Settings, TrashIcon } from '@/components/ui/icons';
 import { locales, type Locale } from '@/i18n/locales';
 import { signOut } from '@/lib/auth';
 import { MESSAGES, useLocaleSwitch } from '@/components/i18n/LocaleProvider';
@@ -16,6 +16,7 @@ import { isDriveConnected } from '@/lib/google/driveAuth';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { DriveSyncDialog } from '@/components/backup/DriveSyncDialog';
+import { ClearDataDialog } from './ClearDataDialog';
 import { timeAgo } from '@/lib/format';
 
 const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English' };
@@ -32,6 +33,7 @@ export function SettingsMenu() {
   const uploads = useUploads();
   const backup = useDriveSync();
   const [syncOpen, setSyncOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
   const b = backup.status;
   const driveMissing = drive === 'not_connected';
   const syncStatus =
@@ -80,6 +82,7 @@ export function SettingsMenu() {
   return (
     <div ref={box} className="relative">
       {syncOpen && <DriveSyncDialog onClose={() => setSyncOpen(false)} driveMissing={driveMissing} />}
+      {clearOpen && <ClearDataDialog onClose={() => setClearOpen(false)} />}
       <button
         type="button"
         onClick={() => {
@@ -145,6 +148,19 @@ export function SettingsMenu() {
             <dt><Kbd>{keys.togglePanel}</Kbd></dt>
             <dd>{t('shortcutPanel')}</dd>
           </dl>
+
+          <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('testing')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setClearOpen(true);
+            }}
+            className="mb-3 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-danger hover:bg-softer"
+          >
+            <TrashIcon size={15} />
+            {t('clearAll')}
+          </button>
 
           <button
             type="button"

@@ -21,6 +21,7 @@ import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
 import { commentAt, continueHighlight, drawingTop, fragmentsOf, locatorForPages, printedPage, type Point, type Rect } from './geometry';
 import { PaletteDialog } from './PaletteDialog';
+import { exportAnnotations, noteAsComment } from './annotationExport';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
 import { usePalette } from './usePalette';
 
@@ -391,34 +392,10 @@ export function Reader({ item }: { item: Item }) {
     try {
       const { annotatedPdf } = await import('@/lib/pdf/annotatedExport');
       const profile = await getData().getProfile().catch(() => null);
-      const list = annotations.filter((a) => !(a.kind === 'comment' && !a.text?.trim())).map((a) => {
-        const notes = notesOn(a.id).map((n) => [n.title, n.body?.trim()].filter(Boolean).join('\n\n'));
-        const { own } = tagsOf(a.id);
-        const hashtags = own.length ? own.map((p) => `#${p}`).join(' ') : '';
-        const place = commentAt(a);
-        // A comment's own words are its PDF comment (a text box shows exactly those words).
-        const comment = place
-          ? [a.text ?? '', place.show === 'icon' ? hashtags : ''].filter(Boolean).join('\n\n')
-          : [...notes, hashtags].filter(Boolean).join('\n\n—\n\n');
-        const position = (a.position ?? {}) as { box?: Rect; paths?: [number, number][][] };
-        const pieces =
-          a.kind === 'highlight'
-            ? fragmentsOf(a).map((f) => ({ page: f.page, rects: f.rects as Rect[] }))
-            : a.page && place
-              ? [{ page: a.page, at: place.at, show: place.show }]
-              : a.page
-                ? [{ page: a.page, box: position.box, paths: position.paths }]
-                : [];
-        return {
-          id: a.id,
-          kind: a.kind,
-          color: colors[a.color - 1] ?? colors[0],
-          colorName: palette[a.color - 1]?.name ?? null,
-          pieces,
-          comment,
-          words: place ? (a.text ?? '') : undefined,
-          createdAt: a.createdAt,
-        };
+      const list = exportAnnotations(annotations, {
+        palette,
+        notesOn: (id) => notesOn(id).map(noteAsComment),
+        ownTags: (id) => tagsOf(id).own,
       });
       const bytes = await annotatedPdf(data.slice(), list, { author: profile?.fullName || 'Qipu', documentComment: itemComment(item) });
       const base = (item.drive.fileName ?? item.title).replace(/\.pdf$/i, '');

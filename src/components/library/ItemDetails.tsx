@@ -18,6 +18,8 @@ import { googleDocLink } from '@/lib/googleDocs';
 import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
+import { DownloadButton } from './DownloadButton';
+import { canDownload } from './useDownload';
 import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
@@ -173,6 +175,13 @@ export function ItemDetails({
               >
                 <Pencil size={13} /> {tLib('editDetails')}
               </button>
+            )}
+            {canDownload(item) && (
+              <DownloadButton
+                items={[item]}
+                align="right"
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40 aria-expanded:border-stone"
+              />
             )}
             {fileId ? (
               <a

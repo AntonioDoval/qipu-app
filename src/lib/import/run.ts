@@ -80,16 +80,18 @@ export function detailsFromFileName(name: string): { title: string; csl: CslData
 }
 
 /**
- * Paperpile writes subfolders and names that contain "/" the same way. Guess: "A/B" is a
- * subfolder when "A" is itself one of the export's folders; otherwise "/" is part of the name.
+ * Paperpile writes subfolders and names that contain "/" the same way. Guess: "A/B/C" is a
+ * subfolder path when "A" or "A/B" is itself one of the export's folders (the export can leave
+ * out an in-between folder that holds no references); otherwise "/" is part of the name.
  */
 export function guessFolderNames(paths: string[]): Set<string> {
   const all = new Set(paths.map((p) => foldText(p)));
   const names = new Set<string>();
   for (const p of paths) {
-    if (!p.includes('/')) continue;
-    const parent = p.slice(0, p.lastIndexOf('/'));
-    if (!all.has(foldText(parent))) names.add(p);
+    const parts = p.split('/');
+    if (parts.length < 2) continue;
+    const ancestorListed = parts.slice(1).some((_, i) => all.has(foldText(parts.slice(0, i + 1).join('/'))));
+    if (!ancestorListed) names.add(p);
   }
   return names;
 }
@@ -185,12 +187,16 @@ export async function runImport(
       if (tags.length && !row.attachTo) await data.setItemTags(item.id, tags);
 
       // Folders of the reference manager become projects (the item goes into each of them).
-      if (row.entry?.folders?.length && !row.attachTo) {
+      const projectIds = async () => {
         const ids: string[] = [];
-        for (const f of row.entry.folders) {
+        for (const f of row.entry?.folders ?? []) {
           const id = await project(f, options.folderNames?.has(f) ?? false);
           if (id && !ids.includes(id)) ids.push(id);
         }
+        return ids;
+      };
+      if (row.entry?.folders?.length && !row.attachTo) {
+        const ids = await projectIds();
         if (ids.length) await data.setItemProjects(item.id, ids);
       }
 
@@ -216,6 +222,10 @@ export async function runImport(
       }
       if (row.attachTo && row.restore) {
         await data.restoreItems([row.attachTo.id]);
+        // Back from the trash with the export's tags and folders too (added to what it has, e.g.
+        // after "Clear all data" removed every tag and project).
+        for (const tag of tags) await data.addTagToItems([item.id], tag);
+        for (const id of await projectIds()) await data.addItemsToProject([item.id], id);
         out.restored = true;
       }
       if (row.attachTo && row.source) out.attached = true;

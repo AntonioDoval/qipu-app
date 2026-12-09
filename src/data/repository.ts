@@ -121,6 +121,11 @@ export interface QipuData {
    * `onProgress` hears how many files have been dealt with, out of how many.
    */
   emptyTrash(onProgress?: (done: number, total: number) => void): Promise<{ removed: number; filesLeft: number }>;
+  /**
+   * Start over (for testing, while Qipu holds no real data): deletes every project and tag and moves
+   * every item to the trash (nothing is deleted for good; files in Drive are not touched).
+   */
+  clearLibrary(): Promise<{ items: number; projects: number; tags: number }>;
 
   // ── Notes ─────────────────────────────────────────────────────────────────
   /**
