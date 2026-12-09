@@ -338,12 +338,14 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async restoreItems(ids) {
       items = items.map((i) => (ids.includes(i.id) ? { ...i, deletedAt: null } : i));
     },
-    async emptyTrash() {
+    async emptyTrash(onProgress) {
       const gone = new Set(items.filter((i) => i.deletedAt).map((i) => i.id));
       if (!gone.size) return { removed: 0, filesLeft: 0 };
       const inUse = new Set(items.filter((i) => !gone.has(i.id)).flatMap(storedFileIds));
-      for (const fileId of items.filter((i) => gone.has(i.id)).flatMap(storedFileIds)) {
-        if (inUse.has(fileId)) continue;
+      const todo = items.filter((i) => gone.has(i.id)).flatMap(storedFileIds).filter((id) => !inUse.has(id));
+      onProgress?.(0, todo.length);
+      for (const [n, fileId] of todo.entries()) {
+        onProgress?.(n + 1, todo.length);
         files.delete(fileId);
         labels.delete(fileId);
         trashFolder.delete(fileId);

@@ -807,6 +807,7 @@ function EmptyTrashButton({ count }: { count: number }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const close = () => {
     setOpen(false);
@@ -816,7 +817,7 @@ function EmptyTrashButton({ count }: { count: number }) {
     setBusy(true);
     setError(null);
     try {
-      const { removed, filesLeft } = await getData().emptyTrash();
+      const { removed, filesLeft } = await getData().emptyTrash((done, total) => setProgress({ done, total }));
       ui.select(null);
       await Promise.all([lib.reload(), ui.showTrash()]);
       setOpen(false);
@@ -825,6 +826,7 @@ function EmptyTrashButton({ count }: { count: number }) {
       setError(e instanceof DriveNotConnectedError ? t('emptyTrashNoDrive') : e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
   return (
@@ -860,6 +862,12 @@ function EmptyTrashButton({ count }: { count: number }) {
         >
           <p className="text-[13.5px]">{t('emptyTrashWhat', { count })}</p>
           <p className="text-[13px] text-sage">{t('emptyTrashFiles')}</p>
+          {busy && (
+            <p role="status" className="flex items-center gap-2 text-[13px] text-sage">
+              <Loader2 size={14} className="animate-spin" />
+              {progress && progress.total ? t('emptyTrashProgress', { done: progress.done, total: progress.total }) : t('emptyTrashWorking')}
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-[13px] text-danger">
               {error}

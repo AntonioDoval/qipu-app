@@ -19,9 +19,10 @@ function styled(Icon: LucideIcon): LucideIcon {
 // ── Kinds of item, and the app's places ──────────────────────────────────────
 export const NoteIcon = styled(L.PenLine);
 export const SourceIcon = styled(L.NotebookPen);
-export const BibliographyIcon = styled(L.BookOpen);
-/** Bibliography that is not a whole book (article, chapter, thesis, report…): a page with a folded corner. */
-export const ArticleIcon = styled(L.File);
+/** Bibliography: a page with a folded corner, for books and articles alike (decided 2026-12-09). */
+export const BibliographyIcon = styled(L.File);
+/** An open book: kept for books, unused while BOOK_TYPES below is empty. */
+export const BookIcon = styled(L.BookOpen);
 export const LibraryIcon = styled(L.LibraryBig);
 export const TrashIcon = styled(L.Trash2);
 export const ProjectIcon = styled(L.Folder);
@@ -34,13 +35,16 @@ export const PdfIcon = styled(L.FileText);
 
 /** One icon per kind of item. */
 export const KIND_ICONS: Record<ItemKind, LucideIcon> = { bibliography: BibliographyIcon, source: SourceIcon, note: NoteIcon };
-/** Bibliography types shown as a book; every other bibliography type is a page (ArticleIcon). */
-const BOOK_TYPES = new Set(['book']);
-/** Which icon an item gets: its kind's, except that articles, chapters… are a page instead of a book. */
-export function iconKey(kind: ItemKind, type?: string): ItemKind | 'article' {
-  return kind === 'bibliography' && type && !BOOK_TYPES.has(type) ? 'article' : kind;
+/**
+ * Bibliography types shown as an open book instead of a page. Empty for now (decided 2026-12-09):
+ * every bibliography item is a page. Put 'book' back in to show books as a book again.
+ */
+const BOOK_TYPES = new Set<string>();
+/** Which icon an item gets: its kind's, or the book for the types in BOOK_TYPES. */
+export function iconKey(kind: ItemKind, type?: string): ItemKind | 'book' {
+  return kind === 'bibliography' && type && BOOK_TYPES.has(type) ? 'book' : kind;
 }
-export const ITEM_ICONS: Record<ItemKind | 'article', LucideIcon> = { ...KIND_ICONS, article: ArticleIcon };
+export const ITEM_ICONS: Record<ItemKind | 'book', LucideIcon> = { ...KIND_ICONS, book: BookIcon };
 /** Their colors (Tailwind classes generated from tokens.ts). */
 export const KIND_COLORS: Record<ItemKind, string> = { bibliography: 'text-kind-bibliography', source: 'text-kind-source', note: 'text-kind-note' };
 

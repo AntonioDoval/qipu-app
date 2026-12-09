@@ -117,6 +117,8 @@
     "emptyTrashWhat": "{count, plural, one {# item leaves} other {# items leave}} Qipu for good, with their annotations, tags, links and places in projects. This cannot be undone.",
     "emptyTrashFiles": "Their files in Drive (PDF, .txt and .md) go to Google Drive’s trash. Google keeps them there for 30 days: until then you can recover them from Drive.",
     "emptyTrashConfirm": "Empty trash",
+    "emptyTrashProgress": "Moving files to Drive’s trash: {done} of {total}…",
+    "emptyTrashWorking": "Emptying…",
     "emptyTrashNoDrive": "Google Drive is not connected. Connect it in Settings and try again: nothing was removed.",
     "trashEmptied": "Trash emptied: {count, plural, one {# item removed} other {# items removed}}",
     "trashEmptiedFilesLeft": "Trash emptied: {count, plural, one {# item removed} other {# items removed}}. {files, plural, one {# file} other {# files}} could not be moved to Drive’s trash and stay in the Trash folder.",

@@ -269,7 +269,7 @@ Each step is tried on staging before the next.
 
 ### Icons and colors (decided 2026-12-08)
 - **One icon family (Lucide), one line weight**, all in `src/components/ui/icons.tsx`: screens import icons only from there, so changing an icon or the family is a one-file change.
-- **One icon per kind, everywhere** (library, menus, upload, panels): **Note** = pencil, **Source** = notebook with pen, **Bibliography** = open book; bibliography that is not a whole book (article, chapter, thesis, report…) shows a **page with a folded corner**. **Library** = shelf of books.
+- **One icon per kind, everywhere** (library, menus, upload, panels): **Note** = pencil, **Source** = notebook with pen, **Bibliography** = a **page with a folded corner**, for books and articles alike (decided 2026-12-09; books may get the open book again later). **Library** = shelf of books.
 - **Kind colors, a little stronger:** Bibliography blue, Source green, Note violet (tokens `kindBibliography`, `kindSource`, `kindNote`).
 - **Dark theme prepared, not on:** every color token also has a dark value (`C_DARK` in `tokens.ts`), written as CSS variables under `:root[data-theme="dark"]`. Turning it on later = setting that attribute (and a switch in Settings).
 
@@ -331,7 +331,7 @@ Each step is tried on staging before the next.
 - **Note version history** with restore.
 - Two tabs editing the same note: detect it and warn instead of overwriting.
 - Trash keeps items until you empty it (nothing is purged on its own yet; later, perhaps after 30 days). Qipu never deletes a Drive file unless you explicitly ask.
-- **Empty trash** (decided 2026-12-08): a button in the Trash view, greyed out when it is empty. It asks once, saying how many items go. The items leave Qipu for good, with their annotations, tags, links and places in projects. Their files (PDF, `.txt` and `.md` copies) go to **Google Drive's own trash**, where Google keeps them 30 days, so they can still be recovered from Drive; a file still used by an item outside the trash stays. If Drive is not connected, nothing is removed and Qipu says to connect it first. Files Drive refuses to move stay in `Papelera`, and Qipu says how many.
+- **Empty trash** (decided 2026-12-08): a button in the Trash view, greyed out when it is empty. It asks once, saying how many items go. The items leave Qipu for good, with their annotations, tags, links and places in projects. Their files (PDF, `.txt` and `.md` copies) go to **Google Drive's own trash**, where Google keeps them 30 days, so they can still be recovered from Drive; a file still used by an item outside the trash stays. While it works, the dialog shows how many files have gone to Drive's trash ("34 of 210"); several files are moved at once, a file already deleted in Drive counts as done, and a request that hangs is given up after 30 seconds. If Drive is not connected, nothing is removed and Qipu says to connect it first. Files Drive refuses to move stay in `Papelera`, and Qipu says how many.
 - The Trash view has **Open the Trash folder in Drive** and **Empty trash** at the top right (the first greyed out until that folder exists), in place of a link back to the library (decided 2026-12-08).
 
 ---

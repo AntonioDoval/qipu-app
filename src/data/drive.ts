@@ -376,13 +376,19 @@ export async function moveFile(token: string, fileId: string, move: { add: strin
  * restore it from Drive). Only for files the user asked Qipu to remove. A file already gone is fine.
  */
 export async function trashFile(token: string, fileId: string): Promise<void> {
-  const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id`, {
-    method: 'PATCH',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ trashed: true }),
-  });
-  if (res.status === 404) return;
-  if (!res.ok) await fail(res, 'move the file to the trash');
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}?fields=id`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashed: true }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (res.ok || res.status === 404) return; // 404: already deleted in Drive
+    // Too many requests at once: wait a little and try again (twice at most).
+    const busy = res.status === 429 || res.status >= 500 || (res.status === 403 && /rate limit/i.test(await res.clone().text()));
+    if (!busy || attempt >= 2) await fail(res, 'move the file to the trash');
+    await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+  }
 }
 
 /** A file's or folder's name and parents (null when Qipu cannot see it). */

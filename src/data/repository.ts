@@ -115,8 +115,9 @@ export interface QipuData {
    * annotations, tags, project places and links. Its files in the user's storage (PDF, .txt and .md
    * copies) go to Drive's own trash, where Google keeps them 30 days; a file still used by an item
    * outside the trash is left alone. `filesLeft`: files Drive refused to move (they stay where they were).
+   * `onProgress` hears how many files have been dealt with, out of how many.
    */
-  emptyTrash(): Promise<{ removed: number; filesLeft: number }>;
+  emptyTrash(onProgress?: (done: number, total: number) => void): Promise<{ removed: number; filesLeft: number }>;
 
   // ── Notes ─────────────────────────────────────────────────────────────────
   /**

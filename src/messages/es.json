@@ -117,6 +117,8 @@
     "emptyTrashWhat": "{count, plural, one {# ítem se borra} other {# ítems se borran}} de Qipu para siempre, con sus anotaciones, etiquetas, enlaces y lugares en proyectos. No se puede deshacer.",
     "emptyTrashFiles": "Sus archivos en Drive (PDF, .txt y .md) pasan a la papelera de Google Drive. Google los guarda ahí 30 días: hasta entonces los podés recuperar desde Drive.",
     "emptyTrashConfirm": "Vaciar papelera",
+    "emptyTrashProgress": "Moviendo archivos a la papelera de Drive: {done} de {total}…",
+    "emptyTrashWorking": "Vaciando…",
     "emptyTrashNoDrive": "Google Drive no está conectado. Conectalo en Ajustes y volvé a intentar: no se borró nada.",
     "trashEmptied": "Papelera vaciada: {count, plural, one {# ítem borrado} other {# ítems borrados}}",
     "trashEmptiedFilesLeft": "Papelera vaciada: {count, plural, one {# ítem borrado} other {# ítems borrados}}. {files, plural, one {# archivo no se pudo mover} other {# archivos no se pudieron mover}} a la papelera de Drive; siguen en la carpeta Papelera.",

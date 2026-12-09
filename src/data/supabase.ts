@@ -85,6 +85,15 @@ function must<T>(result: { data: T | null; error: PostgrestError | null }, what:
   return result.data as NonNullable<T>;
 }
 
+/** Run `job` over the list, at most `limit` at the same time. */
+async function eachLimited<T>(list: T[], limit: number, job: (x: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length) await job(list[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+}
+
 function chunks<T>(list: T[], size = ID_CHUNK): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
@@ -690,7 +699,7 @@ export function createSupabaseData(
       }
     },
 
-    async emptyTrash() {
+    async emptyTrash(onProgress) {
       const [trashed, live] = await Promise.all([api.listItems({ trash: true }), api.listItems()]);
       if (!trashed.length) return { removed: 0, filesLeft: 0 };
       const ids = new Set(trashed.map((i) => i.id));
@@ -702,15 +711,19 @@ export function createSupabaseData(
         // Files first: if Drive is not connected, nothing is removed and the user can connect and retry.
         const token = await driveToken();
         if (profile.storage) for (const c of await listDriveCopies(token)) if (ids.has(c.itemId)) fileIds.add(c.id);
-        for (const fileId of fileIds) {
-          if (inUse.has(fileId)) continue;
+        const todo = [...fileIds].filter((id) => !inUse.has(id));
+        let done = 0;
+        onProgress?.(0, todo.length);
+        // A few at a time: much faster than one by one, and gentle enough for Drive's limits.
+        // A file already deleted in Drive counts as done; one Drive refuses is left where it is.
+        await eachLimited(todo, 6, async (fileId) => {
           try {
             await trashFile(token, fileId);
-          } catch (e) {
-            if (!(e instanceof DriveError)) throw e;
+          } catch {
             filesLeft++;
           }
-        }
+          onProgress?.(++done, todo.length);
+        });
       }
       for (const part of chunks([...ids])) {
         const res = await client.from('items').delete().in('id', part).not('deleted_at', 'is', null);
