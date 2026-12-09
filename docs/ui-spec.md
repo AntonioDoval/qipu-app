@@ -115,7 +115,7 @@ Trash · Settings
 
 ### Adding items (+ Add)
 **Menu (decided 2026-12-08, replaces 2026-12-03):** **Note** · **Source** ("Fieldnotes, interviews, documents…") · **Bibliography** ("Articles, books, chapters, theses…") · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others").
-- **Note** opens a new note in the note editor.
+- **Note** asks which type (decided 2026-12-10): **Text** (opens a new note in the note editor) · **Matrix** (opens the matrix setup) · **Canvas** (opens an empty canvas). See §7.
 - **Source** opens a window with three ways in: from this computer (drop PDFs or click to choose), from Google Drive, or **Paste text** (the usual details form, kind fixed to Source, plus the text; saved read-only as it was pasted and opened in the text reader; not editable later).
 - **Bibliography** opens the same window without Paste text.
 - The kind is already chosen, so the upload doesn't ask "Bibliography or Source?" again.
@@ -198,8 +198,8 @@ Tabs: **Info · Annotations · Search**.
 - **Clicking an annotation:** change color · tags · **Make note** · copy (with citation) · delete.
 - Cmd+Z undoes. Every delete shows an Undo message.
 - **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
-- **Highlights inherit their item's tags** (central, decided 2026-11-26): a highlight in an interview tagged `feria` counts as tagged `feria` without tagging it. Its own tags add to the inherited ones. Inherited tags look slightly different (lighter) from the highlight's own tags.
-- **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader.
+- **Annotations have only their own tags** (decided 2026-12-10; they no longer inherit their item's tags, see §7).
+- **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader. (From 2026-12-10 this is **Create**, which asks Text note · Matrix · Canvas; §7 B.)
   - Title `Mauss 1925 p 17` (no punctuation); if taken, `Mauss 1925 p 17 (1)` (same rule as every note, decided 2026-12-08).
   - Body starts with `[[Item title]]`, then, in reading order: highlight → its text as a quote; shape → the PDF text inside the shape as a quote (or just the citation if none); pen → the citation only; comment → its words as a paragraph.
   - Each citation links back to its passage (`[Mauss 1925, p. 17](qipu:annotation/<id>)`); clicking it opens the reader with that annotation selected.
@@ -229,18 +229,61 @@ Tabs: **Info · Annotations · Search**.
 
 ---
 
-## 7. Analysis: annotations across the library (decided 2026-11-26)
+## 7. Analysis: annotations, matrices and canvases (decided 2026-12-10, replaces 2026-11-26)
 
-For academic writing: everything about a theme in one place.
+For academic writing: everything about a theme in one place. Matrices and canvases are **notes** (types of the Note kind, next to text notes), so they live, filter and sync like notes.
 
-**A. Annotations mode in the Library.** The **Items | Annotations** toggle switches the list to one row per highlight: quote, color (and name), tags (own + inherited), source, page.
-- Same search and filters as items. Filtering by tag `ayni` shows every quote about ayni, from the literature and the interviews, thanks to tag inheritance.
-- Group by source or by color; filter Bibliography vs Sources; filter by color.
-- Clicking a quote opens the reader at that passage. **Copy** gives the selected quotes with citations (`malinowski1922, p. 81`).
+**No tag inheritance** (decided 2026-12-10, replaces 2026-11-26): an annotation has only the tags given to it. Which sources to look in is asked separately, by the sources' own tags (below). The database view `annotation_tags_effective` stays but is no longer used.
 
-**B. Collect into a note.** Select quotes in Annotations mode → **Add to note** (new or existing). Each quote goes in as a block quote with its citation and a link back to the passage. The note becomes the working document for that theme or section.
+### A. Annotations mode in the Library search
+- A switch next to the search bar: **Items | Annotations**. In Annotations mode each row is one annotation: its text (or a comment's words), color (and name), its own tags, source, page.
+- The Filter panel has two separate sections, which are exactly a matrix's rows and columns:
+  - **Sources · where to look** (→ rows): kinds and types, project, **source tags**, with/without PDF.
+  - **Annotations · what to show** (→ columns): **annotation tags** (several = any of them; a tag includes its child tags), color, type (highlight, comment, shape).
+- Typing searches the annotations' text and comments. In Annotations mode, clicking a tag in the sidebar sets an annotation tag.
+- Clicking an annotation opens the reader at that passage. Tick several → **Create from these** (below). **Create matrix from this search** turns the current filters into a matrix (it opens the matrix setup first).
 
-Matrix and board views were discussed and **not adopted**.
+### B. Create from annotations
+From the reader's popover, the reader's Annotations panel or Annotations mode: **Create** asks **Text note · Matrix · Canvas**.
+- **Text note:** as before (§6, *Make note from annotation*).
+- **Matrix:** rows = the sources of the chosen annotations (added by hand), columns = their tags; adjustable before creating. Being dynamic, a cell then shows every annotation with that tag in that source, not only the chosen ones.
+- **Canvas:** one card per annotation, grouped by source.
+
+### C. Matrices (a type of note; dynamic)
+- **A title**, like every note (same uniqueness rule).
+- **Rows:** one per source or bibliography item that matches the matrix's **source filter** (kinds, types, project, source tags), plus sources **added** or **excluded** by hand. Editable at any time in the side panel. Rows with no annotations still show (absence is data); **Hide empty rows** removes them. Rows can be sorted.
+- **Columns:** one tag each, counting its child tags. Add, remove, reorder. Also kept with the matrix: the **cell filters** carried from the search (colors, types, text), shown and removable.
+- **Cells:** the annotations from that source with that tag: text, page, color. Long ones are cut to a few lines with **Show all**. Clicking one opens the passage in the reader. An annotation with two column tags appears in both cells.
+- **Cell comments:** hidden by default; **+ comment** shows on hover; a **Show comments** switch for the whole matrix. A comment whose row or column disappears goes to **Comments without a cell** (never lost).
+- **Setup panel** (from a search, from annotations, or a new empty matrix): sources for rows, tags for columns (suggested from the results, with counts), cell filters.
+- **Dynamic:** tag a new annotation and it appears. **Freeze** (a static, editable snapshot) is designed for but not offered yet.
+- **Files:** shown in Qipu as a table; saved as one **`.md`** in `Drive/Qipu/Notes/` (file over app): YAML properties with `qipu-id`, `qipu-type: matrix`, the row and column settings and `updated`, then a Markdown table (source as `[[link]]`, annotations as "text" (p. N), several separated by `<br>`, comments in italics). Written by Qipu (edits made to the file in Drive don't come back, as for notes). **Download** also offers **CSV**.
+
+```yaml
+rows:
+  kinds: [source]
+  types: [interview]
+  project: Tesis
+  source-tags: [feria]
+  added: []
+  excluded: []
+columns: [familia, trabajo, migración]
+cells:
+  colors: []
+  text: ""
+```
+
+### D. Canvases (a type of note)
+- A board of **cards** joined by **arrows** (optional label and color): text card (Markdown) · item card (bibliography, source or note) · annotation card (text + citation, link back) · matrix card · web link · **group** (a labelled frame).
+- Double-click empty space for a text card; drag items and annotations in from a side search (the Library search, both modes). Items placed on a canvas show it in their Info ("On canvas …").
+- **Files:** saved as **`.canvas`** ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses) in `Drive/Qipu/Notes/`; item and matrix cards point to their files in the Qipu folder, so Obsidian opens them too. Qipu keeps the working copy in its database, as for notes.
+- Not in the first version: freehand drawing, images.
+
+### E. Build order
+1. Tag inheritance off + Annotations mode in the Library search.
+2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas.
+3. Canvases.
+Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§11), charts.
 
 ---
 
@@ -308,7 +351,7 @@ Each step is tried on staging before the next.
 - **Annotations** replace quotes: type (highlight / square / circle / star / ink), color slot (1–5), tags, locator, and two anchors:
   - position: page + rectangles or path in **PDF coordinates** (not screen pixels)
   - text quote: exact text + a few words before and after (W3C Web Annotation style)
-- **Tag inheritance** in the database: view `annotation_tags_effective` = a highlight's own tags plus its item's tags (marked `inherited`).
+- **Tag inheritance** in the database: view `annotation_tags_effective` = a highlight's own tags plus its item's tags (marked `inherited`). Not used from 2026-12-10 (§7).
 - Note ↔ annotation link table (a note can attach to several highlights); `anchor_item_id` for whole-text notes.
 - **PDF text stored per page** in its own table (avoids the Postgres search-index size limit for long books; search can report the page). Text is extracted in the browser at upload.
 - Per-user palette (5 slots: hex + name) and custom source types.
@@ -358,6 +401,9 @@ Not a separate project, as long as the code follows four rules from the start:
 
 ### Quote library (noted 2026-12-06)
 Quotes (highlighted text) are a key raw material. Later: search every quote to insert it into a note (with citation and link back), and a quote library to build matrices and qualitative-analysis tables or charts. Section 7 is the first step.
+
+### Graph view (noted 2026-12-10)
+A node-network view of the library, like Obsidian's graph: items and notes as nodes (tags and projects optionally), joined by `[[links]]`, shared tags, projects and "made from this annotation". The same filters as the Library, plus visibility options (show tags, orphans, depth around one item; color by kind or project; size by number of annotations).
 
 ### Browser extension (Paperpile-style capture)
 - Reads the standard citation tags in academic pages (title, authors, DOI, PDF link), shows a preview, saves to Qipu with the PDF. Can also save a page as a Source (text + URL + date accessed).
