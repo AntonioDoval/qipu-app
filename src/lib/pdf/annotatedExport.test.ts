@@ -31,6 +31,19 @@ describe('annotatedPdf', () => {
     expect(text.items.map((i) => ('str' in i ? i.str : '')).join('')).toContain('The gift is never free');
   });
 
+  it("writes the item's general comment as a sticky note at the top left of page 1", async () => {
+    const original = makePdf([[{ text: 'Essai sur le don', size: 12 }]]);
+    const bytes = await annotatedPdf(original, [], { author: 'Qipu', documentComment: 'Buenísima clasificación\nde plataformas' });
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await pdfjs.getDocument({ data: bytes, useWorkerFetch: false }).promise;
+    const page = await doc.getPage(1);
+    const [note] = (await page.getAnnotations()) as { subtype: string; contentsObj: { str: string }; rect: number[] }[];
+    expect(note.subtype).toBe('Text');
+    expect(note.contentsObj.str).toBe('Buenísima clasificación\nde plataformas');
+    expect(note.rect[0]).toBeLessThan(40);
+    expect(note.rect[3]).toBeGreaterThan(page.view[3] - 40);
+  });
+
   it('writes comments as a text box or a sticky note', async () => {
     const original = makePdf([[{ text: 'Essai sur le don', size: 12 }]]);
     const annotations: ExportAnnotation[] = [

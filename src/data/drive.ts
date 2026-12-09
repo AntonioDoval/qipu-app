@@ -132,11 +132,18 @@ export async function renameFile(token: string, fileId: string, name: string): P
 }
 
 /** Copy a file (one the user picked in Google's picker) into a folder, without downloading it. */
-export async function copyFile(token: string, fileId: string, name: string, folderId: string): Promise<{ id: string; name: string; size: number | null; md5: string | null }> {
+export async function copyFile(
+  token: string,
+  fileId: string,
+  name: string,
+  folderId: string,
+  label?: { label: FileLabel; itemId: string },
+): Promise<{ id: string; name: string; size: number | null; md5: string | null }> {
   const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}/copy?fields=id,name,size,md5Checksum`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, parents: [folderId] }),
+    // A copy keeps the original's appProperties (e.g. a label): set the right ones, or clear them.
+    body: JSON.stringify({ name, parents: [folderId], appProperties: label ? { qipu: label.label, qipuId: label.itemId } : { qipu: null, qipuId: null } }),
   });
   if (!res.ok) await fail(res, 'copy the file');
   const raw = (await res.json()) as { id: string; name: string; size?: string; md5Checksum?: string };

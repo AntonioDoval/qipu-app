@@ -139,8 +139,8 @@
   },
   "item": {
     "details": "Details",
-    "comingSoon": "The reader and the note editor arrive in the next steps.",
-    "notFound": "This item does not exist or is in the trash."
+    "notFound": "This item does not exist or is in the trash.",
+    "noContent": "This reference has no PDF or text yet. Its details, comment, tags and projects are in the right panel."
   },
   "columns": {
     "kind": "Type",
@@ -197,7 +197,10 @@
     "openNoteInDriveHint": "Open this note's Markdown file in your Google Drive",
     "notCopiedYet": "This note has not been copied to Drive yet (see Settings → Sync)",
     "openTextInDriveHint": "Open this text's Markdown file in your Google Drive",
-    "textNotCopiedYet": "This text has not been copied to Drive yet (see Settings → Sync)"
+    "textNotCopiedYet": "This text has not been copied to Drive yet (see Settings → Sync)",
+    "comment": "Comment",
+    "commentPlaceholder": "A general comment on this text…",
+    "commentError": "Could not save the comment: {error}"
   },
   "types": {
     "book": "Book",
@@ -325,7 +328,11 @@
     "addAnyway": "Add anyway",
     "restored": "“{title}” is back from the Trash",
     "restoredShort": "Restored",
-    "dropAnywhere": "Drop the PDFs to add them to your library"
+    "dropAnywhere": "Drop the PDFs to add them to your library",
+    "readingPdfs": "Reading the text of the imported PDFs",
+    "batchReading": "{done} of {total} read. Keep the tab open; you can keep working.",
+    "batchDone": "{count, plural, one {# PDF read} other {# PDFs read}}",
+    "batchFailed": "{count, plural, one {# could not be read} other {# could not be read}}: select them in the library and use “Process”."
   },
   "form": {
     "kind": "What is it",
@@ -447,7 +454,6 @@
     "done": "Done: {count, plural, one {# item imported} other {# items imported}}",
     "stoppedNote": "Import stopped. Import the same file again to continue.",
     "failedCount": "{count, plural, one {# could not be imported} other {# could not be imported}}",
-    "unprocessedCount": "{count, plural, one {# PDF could not be read} other {# PDFs could not be read}} (try “Process” later)",
     "showAll": "Show all ({count})",
     "selectAll": "All",
     "selectNone": "None",
@@ -462,7 +468,11 @@
     "dupInTrash": "in the Trash: tick to restore it",
     "dupSamePdf": "same PDF as “{title}”, already in your library: tick to add it anyway",
     "dupSamePdfTrash": "same PDF as “{title}”, in the Trash: tick to add it anyway",
-    "restoredCount": "{count, plural, one {# item came back from the Trash} other {# items came back from the Trash}}"
+    "restoredCount": "{count, plural, one {# item came back from the Trash} other {# items came back from the Trash}}",
+    "fillNote": "{count, plural, one {# reference already in your library gets} other {# references already in your library get}} its Paperpile comment or star.",
+    "fillButton": "Add comments and stars ({count})",
+    "filledCount": "{count, plural, one {# reference already there got} other {# references already there got}} its comment or star.",
+    "readingInBackground": "The text of {count, plural, one {# PDF is} other {# PDFs is}} now being read in the background (bottom right). You can close this window and use the library; keep the tab open until it finishes."
   },
   "batch": {
     "toolbar": "Actions on the selection",

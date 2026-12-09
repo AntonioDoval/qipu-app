@@ -16,9 +16,10 @@
 // A pasted text (next to the PDFs in the Qipu folder). Both kinds wait in Qipu/Papelera while the
 // item is in Qipu's trash. A pasted text's details are not in its text, so the
 // header carries them: qipu-id, title, type, authors and date (when set), created, updated, and
-// tags and projects (when it has any), and google-doc (the Doc's address) when it came from one.
+// tags and projects (when it has any), google-doc (the Doc's address) when it came from one, and
+// comment (the person's general comment on it) when it has one.
 
-import type { CslName, Item, MarkdownCopy, MarkdownCopyDraft } from '@/data/types';
+import { itemComment, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
 import { storedFileName } from './fileName';
 import { docsUrl, googleDocLink } from './googleDocs';
 
@@ -124,6 +125,7 @@ export function pastedTextMarkdown(item: PastedText, ctx: PastedTextContext): st
       ...field('tags', sorted(ctx.tags)),
       ...field('projects', sorted(ctx.projects)),
       ...field('google-doc', googleDoc ? docsUrl(googleDoc.fileId) : ''),
+      ...field('comment', itemComment(item)),
     ],
     item.body,
   );

@@ -215,12 +215,13 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       opts?.onProgress?.(1);
       return { fileId, fileName: name, fileSize: file.size, sha256: null };
     },
-    async copyIntoStorage(sourceFileId, name) {
+    async copyIntoStorage(sourceFileId, name, label) {
       if (!profile.storage) throw new StorageNotSetUpError();
       const blob = files.get(sourceFileId);
       if (!blob) throw new DataError('This file is not in the sample library.');
       const fileId = newId();
       files.set(fileId, blob);
+      if (label) labels.set(fileId, { label: label.label, itemId: label.itemId });
       return { fileId, fileName: name, fileSize: blob.size, sha256: null };
     },
     async renameStoredFile(file, name) {

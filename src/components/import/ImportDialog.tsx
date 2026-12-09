@@ -7,18 +7,17 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, ChevronDown, ChevronRight, DriveIcon, FolderOpen, Loader2, PdfIcon, Search } from '@/components/ui/icons';
-import { getData, type Item } from '@/data';
+import { getData, itemComment, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { Modal } from '@/components/ui/Modal';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { pickDriveFilesById, pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
-import { parseBibtex, type BibParseResult } from '@/lib/import/bibtex';
-import { looksLikePaperpileJson, parsePaperpileJson } from '@/lib/import/paperpile';
+import { parseBibtex, type BibEntry, type BibParseResult } from '@/lib/import/bibtex';
+import { looksLikePaperpileJson, parsePaperpileJson, STARRED_TAG } from '@/lib/import/paperpile';
 import { md5File } from '@/lib/md5';
 import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match } from '@/lib/import/match';
 import { guessFolderNames, runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
 import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
-import { processPdf } from '@/lib/pdf/process';
 
 /** How many files Google's picker is asked to show at once when finding an export's PDFs. */
 const FIND_BATCH = 100;
@@ -35,7 +34,6 @@ const isPdf = (name: string) => /\.pdf$/i.test(name);
 
 export function ImportDialog({ onClose }: { onClose: () => void }) {
   const t = useTranslations('import');
-  const tStorage = useTranslations('storage');
   const locale = useLocale();
   const lib = useLibrary();
   const uploads = useUploads();
@@ -241,6 +239,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     return { matched, unsure, noFile, dups };
   }, [entries, matches, duplicates]);
 
+  /** Rows that only give an item already in the library its comment or star. */
+  const fillOnly = (r: PlanRow) => !!r.attachTo && !r.source && !r.restore;
   const plan: PlanRow[] = useMemo(() => {
     const byId = new Map(files.map((f) => [f.id, f]));
     const rows: PlanRow[] = [];
@@ -250,8 +250,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       const existing = dup?.itemId ? (lib.itemById(dup.itemId) ?? trashedItems.find((x) => x.id === dup.itemId)) : undefined;
       const attaching = attach.has(i) && !!f && !!existing;
       const restoring = !!dup?.inTrash && restore.has(i) && !!existing;
-      if (existing && (attaching || restoring)) {
-        rows.push({ entry, source: attaching ? f!.source : null, extraction: attaching ? extractions.get(f!.id) : undefined, attachTo: existing, restore: restoring });
+      // Already in the library: it can still get its comment and star from the export.
+      const fill = existing && (!dup?.inTrash || restoring) ? fillFrom(entry, existing, lib.facts.tagPathsByItem.get(existing.id) ?? []) : undefined;
+      if (existing && (attaching || restoring || fill)) {
+        rows.push({ entry, source: attaching ? f!.source : null, extraction: attaching ? extractions.get(f!.id) : undefined, attachTo: existing, restore: restoring, fill });
         return;
       }
       if (skipEntries.has(i)) return;
@@ -260,6 +262,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     for (const f of orphans) if (!skipFiles.has(f.id)) rows.push({ entry: null, source: f.source, extraction: extractions.get(f.id) });
     return rows;
   }, [entries, files, chosenFile, skipEntries, skipFiles, orphans, extractions, attach, duplicates, lib, restore, trashedItems]);
+  const fillRows = plan.filter(fillOnly).length;
+  const mainRows = plan.length - fillRows;
 
   // ── Step 4: import ──
   const start = async () => {
@@ -274,18 +278,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       onProgress: (done, total, label) => setProgress({ done, total, label }),
       shouldStop: () => stop.current,
       folderNames,
-      process: async (item: Item, source, extraction) =>
-        (
-          await processPdf(item, {
-            file: source.kind === 'local' ? source.file : undefined,
-            extraction,
-            textFolderName: tStorage('textFolder'),
-          })
-        ).item,
     });
     setReport(result);
     await lib.reload();
     setStep('done');
+    // The library is ready; the PDFs' text is read in the background (see the panel at the bottom right).
+    uploads.readInBackground(result.toRead);
   };
 
   const busy = step === 'matching' || step === 'importing';
@@ -312,7 +310,9 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     ) : step === 'review' ? (
       <>
         <button type="button" onClick={() => setStep('files')} className={secondary}>{t('back')}</button>
-        <button type="button" disabled={plan.length === 0} onClick={() => void start()} className={primary}>{t('importButton', { count: plan.length })}</button>
+        <button type="button" disabled={plan.length === 0} onClick={() => void start()} className={primary}>
+          {mainRows ? t('importButton', { count: mainRows }) : t('fillButton', { count: fillRows })}
+        </button>
       </>
     ) : step === 'importing' ? (
       <button type="button" onClick={() => (stop.current = true)} className={secondary}>{t('stop')}</button>
@@ -432,6 +432,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       {step === 'review' && (
         <div className="flex flex-col gap-3">
           <p className="text-[13px] text-sage">{t('reviewIntro')}</p>
+          {fillRows > 0 && (
+            <p className="flex items-center gap-1.5 text-[13px]">
+              <Check size={14} className="text-kind-source" /> {t('fillNote', { count: fillRows })}
+            </p>
+          )}
           <Section label={t('secMatched')} count={groups.matched.length} open={false}>
             {groups.matched.map((i) => (
               <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title} detail={`${fileName(chosenFile.get(i))} · ${reasonLabel(matches.get(i)!)}`} />
@@ -517,7 +522,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           {report.attached > 0 && <p className="text-[13px] text-sage">{t('attachedCount', { count: report.attached })}</p>}
           {report.restored > 0 && <p className="text-[13px] text-sage">{t('restoredCount', { count: report.restored })}</p>}
           {report.stopped && <p className="text-[13px] text-sage">{t('stoppedNote')}</p>}
-          {report.unprocessed > 0 && <p className="text-[13px] text-sage">{t('unprocessedCount', { count: report.unprocessed })}</p>}
+          {report.filled > 0 && <p className="text-[13px] text-sage">{t('filledCount', { count: report.filled })}</p>}
+          {report.toRead.length > 0 && <p className="text-[13px] text-sage">{t('readingInBackground', { count: report.toRead.length })}</p>}
           {report.failed.length > 0 && (
             <>
               <p className="text-[13px] text-danger">{t('failedCount', { count: report.failed.length })}</p>
@@ -532,6 +538,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
     </Modal>
   );
+}
+
+/** What an item already in the library lacks from its reference: its comment (if it has none) and the star. */
+function fillFrom(entry: BibEntry, item: Item, tags: string[]): PlanRow['fill'] {
+  const annote = typeof entry.csl.annote === 'string' && entry.csl.annote && !itemComment(item) ? entry.csl.annote : undefined;
+  const star = entry.tags.includes(STARRED_TAG) && !tags.some((p) => p.toLowerCase() === STARRED_TAG);
+  return annote || star ? { annote, tags: star ? [...tags, STARRED_TAG] : undefined } : undefined;
 }
 
 function toggleTo<T>(set: Set<T>, value: T, on: boolean): Set<T> {

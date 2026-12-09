@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { looksLikePaperpileJson, paperpileType, parsePaperpileJson } from './paperpile';
+import { looksLikePaperpileJson, paperpileNote, paperpileType, parsePaperpileJson, STARRED_TAG } from './paperpile';
 
 const sample = readFileSync(join(__dirname, 'fixtures/paperpile-sample.json'), 'utf8');
 
@@ -53,5 +53,25 @@ describe('parsePaperpileJson (a real export of 7 references)', () => {
     expect(paperpileType('PP_WHATEVER')).toBe('document');
     expect(parsePaperpileJson('{').entries).toEqual([]);
     expect(looksLikePaperpileJson('@article{x, title={y}}')).toBe(false);
+  });
+});
+
+describe('Paperpile notes and stars', () => {
+  it('turns a note into plain text with its line breaks', () => {
+    expect(paperpileNote('p 173. capítulo de ricardo antunes<br>')).toBe('p 173. capítulo de ricardo antunes');
+    expect(paperpileNote('<p>Uno &amp; dos</p><p>tres&nbsp;<b>cuatro</b></p><ul><li>a</li><li>b</li></ul>')).toBe('Uno & dos\ntres cuatro\n\n- a\n- b');
+    expect(paperpileNote('  <br> ')).toBeUndefined();
+  });
+
+  it('a note becomes the comment, a star the "starred" tag', () => {
+    const json = JSON.stringify([
+      { _id: 'a', citekey: 'Schmidt2017-bf', pubtype: 'PP_REPORT', title: 'Digital labour markets', note: 'Buenísima clasificación de plataformas!!', starred: 1, labelsNamed: ['platform'] },
+      { _id: 'b', citekey: 'Other2020', pubtype: 'PP_ARTICLE', title: 'Other' },
+    ]);
+    const [a, b] = parsePaperpileJson(json).entries;
+    expect(a.csl.annote).toBe('Buenísima clasificación de plataformas!!');
+    expect(a.tags).toEqual(['platform', STARRED_TAG]);
+    expect(b.csl.annote).toBeUndefined();
+    expect(b.tags).toEqual([]);
   });
 });

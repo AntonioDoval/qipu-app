@@ -357,6 +357,7 @@ export function toEntry(raw: RawEntry): BibEntry {
     language: text('language') ?? text('langid'),
     abstract: text('abstract'),
     note: text('note'),
+    annote: text('annote') ?? text('annotation'),
     genre: type === 'thesis' ? (raw.type === 'mastersthesis' ? "Master's thesis" : raw.type === 'phdthesis' ? 'PhD thesis' : text('type')) : undefined,
   };
   for (const k of Object.keys(csl)) {

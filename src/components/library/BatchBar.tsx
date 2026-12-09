@@ -102,11 +102,8 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
       toast(t('restored', { count: ids.length }));
     });
 
-  const processAll = () =>
-    run(async () => {
-      // One at a time: reading PDFs is heavy work for the browser.
-      for (const item of toProcess) await uploads.process(item);
-    });
+  // Read in the background, a few at a time (shown in the panel at the bottom right).
+  const processAll = () => uploads.readInBackground(toProcess.filter((i) => !uploads.processing.has(i.id)).map((item) => ({ item })));
 
   const exportBib = () => {
     download('qipu.bib', toBibtex(exportable), 'application/x-bibtex;charset=utf-8');
@@ -156,7 +153,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
           </Popover>
 
           {toProcess.length > 0 && (
-            <button type="button" disabled={busy} onClick={() => void processAll()} className={button}>
+            <button type="button" disabled={busy} onClick={processAll} className={button}>
               <PdfIcon size={14} /> {t('process', { count: toProcess.length })}
             </button>
           )}

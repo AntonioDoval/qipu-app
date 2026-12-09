@@ -130,7 +130,15 @@ function iconOps(at: Point, rgb: [number, number, number]): { rect: Rect; ops: s
   return { rect: [x, y, x + s, top], ops: `${rgb.join(' ')} rg ${ink} RG 0.8 w 1 j\n${bubble} B` };
 }
 
-export async function annotatedPdf(original: Uint8Array, annotations: ExportAnnotation[], options: { author: string }): Promise<Uint8Array> {
+/**
+ * `documentComment`: the item's general comment, written as a sticky note at the top left of the
+ * first page (every PDF viewer shows it; there is no standard "comment on the whole document").
+ */
+export async function annotatedPdf(
+  original: Uint8Array,
+  annotations: ExportAnnotation[],
+  options: { author: string; documentComment?: string },
+): Promise<Uint8Array> {
   const { PDFDocument, PDFHexString, PDFString, StandardFonts } = await import('pdf-lib');
   const doc = await PDFDocument.load(original, { ignoreEncryption: true, updateMetadata: false });
   const pages = doc.getPages();
@@ -150,6 +158,15 @@ export async function annotatedPdf(original: Uint8Array, annotations: ExportAnno
     const stream = ctx.stream(ops, { Type: 'XObject', Subtype: 'Form', BBox: rect, Resources: resources });
     return ctx.register(stream);
   };
+
+  const general = options.documentComment?.trim();
+  if (general && pages[0]) {
+    const { x, y, height } = pages[0].getMediaBox();
+    annotations = [
+      { id: 'comment', kind: 'comment', color: C.paper, colorName: 'Comment', pieces: [{ page: 1, at: [x + 12, y + height - 12], show: 'icon' }], comment: general, createdAt: new Date().toISOString() },
+      ...annotations,
+    ];
+  }
 
   for (const a of annotations) {
     const [r, g, b] = hexToRgb(a.color);

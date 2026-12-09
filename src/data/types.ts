@@ -53,7 +53,14 @@ export interface CslData {
   medium?: string;
   language?: string;
   abstract?: string;
+  /** The user's own general comment on the item (CSL's and BibTeX's standard "annote" field). */
+  annote?: string;
   [field: string]: unknown;
+}
+
+/** An item's general comment (sources and bibliography), or '' when it has none. */
+export function itemComment(item: { csl: CslData }): string {
+  return typeof item.csl.annote === 'string' ? item.csl.annote.trim() : '';
 }
 
 /** Names of the plain-text subfolder inside the Qipu folder (one per language). */

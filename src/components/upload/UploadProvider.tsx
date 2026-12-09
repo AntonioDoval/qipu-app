@@ -20,6 +20,7 @@ import { getData, saveItemDetails, StorageNotSetUpError, type Item, type Storage
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
 import { processPdf } from '@/lib/pdf/process';
+import type { ToRead } from '@/lib/import/run';
 import { applyCandidate, draftFromItem, draftToInput, type DetailsDraft } from '@/components/details/detailsDraft';
 import type { LookupState } from '@/components/details/DetailsForm';
 import { cluesFor } from '@/components/details/useDetails';
@@ -45,6 +46,8 @@ export interface Upload {
   duplicateOf?: { itemId: string; title: string; inTrash: boolean };
   /** While processing: which page is being read. */
   pages?: { done: number; total: number } | null;
+  /** A batch read in the background (after an import): how many PDFs are done, of how many. */
+  batch?: { done: number; total: number; failed: number };
   /** After processing. */
   result?: { pageCount: number; hasText: boolean; copyFailed: boolean } | { failed: string };
   // ── Review (upload dialog) ──
@@ -101,7 +104,12 @@ interface UploadApi {
   process: (item: Item) => Promise<void>;
   /** Items being processed right now. */
   processing: ReadonlySet<string>;
+  /** Read many PDFs' text in the background, a few at a time, shown as one row in the panel. */
+  readInBackground: (jobs: ToRead[]) => void;
 }
+
+/** How many PDFs are read at the same time in the background (reading is heavy work for the browser). */
+const READ_AT_ONCE = 3;
 
 const UploadContext = createContext<UploadApi | null>(null);
 const isPdf = (f: Incoming) => f.from === 'doc' || (f.from === 'device' && f.file.type === 'application/pdf') || /\.pdf$/i.test(f.name);
@@ -471,6 +479,43 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     [processing, processInto],
   );
 
+  const readInBackground = useCallback(
+    (jobs: ToRead[]) => {
+      if (!jobs.length) return;
+      const key = `${Date.now()}-reading`;
+      const total = jobs.length;
+      let next = 0;
+      let done = 0;
+      let failed = 0;
+      setQueue((q) => [
+        ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
+        { key, name: t('readingPdfs'), progress: 0, status: 'processing', batch: { done: 0, total, failed: 0 } },
+      ]);
+      const worker = async () => {
+        while (next < jobs.length) {
+          const job = jobs[next++];
+          setProcessing((s) => new Set(s).add(job.item.id));
+          try {
+            const read = await processPdf(job.item, { file: job.file, extraction: job.extraction, textFolderName });
+            lib.upsertItem(read.item);
+          } catch {
+            failed++; // stays "not processed": "Process" can be tried later
+          } finally {
+            setProcessing((s) => {
+              const rest = new Set(s);
+              rest.delete(job.item.id);
+              return rest;
+            });
+            done++;
+            patch(key, { progress: done / total, batch: { done, total, failed } });
+          }
+        }
+      };
+      void Promise.all(Array.from({ length: Math.min(READ_AT_ONCE, total) }, worker)).then(() => patch(key, { status: 'done' }));
+    },
+    [lib, patch, t, textFolderName],
+  );
+
   const api = useMemo<UploadApi>(
     () => ({
       addFiles: (kind?: UploadKind) => setAdding({ kind: kind ?? null }),
@@ -481,8 +526,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       refreshStorage,
       process,
       processing,
+      readInBackground,
     }),
-    [upload, uploadFromDrive, storage, refreshStorage, process, processing],
+    [upload, uploadFromDrive, storage, refreshStorage, process, processing, readInBackground],
   );
 
   const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
@@ -605,7 +651,18 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                     <div className="h-full bg-accent transition-[width]" style={{ width: `${Math.round(u.progress * 100)}%` }} />
                   </div>
                 )}
-                {u.status === 'processing' && (
+                {u.batch && (
+                  <>
+                    <div className="h-1 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={Math.round(u.progress * 100)}>
+                      <div className="h-full bg-accent transition-[width]" style={{ width: `${Math.round(u.progress * 100)}%` }} />
+                    </div>
+                    <span className="text-[12px] text-stone">
+                      {u.status === 'processing' ? t('batchReading', { done: u.batch.done, total: u.batch.total }) : t('batchDone', { count: u.batch.total - u.batch.failed })}
+                      {u.batch.failed > 0 && <span className="block text-danger">{t('batchFailed', { count: u.batch.failed })}</span>}
+                    </span>
+                  </>
+                )}
+                {u.status === 'processing' && !u.batch && (
                   <span className="text-[12px] text-stone">
                     {u.pages ? t('reading', { done: u.pages.done, total: u.pages.total }) : t('saving')}
                   </span>

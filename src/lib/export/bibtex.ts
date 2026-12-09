@@ -1,7 +1,7 @@
 // Writing Qipu items as BibTeX (for LaTeX, Zotero, Paperpile…). UTF-8 is kept as is
 // (biblatex and modern BibTeX read it); only BibTeX's special characters are escaped.
 
-import type { CslName, Item } from '@/data/types';
+import { itemComment, type CslName, type Item } from '@/data/types';
 
 const TYPES: Record<string, string> = {
   'article-journal': 'article',
@@ -61,6 +61,7 @@ export function toBibtex(items: Item[]): string {
         ['keywords', typeof csl.keyword === 'string' ? esc(csl.keyword) : null],
         ['language', csl.language],
         ['abstract', csl.abstract && esc(csl.abstract)],
+        ['annote', itemComment(item) && esc(itemComment(item))],
       ];
       const body = fields
         .filter((f): f is [string, string] => !!f[1])

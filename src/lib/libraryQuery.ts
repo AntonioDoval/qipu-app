@@ -1,7 +1,7 @@
 // Which items the library list shows, and in what order. Pure functions (no screen, no database),
 // so the rules are tested on their own (libraryQuery.test.ts).
 
-import type { Item, ItemKind, Project, SearchHit } from '@/data/types';
+import { itemComment, type Item, type ItemKind, type Project, type SearchHit } from '@/data/types';
 import { foldText } from './format';
 import { isTagUnder, tagLabel } from './tags';
 import { hasKeyword, itemKeywords } from './keywords';
@@ -68,7 +68,7 @@ export function projectAndDescendants(projects: Project[], projectId: string): S
 export function quickMatch(item: Item, text: string): boolean {
   const words = foldText(text).split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const haystack = foldText(`${item.title} ${item.creatorsText} ${item.citekey ?? ''} ${itemKeywords(item).join(' ')}`);
+  const haystack = foldText(`${item.title} ${item.creatorsText} ${item.citekey ?? ''} ${itemKeywords(item).join(' ')} ${itemComment(item)}`);
   return words.every((w) => haystack.includes(w));
 }
 

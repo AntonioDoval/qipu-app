@@ -20,7 +20,7 @@ describe('runImport', () => {
         { entry: entries[1], source: null },
         { entry: null, source: { kind: 'local', file: orphan, name: orphan.name } },
       ],
-      { onProgress: (done) => seen.push(done), process: async (item) => item },
+      { onProgress: (done) => seen.push(done) },
     );
     expect(report.failed).toEqual([]);
     expect(report.created.map((i) => i.title)).toEqual(['Reciprocidad', 'The Articulated Peasant', 'Earth beings']);
@@ -33,6 +33,9 @@ describe('runImport', () => {
     const tags = await data.listTags();
     expect(tags.map((t) => t.path).sort()).toEqual(['Tesis_grado', 'andes/ayni']);
     expect(seen.at(-1)).toBe(3);
+    // The PDFs' text is left to read in the background, the local files with their bytes.
+    expect(report.toRead.map((r) => r.item.id)).toEqual([a.id, c.id]);
+    expect(report.toRead[0].file).toBe(pdf);
   });
 
   it('can be stopped between items', async () => {
@@ -133,5 +136,41 @@ describe('plain-text copies', () => {
     const other = await data.storeTextCopy('three', 'Méda_2007b.txt', { folderName: 'textoplano', itemId: 'item-2' });
     expect(other.fileId).not.toBe(first.fileId);
     expect((await data.listLabelledFiles()).filter((f) => f.label === 'plaintext')).toHaveLength(2);
+  });
+});
+
+describe('several references at once', () => {
+  it('never makes the same project twice, and keeps the order of the rows', async () => {
+    const data = createMemoryData({ sample: false });
+    const { entries } = parseBibtex(Array.from({ length: 9 }, (_, i) => `@book{k${i}, title={Book ${i}}}`).join('\n'));
+    const rows = entries.map((entry) => ({ entry: { ...entry, folders: ['Tesis/Cap. 1'] }, source: null }));
+    const report = await runImport(data, rows, { atOnce: 4 });
+    expect(report.created.map((i) => i.title)).toEqual(entries.map((e) => e.title));
+    expect((await data.listProjects()).map((p) => p.name).sort()).toEqual(['Cap. 1', 'Tesis']);
+  });
+});
+
+describe('Paperpile comments and stars', () => {
+  it('new references get their comment and a yellow "starred" tag', async () => {
+    const { parsePaperpileJson, STARRED_TAG } = await import('./paperpile');
+    const data = createMemoryData({ sample: false });
+    const { entries } = parsePaperpileJson(JSON.stringify([{ _id: 'a', citekey: 'S2017', pubtype: 'PP_REPORT', title: 'Digital labour', note: 'Buenísima!!', starred: 1 }]));
+    const report = await runImport(data, entries.map((entry) => ({ entry, source: null })));
+    expect(report.created[0].csl.annote).toBe('Buenísima!!');
+    const tag = (await data.listTags()).find((t) => t.path === STARRED_TAG);
+    expect(tag?.color).toBe('#d9b545');
+  });
+
+  it('a reference already imported only gets what it lacks', async () => {
+    const data = createMemoryData({ sample: false });
+    const existing = await data.createItem({ kind: 'bibliography', type: 'report', title: 'Digital labour', csl: {} });
+    await data.setTagColorByPath('starred', '#2f7470'); // the person's own color stays
+    const report = await runImport(data, [{ entry: null, source: null, attachTo: existing, fill: { annote: 'Buenísima!!', tags: ['starred'] } }]);
+    expect(report).toMatchObject({ created: [], attached: 0, filled: 1 });
+    expect((await data.getItem(existing.id))?.csl.annote).toBe('Buenísima!!');
+    const tags = await data.listTags();
+    expect(tags.find((t) => t.path === 'starred')?.color).toBe('#2f7470');
+    expect((await data.listItemTags()).filter((r) => r.itemId === existing.id)).toHaveLength(1);
+    expect((await data.listItems()).length).toBe(1);
   });
 });

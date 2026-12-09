@@ -1,7 +1,8 @@
 // Reading a Paperpile JSON export (Paperpile → Export → JSON). It is the richest export:
 // folders (→ projects, with their hierarchy), labels (→ tags) and the document's own keywords
 // come separately; authors have full names; each PDF comes with its Google Drive id;
-// and the date each reference was added is kept.
+// the date each reference was added is kept; the person's note on a reference becomes its comment,
+// and starred references get a yellow "starred" tag.
 
 import type { CslData, CslName } from '@/data/types';
 import type { BibEntry, BibParseResult } from './bibtex';
@@ -59,6 +60,35 @@ interface PpEntry {
   attachments?: PpAttachment[];
   created?: number;
   trashed?: number;
+  /** The person's own note on the reference (HTML). */
+  note?: string;
+  starred?: number | boolean;
+}
+
+/** Starred references in Paperpile get this tag (yellow) in Qipu. */
+export const STARRED_TAG = 'starred';
+
+/**
+ * A Paperpile note (a little HTML: <br>, <p>, <div>, lists, bold…) as plain text with its line breaks.
+ */
+export function paperpileNote(html: string | undefined): string | undefined {
+  if (!html?.trim()) return undefined;
+  const text = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n- ')
+    .replace(/<\/(p|div|h[1-6]|ul|ol)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
+    .replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text || undefined;
 }
 
 /** Paperpile's publication types (PP_ARTICLE, PP_BOOK…) → CSL. Chapters before books. */
@@ -124,6 +154,7 @@ export function fromPaperpile(e: PpEntry): BibEntry {
     language: text(e.language),
     'number-of-pages': text(e.num_pages),
     keyword: keywords.length ? keywords.join(', ') : undefined,
+    annote: paperpileNote(e.note),
   };
   for (const k of Object.keys(csl)) {
     const v = csl[k];
@@ -138,7 +169,7 @@ export function fromPaperpile(e: PpEntry): BibEntry {
     type,
     title: text(e.title) ?? '',
     csl,
-    tags: (e.labelsNamed ?? []).map((l) => l.trim()).filter(Boolean),
+    tags: [...(e.labelsNamed ?? []).map((l) => l.trim()).filter(Boolean), ...(e.starred ? [STARRED_TAG] : [])],
     files: pdfs.map((a) => a.filename).filter((f): f is string => !!f),
     folders: (e.foldersNamed ?? []).map((f) => f.trim()).filter(Boolean),
     driveIds: pdfs.map((a) => a.gdrive_id).filter((id): id is string => !!id),

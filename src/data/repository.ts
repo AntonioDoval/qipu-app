@@ -60,8 +60,11 @@ export interface QipuData {
   labelStoredFile(fileId: string, label: LabelledFile['label'], itemId: string): Promise<void>;
   /** Drive's MD5 fingerprint of a file in the user's Drive (null when unknown). */
   storedFileMd5(fileId: string): Promise<string | null>;
-  /** Copy a file the user picked in their Drive into the Qipu folder (the original is not touched). */
-  copyIntoStorage(sourceFileId: string, name: string): Promise<DriveFile>;
+  /**
+   * Copy a file the user picked in their Drive into the Qipu folder (the original is not touched).
+   * With `label`, the copy carries it from the start (see labelStoredFile).
+   */
+  copyIntoStorage(sourceFileId: string, name: string, label?: { label: LabelledFile['label']; itemId: string }): Promise<DriveFile>;
   /** Give a stored file a new name (never moves or deletes it). */
   renameStoredFile(file: DriveFile, name: string): Promise<DriveFile>;
   /**

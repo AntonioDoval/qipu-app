@@ -139,8 +139,8 @@
   },
   "item": {
     "details": "Detalles",
-    "comingSoon": "El lector y el editor de notas llegan en los próximos pasos.",
-    "notFound": "Este ítem no existe o está en la papelera."
+    "notFound": "Este ítem no existe o está en la papelera.",
+    "noContent": "Esta referencia todavía no tiene PDF ni texto. Sus datos, comentario, etiquetas y proyectos están en el panel de la derecha."
   },
   "columns": {
     "kind": "Tipo",
@@ -197,7 +197,10 @@
     "openNoteInDriveHint": "Abrir el archivo Markdown de esta nota en tu Google Drive",
     "notCopiedYet": "Esta nota todavía no se copió a Drive (ver Configuración → Sincronización)",
     "openTextInDriveHint": "Abrir el archivo Markdown de este texto en tu Google Drive",
-    "textNotCopiedYet": "Este texto todavía no se copió a Drive (ver Configuración → Sincronización)"
+    "textNotCopiedYet": "Este texto todavía no se copió a Drive (ver Configuración → Sincronización)",
+    "comment": "Comentario",
+    "commentPlaceholder": "Un comentario general sobre este texto…",
+    "commentError": "No se pudo guardar el comentario: {error}"
   },
   "types": {
     "book": "Libro",
@@ -325,7 +328,11 @@
     "addAnyway": "Agregar igual",
     "restored": "«{title}» volvió de la papelera",
     "restoredShort": "Restaurado",
-    "dropAnywhere": "Soltá los PDFs para agregarlos a tu biblioteca"
+    "dropAnywhere": "Soltá los PDFs para agregarlos a tu biblioteca",
+    "readingPdfs": "Leyendo el texto de los PDFs importados",
+    "batchReading": "{done} de {total} leídos. Dejá la pestaña abierta; podés seguir trabajando.",
+    "batchDone": "{count, plural, one {# PDF leído} other {# PDFs leídos}}",
+    "batchFailed": "{count, plural, one {# no se pudo leer} other {# no se pudieron leer}}: elegilos en la biblioteca y tocá «Procesar»."
   },
   "form": {
     "kind": "Qué es",
@@ -447,7 +454,6 @@
     "done": "Listo: {count, plural, one {# ítem importado} other {# ítems importados}}",
     "stoppedNote": "Importación detenida. Volvé a importar el mismo archivo para seguir.",
     "failedCount": "{count, plural, one {# no se pudo importar} other {# no se pudieron importar}}",
-    "unprocessedCount": "{count, plural, one {# PDF no se pudo leer} other {# PDFs no se pudieron leer}} (probá «Procesar» más tarde)",
     "showAll": "Ver todos ({count})",
     "selectAll": "Todos",
     "selectNone": "Ninguno",
@@ -462,7 +468,11 @@
     "dupInTrash": "en la papelera: marcala para restaurarla",
     "dupSamePdf": "mismo PDF que «{title}», ya en tu biblioteca: marcalo para agregarlo igual",
     "dupSamePdfTrash": "mismo PDF que «{title}», en la papelera: marcalo para agregarlo igual",
-    "restoredCount": "{count, plural, one {# ítem volvió de la papelera} other {# ítems volvieron de la papelera}}"
+    "restoredCount": "{count, plural, one {# ítem volvió de la papelera} other {# ítems volvieron de la papelera}}",
+    "fillNote": "{count, plural, one {# referencia que ya está en tu biblioteca recibe} other {# referencias que ya están en tu biblioteca reciben}} su comentario o su estrella de Paperpile.",
+    "fillButton": "Agregar comentarios y estrellas ({count})",
+    "filledCount": "{count, plural, one {# referencia que ya estaba recibió} other {# referencias que ya estaban recibieron}} su comentario o su estrella.",
+    "readingInBackground": "Los textos de {count, plural, one {# PDF se leen} other {# PDFs se leen}} ahora en segundo plano (abajo a la derecha). Ya podés cerrar esta ventana y usar la biblioteca; dejá la pestaña abierta hasta que termine."
   },
   "batch": {
     "toolbar": "Acciones con lo seleccionado",

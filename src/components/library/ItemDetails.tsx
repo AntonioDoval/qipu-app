@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
-import { getData, storedFileUrl, type CslName, type Item } from '@/data';
+import { getData, itemComment, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
@@ -229,6 +229,12 @@ export function ItemDetails({
         </div>
       )}
 
+      {item.kind !== 'note' && (!inTrash || itemComment(item)) && (
+        <Section label={t('comment')}>
+          <CommentBox key={`${item.id}|${itemComment(item)}`} item={item} readOnly={inTrash} />
+        </Section>
+      )}
+
       {item.kind === 'note' && item.body && showOpen && (
         <p className="line-clamp-6 whitespace-pre-line text-[12.5px] text-sage">{item.body}</p>
       )}
@@ -340,6 +346,42 @@ export function ItemDetails({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * The item's general comment (sources and bibliography): plain text, saved when the box loses focus.
+ * Stored as the reference's "annote" field, so it travels in CSL-JSON and BibTeX exports.
+ */
+function CommentBox({ item, readOnly }: { item: Item; readOnly: boolean }) {
+  const t = useTranslations('details');
+  const { upsertItem } = useLibrary();
+  const { toast } = useToast();
+  const saved = itemComment(item);
+  const [text, setText] = useState(saved);
+  if (readOnly) return <p className="whitespace-pre-line text-[12.5px]">{saved}</p>;
+  const save = async () => {
+    const value = text.trim();
+    if (value === saved) return;
+    const csl = { ...item.csl };
+    if (value) csl.annote = value;
+    else delete csl.annote;
+    try {
+      upsertItem(await getData().updateItem(item.id, { csl }));
+    } catch (e) {
+      toast(t('commentError', { error: e instanceof Error ? e.message : String(e) }));
+    }
+  };
+  return (
+    <textarea
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => void save()}
+      rows={Math.min(10, Math.max(2, text.split('\n').length + 1))}
+      placeholder={t('commentPlaceholder')}
+      aria-label={t('comment')}
+      className="w-full resize-y rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[12.5px] leading-snug outline-none placeholder:text-stone focus:border-accent2"
+    />
   );
 }
 

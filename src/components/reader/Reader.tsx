@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Highlighter, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
-import { getData, type Annotation, type ColorSlot, type Item } from '@/data';
+import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -420,7 +420,7 @@ export function Reader({ item }: { item: Item }) {
           createdAt: a.createdAt,
         };
       });
-      const bytes = await annotatedPdf(data.slice(), list, { author: profile?.fullName || 'Qipu' });
+      const bytes = await annotatedPdf(data.slice(), list, { author: profile?.fullName || 'Qipu', documentComment: itemComment(item) });
       const base = (item.drive.fileName ?? item.title).replace(/\.pdf$/i, '');
       const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'application/pdf' }));
       const link = document.createElement('a');

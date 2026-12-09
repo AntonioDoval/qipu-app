@@ -436,10 +436,10 @@ export function createSupabaseData(
       return blob;
     },
 
-    async copyIntoStorage(sourceFileId, name) {
+    async copyIntoStorage(sourceFileId, name, label) {
       const profile = await api.getProfile();
       if (!profile.storage) throw new StorageNotSetUpError();
-      const copy = await copyFile(await driveToken(), sourceFileId, name, profile.storage.folderId);
+      const copy = await copyFile(await driveToken(), sourceFileId, name, profile.storage.folderId, label);
       return { fileId: copy.id, fileName: copy.name, fileSize: copy.size, sha256: null };
     },
 
