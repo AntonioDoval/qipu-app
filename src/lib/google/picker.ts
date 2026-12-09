@@ -18,7 +18,10 @@ interface GooglePicker {
       setIncludeFolders(v: boolean): unknown;
       setMimeTypes(m: string): unknown;
       setParent(id: string): unknown;
+      setFileIds(ids: string): unknown;
+      setMode(mode: string): unknown;
     };
+    DocsViewMode: { LIST: string };
     PickerBuilder: new () => PickerBuilderApi;
     ViewId: { FOLDERS: string; DOCS: string };
     Feature: { MULTISELECT_ENABLED: string };
@@ -170,6 +173,41 @@ export async function pickGoogleDocs(options: { title: string; locale: string })
       .addView(browse)
       .enableFeature(g.picker.Feature.MULTISELECT_ENABLED)
       .setMaxItems(50)
+      .setOAuthToken(token)
+      .setDeveloperKey(apiKey)
+      .setAppId(appId)
+      .setTitle(options.title)
+      .setLocale(options.locale)
+      .setCallback((data) => {
+        if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
+        else if (data.action === g.picker.Action.CANCEL) resolve(null);
+      })
+      .build()
+      .setVisible(true);
+  });
+}
+
+/**
+ * Show only these files (e.g. the PDFs a Paperpile export names, by their Drive ids), as a list,
+ * so the user can select them all at once (click the first, Shift-click the last). Picking them is
+ * what gives Qipu access to them (drive.file permission); files no longer in Drive are not shown.
+ * `title` should say which batch this is. In the sample preview, every id comes back as picked.
+ */
+export async function pickDriveFilesById(options: { title: string; locale: string; fileIds: string[] }): Promise<PickerDoc[] | null> {
+  if (SAMPLE_MODE) return options.fileIds.map((id) => ({ id, name: `${id}.pdf`, mimeType: 'application/pdf' }));
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
+  const appId = process.env.NEXT_PUBLIC_GOOGLE_APP_ID;
+  if (!apiKey || !appId) throw new PickerNotConfiguredError();
+  const [token] = await Promise.all([getDriveAccessToken(), loadPicker()]);
+  const g = window.google!;
+  const view = new g.picker.DocsView(g.picker.ViewId.DOCS);
+  view.setFileIds(options.fileIds.join(','));
+  view.setMode(g.picker.DocsViewMode.LIST);
+  return new Promise((resolve) => {
+    new g.picker.PickerBuilder()
+      .addView(view)
+      .enableFeature(g.picker.Feature.MULTISELECT_ENABLED)
+      .setMaxItems(options.fileIds.length)
       .setOAuthToken(token)
       .setDeveloperKey(apiKey)
       .setAppId(appId)

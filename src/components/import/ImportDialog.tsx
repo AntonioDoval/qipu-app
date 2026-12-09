@@ -6,12 +6,12 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, ChevronDown, ChevronRight, DriveIcon, FolderOpen, Loader2, PdfIcon } from '@/components/ui/icons';
+import { Check, ChevronDown, ChevronRight, DriveIcon, FolderOpen, Loader2, PdfIcon, Search } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { Modal } from '@/components/ui/Modal';
 import { useUploads } from '@/components/upload/UploadProvider';
-import { pickDrivePdfs } from '@/lib/google/picker';
+import { pickDriveFilesById, pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
 import { parseBibtex, type BibParseResult } from '@/lib/import/bibtex';
 import { looksLikePaperpileJson, parsePaperpileJson } from '@/lib/import/paperpile';
 import { md5File } from '@/lib/md5';
@@ -19,6 +19,9 @@ import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match
 import { guessFolderNames, runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
 import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
 import { processPdf } from '@/lib/pdf/process';
+
+/** How many files Google's picker is asked to show at once when finding an export's PDFs. */
+const FIND_BATCH = 100;
 
 type Step = 'bib' | 'files' | 'matching' | 'review' | 'importing' | 'done';
 interface SourceFile {
@@ -57,6 +60,8 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [restore, setRestore] = useState<Set<number>>(new Set());
   /** PDFs without a reference that are identical to a PDF already in the library (not imported unless ticked). */
   const [samePdf, setSamePdf] = useState<Map<string, { title: string; inTrash: boolean }>>(new Map());
+  /** Extra PDFs of a reference that already has one (Paperpile allows several): file id → entry index. */
+  const [extraPdfs, setExtraPdfs] = useState<Map<string, number>>(new Map());
   const [report, setReport] = useState<ImportReport | null>(null);
   /** Folder paths whose "/" is part of the name (one project), not a subfolder. */
   const [folderNames, setFolderNames] = useState<Set<string>>(new Set());
@@ -96,23 +101,52 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     });
   };
 
+  const addDriveDocs = (docs: PickerDoc[]) =>
+    setFiles((prev) => {
+      const known = new Set(prev.map((f) => f.id));
+      return [
+        ...prev,
+        ...docs
+          .filter((d) => isPdf(d.name) || d.mimeType === 'application/pdf')
+          .filter((d) => !known.has(d.id))
+          .map((d): SourceFile => ({ id: d.id, name: d.name, source: { kind: 'drive', id: d.id, name: d.name } })),
+      ];
+    });
+
   const addFromDrive = async () => {
     setError(null);
     try {
       const docs = await pickDrivePdfs({ title: t('pickDrive'), locale });
-      if (!docs) return;
-      setFiles((prev) => {
-        const known = new Set(prev.map((f) => f.id));
-        return [
-          ...prev,
-          ...docs
-            .filter((d) => isPdf(d.name) || d.mimeType === 'application/pdf')
-            .filter((d) => !known.has(d.id))
-            .map((d): SourceFile => ({ id: d.id, name: d.name, source: { kind: 'drive', id: d.id, name: d.name } })),
-        ];
-      });
+      if (docs) addDriveDocs(docs);
     } catch (e) {
       setError(t('pickerError', { error: e instanceof Error ? e.message : String(e) }));
+    }
+  };
+
+  // The PDFs a Paperpile export names, by their Drive ids: Google's picker shows just those, in
+  // rounds (a very long list of ids may not fit in one), and the user selects them all.
+  const wantedIds = useMemo(() => [...new Set(entries.flatMap((e) => e.driveIds ?? []))], [entries]);
+  const chosenIds = useMemo(() => new Set(files.map((f) => f.id)), [files]);
+  const foundCount = wantedIds.filter((id) => chosenIds.has(id)).length;
+  const [finding, setFinding] = useState<{ round: number; rounds: number } | null>(null);
+  const [searched, setSearched] = useState(false);
+  const findInDrive = async () => {
+    setError(null);
+    const todo = wantedIds.filter((id) => !chosenIds.has(id));
+    const rounds = Math.ceil(todo.length / FIND_BATCH);
+    try {
+      for (let r = 0; r < rounds; r++) {
+        const batch = todo.slice(r * FIND_BATCH, (r + 1) * FIND_BATCH);
+        setFinding({ round: r + 1, rounds });
+        const docs = await pickDriveFilesById({ title: t('findTitle', { round: r + 1, rounds, count: batch.length }), locale, fileIds: batch });
+        if (!docs) break;
+        addDriveDocs(docs);
+      }
+    } catch (e) {
+      setError(t('pickerError', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setFinding(null);
+      setSearched(true);
     }
   };
 
@@ -173,8 +207,16 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     setSkipEntries(new Set(dups.keys()));
     setAttach(new Set([...dups].filter(([i, d]) => found.has(i) && d.itemId && !itemOf(d.itemId)?.drive).map(([i]) => i)));
     setRestore(new Set([...dups].filter(([, d]) => d.inTrash).map(([i]) => i)));
+    // A reference's other PDFs (Paperpile can hold several): left out unless ticked, since an item has one PDF.
+    const picked = new Set(files.map((f) => f.id));
+    const chosen = new Set([...found.values()].map((m) => m.fileId));
+    const extra = new Map<string, number>();
+    entries.forEach((e, i) => {
+      for (const id of e.driveIds ?? []) if (picked.has(id) && !chosen.has(id) && !extra.has(id)) extra.set(id, i);
+    });
+    setExtraPdfs(extra);
     setSamePdf(same);
-    setSkipFiles(new Set(same.keys()));
+    setSkipFiles(new Set([...same.keys(), ...extra.keys()]));
     setStep('review');
   };
 
@@ -333,6 +375,37 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       {step === 'files' && (
         <>
           <p className="text-[13.5px] text-sage">{t('filesIntro')}</p>
+          {wantedIds.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-lg border border-accent2 bg-softer p-3">
+              <button
+                type="button"
+                disabled={!!finding || foundCount === wantedIds.length}
+                onClick={() => void findInDrive()}
+                className="flex items-start gap-3 text-left disabled:cursor-default"
+              >
+                <span className="mt-0.5 text-accent">{finding ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}</span>
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[14px] font-medium">
+                    {finding
+                      ? t('findRound', { round: finding.round, rounds: finding.rounds })
+                      : foundCount === 0
+                        ? t('findInDrive', { count: wantedIds.length })
+                        : foundCount < wantedIds.length
+                          ? t('findRest', { count: wantedIds.length - foundCount })
+                          : t('findAllFound')}
+                  </span>
+                  <span className="text-[12.5px] text-sage">{t('findHint', { batch: FIND_BATCH })}</span>
+                </span>
+              </button>
+              {(foundCount > 0 || searched) && (
+                <p className="text-[13px]">
+                  <Check size={14} className="mr-1 inline text-kind-source" />
+                  {t('findFound', { found: foundCount, total: wantedIds.length })}
+                  {searched && !finding && foundCount < wantedIds.length && <span className="text-sage"> {t('findMissing', { count: wantedIds.length - foundCount })}</span>}
+                </p>
+              )}
+            </div>
+          )}
           <SourceButton icon={<DriveIcon size={16} />} label={t('pickDrive')} hint={t('pickDriveHint')} onClick={() => void addFromDrive()} />
           <SourceButton icon={<FolderOpen size={16} />} label={t('pickFolder')} hint={t('pickFolderHint')} onClick={() => folderInput.current?.click()} />
           <button type="button" onClick={() => filesInput.current?.click()} className="self-start text-[13px] text-accent hover:underline">{t('pickFiles')}</button>
@@ -385,9 +458,14 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title} />
             ))}
           </Section>
-          <Section label={t('secOrphans')} count={orphans.filter((f) => !samePdf.has(f.id)).length} open={orphans.length <= 20} note={t('orphanNote')}>
-            {orphans.filter((f) => !samePdf.has(f.id)).map((f) => (
+          <Section label={t('secOrphans')} count={orphans.filter((f) => !samePdf.has(f.id) && !extraPdfs.has(f.id)).length} open={orphans.length <= 20} note={t('orphanNote')}>
+            {orphans.filter((f) => !samePdf.has(f.id) && !extraPdfs.has(f.id)).map((f) => (
               <Row key={f.id} checked={!skipFiles.has(f.id)} onToggle={() => setSkipFiles(toggle(skipFiles, f.id))} title={f.name} />
+            ))}
+          </Section>
+          <Section label={t('secExtraPdfs')} count={orphans.filter((f) => extraPdfs.has(f.id)).length} open={false} note={t('extraPdfsNote')}>
+            {orphans.filter((f) => extraPdfs.has(f.id)).map((f) => (
+              <Row key={f.id} checked={!skipFiles.has(f.id)} onToggle={() => setSkipFiles(toggle(skipFiles, f.id))} title={f.name} detail={t('extraPdfOf', { title: entries[extraPdfs.get(f.id)!].title || '—' })} />
             ))}
           </Section>
           <Section label={t('secDuplicates')} count={groups.dups.length + samePdf.size} open={groups.dups.some((i) => duplicates.get(i)!.inTrash)}>
