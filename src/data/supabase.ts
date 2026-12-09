@@ -739,10 +739,19 @@ export function createSupabaseData(
           onProgress?.(++done, todo.length);
         });
       }
-      for (const part of chunks([...ids])) {
+      // Removing an item also removes its page text, annotations and links, so a batch can be heavy.
+      // Small batches; one that still runs out of time ("statement timeout") is split in half.
+      const remove = async (part: string[]): Promise<void> => {
         const res = await client.from('items').delete().in('id', part).not('deleted_at', 'is', null);
+        if (res.error?.code === '57014' && part.length > 1) {
+          const half = Math.ceil(part.length / 2);
+          await remove(part.slice(0, half));
+          await remove(part.slice(half));
+          return;
+        }
         check(res.error, 'empty the trash');
-      }
+      };
+      for (const part of chunks([...ids], 10)) await remove(part);
       return { removed: ids.size, filesLeft };
     },
 
