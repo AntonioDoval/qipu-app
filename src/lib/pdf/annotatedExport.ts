@@ -22,6 +22,8 @@ export interface ExportAnnotation {
   comment: string;
   /** Comments: the words shown on the page. */
   words?: string;
+  /** Brought in from this PDF annotation ("12R"): the original is taken out, this one replaces it. */
+  replaces?: string;
   createdAt: string;
 }
 
@@ -139,10 +141,29 @@ export async function annotatedPdf(
   annotations: ExportAnnotation[],
   options: { author: string; documentComment?: string },
 ): Promise<Uint8Array> {
-  const { PDFDocument, PDFHexString, PDFString, StandardFonts } = await import('pdf-lib');
+  const { PDFDocument, PDFHexString, PDFString, StandardFonts, PDFName, PDFArray, PDFDict, PDFRef: Ref } = await import('pdf-lib');
   const doc = await PDFDocument.load(original, { ignoreEncryption: true, updateMetadata: false });
   const pages = doc.getPages();
   const ctx: PDFContext = doc.context;
+
+  // Annotations brought in from this PDF are written again from Qipu (with any changes made there),
+  // so their originals are taken out, with their pop-ups and replies: nothing appears twice.
+  const replaced = new Set(annotations.map((a) => a.replaces).filter((r): r is string => !!r));
+  if (replaced.size) {
+    const nameOf = (r: unknown) => (r instanceof Ref ? (r.generationNumber ? `${r.objectNumber}R${r.generationNumber}` : `${r.objectNumber}R`) : null);
+    for (const page of pages) {
+      const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+      if (!annots) continue;
+      const keep = annots.asArray().filter((entry) => {
+        if (replaced.has(nameOf(entry) ?? '')) return false;
+        const dict = entry instanceof Ref ? ctx.lookupMaybe(entry, PDFDict) : undefined;
+        const parent = nameOf(dict?.get(PDFName.of('Parent')));
+        const replyTo = nameOf(dict?.get(PDFName.of('IRT')));
+        return !(parent && replaced.has(parent)) && !(replyTo && replaced.has(replyTo));
+      });
+      if (keep.length !== annots.size()) page.node.set(PDFName.of('Annots'), ctx.obj(keep));
+    }
+  }
   const text = (s: string) => PDFHexString.fromText(s);
 
   // Comments shown as text are written with Helvetica (every PDF viewer has it).

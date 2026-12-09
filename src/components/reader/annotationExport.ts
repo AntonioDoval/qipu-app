@@ -5,6 +5,7 @@
 import type { Annotation, PaletteSlot } from '@/data';
 import type { ExportAnnotation } from '@/lib/pdf/annotatedExport';
 import { commentAt, fragmentsOf, type Point, type Rect } from './geometry';
+import { annotationColor } from '@/lib/pdfColors';
 
 export interface AnnotationExportContext {
   palette: PaletteSlot[];
@@ -38,7 +39,8 @@ export function exportAnnotations(annotations: Annotation[], ctx: AnnotationExpo
       return {
         id: a.id,
         kind: a.kind,
-        color: colors[a.color - 1] ?? colors[0],
+        color: annotationColor(a, colors),
+        replaces: a.pdfRef?.replace(/#note$/, '') || undefined,
         colorName: ctx.palette[a.color - 1]?.name ?? null,
         pieces,
         comment,

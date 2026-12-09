@@ -9,6 +9,7 @@ import 'pdfjs-dist/web/pdf_viewer.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Annotation, TextQuote } from '@/data';
 import { boxFrom, cleanSelectedText, commentAt, COMMENT_BOX, contains, drawingTop, fragmentsOf, hitsDrawing, mergeLines, simplifyPath, starPoints, type Point, type Rect } from './geometry';
+import { annotationColor } from '@/lib/pdfColors';
 
 /** A text selection ready to become a highlight (one per page it covers). */
 export interface PendingHighlight {
@@ -245,7 +246,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
           .join(' ');
         el.style.left = `${left}%`;
         el.style.top = `${top}%`;
-        el.style.setProperty('--c', colors[a.color - 1] ?? colors[0]);
+        el.style.setProperty('--c', annotationColor(a, colors));
         if (c.show === 'text') {
           el.textContent = a.text?.trim() ? a.text : emptyComment;
           if (!a.text?.trim()) el.classList.add('qipu-comment-empty');
@@ -284,7 +285,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         const attrs = {
           'data-id': a.id,
           class: ['qipu-shape', a.id === selectedId && 'qipu-shape-selected', a.id === hover && 'qipu-shape-hover'].filter(Boolean).join(' '),
-          stroke: colors[a.color - 1] ?? colors[0],
+          stroke: annotationColor(a, colors),
         };
         return shapeElements(a.kind as DrawingKind, a.position as { box?: Rect; paths?: Point[][] }, pct, attrs);
       }),
@@ -328,7 +329,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     const hover = hoverId.current;
     layer.replaceChildren(
       ...pieces.flatMap(({ a, f, n, linked }) => {
-        const color = colors[a.color - 1] ?? colors[0];
+        const color = annotationColor(a, colors);
         const els = (f.rects as Rect[]).map((r) => {
           const box = pct(r);
           const el = document.createElement('div');

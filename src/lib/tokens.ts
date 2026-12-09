@@ -54,8 +54,23 @@ export const C_DARK: Record<ColorToken, string> = {
   searchCurrent:    '#4f86c6',
 };
 
-/** Default highlight colors (keys 1–5): Okabe–Ito, told apart with common color blindness. Same as the database default. */
-export const HIGHLIGHT_DEFAULTS = ['#F0E442', '#009E73', '#CC79A7', '#56B4E9', '#E69F00'] as const;
+/** Default highlight colors (keys 1–5): yellow, red, blue, green, purple. Same as the database default (migration 009). */
+export const HIGHLIGHT_DEFAULTS = ['#F0E442', '#E5484D', '#56B4E9', '#009E73', '#8E6BD8'] as const;
+
+/**
+ * Color families of highlights made in other apps, with a typical color of each (the swatch shown
+ * when choosing which Qipu color they become). "other" is grey, brown, black, white…
+ */
+export const PDF_COLOR_FAMILIES = {
+  yellow: '#FFE135',
+  orange: '#FF9F1C',
+  red: '#E5383B',
+  pink: '#F06EAA',
+  green: '#5BC85B',
+  blue: '#3F9BF0',
+  purple: '#9B5DE5',
+  other: '#9A9A9A',
+} as const;
 
 /** Colors offered for tags (badge backgrounds). Text on them is black or white, whichever reads better. */
 export const TAG_COLORS = [

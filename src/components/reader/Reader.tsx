@@ -24,6 +24,7 @@ import { PaletteDialog } from './PaletteDialog';
 import { exportAnnotations, noteAsComment } from './annotationExport';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
 import { usePalette } from './usePalette';
+import { annotationColor } from '@/lib/pdfColors';
 
 type Tab = 'info' | 'annotations' | 'search';
 
@@ -443,11 +444,15 @@ export function Reader({ item }: { item: Item }) {
   };
 
   const recolor = async (a: Annotation, slot: ColorSlot) => {
-    if (a.color === slot) return;
+    if (a.color === slot && !a.originalColor) return;
     const before = a.color;
     try {
-      lib.upsertAnnotation(await getData().updateAnnotation(a.id, { color: slot }));
-      undo.current.push({ run: async () => lib.upsertAnnotation(await getData().updateAnnotation(a.id, { color: before })) });
+      // Picking a Qipu color drops an original PDF color (undo brings it back).
+      const original = a.originalColor;
+      lib.upsertAnnotation(await getData().updateAnnotation(a.id, original ? { color: slot, originalColor: null } : { color: slot }));
+      undo.current.push({
+        run: async () => lib.upsertAnnotation(await getData().updateAnnotation(a.id, original ? { color: before, originalColor: original } : { color: before })),
+      });
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     }
@@ -691,7 +696,7 @@ export function Reader({ item }: { item: Item }) {
                       aria-current={a.id === selectedId || undefined}
                       className="flex min-w-0 flex-1 gap-2 rounded-md border border-transparent p-1.5 hover:bg-softer aria-[current]:border-dust aria-[current]:bg-softer"
                     >
-                      <span className="w-1 shrink-0 rounded-full" style={{ background: colors[a.color - 1] }} />
+                      <span className="w-1 shrink-0 rounded-full" style={{ background: annotationColor(a, colors) }} />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <button
                           type="button"
@@ -702,14 +707,14 @@ export function Reader({ item }: { item: Item }) {
                             a.text
                           ) : a.kind === 'comment' ? (
                             <span className="flex items-start gap-1.5">
-                              <MessageSquare size={13} className="mt-0.5 shrink-0" style={{ color: colors[a.color - 1] }} />
+                              <MessageSquare size={13} className="mt-0.5 shrink-0" style={{ color: annotationColor(a, colors) }} />
                               <span className={a.text?.trim() ? '' : 'italic text-stone'}>{a.text?.trim() ? a.text : t('emptyComment')}</span>
                             </span>
                           ) : (
                             <span className="flex items-center gap-1.5 italic text-sage">
                               {(() => {
                                 const Icon = KIND_ICONS[a.kind];
-                                return <Icon size={13} style={{ color: colors[a.color - 1] }} />;
+                                return <Icon size={13} style={{ color: annotationColor(a, colors) }} />;
                               })()}
                               {t(`kind_${a.kind}`)}
                             </span>

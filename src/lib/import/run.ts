@@ -9,6 +9,7 @@ import { foldText } from '@/lib/format';
 import { toTagPath } from '@/lib/tags';
 import { storedFileName } from '@/lib/fileName';
 import type { PdfExtraction } from '@/lib/pdf/extract';
+import type { HighlightColorChoice } from '@/lib/pdfColors';
 import type { BibEntry } from './bibtex';
 import { STARRED_TAG } from './paperpile';
 import { TAG_COLORS } from '@/lib/tokens';
@@ -54,6 +55,10 @@ export interface ToRead {
   file?: Blob;
   /** Already read while matching the import. */
   extraction?: PdfExtraction;
+  /** Bring in the annotations already in the PDF, with these colors (spec §6). */
+  highlights?: HighlightColorChoice;
+  /** Only look for annotations (the PDF's text was read before), unless it was never read. */
+  onlyHighlights?: boolean;
 }
 
 /** Paperpile labels may contain spaces; Qipu stores them as "_" and shows them as spaces. */

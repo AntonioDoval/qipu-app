@@ -17,6 +17,7 @@ import { useLibrary } from '../LibraryProvider';
 import { useLibraryUI } from '../LibraryUIProvider';
 import { usePalette } from '@/components/reader/usePalette';
 import { useNoteFromAnnotations } from './useNoteFromAnnotations';
+import { annotationColor } from '@/lib/pdfColors';
 
 export function AnnotationList({ annotations }: { annotations: Annotation[] }) {
   const t = useTranslations('annotationsMode');
@@ -84,7 +85,7 @@ export function AnnotationList({ annotations }: { annotations: Annotation[] }) {
           </h2>
           <ul>
             {list.map((a) => {
-              const color = palette[a.color - 1]?.color ?? palette[0].color;
+              const color = annotationColor(a, palette.map((p) => p.color));
               const tags = lib.tagPathsByAnnotation.get(a.id) ?? [];
               const isSelected = ui.selectedAnnotationId === a.id;
               return (

@@ -19,7 +19,12 @@ import { md5File } from '@/lib/md5';
 import { getData, saveItemDetails, StorageNotSetUpError, type Item, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
-import { processPdf } from '@/lib/pdf/process';
+import { isProcessed, processPdf } from '@/lib/pdf/process';
+import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
+import type { FoundAnnotation } from '@/lib/pdf/pdfAnnotations';
+import { defaultChoice, draftsFromPdf, type HighlightColorChoice } from '@/lib/pdfColors';
+import { usePalette } from '@/components/reader/usePalette';
+import { HighlightColorsDialog } from './HighlightColors';
 import type { ToRead } from '@/lib/import/run';
 import { applyCandidate, draftFromItem, draftToInput, type DetailsDraft } from '@/components/details/detailsDraft';
 import type { LookupState } from '@/components/details/DetailsForm';
@@ -47,7 +52,11 @@ export interface Upload {
   /** While processing: which page is being read. */
   pages?: { done: number; total: number } | null;
   /** A batch read in the background (after an import): how many PDFs are done, of how many. */
-  batch?: { done: number; total: number; failed: number };
+  batch?: { done: number; total: number; failed: number; annotations?: number };
+  /** Annotations found in this PDF (made in other apps), waiting for the person to choose colors. */
+  pdfAnnotations?: FoundAnnotation[];
+  /** How many of them were brought in. */
+  annotationsImported?: number;
   /** After processing. */
   result?: { pageCount: number; hasText: boolean; copyFailed: boolean } | { failed: string };
   // ── Review (upload dialog) ──
@@ -106,6 +115,8 @@ interface UploadApi {
   processing: ReadonlySet<string>;
   /** Read many PDFs' text in the background, a few at a time, shown as one row in the panel. */
   readInBackground: (jobs: ToRead[]) => void;
+  /** "Import annotations from the PDF": asks for the colors, then reads these PDFs in the background. */
+  importHighlights: (items: Item[]) => void;
 }
 
 /** How many PDFs are read at the same time in the background (reading is heavy work for the browser). */
@@ -131,6 +142,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [dropping, setDropping] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [processing, setProcessing] = useState<ReadonlySet<string>>(new Set());
+  // Choosing the colors of annotations found in PDFs: after one upload (`found`), or before reading several.
+  const [colorsFor, setColorsFor] = useState<{ key?: string; item?: Item; found?: FoundAnnotation[]; items?: Item[] } | null>(null);
+  const { palette } = usePalette();
+  const tHighlights = useTranslations('pdfHighlights');
   const router = useRouter();
   // What each row was started with, to add it anyway after a duplicate warning.
   const jobsRef = useRef(new Map<string, { file: Incoming; kind: UploadKind }>());
@@ -167,6 +182,28 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     [patch],
   );
 
+  /** Annotations found in a PDF, minus those Qipu itself wrote that still exist. */
+  const newFound = useCallback(
+    (extraction: PdfExtraction) => {
+      const existing = new Set(lib.annotations.map((a) => a.id));
+      return extraction.annotations.filter((a) => !(a.qipuId && existing.has(a.qipuId)));
+    },
+    [lib.annotations],
+  );
+
+  /** Bring in a PDF's annotations with the chosen colors. Returns how many were added. */
+  const bringIn = useCallback(
+    async (item: Item, found: FoundAnnotation[], choice: HighlightColorChoice) => {
+      if (!found.length) return 0;
+      const existing = new Set(lib.annotations.map((a) => a.id));
+      const current = (await getData().getProfile()).palette;
+      const created = await getData().importAnnotations(item.id, draftsFromPdf(item.id, found, choice, current.length === 5 ? current : palette, existing));
+      for (const a of created) lib.upsertAnnotation(a);
+      return created.length;
+    },
+    [lib, palette],
+  );
+
   /** Read the text of one PDF item, showing progress in the panel row `key`. */
   const processInto = useCallback(
     async (key: string, item: Item, file?: Blob): Promise<{ item: Item; frontText: string } | null> => {
@@ -180,10 +217,12 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         });
         lib.upsertItem(done.item);
         const frontText = done.extraction.pages.slice(0, 2).join('\n').slice(0, 6000);
+        const found = newFound(done.extraction);
         patch(key, {
           status: 'done',
           item: done.item,
           frontText,
+          pdfAnnotations: found.length ? found : undefined,
           result: { pageCount: done.extraction.pageCount, hasText: done.extraction.hasTextLayer, copyFailed: done.copyFailed },
         });
         return { item: done.item, frontText };
@@ -199,7 +238,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [lib, patch, textFolderName],
+    [lib, patch, textFolderName, newFound],
   );
 
   const run = useCallback(
@@ -487,17 +526,33 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       let next = 0;
       let done = 0;
       let failed = 0;
+      let annotations = 0;
+      const onlyHighlights = jobs.every((j) => j.onlyHighlights);
       setQueue((q) => [
         ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
-        { key, name: t('readingPdfs'), progress: 0, status: 'processing', batch: { done: 0, total, failed: 0 } },
+        {
+          key,
+          name: onlyHighlights ? tHighlights('readingForAnnotations') : t('readingPdfs'),
+          progress: 0,
+          status: 'processing',
+          batch: { done: 0, total, failed: 0, annotations: jobs.some((j) => j.highlights) ? 0 : undefined },
+        },
       ]);
       const worker = async () => {
         while (next < jobs.length) {
           const job = jobs[next++];
           setProcessing((s) => new Set(s).add(job.item.id));
           try {
-            const read = await processPdf(job.item, { file: job.file, extraction: job.extraction, textFolderName });
-            lib.upsertItem(read.item);
+            let extraction: PdfExtraction;
+            if (job.onlyHighlights && isProcessed(job.item) && job.item.drive) {
+              // The text was read before: only the annotations are needed.
+              extraction = job.extraction ?? (await extractPdf(job.file ?? (await getData().readFile(job.item.drive))));
+            } else {
+              const read = await processPdf(job.item, { file: job.file, extraction: job.extraction, textFolderName });
+              lib.upsertItem(read.item);
+              extraction = read.extraction;
+            }
+            if (job.highlights) annotations += await bringIn(job.item, newFound(extraction), job.highlights);
           } catch {
             failed++; // stays "not processed": "Process" can be tried later
           } finally {
@@ -507,14 +562,19 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
               return rest;
             });
             done++;
-            patch(key, { progress: done / total, batch: { done, total, failed } });
+            patch(key, { progress: done / total, batch: { done, total, failed, annotations: jobs.some((j) => j.highlights) ? annotations : undefined } });
           }
         }
       };
       void Promise.all(Array.from({ length: Math.min(READ_AT_ONCE, total) }, worker)).then(() => patch(key, { status: 'done' }));
     },
-    [lib, patch, t, textFolderName],
+    [lib, patch, t, tHighlights, textFolderName, bringIn, newFound],
   );
+
+  const importHighlights = useCallback((items: Item[]) => {
+    const pdfs = items.filter((i) => i.contentSource === 'drive_pdf' && i.drive);
+    if (pdfs.length) setColorsFor({ items: pdfs });
+  }, []);
 
   const api = useMemo<UploadApi>(
     () => ({
@@ -527,8 +587,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       process,
       processing,
       readInBackground,
+      importHighlights,
     }),
-    [upload, uploadFromDrive, storage, refreshStorage, process, processing, readInBackground],
+    [upload, uploadFromDrive, storage, refreshStorage, process, processing, readInBackground, importHighlights],
   );
 
   const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
@@ -579,6 +640,31 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             const { pending, kind } = setup;
             setSetup(null);
             if (pending.length) begin(pending, kind);
+          }}
+        />
+      )}
+
+      {colorsFor && (
+        <HighlightColorsDialog
+          initial={defaultChoice(palette)}
+          palette={palette}
+          found={colorsFor.found}
+          pdfCount={colorsFor.items?.length}
+          onClose={() => setColorsFor(null)}
+          onConfirm={async (choice) => {
+            if (colorsFor.items) {
+              readInBackground(colorsFor.items.map((item) => ({ item, highlights: choice, onlyHighlights: true })));
+              setColorsFor(null);
+              return;
+            }
+            if (!colorsFor.item || !colorsFor.found || !colorsFor.key) return;
+            try {
+              const count = await lib.track(bringIn(colorsFor.item, colorsFor.found, choice));
+              patch(colorsFor.key, { pdfAnnotations: undefined, annotationsImported: count });
+              setColorsFor(null);
+            } catch (e) {
+              toast(e instanceof Error ? e.message : String(e));
+            }
           }}
         />
       )}
@@ -658,6 +744,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                     </div>
                     <span className="text-[12px] text-stone">
                       {u.status === 'processing' ? t('batchReading', { done: u.batch.done, total: u.batch.total }) : t('batchDone', { count: u.batch.total - u.batch.failed })}
+                      {u.batch.annotations !== undefined && <span className="block">{tHighlights('batchAnnotations', { count: u.batch.annotations })}</span>}
                       {u.batch.failed > 0 && <span className="block text-danger">{t('batchFailed', { count: u.batch.failed })}</span>}
                     </span>
                   </>
@@ -668,6 +755,21 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
                 {u.status === 'done' && u.result && <ResultLine result={u.result} />}
+                {u.status === 'done' && u.pdfAnnotations && u.item && (
+                  <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-stone">
+                    {tHighlights('foundInPdf', { count: u.pdfAnnotations.length })}
+                    <button
+                      type="button"
+                      onClick={() => setColorsFor({ key: u.key, item: u.item, found: u.pdfAnnotations })}
+                      className="text-accent hover:underline"
+                    >
+                      {tHighlights('chooseAndImport')}
+                    </button>
+                  </span>
+                )}
+                {u.annotationsImported !== undefined && (
+                  <span className="text-[12px] text-kind-source">{tHighlights('imported', { count: u.annotationsImported })}</span>
+                )}
                 {u.status === 'waiting' && <span className="text-[12px] text-stone">{t('waiting')}</span>}
                 {u.status === 'notPdf' && <span className="text-[12px] text-danger">{t('notPdf')}</span>}
                 {(u.status === 'duplicate' || u.status === 'restored') && <DuplicateLine u={u} actions={duplicateActions} />}

@@ -173,6 +173,22 @@ function itemFields(d: Partial<ItemDraft>): Partial<Tables['items']['Insert']> {
   return row;
 }
 
+function annotationRow(draft: AnnotationDraft, userId: string): Tables['annotations']['Insert'] {
+  return {
+    user_id: userId,
+    item_id: draft.itemId,
+    kind: draft.kind,
+    color: draft.color,
+    page: draft.page ?? null,
+    position: draft.position ? asJson(draft.position) : null,
+    quote: draft.quote ? asJson(draft.quote) : null,
+    text: draft.text != null ? cleanText(draft.text) : null,
+    locator: draft.locator ?? null,
+    ...(draft.originalColor ? { original_color: draft.originalColor } : {}),
+    ...(draft.pdfRef ? { pdf_ref: draft.pdfRef } : {}),
+  };
+}
+
 function toAnnotation(r: AnnotationRow): Annotation {
   return {
     id: r.id,
@@ -184,6 +200,8 @@ function toAnnotation(r: AnnotationRow): Annotation {
     quote: r.quote as TextQuote | null,
     text: r.text,
     locator: r.locator,
+    originalColor: r.original_color ?? null,
+    pdfRef: r.pdf_ref ?? null,
     deletedAt: r.deleted_at,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -1005,23 +1023,30 @@ export function createSupabaseData(
     },
 
     async createAnnotation(draft: AnnotationDraft) {
-      const row: Tables['annotations']['Insert'] = {
-        user_id: await uid(),
-        item_id: draft.itemId,
-        kind: draft.kind,
-        color: draft.color,
-        page: draft.page ?? null,
-        position: draft.position ? asJson(draft.position) : null,
-        quote: draft.quote ? asJson(draft.quote) : null,
-        text: draft.text != null ? cleanText(draft.text) : null,
-        locator: draft.locator ?? null,
-      };
+      const row = annotationRow(draft, await uid());
       return toAnnotation(must(await client.from('annotations').insert(row).select('*').single(), 'save the annotation'));
+    },
+
+    async importAnnotations(itemId, drafts) {
+      // Those already brought in (even if deleted since) are left out: importing again adds only new ones.
+      const { data, error } = await client.from('annotations').select('pdf_ref').eq('item_id', itemId).not('pdf_ref', 'is', null);
+      check(error, 'load the annotations');
+      const known = new Set((data ?? []).map((r) => r.pdf_ref));
+      const todo = drafts.filter((d) => d.itemId === itemId && d.pdfRef && !known.has(d.pdfRef));
+      const user = await uid();
+      const created: Annotation[] = [];
+      for (const part of chunks(todo, 200)) {
+        const res = await client.from('annotations').insert(part.map((d) => annotationRow(d, user))).select('*');
+        check(res.error, 'save the annotations');
+        created.push(...(res.data ?? []).map(toAnnotation));
+      }
+      return created;
     },
 
     async updateAnnotation(id, patch: AnnotationPatch) {
       const row: Tables['annotations']['Update'] = {};
       if (patch.color !== undefined) row.color = patch.color;
+      if (patch.originalColor !== undefined) row.original_color = patch.originalColor;
       if (patch.position !== undefined) row.position = patch.position ? asJson(patch.position) : null;
       if (patch.locator !== undefined) row.locator = patch.locator;
       if (patch.text !== undefined) row.text = patch.text;

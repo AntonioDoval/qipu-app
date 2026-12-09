@@ -10,6 +10,7 @@ import { NoteIcon, Plus, TagIcon } from '@/components/ui/icons';
 import { SearchPick } from '@/components/ui/SearchPick';
 import { useToast } from '@/components/ui/Toaster';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
+import { annotationColor } from '@/lib/pdfColors';
 import { usePalette } from '@/components/reader/usePalette';
 import { getData, type Annotation } from '@/data';
 import { tagLabel, toTagPath } from '@/lib/tags';
@@ -57,7 +58,7 @@ export function AnnotationPanel({ annotation: a }: { annotation: Annotation }) {
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2.5">
         <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-sage">
-          <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: slot?.color }} />
+          <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: annotationColor(a, palette.map((p) => p.color)) }} />
           {tReader(`kind_${a.kind}`)}
           {slot?.name && <span className="normal-case tracking-normal">· {slot.name}</span>}
           {a.locator && <span className="ml-auto normal-case tracking-normal">{a.locator}</span>}

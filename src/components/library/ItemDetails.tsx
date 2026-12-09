@@ -6,7 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
+import { Highlighter, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import { getData, itemComment, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -48,6 +48,7 @@ export function ItemDetails({
 }) {
   const t = useTranslations('details');
   const tLib = useTranslations('library');
+  const tHighlights = useTranslations('pdfHighlights');
   const typeLabel = useTypeLabel();
   const dates = useDates();
   const { facts, projects, reloadTags, track, notesAbout } = useLibrary();
@@ -182,6 +183,17 @@ export function ItemDetails({
                 align="right"
                 className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40 aria-expanded:border-stone"
               />
+            )}
+            {item.contentSource === 'drive_pdf' && item.drive && !inTrash && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => uploads.importHighlights([item])}
+                title={tHighlights('intro')}
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40"
+              >
+                <Highlighter size={13} /> {tHighlights('importAction')}
+              </button>
             )}
             {fileId ? (
               <a

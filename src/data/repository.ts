@@ -175,6 +175,11 @@ export interface QipuData {
   /** One item's annotations, or all of them (for the Annotations view). Not including deleted ones. */
   listAnnotations(itemId?: string): Promise<Annotation[]>;
   createAnnotation(draft: AnnotationDraft): Promise<Annotation>;
+  /**
+   * Bring in annotations found in one item's PDF (each draft has its `pdfRef`). Ones already brought
+   * in before, even if deleted since, are left out. Returns the new ones.
+   */
+  importAnnotations(itemId: string, drafts: AnnotationDraft[]): Promise<Annotation[]>;
   updateAnnotation(id: string, patch: AnnotationPatch): Promise<Annotation>;
   /** Soft delete, so Undo can bring it back. */
   deleteAnnotation(id: string): Promise<void>;

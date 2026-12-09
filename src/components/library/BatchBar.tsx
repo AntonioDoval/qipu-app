@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Download, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
+import { Download, Highlighter, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { SearchPick } from '@/components/ui/SearchPick';
@@ -37,6 +37,8 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
   const [busy, setBusy] = useState(false);
 
   const ids = items.map((i) => i.id);
+  const pdfs = items.filter((i) => i.contentSource === 'drive_pdf' && !!i.drive);
+  const tHighlights = useTranslations('pdfHighlights');
   const toProcess = items.filter((i) => i.contentSource === 'drive_pdf' && i.drive && !isProcessed(i));
   const exportable = items.filter((i) => i.kind !== 'note');
   const tagOptions = [...new Set([...[...lib.facts.tagPathsByItem.values()].flat(), ...lib.tags.map((tg) => tg.path)])]
@@ -153,6 +155,12 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
               />
             )}
           </Popover>
+
+          {pdfs.length > 0 && (
+            <button type="button" disabled={busy} onClick={() => uploads.importHighlights(pdfs)} title={tHighlights('intro')} className={button}>
+              <Highlighter size={14} /> {tHighlights('importBatch', { count: pdfs.length })}
+            </button>
+          )}
 
           {toProcess.length > 0 && (
             <button type="button" disabled={busy} onClick={processAll} className={button}>

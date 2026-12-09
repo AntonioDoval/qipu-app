@@ -175,7 +175,7 @@ The result is always shown for checking before saving. Only bibliographic clues 
 
 - **To decide when building:** copy the PDFs into `Drive/Qipu/` (recommended: Qipu's folder is self-contained) or link them where they are.
 - **To check when building:** what Paperpile's BibTeX export contains (file paths, labels). Use a small real export.
-- Highlights made inside Paperpile are not in the Drive PDFs; they can only come in later through "import annotations from annotated PDFs".
+- Highlights made inside Paperpile are not in the Drive PDFs. Annotations that **are** in the PDFs (made in Acrobat, Preview, Zotero…) come in with them: see *Annotations already in the PDF* in §6. The review step has **Bring in the annotations the PDFs already have** (on by default) with the color choice.
 
 ---
 
@@ -189,7 +189,7 @@ Tabs: **Info · Annotations · Search**.
 - **Search:** search within this text; clicking a hit jumps to it and selects it, so 1–5 highlights it.
 
 ### Annotation (Paperpile-style, one highlighting mode)
-- **5 colors**, mapped to keys **1–5**. Each color is customizable and has an **optional name** (e.g. 1 = "Key argument", 3 = "Disagree"), which works as light thematic coding. Default colors are distinguishable for colorblind users (Okabe–Ito).
+- **5 colors**, mapped to keys **1–5**. Each color is customizable and has an **optional name** (e.g. 1 = "Key argument", 3 = "Disagree"), which works as light thematic coding. Default colors (decided 2026-12-09): **yellow, red, blue, green, purple**, in that order. Migration 009 gives them to everyone who never changed theirs, and moves their annotations so they keep their look (green → 4, pink → purple 5, blue → 3, orange → red 2).
 - **Highlight:** select text, then press 1–5, or click a color dot next to the selection. **The dots are the main path on touch screens** (tablet later).
 - With nothing selected, 1–5 sets the active color for shapes and pen.
 - **Toolbar:** Select · Text · Comment · Square · Circle · Star · Pen · Eraser · 5 colors · edit colors.
@@ -212,7 +212,14 @@ Tabs: **Info · Annotations · Search**.
 - Page to cite: the first page set by the user for that PDF, else the PDF's own page labels, else the pages in the details ("17-32" → PDF page 1 = p. 17; one extra page = cover sheet), else the PDF page.
 
 ### Download
-- **"Download annotated PDF"** writes standard, **editable** PDF annotations (Highlight, Square, Circle, Polygon for star, Ink for pen, FreeText for text comments, Text (sticky note) for icon comments) with the exact colors. Each color name goes in the annotation subject. Notes become comments attached to their highlight.
+- **"Download annotated PDF"** writes standard, **editable** PDF annotations (Highlight, Square, Circle, Polygon for star, Ink for pen, FreeText for text comments, Text (sticky note) for icon comments) with the exact colors. Each color name goes in the annotation subject. Notes become comments attached to their highlight. Annotations brought in from the PDF **replace their originals** in the download (with their pop-ups and replies), so nothing appears twice; one deleted in Qipu stays in the file as it was.
+
+### Annotations already in the PDF (decided 2026-12-09)
+Highlights, notes and drawings made in other apps become Qipu annotations. The PDF is never changed.
+- **When:** while a PDF is read (upload, import, **Process**). After an upload, its row in the uploads panel says "N annotations in the PDF · **Choose colors and import**". The import dialog asks before importing (review step). For PDFs already in the library: **Import annotations from the PDF** (Info panel) and **Import annotations (N PDFs)** (batch bar), which read the PDFs in the background (only the annotations when their text was already read).
+- **What becomes what:** Highlight, Underline, StrikeOut, Squiggly → highlight (its exact areas; the words under it, found in the page text; page and printed page label). A note on a highlight (and replies to it) → a **comment icon** just right of the highlight. FreeText → comment shown as text. Text (sticky note) → comment icon. Square, Circle, Ink → rectangle, circle, pen. Stamps, lines, polygons… are left out and counted ("N others are not brought in"); links, form fields and pop-ups are not counted.
+- **Colors, chosen on each upload or import:** *Adjust to Qipu's colors* (each takes the Qipu color chosen) or *Keep their original colors* (each is drawn in its exact color but counts as the Qipu color chosen, for filters, names and matrices; picking another color in Qipu drops the original one). Every color family of the PDFs (yellow, orange, red, pink, green, blue, purple, other) goes to one of the five Qipu colors: a row of the five swatches per family, starting on the nearest; "other" (grey, brown…) can be *The closest*. After an upload only the families found are listed, with counts and their real colors.
+- **No duplicates:** each annotation remembers which PDF annotation it came from (`pdf_ref`); importing again only adds new ones (also when one was deleted in Qipu). Annotations Qipu wrote itself (an annotated download, named `qipu-<id>`) are skipped while that Qipu annotation exists.
 - The original file in Drive is **never modified**.
 - **Download button** (decided 2026-12-09) in the library's selection bar and in the Info panel (library and reader): each item's own file. A PDF as it is in Drive, or, choosing **With annotations**, a copy with its annotations and comment written in (as above); a note or a pasted text as its Markdown file, the same as its copy in Drive. The choice is offered only when a PDF among them has annotations or a comment. One item downloads as its file; several as one `.zip` (`Qipu_YYYY-MM-DD.zip`, files stored as they are, names kept with accents). References without a file are left out, and the message says how many.
 

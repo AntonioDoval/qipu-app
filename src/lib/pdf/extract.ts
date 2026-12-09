@@ -5,6 +5,7 @@ import { PDF_ASSETS, PDF_WORKER } from '@/lib/pdf/assets';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { TextItem, TextMarkedContent } from 'pdfjs-dist/types/src/display/api';
 import { findDois, findIsbns } from './identifiers';
+import { pageAnnotations, qipuWrittenIds, type FoundAnnotation, type RawAnnotation } from './pdfAnnotations';
 
 export interface PdfExtraction {
   pageCount: number;
@@ -18,6 +19,10 @@ export interface PdfExtraction {
   isbns: string[];
   /** The largest text on page 1: usually the title. */
   titleGuess: string | null;
+  /** Highlights, comments and drawings already in the PDF (made in other apps). */
+  annotations: FoundAnnotation[];
+  /** Other annotations in the PDF that are not brought in (stamps, lines…). */
+  skippedAnnotations: number;
 }
 
 const isText = (item: TextItem | TextMarkedContent): item is TextItem => 'str' in item;
@@ -60,11 +65,20 @@ export async function extractFromDocument(
   const pageCount = doc.numPages;
   const pages: string[] = [];
   let titleGuess: string | null = null;
+  const labels = await doc.getPageLabels().catch(() => null);
+  const annotations: FoundAnnotation[] = [];
+  let skippedAnnotations = 0;
   for (let n = 1; n <= pageCount; n++) {
     const page = await doc.getPage(n);
     const content = await page.getTextContent();
     pages.push(itemsToText(content.items));
     if (n === 1) titleGuess = guessTitle(content.items);
+    const raw = (await page.getAnnotations().catch(() => [])) as RawAnnotation[];
+    if (raw.length) {
+      const got = pageAnnotations(raw, n, labels?.[n - 1] ?? null, content.items, page.view[2] - page.view[0]);
+      annotations.push(...got.found);
+      skippedAnnotations += got.skipped;
+    }
     page.cleanup();
     onProgress?.(n, pageCount);
   }
@@ -83,6 +97,8 @@ export async function extractFromDocument(
     dois: findDois(front),
     isbns: findIsbns(front),
     titleGuess,
+    annotations,
+    skippedAnnotations,
   };
 }
 
@@ -90,9 +106,20 @@ export async function extractFromDocument(
 export async function extractPdf(file: Blob, onProgress?: (done: number, total: number) => void): Promise<PdfExtraction> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER; // copied by scripts/copy-pdf-worker.mjs
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_ASSETS });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  // pdf.js may take over the buffer it is given, so it gets a copy (the bytes are read again below).
+  const task = pdfjs.getDocument({ data: bytes.slice(), ...PDF_ASSETS });
   try {
-    return await extractFromDocument(await task.promise, onProgress);
+    const extraction = await extractFromDocument(await task.promise, onProgress);
+    if (extraction.annotations.length) {
+      // Annotations Qipu wrote itself (an "annotated" download) say which Qipu annotation they are.
+      const written = await qipuWrittenIds(bytes).catch(() => new Map<string, string>());
+      for (const a of extraction.annotations) {
+        const id = written.get(a.ref.replace(/#note$/, ''));
+        if (id) a.qipuId = id;
+      }
+    }
+    return extraction;
   } finally {
     await task.destroy(); // frees the worker and memory (important for large books)
   }

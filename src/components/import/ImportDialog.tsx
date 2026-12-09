@@ -18,6 +18,9 @@ import { md5File } from '@/lib/md5';
 import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match } from '@/lib/import/match';
 import { guessFolderNames, runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
 import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
+import { defaultChoice, type HighlightColorChoice } from '@/lib/pdfColors';
+import { usePalette } from '@/components/reader/usePalette';
+import { HighlightColorsChoice } from '@/components/upload/HighlightColors';
 
 /** How many files Google's picker is asked to show at once when finding an export's PDFs. */
 const FIND_BATCH = 100;
@@ -39,6 +42,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const uploads = useUploads();
 
   const [step, setStep] = useState<Step>('bib');
+  // Annotations already in the PDFs (spec §6): brought in with the colors chosen here.
+  const { palette } = usePalette();
+  const tHighlights = useTranslations('pdfHighlights');
+  const [bringHighlights, setBringHighlights] = useState(true);
+  const [highlightChoice, setHighlightChoice] = useState<HighlightColorChoice | null>(null);
+  const colors = highlightChoice ?? defaultChoice(palette);
   const [bib, setBib] = useState<(BibParseResult & { name: string }) | null>(null);
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -283,7 +292,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     await lib.reload();
     setStep('done');
     // The library is ready; the PDFs' text is read in the background (see the panel at the bottom right).
-    uploads.readInBackground(result.toRead);
+    uploads.readInBackground(bringHighlights ? result.toRead.map((job) => ({ ...job, highlights: colors })) : result.toRead);
   };
 
   const busy = step === 'matching' || step === 'importing';
@@ -506,6 +515,20 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               />
             ))}
           </Section>
+          {plan.some((r) => r.source) && (
+            <div className="flex flex-col gap-2 rounded-lg border border-dust bg-paper p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium">
+                <input type="checkbox" checked={bringHighlights} onChange={(e) => setBringHighlights(e.target.checked)} />
+                {tHighlights('importThem')}
+              </label>
+              {bringHighlights && (
+                <>
+                  <p className="text-[12px] text-sage">{tHighlights('intro')}</p>
+                  <HighlightColorsChoice value={colors} onChange={setHighlightChoice} palette={palette} />
+                </>
+              )}
+            </div>
+          )}
           {bib && bib.problems.length > 0 && (
             <Section label={t('secProblems')} count={bib.problems.length} open={false}>
               {bib.problems.map((p, k) => (

@@ -29,6 +29,7 @@ import { setHeading, startLink, startTag, toggleLines, toggleWrap, type Trigger 
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
 import { NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
 import { NoteProperties } from './NoteProperties';
+import { annotationColor } from '@/lib/pdfColors';
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 const AUTOSAVE_MS = 800;
@@ -585,7 +586,7 @@ function NoteConnections({ note, onOpenPassage }: { note: Item; onOpenPassage: (
                 onClick={() => onOpenPassage(a.id)}
                 className="flex items-start gap-2 rounded-md p-1 text-left text-[12.5px] hover:bg-softer"
               >
-                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: palette[a.color - 1]?.color }} />
+                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: annotationColor(a, palette.map((p) => p.color)) }} />
                 <span className="flex min-w-0 flex-col">
                   <span className="line-clamp-2">{a.text || t('drawing')}</span>
                   <span className="font-mono text-[10.5px] text-stone">{item ? citationFor(item, a.locator) : a.locator}</span>

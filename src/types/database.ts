@@ -54,7 +54,9 @@ export type Database = {
           item_id: string
           kind: string
           locator: string | null
+          original_color: string | null
           page: number | null
+          pdf_ref: string | null
           position: Json | null
           quote: Json | null
           text: string | null
@@ -70,7 +72,9 @@ export type Database = {
           item_id: string
           kind: string
           locator?: string | null
+          original_color?: string | null
           page?: number | null
+          pdf_ref?: string | null
           position?: Json | null
           quote?: Json | null
           text?: string | null
@@ -85,7 +89,9 @@ export type Database = {
           item_id?: string
           kind?: string
           locator?: string | null
+          original_color?: string | null
           page?: number | null
+          pdf_ref?: string | null
           position?: Json | null
           quote?: Json | null
           text?: string | null

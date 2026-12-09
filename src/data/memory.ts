@@ -3,6 +3,7 @@
 // It follows the same contract as the Supabase version (and a future offline version would).
 
 import { foldText } from '@/lib/format';
+import { HIGHLIGHT_DEFAULTS } from '@/lib/tokens';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
@@ -16,6 +17,7 @@ import {
   StorageNotSetUpError,
   type MarkdownCopy,
   type Annotation,
+  type AnnotationDraft,
   type Item,
   type ItemDraft,
   type ItemLink,
@@ -42,7 +44,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     fullName: 'Preview',
     avatarUrl: null,
     locale: 'es',
-    palette: ['#F0E442', '#009E73', '#CC79A7', '#56B4E9', '#E69F00'].map((color) => ({ color, name: null })),
+    palette: HIGHLIGHT_DEFAULTS.map((color) => ({ color, name: null })),
     sourceTypes: [],
     storage: null,
   };
@@ -182,6 +184,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
         quote: a.quote ?? null,
         text: a.text ?? null,
         locator: a.locator ?? null,
+        originalColor: null,
+        pdfRef: null,
         deletedAt: null,
         createdAt: now,
         updatedAt: now,
@@ -191,6 +195,25 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     activity.set(itemIds.get('rosa')!, iso(0.2 * DAY));
   }
 
+  const newAnnotation = (draft: AnnotationDraft): Annotation => {
+    const now = new Date().toISOString();
+    return {
+      id: newId(),
+      itemId: draft.itemId,
+      kind: draft.kind,
+      color: draft.color,
+      page: draft.page ?? null,
+      position: draft.position ?? null,
+      quote: draft.quote ?? null,
+      text: draft.text ?? null,
+      locator: draft.locator ?? null,
+      originalColor: draft.originalColor ?? null,
+      pdfRef: draft.pdfRef ?? null,
+      deletedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+  };
   const later = <T>(value: T) => Promise.resolve(structuredClone(value));
 
   // ── the contract ────────────────────────────────────────────────────────────
@@ -479,23 +502,15 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
 
     listAnnotations: (itemId) => later(annotations.filter((a) => !a.deletedAt && (!itemId || a.itemId === itemId))),
     async createAnnotation(draft) {
-      const now = new Date().toISOString();
-      const a: Annotation = {
-        id: newId(),
-        itemId: draft.itemId,
-        kind: draft.kind,
-        color: draft.color,
-        page: draft.page ?? null,
-        position: draft.position ?? null,
-        quote: draft.quote ?? null,
-        text: draft.text ?? null,
-        locator: draft.locator ?? null,
-        deletedAt: null,
-        createdAt: now,
-        updatedAt: now,
-      };
+      const a = newAnnotation(draft);
       annotations = [...annotations, a];
       return structuredClone(a);
+    },
+    async importAnnotations(itemId, drafts) {
+      const known = new Set(annotations.filter((a) => a.itemId === itemId && a.pdfRef).map((a) => a.pdfRef));
+      const made = drafts.filter((d) => d.itemId === itemId && d.pdfRef && !known.has(d.pdfRef)).map(newAnnotation);
+      annotations = [...annotations, ...made];
+      return structuredClone(made);
     },
     async updateAnnotation(id, patch) {
       annotations = annotations.map((a) => (a.id === id ? { ...a, ...patch, updatedAt: new Date().toISOString() } : a));

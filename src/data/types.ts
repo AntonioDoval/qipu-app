@@ -240,6 +240,13 @@ export interface Annotation {
   text: string | null;
   /** "p. 81", editable. */
   locator: string | null;
+  /**
+   * Brought in from the PDF's own annotations with "keep the original colors": its exact color
+   * ("#ffeb3b"), shown instead of the slot's. It still counts as `color` for filters and names.
+   */
+  originalColor: string | null;
+  /** The PDF annotation it was brought in from ("12R"); null for annotations made in Qipu. */
+  pdfRef: string | null;
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -254,9 +261,12 @@ export interface AnnotationDraft {
   quote?: TextQuote | null;
   text?: string | null;
   locator?: string | null;
+  originalColor?: string | null;
+  pdfRef?: string | null;
 }
 
-export type AnnotationPatch = Partial<Pick<AnnotationDraft, 'color' | 'position' | 'locator' | 'text'>>;
+/** To show the Qipu color instead of an original PDF color, also pass `originalColor: null`. */
+export type AnnotationPatch = Partial<Pick<AnnotationDraft, 'color' | 'position' | 'locator' | 'text' | 'originalColor'>>;
 
 /** A tag given to an annotation (annotations don't inherit their item's tags; spec §7). */
 export interface AnnotationTag {
