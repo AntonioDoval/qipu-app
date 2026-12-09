@@ -17,7 +17,7 @@ import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
 import { tagAndParents } from '@/lib/tags';
-import type { LibraryQuery } from '@/lib/libraryQuery';
+import { annotationFiltersOn, type LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 import { KindIcon } from './KindIcon';
 import { SettingsMenu } from './SettingsMenu';
@@ -85,7 +85,7 @@ export function Sidebar() {
     go('/library');
   };
   const showTag = (path: string) => {
-    ui.setTag(path);
+    ui.pickTag(path);
     go('/library');
   };
   // The whole library: no project, tag, keyword, kind or search, and out of the trash.
@@ -196,7 +196,7 @@ export function Sidebar() {
                         path={tg.path}
                         label={tg.path.split('/').pop()}
                         color={tagColor(tg.path)}
-                        active={inLibrary && !ui.trash && ui.query.tag === tg.path}
+                        active={inLibrary && !ui.trash && (ui.mode === 'annotations' ? ui.query.annotationTags.includes(tg.path) : ui.query.tag === tg.path)}
                         onClick={() => showTag(tg.path)}
                         size="md"
                       />
@@ -241,7 +241,17 @@ const rowClass =
 
 /** No filter or search on: the library as a whole. */
 function isWholeLibrary(q: LibraryQuery): boolean {
-  return !q.text && !q.fullText && !q.hiddenKinds.length && !q.hiddenTypes.length && !q.projectId && !q.tag && !q.keyword && !Object.keys(q.has).length;
+  return (
+    !q.text &&
+    !q.fullText &&
+    !q.hiddenKinds.length &&
+    !q.hiddenTypes.length &&
+    !q.projectId &&
+    !q.tag &&
+    !q.keyword &&
+    !Object.keys(q.has).length &&
+    !annotationFiltersOn(q)
+  );
 }
 
 function SectionHeader(props: {

@@ -216,3 +216,12 @@ export function commentAt(a: Pick<Annotation, 'kind' | 'position'>): { at: Point
   if (a.kind !== 'comment' || !a.position || !('at' in a.position)) return null;
   return { at: a.position.at, show: a.position.show === 'text' ? 'text' : 'icon' };
 }
+
+/** How high an annotation sits on its page (PDF coordinates: larger = higher), to list them in reading order. */
+export function annotationTop(a: Pick<Annotation, 'kind' | 'position'>): number {
+  if (!a.position) return 0;
+  const comment = commentAt(a);
+  if (comment) return comment.at[1];
+  if ('rects' in a.position) return Math.max(...(a.position.rects as Rect[]).map((r) => r[3]));
+  return drawingTop(a.position as { box?: Rect; paths?: [number, number][][] }) ?? 0;
+}

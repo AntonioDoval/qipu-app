@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Highlighter, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
-import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
+import { getData, itemComment, type Annotation, type AnnotationTag, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -19,7 +19,7 @@ import { citationFor, type NotePart } from '@/lib/noteFrom';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
-import { commentAt, continueHighlight, drawingTop, fragmentsOf, locatorForPages, printedPage, type Point, type Rect } from './geometry';
+import { annotationTop, commentAt, continueHighlight, fragmentsOf, locatorForPages, printedPage, type Point, type Rect } from './geometry';
 import { PaletteDialog } from './PaletteDialog';
 import { exportAnnotations, noteAsComment } from './annotationExport';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
@@ -91,7 +91,7 @@ export function Reader({ item }: { item: Item }) {
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [hitIndex, setHitIndex] = useState(-1);
   const [searching, setSearching] = useState<{ done: number; total: number } | null>(null);
-  const [annotationTags, setAnnotationTags] = useState<{ annotationId: string; tagId: string; inherited: boolean }[]>([]);
+  const [annotationTags, setAnnotationTags] = useState<AnnotationTag[]>([]);
   const undo = useRef<UndoStep[]>([]);
   // Notes made from annotations: which annotations each note came from,
   // and annotations ticked in the list for "Note from these".
@@ -110,7 +110,7 @@ export function Reader({ item }: { item: Item }) {
     () =>
       lib.annotations
         .filter((a) => a.itemId === item.id && !a.deletedAt)
-        .sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || topOf(b) - topOf(a)),
+        .sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || annotationTop(b) - annotationTop(a)),
     [lib.annotations, item.id],
   );
 
@@ -573,18 +573,17 @@ export function Reader({ item }: { item: Item }) {
   const tagPath = useMemo(() => new Map(lib.tags.map((tg) => [tg.id, tg.path])), [lib.tags]);
   const tagsOf = (id: string) => {
     const rows = annotationTags.filter((r) => r.annotationId === id);
-    const own = rows.filter((r) => !r.inherited).map((r) => tagPath.get(r.tagId)).filter((p): p is string => !!p);
-    const inherited = rows.filter((r) => r.inherited).map((r) => tagPath.get(r.tagId)).filter((p): p is string => !!p && !own.includes(p));
-    return { own, inherited };
+    const own = rows.map((r) => tagPath.get(r.tagId)).filter((p): p is string => !!p);
+    return { own };
   };
   const openAnnotation = open ? annotations.find((a) => a.id === open.id) : undefined;
   const annWords = foldText(annQuery).split(/\s+/).filter(Boolean);
   const shown = annotations.filter((a) => {
     if (filter && a.color !== filter) return false;
     if (!annWords.length) return true;
-    const { own, inherited } = tagsOf(a.id);
+    const { own } = tagsOf(a.id);
     const hay = foldText(
-      [a.text, a.kind !== 'highlight' && a.kind !== 'comment' && t(`kind_${a.kind}`), a.locator, ...own.map(tagLabel), ...inherited.map(tagLabel), palette[a.color - 1]?.name]
+      [a.text, a.kind !== 'highlight' && a.kind !== 'comment' && t(`kind_${a.kind}`), a.locator, ...own.map(tagLabel), palette[a.color - 1]?.name]
         .filter(Boolean)
         .join(' '),
     );
@@ -1033,10 +1032,7 @@ export function Reader({ item }: { item: Item }) {
           annotation={openAnnotation}
           anchor={open.anchor}
           palette={palette}
-          {...(() => {
-            const { own, inherited } = tagsOf(openAnnotation.id);
-            return { ownTags: own, inheritedTags: inherited };
-          })()}
+          ownTags={tagsOf(openAnnotation.id).own}
           allTags={lib.tags.map((tg) => tg.path)}
           onColor={(slot) => void recolor(openAnnotation, slot)}
           onText={(text) => editCommentText(openAnnotation, text)}
@@ -1078,13 +1074,6 @@ export function Reader({ item }: { item: Item }) {
 }
 
 /** How high on its page an annotation starts (PDF y is up), to list them in reading order. */
-function topOf(a: Annotation): number {
-  if (!a.position) return 0;
-  const comment = commentAt(a);
-  if (comment) return comment.at[1];
-  if ('rects' in a.position) return Math.max(...(a.position.rects as Rect[]).map((r) => r[3]));
-  return drawingTop(a.position as { box?: Rect; paths?: [number, number][][] }) ?? 0;
-}
 
 /** "PDF page 1 is printed page [17]" (null = automatic: from the PDF or the details' pages). */
 function FirstPagePanel(props: { anchor: DOMRect; current: number | null; suggested: number; onSave: (v: number | null) => void; onClose: () => void }) {

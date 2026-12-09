@@ -5,7 +5,7 @@
 // moving between the library and an open item.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getData, type Annotation, type Item, type ItemLink, type ItemProject, type ItemTag, type Project, type Tag } from '@/data';
+import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemTag, type Project, type Tag } from '@/data';
 import type { LibraryFacts } from '@/lib/libraryQuery';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -19,6 +19,10 @@ interface LibraryState {
   itemTags: ItemTag[];
   itemProjects: ItemProject[];
   annotations: Annotation[];
+  /** Tags given to annotations (their own; no inheritance from the item). */
+  annotationTags: AnnotationTag[];
+  /** Each annotation's tag paths. */
+  tagPathsByAnnotation: Map<string, string[]>;
   /** Links between items: a note's [[links]] (and links added by hand). */
   links: ItemLink[];
   itemById: (id: string) => Item | undefined;
@@ -33,7 +37,7 @@ interface LibraryState {
   upsertAnnotation: (a: Annotation) => void;
   /** Take a deleted annotation out of the shared list. */
   removeAnnotation: (id: string) => void;
-  /** Refresh only tags (e.g. after a note was saved with new #tags). */
+  /** Refresh only tags (e.g. after a note was saved with new #tags, or an annotation was tagged). */
   reloadTags: () => Promise<void>;
   /** Refresh only links (e.g. after a note was saved with new [[links]]). */
   reloadLinks: () => Promise<void>;
@@ -56,12 +60,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [itemTags, setItemTags] = useState<ItemTag[]>([]);
   const [itemProjects, setItemProjects] = useState<ItemProject[]>([]);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
+  const [annotationTags, setAnnotationTags] = useState<AnnotationTag[]>([]);
   const [links, setLinks] = useState<ItemLink[]>([]);
 
   const reload = useCallback(async () => {
     const data = getData();
     try {
-      const [i, p, t, it, ip, an, ln] = await Promise.all([
+      const [i, p, t, it, ip, an, ln, at] = await Promise.all([
         data.listItems(),
         data.listProjects(),
         data.listTags(),
@@ -69,6 +74,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         data.listItemProjects(),
         data.listAnnotations(),
         data.listLinks(),
+        data.listAnnotationTags(),
       ]);
       setItems(i);
       setProjects(p);
@@ -77,6 +83,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setItemProjects(ip);
       setAnnotations(an);
       setLinks(ln);
+      setAnnotationTags(at);
       setError(null);
       setStatus('ready');
     } catch (e) {
@@ -98,9 +105,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const reloadTags = useCallback(async () => {
     const data = getData();
-    const [t, it] = await Promise.all([data.listTags(), data.listItemTags()]);
+    const [t, it, at] = await Promise.all([data.listTags(), data.listItemTags(), data.listAnnotationTags()]);
     setTags(t);
     setItemTags(it);
+    setAnnotationTags(at);
   }, []);
 
   const reloadLinks = useCallback(async () => setLinks(await getData().listLinks()), []);
@@ -145,6 +153,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       itemTags,
       itemProjects,
       annotations,
+      annotationTags,
+      tagPathsByAnnotation: group(annotationTags.map((r) => [r.annotationId, pathById.get(r.tagId) ?? ''] as [string, string])),
       links,
       itemById: (id) => byId.get(id),
       notesAbout: (id) => notesByItem.get(id) ?? [],
@@ -156,7 +166,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       upsertAnnotation,
       removeAnnotation,
     };
-  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, links, reload, upsertItem, reloadTags, reloadLinks, upsertAnnotation, removeAnnotation]);
+  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, reload, upsertItem, reloadTags, reloadLinks, upsertAnnotation, removeAnnotation]);
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

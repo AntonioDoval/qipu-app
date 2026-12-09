@@ -16,7 +16,6 @@ import {
   StorageNotSetUpError,
   type MarkdownCopy,
   type Annotation,
-  type AnnotationTag,
   type Item,
   type ItemDraft,
   type ItemLink,
@@ -508,13 +507,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       annotations = annotations.map((a) => (a.id === id ? { ...a, deletedAt: null } : a));
     },
     async listAnnotationTags() {
-      const own: AnnotationTag[] = annotationTags.map((r) => ({ ...r, inherited: false }));
-      const inherited: AnnotationTag[] = annotations.flatMap((a) =>
-        itemTags
-          .filter((r) => r.itemId === a.itemId && !annotationTags.some((x) => x.annotationId === a.id && x.tagId === r.tagId))
-          .map((r) => ({ annotationId: a.id, tagId: r.tagId, inherited: true })),
-      );
-      return structuredClone([...own, ...inherited]);
+      return structuredClone(annotationTags);
     },
     async setAnnotationTags(annotationId, paths) {
       const wanted = ensureTags(paths).map((t) => t.id);

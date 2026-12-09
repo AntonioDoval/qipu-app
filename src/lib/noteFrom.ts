@@ -76,3 +76,19 @@ function partText(p: NotePart): string {
 export function noteBody(itemTitle: string, parts: NotePart[]): string {
   return [`[[${linkableTitle(itemTitle)}]]`, ...parts.map(partText)].join('\n\n') + '\n\n';
 }
+
+/**
+ * A note from annotations in one or more sources (Annotations mode): for each source, its [[link]]
+ * and then its annotations, as `noteBody` does for one.
+ */
+export function noteBodyFromSources(groups: { itemTitle: string; parts: NotePart[] }[]): string {
+  return groups.map((g) => noteBody(g.itemTitle, g.parts).trimEnd()).join('\n\n') + '\n\n';
+}
+
+/** What an annotation brings into a note when its PDF is not open (a shape gives only its citation). */
+export function notePartOf(a: { id: string; kind: string; text: string | null; locator: string | null }, item: Pick<Item, 'csl' | 'year' | 'title'>): NotePart {
+  const base = { citation: citationFor(item, a.locator), annotationId: a.id };
+  if (a.kind === 'highlight') return { ...base, kind: 'quote', text: a.text ?? '' };
+  if (a.kind === 'comment') return { ...base, kind: 'words', text: a.text ?? '' };
+  return { ...base, kind: 'cite', text: '' };
+}

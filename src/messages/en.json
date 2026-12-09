@@ -152,7 +152,22 @@
     "pdfWith": "With PDF",
     "pdfWithout": "Without PDF",
     "annotationsWith": "With annotations",
-    "annotationsWithout": "Without annotations"
+    "annotationsWithout": "Without annotations",
+    "sourcesSection": "Sources · where to look",
+    "annotationsSection": "Annotations · what to show",
+    "sourceTag": "Source tag",
+    "selectAnnotationHint": "Choose an annotation to see its details.",
+    "annotationCount": "{count, plural, one {# annotation} other {# annotations}}",
+    "searchAnnotationsPlaceholder": "Search the annotations’ text, tags or source",
+    "sourceTagBadge": "Sources: #{tag}",
+    "annotationTagBadge": "Annotations: #{tag}",
+    "colorsBadge": "{count, plural, one {# color} other {# colors}}",
+    "groupHidden": "No {group}",
+    "noAnnotationMatches": "No annotations match.",
+    "noAnnotationsYet": "No annotations yet. Open a PDF and highlight something.",
+    "modeLabel": "What to show",
+    "modeItems": "Items",
+    "modeAnnotations": "Annotations"
   },
   "auth": {
     "signIn": "Sign in",
@@ -589,7 +604,6 @@
     "annotation": "Highlight",
     "close": "Close",
     "removeTag": "Remove “{tag}”",
-    "inherited": "Inherited from the item",
     "addTag": "Add tag…",
     "copy": "Copy with citation",
     "copied": "Quote copied",
@@ -815,5 +829,25 @@
     "leftOut": "{count, plural, one {# reference without a file was left out.} other {# references without a file were left out.}}",
     "failed": "{count, plural, one {# could not be downloaded} other {# could not be downloaded}}: {titles}.",
     "error": "Could not download: {error}"
+  },
+  "annotationsMode": {
+    "noteTitle": "Annotations",
+    "toolbar": "Actions on the ticked annotations",
+    "selected": "{count} ticked",
+    "createNote": "Create note",
+    "clear": "Untick all",
+    "tick": "Tick this annotation",
+    "openPassage": "Open at this passage",
+    "annotationTags": "Annotation tags",
+    "addTag": "tag",
+    "source": "Source",
+    "colors": "Colors",
+    "color": "Color {n}",
+    "types": "Types",
+    "group_highlight": "Highlights",
+    "group_comment": "Comments",
+    "group_shape": "Shapes",
+    "removeFilterTag": "Remove “{tag}” from the filter",
+    "closePicker": "Close"
   }
 }

@@ -105,7 +105,7 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     expect((await a.listProjects()).find((p) => p.id === ch2.id)!.parentId).toBeNull();
   });
 
-  it('annotations inherit their item’s tags', async () => {
+  it('annotations have only their own tags (no inheritance from the item)', async () => {
     const item = await a.createItem({ kind: 'bibliography', type: 'book', title: 'Argonauts', csl: {} });
     await a.setItemTags(item.id, ['exchange/kula']);
     const hl = await a.createAnnotation({
@@ -115,8 +115,8 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     await a.setAnnotationTags(hl.id, ['circulation']);
     const tags = await a.listTags();
     const effective = (await a.listAnnotationTags()).filter((r) => r.annotationId === hl.id)
-      .map((r) => `${tags.find((t) => t.id === r.tagId)!.path}:${r.inherited}`).sort();
-    expect(effective).toEqual(['circulation:false', 'exchange/kula:true']);
+      .map((r) => tags.find((t) => t.id === r.tagId)!.path).sort();
+    expect(effective).toEqual(['circulation']);
     await a.deleteAnnotation(hl.id);
     expect((await a.listAnnotations(item.id))).toHaveLength(0);
     await a.restoreAnnotation(hl.id);

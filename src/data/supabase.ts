@@ -1024,17 +1024,10 @@ export function createSupabaseData(
     async listAnnotationTags() {
       const rows = await fetchAll(
         (from, to) =>
-          client
-            .from('annotation_tags_effective')
-            .select('annotation_id, tag_id, inherited')
-            .order('annotation_id')
-            .order('tag_id')
-            .range(from, to),
+          client.from('annotation_tags').select('annotation_id, tag_id').order('annotation_id').order('tag_id').range(from, to),
         'load annotation tags',
       );
-      return rows
-        .filter((r) => r.annotation_id && r.tag_id)
-        .map((r) => ({ annotationId: r.annotation_id!, tagId: r.tag_id!, inherited: !!r.inherited }));
+      return rows.map((r) => ({ annotationId: r.annotation_id, tagId: r.tag_id }));
     },
 
     async setAnnotationTags(annotationId, paths) {

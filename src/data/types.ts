@@ -258,11 +258,10 @@ export interface AnnotationDraft {
 
 export type AnnotationPatch = Partial<Pick<AnnotationDraft, 'color' | 'position' | 'locator' | 'text'>>;
 
-/** A tag on an annotation: its own, or inherited from its item. */
+/** A tag given to an annotation (annotations don't inherit their item's tags; spec §7). */
 export interface AnnotationTag {
   annotationId: string;
   tagId: string;
-  inherited: boolean;
 }
 
 export interface ItemTag {

@@ -83,7 +83,7 @@ export function useDownload() {
               notesOn: (annotationId: string) => notes.filter((n) => links.get(n.id)?.includes(annotationId)).map(noteAsComment),
               ownTags: (annotationId: string) =>
                 annotationTags
-                  .filter((r) => r.annotationId === annotationId && !r.inherited)
+                  .filter((r) => r.annotationId === annotationId)
                   .map((r) => tagPath.get(r.tagId))
                   .filter((p): p is string => !!p),
             };

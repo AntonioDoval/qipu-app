@@ -3,6 +3,7 @@ import { createMemoryData } from '@/data/memory';
 import type { Item, Project } from '@/data/types';
 import {
   DEFAULT_QUERY,
+  filterAnnotations,
   filterItems,
   nextSort,
   projectAndDescendants,
@@ -132,5 +133,43 @@ describe('searchSuggestions', () => {
     ]);
     expect(searchSuggestions('  ', ['andes'], tree)).toEqual([]);
     expect(searchSuggestions('#and', ['andes'], [])).toEqual([{ kind: 'tag', path: 'andes', label: 'andes' }]);
+  });
+});
+
+describe('annotations mode', () => {
+  it('item filters choose the sources, annotation filters the annotations (own tags only)', async () => {
+    const data = createMemoryData();
+    const all = await data.listItems();
+    const annotations = await data.listAnnotations();
+    const kula = annotations.find((a) => a.text?.startsWith('The Kula'))!;
+    const articles = annotations.find((a) => a.text?.startsWith('Each of these'))!;
+    const rosa = annotations.find((a) => a.text?.startsWith('Acá nadie'))!;
+    await data.setAnnotationTags(kula.id, ['exchange/kula']);
+    await data.setAnnotationTags(rosa.id, ['debt']);
+    const tags = await data.listTags();
+    const pathById = new Map(tags.map((t) => [t.id, t.path]));
+    const byAnnotation = new Map<string, string[]>();
+    for (const r of await data.listAnnotationTags()) byAnnotation.set(r.annotationId, [...(byAnnotation.get(r.annotationId) ?? []), pathById.get(r.tagId)!]);
+    // This sample has its own ids: its own lookups.
+    const tagPathsByItem = new Map<string, string[]>();
+    for (const r of await data.listItemTags()) tagPathsByItem.set(r.itemId, [...(tagPathsByItem.get(r.itemId) ?? []), pathById.get(r.tagId)!]);
+    const own = { ...facts, tagPathsByItem, projectIdsByItem: new Map(), projects: [] };
+    const run = (patch: Partial<LibraryQuery>) => {
+      const q = query(patch);
+      const sources = sortItems(filterItems(all, { ...q, text: '' }, own), q.sort);
+      return filterAnnotations(annotations, sources, q, byAnnotation).map((a) => a.id);
+    };
+
+    // A parent tag includes its children; the source's own tags don't count (Argonauts is tagged exchange/kula).
+    expect(run({ annotationTags: ['exchange'] })).toEqual([kula.id]);
+    expect(run({ annotationTags: ['exchange', 'debt'] }).sort()).toEqual([kula.id, rosa.id].sort());
+    // Sources: only bibliography → Rosa's interview (a source) is out.
+    expect(run({ annotationTags: ['exchange', 'debt'], hiddenKinds: ['source'] })).toEqual([kula.id]);
+    // Source tag (the item filter) + colors + text.
+    expect(run({ tag: 'exchange' })).toContain(articles.id);
+    expect(run({ colors: [3] }).sort()).toEqual([articles.id, rosa.id].sort());
+    expect(run({ text: 'fia' })).toEqual([rosa.id]);
+    expect(run({ text: 'malinowski' }).sort()).toEqual(annotations.filter((a) => a.itemId === kula.itemId).map((a) => a.id).sort());
+    expect(run({ hiddenAnnotationGroups: ['highlight'] }).every((id) => annotations.find((a) => a.id === id)!.kind !== 'highlight')).toBe(true);
   });
 });

@@ -1,12 +1,23 @@
-// Which items the library list shows, and in what order. Pure functions (no screen, no database),
-// so the rules are tested on their own (libraryQuery.test.ts).
+// Which items (or, in Annotations mode, which annotations) the library list shows, and in what
+// order. Pure functions (no screen, no database), so the rules are tested on their own
+// (libraryQuery.test.ts).
+//
+// Annotations mode (spec §7): the item filters choose the SOURCES (where to look; a matrix's rows),
+// the annotation filters choose the ANNOTATIONS (what to show; a matrix's columns). Annotations
+// have only their own tags (no inheritance from their item).
 
-import { itemComment, type Item, type ItemKind, type Project, type SearchHit } from '@/data/types';
+import { itemComment, type Annotation, type AnnotationKind, type ColorSlot, type Item, type ItemKind, type Project, type SearchHit } from '@/data/types';
 import { foldText } from './format';
 import { isTagUnder, tagLabel } from './tags';
 import { hasKeyword, itemKeywords } from './keywords';
 
 export type HasFilter = 'pdf' | 'annotations';
+/** What the library lists: items, or the annotations in them. */
+export type LibraryMode = 'items' | 'annotations';
+/** Annotation types as the filter groups them: highlights, comments, and shapes (square, circle, star, pen). */
+export type AnnotationGroup = 'highlight' | 'comment' | 'shape';
+export const ANNOTATION_GROUPS: AnnotationGroup[] = ['highlight', 'comment', 'shape'];
+export const annotationGroup = (kind: AnnotationKind): AnnotationGroup => (kind === 'highlight' || kind === 'comment' ? kind : 'shape');
 /** "With" or "without" (a PDF, annotations); not set = either. */
 export type HasState = 'yes' | 'no';
 
@@ -29,6 +40,12 @@ export interface LibraryQuery {
   /** A document keyword (the quiet layer under tags). */
   keyword: string | null;
   has: Partial<Record<HasFilter, HasState>>;
+  /** Annotations mode: annotations with any of these tags (a tag includes its child tags); none = all. */
+  annotationTags: string[];
+  /** Annotations mode: only these colors; none = all. */
+  colors: ColorSlot[];
+  /** Annotations mode: annotation types turned off. */
+  hiddenAnnotationGroups: AnnotationGroup[];
   sort: { key: SortKey; dir: SortDir };
 }
 
@@ -41,6 +58,9 @@ export const DEFAULT_QUERY: LibraryQuery = {
   tag: null,
   keyword: null,
   has: {},
+  annotationTags: [],
+  colors: [],
+  hiddenAnnotationGroups: [],
   sort: { key: 'created', dir: 'desc' },
 };
 
@@ -167,4 +187,40 @@ export function searchSuggestions(text: string, tagPaths: string[], projects: Pr
   const tags = best(tagPaths.map((path): Suggestion & { kind: 'tag' } => ({ kind: 'tag', path, label: tagLabel(path) })));
   const projs = best(projects.filter((p) => !p.archived).map((p): Suggestion & { kind: 'project' } => ({ kind: 'project', id: p.id, label: pathOf(p) })));
   return [...tags, ...projs];
+}
+
+/** The annotation filters in use (Annotations mode). */
+export function annotationFiltersOn(q: LibraryQuery): boolean {
+  return !!(q.annotationTags.length || q.colors.length || q.hiddenAnnotationGroups.length);
+}
+
+/**
+ * Annotations mode: the annotations in the sources the item filters choose, that pass the
+ * annotation filters. Typing searches the annotation's text (a comment's words), page, tags and
+ * its source's title and authors. In the order given by `sources` (sorted items), then page, then
+ * place on the page (`topOf`: higher on the page first, PDF coordinates).
+ */
+export function filterAnnotations(
+  annotations: Annotation[],
+  sources: Item[],
+  q: LibraryQuery,
+  tagPathsByAnnotation: Map<string, string[]>,
+  topOf: (a: Annotation) => number = () => 0,
+): Annotation[] {
+  const order = new Map(sources.map((s, i) => [s.id, i]));
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  const words = foldText(q.text).split(/\s+/).filter(Boolean);
+  return annotations
+    .filter((a) => {
+      const source = byId.get(a.itemId);
+      if (!source || a.deletedAt) return false;
+      if (q.hiddenAnnotationGroups.includes(annotationGroup(a.kind))) return false;
+      if (q.colors.length && !q.colors.includes(a.color)) return false;
+      const tags = tagPathsByAnnotation.get(a.id) ?? [];
+      if (q.annotationTags.length && !tags.some((path) => q.annotationTags.some((t) => isTagUnder(path, t)))) return false;
+      if (!words.length) return true;
+      const haystack = foldText(`${a.text ?? ''} ${a.locator ?? ''} ${tags.map(tagLabel).join(' ')} ${source.title} ${source.creatorsText}`);
+      return words.every((w) => haystack.includes(w));
+    })
+    .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)! || (a.page ?? 0) - (b.page ?? 0) || topOf(b) - topOf(a) || a.createdAt.localeCompare(b.createdAt));
 }

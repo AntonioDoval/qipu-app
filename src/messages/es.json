@@ -152,7 +152,22 @@
     "pdfWith": "Con PDF",
     "pdfWithout": "Sin PDF",
     "annotationsWith": "Con anotaciones",
-    "annotationsWithout": "Sin anotaciones"
+    "annotationsWithout": "Sin anotaciones",
+    "sourcesSection": "Fuentes · dónde buscar",
+    "annotationsSection": "Anotaciones · qué mostrar",
+    "sourceTag": "Etiqueta de la fuente",
+    "selectAnnotationHint": "Elegí una anotación para ver sus detalles.",
+    "annotationCount": "{count, plural, one {# anotación} other {# anotaciones}}",
+    "searchAnnotationsPlaceholder": "Buscar en el texto de las anotaciones, sus etiquetas o su fuente",
+    "sourceTagBadge": "Fuentes: #{tag}",
+    "annotationTagBadge": "Anotaciones: #{tag}",
+    "colorsBadge": "{count, plural, one {# color} other {# colores}}",
+    "groupHidden": "Sin {group}",
+    "noAnnotationMatches": "Ninguna anotación coincide.",
+    "noAnnotationsYet": "Todavía no hay anotaciones. Abrí un PDF y resaltá algo.",
+    "modeLabel": "Qué mostrar",
+    "modeItems": "Ítems",
+    "modeAnnotations": "Anotaciones"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -589,7 +604,6 @@
     "annotation": "Resaltado",
     "close": "Cerrar",
     "removeTag": "Quitar «{tag}»",
-    "inherited": "Heredada del ítem",
     "addTag": "Agregar etiqueta…",
     "copy": "Copiar con cita",
     "copied": "Cita copiada",
@@ -815,5 +829,25 @@
     "leftOut": "{count, plural, one {# referencia sin archivo quedó afuera.} other {# referencias sin archivo quedaron afuera.}}",
     "failed": "{count, plural, one {# no se pudo descargar} other {# no se pudieron descargar}}: {titles}.",
     "error": "No se pudo descargar: {error}"
+  },
+  "annotationsMode": {
+    "noteTitle": "Anotaciones",
+    "toolbar": "Acciones sobre las anotaciones marcadas",
+    "selected": "{count, plural, one {# marcada} other {# marcadas}}",
+    "createNote": "Crear nota",
+    "clear": "Desmarcar",
+    "tick": "Marcar esta anotación",
+    "openPassage": "Abrir en este pasaje",
+    "annotationTags": "Etiquetas de la anotación",
+    "addTag": "etiqueta",
+    "source": "Fuente",
+    "colors": "Colores",
+    "color": "Color {n}",
+    "types": "Tipos",
+    "group_highlight": "Resaltados",
+    "group_comment": "Comentarios",
+    "group_shape": "Formas",
+    "removeFilterTag": "Quitar “{tag}” del filtro",
+    "closePicker": "Cerrar"
   }
 }

@@ -15,13 +15,13 @@ export interface PickOption {
 export function SearchPick(props: {
   options: PickOption[];
   placeholder: string;
-  /** "Create tag «x»" */
-  createLabel: (text: string) => string;
+  /** "Create tag «x»" (leave out, with onCreate, for a pick-only list). */
+  createLabel?: (text: string) => string;
   emptyLabel: string;
   icon: React.ReactNode;
   busy?: boolean;
   onPick: (option: PickOption) => void;
-  onCreate: (text: string) => void;
+  onCreate?: (text: string) => void;
 }) {
   const [text, setText] = useState('');
   const [index, setIndex] = useState(0);
@@ -30,12 +30,12 @@ export function SearchPick(props: {
     const list = q ? props.options.filter((o) => foldText(o.label).includes(q)) : props.options;
     return [...list].sort((a, b) => Number(!foldText(b.label).startsWith(q)) - Number(!foldText(a.label).startsWith(q)) || a.label.localeCompare(b.label));
   }, [props.options, q]);
-  const canCreate = !!q && !props.options.some((o) => foldText(o.label) === q);
+  const canCreate = !!props.onCreate && !!q && !props.options.some((o) => foldText(o.label) === q);
   const rows = matches.length + (canCreate ? 1 : 0);
   const choose = (i: number) => {
     if (props.busy) return;
     if (i < matches.length) props.onPick(matches[i]);
-    else if (canCreate) props.onCreate(text.trim());
+    else if (canCreate) props.onCreate?.(text.trim());
   };
 
   return (
@@ -85,7 +85,7 @@ export function SearchPick(props: {
               className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-accent ${index === matches.length ? 'bg-softer' : ''}`}
             >
               <Plus size={13} className="shrink-0" />
-              <span className="truncate">{props.createLabel(text.trim())}</span>
+              <span className="truncate">{props.createLabel?.(text.trim())}</span>
             </button>
           </li>
         )}

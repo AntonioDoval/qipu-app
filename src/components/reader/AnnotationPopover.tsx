@@ -1,6 +1,6 @@
 "use client";
 
-// What a click on an annotation opens: change color, tags (own + inherited from the item),
+// What a click on an annotation opens: change color, tags,
 // make a note from it (or open the notes made from it), copy with citation, delete.
 // For a comment, also its words (typed right here) and how it shows: text on the page or an icon.
 
@@ -17,7 +17,6 @@ export function AnnotationPopover(props: {
   anchor: DOMRect;
   palette: PaletteSlot[];
   ownTags: string[];
-  inheritedTags: string[];
   allTags: string[];
   onColor: (slot: ColorSlot) => void;
   /** Comments: their words, and text-on-the-page or icon. */
@@ -149,15 +148,6 @@ export function AnnotationPopover(props: {
             onRemove={() => props.onTags(props.ownTags.filter((x) => x !== p))}
             removeLabel={t("removeTag", { tag: tagLabel(p) })}
           />
-        ))}
-        {props.inheritedTags.map((p) => (
-          <span
-            key={p}
-            title={t("inherited")}
-            className="rounded-full border border-dashed border-dust px-2 py-px text-[0.85em] text-stone"
-          >
-            {tagLabel(p)}
-          </span>
         ))}
       </div>
       <form

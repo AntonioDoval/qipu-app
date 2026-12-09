@@ -3,14 +3,20 @@
 // The library's Filter panel: the three kinds as equal buttons (on/off), each with a list of its
 // types underneath (all ticked by default; tick one or several), and "Has": PDF and annotations,
 // each any / with / without (e.g. "without PDF" to find references still to complete).
+// In Annotations mode (spec §7) these become "Sources · where to look" (plus a source tag), and a
+// second section "Annotations · what to show" adds annotation tags, colors and types.
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown } from '@/components/ui/icons';
+import { ChevronDown, Plus, TagIcon, X } from '@/components/ui/icons';
+import { SearchPick } from '@/components/ui/SearchPick';
+import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
+import { usePalette } from '@/components/reader/usePalette';
 import { KindIcon } from '@/components/shell/KindIcon';
-import type { ItemKind } from '@/data';
+import type { ColorSlot, ItemKind } from '@/data';
 import { foldText } from '@/lib/format';
-import { typeKey, type HasFilter, type HasState } from '@/lib/libraryQuery';
+import { ANNOTATION_GROUPS, typeKey, type HasFilter, type HasState } from '@/lib/libraryQuery';
+import { tagLabel } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
 import { useTypeLabel } from './labels';
@@ -50,6 +56,7 @@ export function FilterPanel() {
   const { query } = ui;
   const kindTypes = useKindTypes();
   const [openKind, setOpenKind] = useState<ItemKind | null>(null);
+  const annotationsMode = ui.mode === 'annotations';
 
   const shownOf = (kind: ItemKind) => (kindTypes.get(kind) ?? []).filter((x) => !query.hiddenTypes.includes(typeKey(kind, x.type)));
   const label = 'font-mono text-[10.5px] uppercase tracking-wider text-sage';
@@ -57,7 +64,7 @@ export function FilterPanel() {
   return (
     <div className="flex flex-col gap-3 text-[13px]">
       <div className="flex flex-col gap-1.5">
-        <span className={label}>{t('show')}</span>
+        <span className={label}>{annotationsMode ? t('sourcesSection') : t('show')}</span>
         <div className="grid grid-cols-3 gap-1.5">
           {FILTER_KINDS.map((k) => {
             const on = !query.hiddenKinds.includes(k);
@@ -105,13 +112,24 @@ export function FilterPanel() {
 
       <div className="flex flex-col gap-1.5">
         <span className={label}>{t('has')}</span>
-        {HAS.map((h) => (
+        {HAS.filter((h) => !(annotationsMode && h === 'annotations')).map((h) => (
           <div key={h} className="flex items-center justify-between gap-2">
             <span>{t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}</span>
             <HasChoice value={query.has[h] ?? null} onChange={(v) => ui.setHas(h, v)} name={t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')} />
           </div>
         ))}
       </div>
+
+      {annotationsMode && (
+        <>
+          <TagFilter
+            title={t('sourceTag')}
+            paths={query.tag ? [query.tag] : []}
+            onChange={(paths) => ui.setTag(paths[paths.length - 1] ?? null)}
+          />
+          <AnnotationFilters />
+        </>
+      )}
     </div>
   );
 }
@@ -171,6 +189,103 @@ function HasChoice({ value, onChange, name }: { value: HasState | null; onChange
           {text}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Annotations mode: what to show (a matrix's columns): annotation tags, colors, types. */
+function AnnotationFilters() {
+  const t = useTranslations('library');
+  const tA = useTranslations('annotationsMode');
+  const ui = useLibraryUI();
+  const { query } = ui;
+  const { palette } = usePalette();
+  return (
+    <div className="flex flex-col gap-2 border-t border-dust pt-3">
+      <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('annotationsSection')}</span>
+      <TagFilter title={tA('annotationTags')} paths={query.annotationTags} onChange={ui.setAnnotationTags} several />
+      <div className="flex items-center justify-between gap-2">
+        <span>{tA('colors')}</span>
+        <div className="flex gap-1">
+          {palette.map((p, i) => {
+            const slot = (i + 1) as ColorSlot;
+            const on = query.colors.includes(slot);
+            return (
+              <button
+                key={slot}
+                type="button"
+                aria-pressed={on}
+                onClick={() => ui.toggleColor(slot)}
+                title={p.name ?? String(slot)}
+                aria-label={p.name ?? tA('color', { n: slot })}
+                className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-transparent aria-pressed:border-ink"
+              >
+                <span className="h-4 w-4 rounded-full" style={{ background: p.color }} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span>{tA('types')}</span>
+        <div className="flex gap-1">
+          {ANNOTATION_GROUPS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={!query.hiddenAnnotationGroups.includes(g)}
+              onClick={() => ui.toggleAnnotationGroup(g)}
+              className="rounded-md border border-dust px-2 py-0.5 text-[12px] text-stone aria-pressed:border-accent2 aria-pressed:bg-softer aria-pressed:text-ink"
+            >
+              {tA(`group_${g}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Tags chosen for a filter, removable, with "+ tag" opening a search over the existing tags. */
+function TagFilter(props: { title: string; paths: string[]; onChange: (paths: string[]) => void; several?: boolean }) {
+  const tA = useTranslations('annotationsMode');
+  const tBatch = useTranslations('batch');
+  const lib = useLibrary();
+  const tagColor = useTagColor();
+  const [adding, setAdding] = useState(false);
+  const { paths, onChange } = props;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="mr-1">{props.title}</span>
+        {paths.map((p) => (
+          <TagBadge key={p} path={p} label={tagLabel(p)} color={tagColor(p)} size="md" onRemove={() => onChange(paths.filter((x) => x !== p))} removeLabel={tA('removeFilterTag', { tag: tagLabel(p) })} />
+        ))}
+        {(props.several || paths.length === 0) && !adding && (
+          <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 rounded-full px-2 py-px text-[12px] text-accent hover:bg-softer">
+            <Plus size={12} /> {tA('addTag')}
+          </button>
+        )}
+        {adding && (
+          <button type="button" onClick={() => setAdding(false)} aria-label={tA('closePicker')} className="ml-auto rounded p-0.5 text-sage hover:text-ink">
+            <X size={13} />
+          </button>
+        )}
+      </div>
+      {adding && (
+        <div className="rounded-md border border-dust bg-surface p-2">
+          <SearchPick
+            options={lib.tags.filter((tg) => !paths.includes(tg.path)).map((tg) => ({ id: tg.path, label: tg.path }))}
+            placeholder={tBatch('tagSearch')}
+            emptyLabel={tBatch('noTags')}
+            icon={<TagIcon size={13} />}
+            onPick={(o) => {
+              setAdding(false);
+              onChange(props.several ? [...paths, o.id] : [o.id]);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

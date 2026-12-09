@@ -16,7 +16,10 @@ import { getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort, splitSnippet } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
-import { filterItems, searchSuggestions, sortItems, typeKey, type SortKey, type Suggestion } from '@/lib/libraryQuery';
+import { annotationFiltersOn, filterAnnotations, filterItems, searchSuggestions, sortItems, typeKey, type SortKey, type Suggestion } from '@/lib/libraryQuery';
+import { annotationTop } from '@/components/reader/geometry';
+import { AnnotationList } from './annotations/AnnotationList';
+import { AnnotationPanel } from './annotations/AnnotationPanel';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
@@ -68,6 +71,7 @@ export function LibraryView() {
   const t = useTranslations('library');
   const tCol = useTranslations('columns');
   const tKinds = useTranslations('kinds');
+  const tA = useTranslations('annotationsMode');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const ui = useLibraryUI();
@@ -102,6 +106,15 @@ export function LibraryView() {
     const filtered = filterItems(lib.items, query, { ...lib.facts, fullTextHits: ui.fullTextHits });
     return sortItems(filtered, query.sort);
   }, [ui.trash, ui.trashItems, lib.items, lib.facts, query, ui.fullTextHits]);
+
+  // Annotations mode (spec §7): the item filters choose the sources, the annotation filters what to show.
+  const annotationsMode = ui.mode === 'annotations' && !ui.trash;
+  const visibleAnnotations = useMemo(() => {
+    if (!annotationsMode) return [];
+    const sources = sortItems(filterItems(lib.items, { ...query, text: '', fullText: null }, { ...lib.facts, fullTextHits: null }), query.sort);
+    return filterAnnotations(lib.annotations, sources, query, lib.tagPathsByAnnotation, annotationTop);
+  }, [annotationsMode, lib.items, lib.facts, lib.annotations, lib.tagPathsByAnnotation, query]);
+  const selectedAnnotation = annotationsMode ? visibleAnnotations.find((a) => a.id === ui.selectedAnnotationId) ?? null : null;
 
   const checkedItems = visible.filter((i) => checked.has(i.id));
   const allChecked = visible.length > 0 && checkedItems.length === visible.length;
@@ -146,9 +159,21 @@ export function LibraryView() {
     const shown = all.filter((x) => !query.hiddenTypes.includes(typeKey(k, x.type))).length;
     return shown < all.length ? [{ kind: k, shown, total: all.length, types: all.map((x) => x.type) }] : [];
   });
-  const activeFilters = !!(query.hiddenKinds.length || narrowed.length || query.projectId || query.tag || query.keyword || hasSet.length);
+  const activeFilters = !!(
+    query.hiddenKinds.length ||
+    narrowed.length ||
+    query.projectId ||
+    query.tag ||
+    query.keyword ||
+    hasSet.length ||
+    (ui.mode === 'annotations' && annotationFiltersOn(query))
+  );
   // The filter button counts what its panel sets (kinds turned off, types narrowed, "has"); tags and projects show as badges.
-  const filterCount = query.hiddenKinds.length + narrowed.length + hasSet.length;
+  const filterCount =
+    query.hiddenKinds.length +
+    narrowed.length +
+    hasSet.length +
+    (ui.mode === 'annotations' ? (query.tag ? 1 : 0) + query.annotationTags.length + query.colors.length + query.hiddenAnnotationGroups.length : 0);
 
   // Suggestions under the search bar: tags and projects whose name matches, to use as filters.
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -159,7 +184,7 @@ export function LibraryView() {
   );
   const showSuggestions = suggestOpen && suggestions.length > 0;
   const pickSuggestion = (s: Suggestion) => {
-    if (s.kind === 'tag') ui.setTag(s.path);
+    if (s.kind === 'tag') ui.pickTag(s.path);
     else ui.setProject(s.id);
     ui.setText('');
     setSuggestIndex(-1);
@@ -179,7 +204,8 @@ export function LibraryView() {
       if (showSuggestions && suggestIndex >= 0) pickSuggestion(suggestions[suggestIndex]);
       else {
         setSuggestOpen(false);
-        void ui.runFullText();
+        // Annotations are searched as you type; Enter's full-text search is for items.
+        if (!annotationsMode) void ui.runFullText();
       }
     }
     if (e.key === 'Escape') {
@@ -188,7 +214,13 @@ export function LibraryView() {
     }
   };
 
-  const panel = selected ? (
+  const panel = annotationsMode ? (
+    selectedAnnotation ? (
+      <AnnotationPanel annotation={selectedAnnotation} />
+    ) : (
+      <p className="text-[13px] italic text-sage">{t('selectAnnotationHint')}</p>
+    )
+  ) : selected ? (
     <ItemDetails item={selected} inTrash={ui.trash} />
   ) : (
     <p className="text-[13px] italic text-sage">{t('selectHint')}</p>
@@ -199,7 +231,12 @@ export function LibraryView() {
       {/* Heading */}
       <div className="flex items-baseline gap-3 border-b border-dust px-5 py-2 md:px-6">
         <h1 className="font-display text-[18px] font-medium">{heading}</h1>
-        {lib.status === 'ready' && <span className="text-[12.5px] text-sage">{t('count', { count: visible.length })}</span>}
+        {!ui.trash && <ModeSwitch />}
+        {lib.status === 'ready' && (
+          <span className="text-[12.5px] text-sage">
+            {annotationsMode ? t('annotationCount', { count: visibleAnnotations.length }) : t('count', { count: visible.length })}
+          </span>
+        )}
         {ui.trash ? (
           <div className="ml-auto flex items-center gap-2 self-center">
             <TrashFolderLink />
@@ -281,8 +318,8 @@ export function LibraryView() {
               aria-controls="qipu-search-suggestions"
               aria-activedescendant={showSuggestions && suggestIndex >= 0 ? `qipu-suggestion-${suggestIndex}` : undefined}
               onKeyDown={onSearchKey}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchPlaceholder')}
+              placeholder={annotationsMode ? t('searchAnnotationsPlaceholder') : t('searchPlaceholder')}
+              aria-label={annotationsMode ? t('searchAnnotationsPlaceholder') : t('searchPlaceholder')}
               className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
             />
             {query.text && (
@@ -331,7 +368,7 @@ export function LibraryView() {
             )}
             buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
             align="right"
-            panelClassName="w-80"
+            panelClassName={annotationsMode ? 'max-h-[80vh] w-80 overflow-y-auto' : 'w-80'}
           >
             <FilterPanel />
           </Popover>
@@ -339,7 +376,7 @@ export function LibraryView() {
           <Popover
             button={() => <Columns3 size={15} />}
             buttonLabel={t('columns')}
-            buttonClassName="hidden rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink md:block"
+            buttonClassName={`hidden rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink ${annotationsMode ? '' : 'md:block'}`}
             align="right"
             panelClassName="w-52"
           >
@@ -378,7 +415,7 @@ export function LibraryView() {
         </div>
       )}
 
-      {checkedItems.length > 0 && <BatchBar items={checkedItems} onClear={() => setChecked(new Set())} />}
+      {!annotationsMode && checkedItems.length > 0 && <BatchBar items={checkedItems} onClear={() => setChecked(new Set())} />}
 
       {/* Active filters as removable badges */}
       {!ui.trash && (activeFilters || query.fullText) && (
@@ -387,7 +424,26 @@ export function LibraryView() {
             <Badge key={k} onRemove={() => ui.toggleKind(k)}>{t('kindHidden', { kind: tKinds(k) })}</Badge>
           ))}
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
-          {query.tag && <Badge onRemove={() => ui.setTag(null)}>#{tagLabel(query.tag)}</Badge>}
+          {query.tag && (
+            <Badge onRemove={() => ui.setTag(null)}>{annotationsMode ? t('sourceTagBadge', { tag: tagLabel(query.tag) }) : `#${tagLabel(query.tag)}`}</Badge>
+          )}
+          {annotationsMode && (
+            <>
+              {query.annotationTags.map((p) => (
+                <Badge key={p} onRemove={() => ui.setAnnotationTags(query.annotationTags.filter((x) => x !== p))}>
+                  {t('annotationTagBadge', { tag: tagLabel(p) })}
+                </Badge>
+              ))}
+              {query.colors.length > 0 && (
+                <Badge onRemove={() => query.colors.forEach((c) => ui.toggleColor(c))}>{t('colorsBadge', { count: query.colors.length })}</Badge>
+              )}
+              {query.hiddenAnnotationGroups.map((g) => (
+                <Badge key={g} onRemove={() => ui.toggleAnnotationGroup(g)}>
+                  {t('groupHidden', { group: tA(`group_${g}`) })}
+                </Badge>
+              ))}
+            </>
+          )}
           {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
           {narrowed.map((n) => (
             <Badge key={n.kind} onRemove={() => ui.setShownTypes(n.kind, n.types, n.types)}>
@@ -441,7 +497,26 @@ export function LibraryView() {
         )}
         {query.fullText && ui.searchStatus === 'error' && <p className="px-6 py-3 text-[13px] text-danger">{t('searchError')}</p>}
 
-        {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
+        {lib.status === 'ready' && annotationsMode && visibleAnnotations.length === 0 && (
+          <div className="mx-auto mt-12 flex max-w-md flex-col items-center gap-3 px-6 text-center text-[14px] text-sage">
+            <p className="italic">{lib.annotations.length ? t('noAnnotationMatches') : t('noAnnotationsYet')}</p>
+            {(activeFilters || query.text) && (
+              <button
+                type="button"
+                onClick={() => {
+                  ui.clearFilters();
+                  ui.clearFullText();
+                }}
+                className="text-[13px] text-accent hover:underline"
+              >
+                {t('clearFilters')}
+              </button>
+            )}
+          </div>
+        )}
+        {lib.status === 'ready' && annotationsMode && visibleAnnotations.length > 0 && <AnnotationList annotations={visibleAnnotations} />}
+
+        {lib.status === 'ready' && !annotationsMode && !ui.trash && lib.items.length === 0 && (
           <div className="mx-auto mt-16 flex max-w-md flex-col items-center gap-3 px-6 text-center">
             <Inbox size={36} className="text-stone" />
             <h2 className="font-display text-[19px] font-medium">{t('emptyTitle')}</h2>
@@ -449,7 +524,7 @@ export function LibraryView() {
           </div>
         )}
 
-        {lib.status === 'ready' && visible.length === 0 && (ui.trash || lib.items.length > 0) && ui.searchStatus !== 'searching' && (
+        {lib.status === 'ready' && !annotationsMode && visible.length === 0 && (ui.trash || lib.items.length > 0) && ui.searchStatus !== 'searching' && (
           <div className="mx-auto mt-12 flex max-w-md flex-col items-center gap-3 px-6 text-center text-[14px] text-sage">
             <p className="italic">{ui.trash ? t('trashEmpty') : t('noMatches')}</p>
             {!ui.trash && (activeFilters || query.text) && (
@@ -467,7 +542,7 @@ export function LibraryView() {
           </div>
         )}
 
-        {lib.status === 'ready' && visible.length > 0 && (
+        {lib.status === 'ready' && !annotationsMode && visible.length > 0 && (
           <table
             className="w-full table-fixed border-collapse"
             style={{ fontSize: rows.size, ['--row-pad' as string]: `${rows.pad}px` }}
@@ -558,6 +633,28 @@ export function LibraryView() {
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
     </ViewWithPanel>
+  );
+}
+
+/** Items | Annotations: what the library lists (spec §7). */
+function ModeSwitch() {
+  const t = useTranslations('library');
+  const ui = useLibraryUI();
+  return (
+    <div role="radiogroup" aria-label={t('modeLabel')} className="flex gap-0.5 self-center rounded-md bg-sand p-0.5">
+      {(['items', 'annotations'] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={ui.mode === m}
+          onClick={() => ui.setMode(m)}
+          className="rounded px-2 py-0.5 text-[12.5px] text-sage aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+        >
+          {t(m === 'items' ? 'modeItems' : 'modeAnnotations')}
+        </button>
+      ))}
+    </div>
   );
 }
 

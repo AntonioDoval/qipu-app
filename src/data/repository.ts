@@ -177,7 +177,7 @@ export interface QipuData {
   /** Soft delete, so Undo can bring it back. */
   deleteAnnotation(id: string): Promise<void>;
   restoreAnnotation(id: string): Promise<void>;
-  /** Own and inherited (from the item) tags of every annotation. */
+  /** The tags given to every annotation (no inheritance from the item; spec §7). */
   listAnnotationTags(): Promise<AnnotationTag[]>;
   setAnnotationTags(annotationId: string, paths: string[]): Promise<void>;
   /** Attach a note to highlights; returns the note's attached highlight ids. */
