@@ -1,8 +1,8 @@
 -- Migration 010: a note can be a text note, a matrix or a canvas, and nothing else.
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'm1@example.com');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c7', 'm1@example.com');
 
 set role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c7', false);
 insert into public.items (kind, type, title, body, metadata)
   values ('note', 'matrix', 'Matriz', '', '{"matrix": {"columns": ["familia"]}}');
 
