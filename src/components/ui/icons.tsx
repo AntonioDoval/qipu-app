@@ -32,6 +32,10 @@ export const DriveIcon = styled(L.HardDrive);
 export const OpenExternalIcon = styled(L.ExternalLink);
 /** A PDF file (the library's "Has" column, attach and import). */
 export const PdfIcon = styled(L.FileText);
+/** A matrix: a note of type matrix (§7C). */
+export const MatrixIcon = styled(L.Table2);
+/** A canvas: a note of type canvas (§7D, coming later). */
+export const CanvasIcon = styled(L.LayoutDashboard);
 
 /** One icon per kind of item. */
 export const KIND_ICONS: Record<ItemKind, LucideIcon> = { bibliography: BibliographyIcon, source: SourceIcon, note: NoteIcon };
@@ -40,11 +44,12 @@ export const KIND_ICONS: Record<ItemKind, LucideIcon> = { bibliography: Bibliogr
  * every bibliography item is a page. Put 'book' back in to show books as a book again.
  */
 const BOOK_TYPES = new Set<string>();
-/** Which icon an item gets: its kind's, or the book for the types in BOOK_TYPES. */
-export function iconKey(kind: ItemKind, type?: string): ItemKind | 'book' {
+/** Which icon an item gets: its kind's, the book for the types in BOOK_TYPES, or a matrix's or canvas's. */
+export function iconKey(kind: ItemKind, type?: string): ItemKind | 'book' | 'matrix' | 'canvas' {
+  if (kind === 'note' && (type === 'matrix' || type === 'canvas')) return type;
   return kind === 'bibliography' && type && BOOK_TYPES.has(type) ? 'book' : kind;
 }
-export const ITEM_ICONS: Record<ItemKind | 'book', LucideIcon> = { ...KIND_ICONS, book: BookIcon };
+export const ITEM_ICONS: Record<ReturnType<typeof iconKey>, LucideIcon> = { ...KIND_ICONS, book: BookIcon, matrix: MatrixIcon, canvas: CanvasIcon };
 /** Their colors (Tailwind classes generated from tokens.ts). */
 export const KIND_COLORS: Record<ItemKind, string> = { bibliography: 'text-kind-bibliography', source: 'text-kind-source', note: 'text-kind-note' };
 

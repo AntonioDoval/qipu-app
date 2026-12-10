@@ -16,6 +16,7 @@ import { noteDraft, pastedTextDraft } from '@/lib/markdownCopies';
 import { zip } from '@/lib/zip';
 import { useLibrary } from './LibraryProvider';
 import { useTypeLabel } from './labels';
+import { useMatrixFiles } from '@/components/matrix/useMatrixFiles';
 
 /** How many files are fetched from Drive at once. */
 const AT_ONCE = 4;
@@ -27,7 +28,7 @@ export function canDownload(item: Item): boolean {
   return item.kind === 'note' || isText(item) || isPdf(item);
 }
 
-function save(blob: Blob, name: string) {
+export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -48,6 +49,7 @@ export function useDownload() {
   const tBackup = useTranslations('backup');
   const lib = useLibrary();
   const typeLabel = useTypeLabel();
+  const matrixFiles = useMatrixFiles();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -94,7 +96,7 @@ export function useDownload() {
 
       const fileOf = async (item: Item): Promise<{ name: string; data: Uint8Array }> => {
         if (item.kind === 'note') {
-          const d = noteDraft(item, projectsOf(item.id), tBackup('untitled'));
+          const d = noteDraft(item, projectsOf(item.id), tBackup('untitled'), matrixFiles);
           return { name: d.name, data: encoder.encode(d.content) };
         }
         if (isText(item)) {
@@ -136,9 +138,9 @@ export function useDownload() {
 
       if (ready.length === 1 && chosen.length === 1) {
         const [f] = ready;
-        save(new Blob([f.data as Uint8Array<ArrayBuffer>], { type: f.name.endsWith('.pdf') ? 'application/pdf' : 'text/markdown;charset=utf-8' }), f.name);
+        saveFile(new Blob([f.data as Uint8Array<ArrayBuffer>], { type: f.name.endsWith('.pdf') ? 'application/pdf' : 'text/markdown;charset=utf-8' }), f.name);
       } else {
-        save(zip(ready), `Qipu_${today()}.zip`);
+        saveFile(zip(ready), `Qipu_${today()}.zip`);
       }
       const parts = [t('done', { count: ready.length })];
       if (left) parts.push(t('leftOut', { count: left }));

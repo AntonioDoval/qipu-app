@@ -6,14 +6,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, BibliographyIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, TrashIcon, X } from '@/components/ui/icons';
+import { ArrowDown, ArrowLeft, ArrowUp, BibliographyIcon, CanvasIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, MatrixIcon, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, TrashIcon, X } from '@/components/ui/icons';
 import { Loading } from '@/components/ui/Loading';
 import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { getData, storedFolderUrl, type Item } from '@/data';
+import { getData, storedFolderUrl, type Item, type ItemKind } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort, splitSnippet } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
@@ -36,6 +36,8 @@ import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
+import { matrixFromQuery } from '@/lib/matrix';
+import { useNewMatrix } from '@/components/matrix/useNewMatrix';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
 const COLUMN_WIDTH: Record<Column, string> = {
@@ -101,6 +103,19 @@ export function LibraryView() {
       toast(e instanceof Error ? e.message : String(e));
     }
   };
+
+  const newMatrix = useNewMatrix();
+  const tM = useTranslations('matrix');
+  // Each kind's types in the library (to turn the search's hidden types into a matrix's chosen ones).
+  const typeKeysByKind = useMemo(() => {
+    const out = new Map<ItemKind, string[]>();
+    for (const i of lib.items) {
+      const key = typeKey(i.kind, i.type);
+      const list = out.get(i.kind) ?? [];
+      if (!list.includes(key)) out.set(i.kind, [...list, key]);
+    }
+    return out;
+  }, [lib.items]);
 
   const visible = useMemo(() => {
     if (ui.trash) return sortItems(ui.trashItems, query.sort);
@@ -238,6 +253,16 @@ export function LibraryView() {
             {annotationsMode ? t('annotationCount', { count: visibleAnnotations.length }) : t('count', { count: visible.length })}
           </span>
         )}
+        {annotationsMode && lib.status === 'ready' && (
+          <button
+            type="button"
+            onClick={() => void newMatrix(matrixFromQuery(query, typeKeysByKind, lib))}
+            title={tM('fromSearchHint')}
+            className="flex items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-softer"
+          >
+            <MatrixIcon size={14} /> {tM('fromSearch')}
+          </button>
+        )}
         {ui.trash ? (
           <div className="ml-auto flex items-center gap-2 self-center">
             <TrashFolderLink />
@@ -257,12 +282,14 @@ export function LibraryView() {
             >
               {(close) => (
                 <div role="menu" className="flex flex-col">
-                  <MenuItem
-                    icon={<NoteIcon size={15} className="text-kind-note" />}
-                    label={t('addNote')}
-                    onClick={() => {
+                  <NoteChoice
+                    onText={() => {
                       close();
                       void newNote();
+                    }}
+                    onMatrix={() => {
+                      close();
+                      void newMatrix();
                     }}
                   />
                   <MenuItem
@@ -655,9 +682,32 @@ function ModeSwitch() {
   );
 }
 
-function MenuItem(props: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void }) {
+/** "Note" in the Add menu asks which kind: a text note, a matrix or (later) a canvas. */
+function NoteChoice({ onText, onMatrix }: { onText: () => void; onMatrix: () => void }) {
+  const t = useTranslations('library');
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <MenuItem icon={<NoteIcon size={15} className="text-kind-note" />} label={t('addNote')} hint={`${t('noteText')} · ${t('noteMatrix')} · ${t('noteCanvas')}`} onClick={() => setAsking(true)} />;
   return (
-    <button type="button" role="menuitem" onClick={props.onClick} className="flex items-start gap-2.5 rounded-md px-2.5 py-2 text-left text-[13.5px] hover:bg-softer">
+    <div className="flex flex-col rounded-md bg-cream pb-1">
+      <button type="button" onClick={() => setAsking(false)} className="flex items-center gap-1 px-2.5 pb-1 pt-2 text-[11.5px] text-sage hover:text-ink">
+        <ArrowLeft size={12} /> {t('noteBack')}
+      </button>
+      <MenuItem icon={<NoteIcon size={15} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={onText} />
+      <MenuItem icon={<MatrixIcon size={15} className="text-kind-note" />} label={t('noteMatrix')} hint={t('noteMatrixHint')} onClick={onMatrix} />
+      <MenuItem icon={<CanvasIcon size={15} className="text-stone" />} label={t('noteCanvas')} hint={t('noteCanvasHint')} disabled onClick={() => undefined} />
+    </div>
+  );
+}
+
+function MenuItem(props: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={props.disabled}
+      onClick={props.onClick}
+      className="flex items-start gap-2.5 rounded-md px-2.5 py-2 text-left text-[13.5px] hover:bg-softer disabled:text-stone disabled:hover:bg-transparent"
+    >
       <span className="mt-0.5">{props.icon}</span>
       <span className="flex flex-col">
         {props.label}

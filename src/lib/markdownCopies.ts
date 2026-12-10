@@ -11,7 +11,8 @@
 //     - Thesis
 //   ---
 // Tags are not repeated (they are #tags in the text); the passages a note was made from are already
-// in the text as citations with links.
+// in the text as citations with links. A matrix (§7C) also carries `qipu-type: matrix` and its row,
+// column and cell settings, and its text is the table, made fresh each time (see `matrix.ts`).
 //
 // A pasted text (next to the PDFs in the Qipu folder). Both kinds wait in Qipu/Papelera while the
 // item is in Qipu's trash. A pasted text's details are not in its text, so the
@@ -20,6 +21,7 @@
 // comment (the person's general comment on it) when it has one.
 
 import { itemComment, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
+import { isMatrix, matrixSettings, matrixYaml } from './matrix';
 import { storedFileName } from './fileName';
 import { docsUrl, googleDocLink } from './googleDocs';
 
@@ -81,11 +83,27 @@ function withHeader(lines: string[], text: string | null): string {
   return body ? `${header}\n${body}${body.endsWith('\n') ? '' : '\n'}` : header;
 }
 
-export function noteMarkdown(note: Pick<Item, 'id' | 'body' | 'createdAt' | 'updatedAt'>, projects: string[]): string {
+type NoteForCopy = Pick<Item, 'id' | 'body' | 'createdAt' | 'updatedAt'> & Partial<Pick<Item, 'kind' | 'type' | 'metadata'>>;
+
+/** What a matrix's copy needs besides the note: its table now, and project names. */
+export interface MatrixCopyContext {
+  table: (note: Item) => string;
+  projectName: (id: string) => string | null;
+}
+
+export function noteMarkdown(note: NoteForCopy, projects: string[], matrix?: MatrixCopyContext): string {
   const p = noteProperties(note, projects);
+  const asMatrix = !!matrix && !!note.kind && !!note.type && isMatrix({ kind: note.kind, type: note.type });
+  const settings = matrix && asMatrix ? matrixSettings({ metadata: note.metadata ?? {} }) : null;
   return withHeader(
-    [...field('qipu-id', p['qipu-id'], true), ...field('created', localStamp(p.created), true), ...field('updated', localStamp(p.updated), true), ...field('projects', p.projects)],
-    note.body,
+    [
+      ...field('qipu-id', p['qipu-id'], true),
+      ...(settings && matrix ? matrixYaml(settings, settings.rows.projectId ? matrix.projectName(settings.rows.projectId) : null) : []),
+      ...field('created', localStamp(p.created), true),
+      ...field('updated', localStamp(p.updated), true),
+      ...field('projects', p.projects),
+    ],
+    settings && matrix ? matrix.table(note as Item) : note.body,
   );
 }
 
@@ -145,12 +163,8 @@ export function fingerprint(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-export function noteDraft(
-  note: Pick<Item, 'id' | 'title' | 'body' | 'createdAt' | 'updatedAt' | 'deletedAt'>,
-  projects: string[],
-  untitled: string,
-): MarkdownCopyDraft {
-  const content = noteMarkdown(note, projects);
+export function noteDraft(note: NoteForCopy & Pick<Item, 'title' | 'deletedAt'>, projects: string[], untitled: string, matrix?: MatrixCopyContext): MarkdownCopyDraft {
+  const content = noteMarkdown(note, projects, matrix);
   return { kind: 'note', itemId: note.id, name: noteFileName(note.title, untitled), content, hash: fingerprint(content), trashed: !!note.deletedAt };
 }
 

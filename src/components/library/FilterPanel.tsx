@@ -247,7 +247,7 @@ function AnnotationFilters() {
 }
 
 /** Tags chosen for a filter, removable, with "+ tag" opening a search over the existing tags. */
-function TagFilter(props: { title: string; paths: string[]; onChange: (paths: string[]) => void; several?: boolean }) {
+export function TagFilter(props: { title: string; paths: string[]; onChange: (paths: string[]) => void; several?: boolean }) {
   const tA = useTranslations('annotationsMode');
   const tBatch = useTranslations('batch');
   const lib = useLibrary();

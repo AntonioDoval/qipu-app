@@ -2,12 +2,14 @@
 
 // The library in Annotations mode (spec §7): the annotations that pass the filters, grouped under
 // their source (as a matrix's rows will be). Click selects (details in the right panel), double-click
-// opens the reader at that passage. Tick several to make a note from them.
+// opens the reader at that passage. Tick several to make a note or a matrix from them.
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { MessageSquare, NoteIcon, X } from '@/components/ui/icons';
+import { MatrixIcon, MessageSquare, NoteIcon, X } from '@/components/ui/icons';
+import { useNewMatrix } from '@/components/matrix/useNewMatrix';
+import { matrixFromAnnotations } from '@/lib/matrix';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import type { Annotation, Item } from '@/data';
@@ -27,6 +29,8 @@ export function AnnotationList({ annotations }: { annotations: Annotation[] }) {
   const { palette } = usePalette();
   const tagColor = useTagColor();
   const makeNote = useNoteFromAnnotations();
+  const newMatrix = useNewMatrix();
+  const tM = useTranslations('matrix');
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
@@ -68,6 +72,18 @@ export function AnnotationList({ annotations }: { annotations: Annotation[] }) {
             className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] text-ink hover:bg-sand disabled:opacity-40"
           >
             <NoteIcon size={14} /> {t('createNote')}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              void newMatrix(matrixFromAnnotations(chosen, lib.tagPathsByAnnotation)).finally(() => setBusy(false));
+            }}
+            title={tM('fromSearchHint')}
+            className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] text-ink hover:bg-sand disabled:opacity-40"
+          >
+            <MatrixIcon size={14} /> {tM('create')}
           </button>
           <button type="button" onClick={() => setChecked(new Set())} aria-label={t('clear')} title={t('clear')} className="ml-auto rounded-md p-1 text-sage hover:bg-sand hover:text-ink">
             <X size={15} />

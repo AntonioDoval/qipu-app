@@ -18,6 +18,8 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { backupPlan, noteDraft, pastedTextDraft } from '@/lib/markdownCopies';
+import { useMatrixFiles } from '@/components/matrix/useMatrixFiles';
+import { isMatrix } from '@/lib/matrix';
 
 const AFTER_CHANGE_MS = 4000;
 
@@ -64,12 +66,14 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
   const running = useRef(false);
   const again = useRef(false);
   const blockedAt = useRef(0);
+  const matrixFiles = useMatrixFiles();
   // The latest library and labels, read when a run starts.
   const snapshot = () => ({
     lib,
     names: { notes: t('notesFolder'), trash: t('trashFolder') },
     untitled: t('untitled'),
     typeLabel: (type: string) => (tTypes.has(type) ? tTypes(type) : type),
+    matrix: matrixFiles,
   });
   const latest = useRef(snapshot());
   useEffect(() => {
@@ -85,7 +89,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     running.current = true;
     const data = getData();
     try {
-      const { lib: l, names, untitled, typeLabel } = latest.current;
+      const { lib: l, names, untitled, typeLabel, matrix } = latest.current;
       if (!files.current || manual) {
         files.current = new Map((await data.listMarkdownCopies()).map((f) => [f.itemId, f]));
         publish();
@@ -100,7 +104,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
       const projectsOf = (id: string) =>
         [...(l.facts.projectIdsByItem.get(id) ?? [])].map((p) => projectName.get(p)).filter((x): x is string => !!x);
       const drafts = [
-        ...notes.map((n) => noteDraft(n, projectsOf(n.id), untitled)),
+        ...notes.map((n) => noteDraft(n, projectsOf(n.id), untitled, matrix)),
         ...texts.map((i) =>
           pastedTextDraft(i, { typeLabel: typeLabel(i.type), tags: (l.facts.tagPathsByItem.get(i.id) ?? []).filter(Boolean), projects: projectsOf(i.id) }),
         ),
@@ -165,14 +169,17 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads the latest values through a ref
   }, [folderId]);
 
-  // Once the library is loaded, and a few seconds after items, titles, tags, projects or the trash change.
+  // Once the library is loaded, and a few seconds after items, titles, tags, projects or the trash change
+  // (and annotations or their tags, when there are matrices: their tables follow them).
   const ready = lib.status === 'ready';
+  const hasMatrices = lib.items.some((i) => isMatrix(i) && !i.deletedAt);
+  const matrixInputs = hasMatrices ? [lib.annotations, lib.annotationTags] : null;
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => void run(false), AFTER_CHANGE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads the latest values through a ref
-  }, [ready, lib.items, lib.projects, lib.itemProjects, lib.itemTags, lib.tags]);
+  }, [ready, lib.items, lib.projects, lib.itemProjects, lib.itemTags, lib.tags, matrixInputs?.[0], matrixInputs?.[1]]);
 
   return (
     <BackupContext.Provider value={{ status, runNow: () => void run(true), fileOf: (itemId) => copies.get(itemId) ?? null }}>

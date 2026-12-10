@@ -248,7 +248,7 @@ For academic writing: everything about a theme in one place. Matrices and canvas
   - **Sources · where to look** (→ rows): kinds and types, project, **source tags**, with/without PDF.
   - **Annotations · what to show** (→ columns): **annotation tags** (several = any of them; a tag includes its child tags), color, type (highlight, comment, shape).
 - Typing searches the annotations' text and comments. In Annotations mode, clicking a tag in the sidebar sets an annotation tag.
-- Clicking an annotation opens the reader at that passage. Tick several → **Create from these** (below). **Create matrix from this search** turns the current filters into a matrix (it opens the matrix setup first).
+- Clicking an annotation opens the reader at that passage. Tick several → **Create from these** (below: for now **Create note** and **Matrix**). **Create matrix from this search** (next to the count) turns the current filters into a matrix and opens it with its setup panel: kinds and types → rows, project and source tag → rows, annotation tags → columns (without any, the four tags most used in the results), colors, types and the typed words → cell filters.
 
 ### B. Create from annotations
 From the reader's popover, the reader's Annotations panel or Annotations mode: **Create** asks **Text note · Matrix · Canvas**.
@@ -264,7 +264,8 @@ From the reader's popover, the reader's Annotations panel or Annotations mode: *
 - **Cell comments:** hidden by default; **+ comment** shows on hover; a **Show comments** switch for the whole matrix. A comment whose row or column disappears goes to **Comments without a cell** (never lost).
 - **Setup panel** (from a search, from annotations, or a new empty matrix): sources for rows, tags for columns (suggested from the results, with counts), cell filters.
 - **Dynamic:** tag a new annotation and it appears. **Freeze** (a static, editable snapshot) is designed for but not offered yet.
-- **Files:** shown in Qipu as a table; saved as one **`.md`** in `Drive/Qipu/Notes/` (file over app): YAML properties with `qipu-id`, `qipu-type: matrix`, the row and column settings and `updated`, then a Markdown table (source as `[[link]]`, annotations as "text" (p. N), several separated by `<br>`, comments in italics). Written by Qipu (edits made to the file in Drive don't come back, as for notes). **Download** also offers **CSV**.
+- **Files:** shown in Qipu as a table; saved as one **`.md`** in `Drive/Qipu/Notes/` (file over app): YAML properties with `qipu-id`, `qipu-type: matrix`, the row and column settings and `updated`, then a Markdown table (source as "Mayer 2002" above its `[[link]]`, annotations as "text" (p. N), several separated by `<br>`, comments in italics; a `#word` or `[[…]]` inside a quote is escaped, so it never becomes a tag or link of the matrix). Rows added or taken out by hand are written as their Qipu ids. Written by Qipu, made fresh from the library each time (edits made to the file in Drive don't come back, as for notes). **Download** offers the same **.md** or a **CSV** (UTF-8, one cell per source and tag, several annotations on separate lines inside the cell, comments in [brackets]).
+- **Built (2026-12-10):** the table with a sticky source column and tag headers; the toolbar (Show comments, Hide empty rows, Sort by author/year/title, Download); the setup panel (tab **Setup**, next to **Info**): rows (kinds, types, project, source tags, added by hand, taken out with **Put back**), columns (add, ↑ ↓, remove, with counts; suggested tags from these sources' annotations), cells (colors, types, words). Taking a row out with its × adds it to *Taken out* (or just unadds it when it was only added by hand). A hidden comment shows as a small speech bubble in its cell. A matrix is a note of type `matrix` (migration 010 allows `matrix` and `canvas` as note types); its settings live in the note's metadata and its text is the table, kept current while it is open.
 
 ```yaml
 rows:
@@ -288,7 +289,7 @@ cells:
 
 ### E. Build order
 1. Tag inheritance off + Annotations mode in the Library search.
-2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas.
+2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas. **Done 2026-12-10**, except **Create** in the reader's popover and Annotations panel (still makes a text note).
 3. Canvases.
 Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§11), charts.
 
