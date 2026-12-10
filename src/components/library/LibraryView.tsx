@@ -36,8 +36,8 @@ import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
-import { matrixFromQuery } from '@/lib/matrix';
-import { useNewMatrix } from '@/components/matrix/useNewMatrix';
+import { isMatrix, matrixFromQuery, rowsFromQuery, searchFromQuery } from '@/lib/matrix';
+import { useAddSearchColumn, useNewMatrix } from '@/components/matrix/useNewMatrix';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
 const COLUMN_WIDTH: Record<Column, string> = {
@@ -105,6 +105,7 @@ export function LibraryView() {
   };
 
   const newMatrix = useNewMatrix();
+  const addSearchColumn = useAddSearchColumn();
   const tM = useTranslations('matrix');
   // Each kind's types in the library (to turn the search's hidden types into a matrix's chosen ones).
   const typeKeysByKind = useMemo(() => {
@@ -262,6 +263,47 @@ export function LibraryView() {
           >
             <MatrixIcon size={14} /> {tM('fromSearch')}
           </button>
+        )}
+        {annotationsMode && lib.status === 'ready' && (query.text.trim() || query.annotationTags.length > 0 || query.colors.length > 0) && (
+          <Popover
+            buttonLabel={tM('asColumn')}
+            buttonClassName="flex items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-softer"
+            button={() => (
+              <>
+                <Search size={13} /> {tM('asColumn')}
+              </>
+            )}
+            panelClassName="w-72 p-1.5"
+          >
+            {(close) => (
+              <div role="menu" className="flex max-h-80 flex-col overflow-y-auto">
+                <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] text-stone">{tM('asColumnHint')}</p>
+                {lib.items
+                  .filter((i) => isMatrix(i) && !i.deletedAt)
+                  .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+                  .map((m) => (
+                    <MenuItem
+                      key={m.id}
+                      icon={<MatrixIcon size={15} className="text-kind-note" />}
+                      label={m.title}
+                      onClick={() => {
+                        close();
+                        void addSearchColumn(m.id, searchFromQuery(query), rowsFromQuery(query, typeKeysByKind));
+                      }}
+                    />
+                  ))}
+                <MenuItem
+                  icon={<Plus size={15} className="text-accent" />}
+                  label={tM('asColumnNew')}
+                  hint={tM('asColumnNewHint')}
+                  onClick={() => {
+                    close();
+                    void addSearchColumn(null, searchFromQuery(query), rowsFromQuery(query, typeKeysByKind));
+                  }}
+                />
+              </div>
+            )}
+          </Popover>
         )}
         {ui.trash ? (
           <div className="ml-auto flex items-center gap-2 self-center">

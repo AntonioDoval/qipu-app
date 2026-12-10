@@ -10,6 +10,7 @@ import { itemComment, type Annotation, type AnnotationKind, type ColorSlot, type
 import { foldText } from './format';
 import { isTagUnder, tagLabel } from './tags';
 import { hasKeyword, itemKeywords } from './keywords';
+import { matchesSearch, parseSearch } from './searchWords';
 
 export type HasFilter = 'pdf' | 'annotations';
 /** What the library lists: items, or the annotations in them. */
@@ -197,7 +198,7 @@ export function annotationFiltersOn(q: LibraryQuery): boolean {
 /**
  * Annotations mode: the annotations in the sources the item filters choose, that pass the
  * annotation filters. Typing searches the annotation's text (a comment's words), page, tags and
- * its source's title and authors. In the order given by `sources` (sorted items), then page, then
+ * its source's title and authors (commas for alternatives, "quotes" for phrases: searchWords.ts). In the order given by `sources` (sorted items), then page, then
  * place on the page (`topOf`: higher on the page first, PDF coordinates).
  */
 export function filterAnnotations(
@@ -209,7 +210,7 @@ export function filterAnnotations(
 ): Annotation[] {
   const order = new Map(sources.map((s, i) => [s.id, i]));
   const byId = new Map(sources.map((s) => [s.id, s]));
-  const words = foldText(q.text).split(/\s+/).filter(Boolean);
+  const words = parseSearch(q.text);
   return annotations
     .filter((a) => {
       const source = byId.get(a.itemId);
@@ -219,8 +220,7 @@ export function filterAnnotations(
       const tags = tagPathsByAnnotation.get(a.id) ?? [];
       if (q.annotationTags.length && !tags.some((path) => q.annotationTags.some((t) => isTagUnder(path, t)))) return false;
       if (!words.length) return true;
-      const haystack = foldText(`${a.text ?? ''} ${a.locator ?? ''} ${tags.map(tagLabel).join(' ')} ${source.title} ${source.creatorsText}`);
-      return words.every((w) => haystack.includes(w));
+      return matchesSearch(`${a.text ?? ''} ${a.locator ?? ''} ${tags.map(tagLabel).join(' ')} ${source.title} ${source.creatorsText}`, words);
     })
     .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)! || (a.page ?? 0) - (b.page ?? 0) || topOf(b) - topOf(a) || a.createdAt.localeCompare(b.createdAt));
 }

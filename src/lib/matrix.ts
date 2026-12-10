@@ -1,5 +1,5 @@
-// Matrices (spec §7C): a note whose rows are sources, whose columns are tags, and whose cells hold
-// the annotations from that source with that tag. Dynamic: computed from the library each time.
+// Matrices (spec §7C): a note whose rows are sources, whose columns are tags or searches, and whose
+// cells hold the annotations from that source with that tag (or that match that search). Dynamic: computed from the library each time.
 // Its settings are kept in the note's metadata; its text (body) is the table in Markdown, so the
 // copy in Drive/Qipu/Notes is a plain .md file any app can open (file over app).
 
@@ -8,11 +8,12 @@ import { annotationGroup, projectAndDescendants, typeKey, type AnnotationGroup, 
 import { isTagUnder, tagLabel } from '@/lib/tags';
 import { authorsShort, foldText } from '@/lib/format';
 import { citationFor } from '@/lib/noteFrom';
+import { matchesSearch, parseSearch } from '@/lib/searchWords';
 
 export const MATRIX_TYPE = 'matrix';
 
 export interface MatrixComment {
-  /** The row's item id and the column's tag path. */
+  /** The row's item id and the column (a tag path, or a search column's key). */
   row: string;
   column: string;
   text: string;
@@ -33,17 +34,63 @@ export interface MatrixSettings {
     hideEmpty: boolean;
     sort: 'author' | 'year' | 'title';
   };
-  /** Tag paths, in order. A column includes the tag's child tags. */
+  /**
+   * The columns, in order: tag paths (a tag includes its child tags) and search columns' keys
+   * ("#search-…", which no tag path can be; see `searches`).
+   */
   columns: string[];
+  /** Search columns by key. Kept after their column is removed while a comment still refers to them. */
+  searches: Record<string, MatrixSearch>;
   /** Which annotations go in the cells (from the search the matrix was made from). */
   cells: { colors: ColorSlot[]; hiddenGroups: AnnotationGroup[]; text: string };
   showComments: boolean;
   comments: MatrixComment[];
 }
 
+/** A column made from a search: words (see searchWords.ts) and, optionally, annotation tags (any of them), colors and types. */
+export interface MatrixSearch {
+  name: string;
+  text: string;
+  tags: string[];
+  colors: ColorSlot[];
+  hiddenGroups: AnnotationGroup[];
+}
+
+export const EMPTY_SEARCH: MatrixSearch = { name: '', text: '', tags: [], colors: [], hiddenGroups: [] };
+const SEARCH_KEY = '#search-';
+export const isSearchColumn = (column: string) => column.startsWith(SEARCH_KEY);
+
+/** A column's heading: the tag ("ayni"), or the search's name (its words or tags when unnamed). */
+export function columnLabel(settings: MatrixSettings, column: string, unnamed = '…'): string {
+  if (!isSearchColumn(column)) return tagLabel(column);
+  const s = settings.searches[column];
+  return s?.name.trim() || s?.text.trim() || s?.tags.map(tagLabel).join(', ') || unnamed;
+}
+
+/** Adds a search column at the end; returns the new settings and its key. */
+export function addSearchColumn(settings: MatrixSettings, search: MatrixSearch): { settings: MatrixSettings; key: string } {
+  const key = `${SEARCH_KEY}${crypto.randomUUID().slice(0, 8)}`;
+  return { key, settings: { ...settings, columns: [...settings.columns, key], searches: { ...settings.searches, [key]: search } } };
+}
+
+/** Removes a column. A search's definition stays while a comment refers to it (so the comment keeps its heading). */
+export function removeColumn(settings: MatrixSettings, column: string): MatrixSettings {
+  const columns = settings.columns.filter((c) => c !== column);
+  if (!isSearchColumn(column) || settings.comments.some((c) => c.column === column)) return { ...settings, columns };
+  const searches = { ...settings.searches };
+  delete searches[column];
+  return { ...settings, columns, searches };
+}
+
+/** The library's Annotations search as a search column: its words, annotation tags, colors and types. */
+export function searchFromQuery(q: Pick<LibraryQuery, 'text' | 'annotationTags' | 'colors' | 'hiddenAnnotationGroups'>): MatrixSearch {
+  return { name: '', text: q.text.trim(), tags: [...q.annotationTags], colors: [...q.colors], hiddenGroups: [...q.hiddenAnnotationGroups] };
+}
+
 export const EMPTY_MATRIX: MatrixSettings = {
   rows: { kinds: [], types: [], projectId: null, sourceTags: [], added: [], excluded: [], hideEmpty: false, sort: 'author' },
   columns: [],
+  searches: {},
   cells: { colors: [], hiddenGroups: [], text: '' },
   showComments: false,
   comments: [],
@@ -58,6 +105,7 @@ export function matrixSettings(item: Pick<Item, 'metadata'>): MatrixSettings {
     rows: { ...EMPTY_MATRIX.rows, ...(m.rows ?? {}) },
     cells: { ...EMPTY_MATRIX.cells, ...(m.cells ?? {}) },
     columns: m.columns ?? [],
+    searches: Object.fromEntries(Object.entries(m.searches ?? {}).map(([k, v]) => [k, { ...EMPTY_SEARCH, ...v }])),
     comments: m.comments ?? [],
   };
 }
@@ -107,23 +155,34 @@ export function inCells(a: Annotation, settings: MatrixSettings): boolean {
   if (a.deletedAt) return false;
   if (c.colors.length && !c.colors.includes(a.color)) return false;
   if (c.hiddenGroups.includes(annotationGroup(a.kind))) return false;
-  const words = foldText(c.text).split(/\s+/).filter(Boolean);
-  return !words.length || words.every((w) => foldText(a.text ?? '').includes(w));
+  return matchesSearch(a.text ?? '', parseSearch(c.text));
+}
+
+/** Which annotations a column takes: those with its tag (or a child tag), or those that match its search. */
+export function columnTest(settings: MatrixSettings, column: string, tagsOf: (a: Annotation) => string[]): (a: Annotation) => boolean {
+  if (!isSearchColumn(column)) return (a) => tagsOf(a).some((t) => isTagUnder(t, column));
+  const s = settings.searches[column];
+  if (!s) return () => false;
+  const words = parseSearch(s.text);
+  return (a) =>
+    (!s.colors.length || s.colors.includes(a.color)) &&
+    !s.hiddenGroups.includes(annotationGroup(a.kind)) &&
+    (!s.tags.length || tagsOf(a).some((t) => s.tags.some((tag) => isTagUnder(t, tag)))) &&
+    matchesSearch(a.text ?? '', words);
 }
 
 export type MatrixCells = Map<string, Map<string, Annotation[]>>;
 
-/** row id → column tag → annotations (in page order). An annotation with two column tags is in both. */
+/** row id → column → annotations (in page order). An annotation can be in several columns. */
 export function matrixCells(settings: MatrixSettings, rows: Item[], annotations: Annotation[], tagPathsByAnnotation: Map<string, string[]>): MatrixCells {
   const rowIds = new Set(rows.map((r) => r.id));
   const out: MatrixCells = new Map(rows.map((r) => [r.id, new Map(settings.columns.map((c) => [c, [] as Annotation[]]))]));
   const sorted = annotations
     .filter((a) => rowIds.has(a.itemId) && inCells(a, settings))
     .sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || a.createdAt.localeCompare(b.createdAt));
-  for (const a of sorted) {
-    const tags = tagPathsByAnnotation.get(a.id) ?? [];
-    for (const column of settings.columns) if (tags.some((t) => isTagUnder(t, column))) out.get(a.itemId)!.get(column)!.push(a);
-  }
+  const tagsOf = (a: Annotation) => tagPathsByAnnotation.get(a.id) ?? [];
+  const tests = settings.columns.map((column) => [column, columnTest(settings, column, tagsOf)] as const);
+  for (const a of sorted) for (const [column, takes] of tests) if (takes(a)) out.get(a.itemId)!.get(column)!.push(a);
   return out;
 }
 
@@ -166,13 +225,18 @@ export function buildMatrix(settings: MatrixSettings, lib: MatrixLibrary) {
  * annotation tags the columns (or, without any, the tags most used in the results), and its colors,
  * types and text the cell filters.
  */
-export function matrixFromQuery(q: LibraryQuery, typeKeysByKind: Map<ItemKind, string[]>, lib: MatrixLibrary): MatrixSettings {
+/** The rows of a matrix from the library's source filters (kinds, types, project, source tag). */
+export function rowsFromQuery(q: LibraryQuery, typeKeysByKind: Map<ItemKind, string[]>): MatrixSettings['rows'] {
   const kinds = (['bibliography', 'source'] as const).filter((k) => !q.hiddenKinds.includes(k));
   const anyTypeHidden = kinds.some((k) => (typeKeysByKind.get(k) ?? []).some((t) => q.hiddenTypes.includes(t)));
   const types = anyTypeHidden ? kinds.flatMap((k) => (typeKeysByKind.get(k) ?? []).filter((t) => !q.hiddenTypes.includes(t))) : [];
+  return { ...EMPTY_MATRIX.rows, kinds, types, projectId: q.projectId, sourceTags: q.tag ? [q.tag] : [] };
+}
+
+export function matrixFromQuery(q: LibraryQuery, typeKeysByKind: Map<ItemKind, string[]>, lib: MatrixLibrary): MatrixSettings {
   const base: MatrixSettings = {
     ...EMPTY_MATRIX,
-    rows: { ...EMPTY_MATRIX.rows, kinds, types, projectId: q.projectId, sourceTags: q.tag ? [q.tag] : [] },
+    rows: rowsFromQuery(q, typeKeysByKind),
     cells: { colors: [...q.colors], hiddenGroups: [...q.hiddenAnnotationGroups], text: q.text.trim() },
   };
   if (q.annotationTags.length) return { ...base, columns: [...q.annotationTags] };
@@ -208,7 +272,7 @@ const pipeSafe = (s: string) => s.replace(/\|/g, '\\|').replace(/\n+/g, ' ');
 export function matrixMarkdown(settings: MatrixSettings, rows: Item[], cells: MatrixCells, ctx: MatrixExportContext): string {
   const visible = settings.rows.hideEmpty ? rows.filter((r) => !rowIsEmpty(cells, r.id)) : rows;
   const comment = (row: string, column: string) => settings.comments.find((c) => c.row === row && c.column === column && c.text.trim())?.text.trim();
-  const head = `| ${[ctx.sourceLabel, ...settings.columns.map(tagLabel)].map(pipeSafe).join(' | ')} |`;
+  const head = `| ${[ctx.sourceLabel, ...settings.columns.map((c) => columnLabel(settings, c))].map(pipeSafe).join(' | ')} |`;
   const rule = `| ${['---', ...settings.columns.map(() => '---')].join(' | ')} |`;
   const lines = visible.map((r) => {
     const parts = settings.columns.map((col) => {
@@ -223,7 +287,7 @@ export function matrixMarkdown(settings: MatrixSettings, rows: Item[], cells: Ma
     return `| ${[label && label !== r.title ? `${pipeSafe(label)}<br>${link}` : link, ...parts].join(' | ')} |`;
   });
   const orphans = orphanComments(settings, rows);
-  const tail = orphans.length ? `\n\n## ${ctx.orphansLabel}\n\n${orphans.map((c) => `- *${c.text.trim()}* (${tagLabel(c.column)})`).join('\n')}` : '';
+  const tail = orphans.length ? `\n\n## ${ctx.orphansLabel}\n\n${orphans.map((c) => `- *${c.text.trim()}* (${pipeSafe(columnLabel(settings, c.column))})`).join('\n')}` : '';
   return settings.columns.length ? `${[head, rule, ...lines].join('\n')}${tail}\n` : tail.trim() ? `${tail.trim()}\n` : '';
 }
 
@@ -232,7 +296,7 @@ export function matrixCsv(settings: MatrixSettings, rows: Item[], cells: MatrixC
   const visible = settings.rows.hideEmpty ? rows.filter((r) => !rowIsEmpty(cells, r.id)) : rows;
   const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const comment = (row: string, column: string) => settings.comments.find((c) => c.row === row && c.column === column && c.text.trim())?.text.trim();
-  const out = [[ctx.sourceLabel, ...settings.columns.map(tagLabel)].map(q).join(',')];
+  const out = [[ctx.sourceLabel, ...settings.columns.map((c) => columnLabel(settings, c))].map(q).join(',')];
   for (const r of visible) {
     const parts = settings.columns.map((col) => {
       const list = (cells.get(r.id)?.get(col) ?? []).map(plainCell);
@@ -243,6 +307,27 @@ export function matrixCsv(settings: MatrixSettings, rows: Item[], cells: MatrixC
     out.push([q(ctx.rowLabel(r)), ...parts].join(','));
   }
   return out.join('\r\n') + '\r\n';
+}
+
+/** Search columns, under their keys (the ones in `columns`). */
+function searchYaml(settings: MatrixSettings): string[] {
+  const list = (xs: string[]) => `[${xs.map((x) => JSON.stringify(x)).join(', ')}]`;
+  const used = settings.columns.filter(isSearchColumn).filter((k) => settings.searches[k]);
+  if (!used.length) return [];
+  return [
+    'searches:',
+    ...used.flatMap((k) => {
+      const s = settings.searches[k];
+      return [
+        `  ${JSON.stringify(k)}:`,
+        `    name: ${JSON.stringify(s.name)}`,
+        `    text: ${JSON.stringify(s.text)}`,
+        `    tags: ${list(s.tags)}`,
+        `    colors: ${list(s.colors.map(String))}`,
+        `    hidden-types: ${list(s.hiddenGroups)}`,
+      ];
+    }),
+  ];
 }
 
 /** The matrix's settings as YAML lines for the .md copy's properties (spec §7C). */
@@ -260,6 +345,7 @@ export function matrixYaml(settings: MatrixSettings, projectName: string | null)
     `  added: ${list(r.added)}`,
     `  excluded: ${list(r.excluded)}`,
     `columns: ${list(settings.columns)}`,
+    ...searchYaml(settings),
     'cells:',
     `  colors: ${list(settings.cells.colors.map(String))}`,
     `  text: ${JSON.stringify(settings.cells.text)}`,

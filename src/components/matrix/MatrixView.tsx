@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, Download, MessageSquare, Plus, Search, X } from '@/components/ui/icons';
+import { ArrowDown, ArrowUp, Download, MessageSquare, Pencil, Plus, Search, X } from '@/components/ui/icons';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { TagFilter } from '@/components/library/FilterPanel';
@@ -30,7 +30,16 @@ import { timeAgo } from '@/lib/format';
 import { ANNOTATION_GROUPS, typeKey } from '@/lib/libraryQuery';
 import { noteDraft, noteFileName } from '@/lib/markdownCopies';
 import {
+  addSearchColumn,
   buildMatrix,
+  columnLabel,
+  columnTest,
+  EMPTY_SEARCH,
+  inCells,
+  isSearchColumn,
+  removeColumn,
+  type MatrixCells,
+  type MatrixSearch,
   matrixRowLabel,
   matrixSettings,
   orphanComments,
@@ -56,7 +65,6 @@ export function MatrixView({ id }: { id: string }) {
   const locale = useLocale();
   const lib = useLibrary();
   const files = useMatrixFiles();
-  const tagColor = useTagColor();
   const { palette } = usePalette();
   const colors = palette.map((p) => p.color);
 
@@ -264,7 +272,7 @@ export function MatrixView({ id }: { id: string }) {
         {tabButton('info', tNote('tabInfo'))}
       </div>
       {tab === 'setup' ? (
-        <MatrixSetup settings={settings} rows={rows} onRows={patchRows} onCells={patchCells} onColumns={(columns) => change({ ...settings, columns })} />
+        <MatrixSetup settings={settings} rows={rows} cells={cells} onRows={patchRows} onCells={patchCells} onSettings={change} />
       ) : (
         <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
       )}
@@ -374,7 +382,7 @@ export function MatrixView({ id }: { id: string }) {
                   </th>
                   {settings.columns.map((col) => (
                     <th key={col} className="sticky top-0 z-10 min-w-[240px] max-w-[320px] border-b border-r border-dust bg-paper px-3 py-2 text-left font-normal">
-                      <TagBadge path={col} label={tagLabel(col)} color={tagColor(col)} size="md" />
+                      <ColumnBadge settings={settings} column={col} />
                     </th>
                   ))}
                 </tr>
@@ -408,7 +416,7 @@ export function MatrixView({ id }: { id: string }) {
                         comment={commentOf(row.id, col)}
                         showComments={settings.showComments}
                         onComment={(text) => setComment(row.id, col, text)}
-                        where={`${matrixRowLabel(row)} · ${tagLabel(col)}`}
+                        where={`${matrixRowLabel(row)} · ${columnLabel(settings, col, t('unnamedSearch'))}`}
                       />
                     ))}
                   </tr>
@@ -430,7 +438,7 @@ export function MatrixView({ id }: { id: string }) {
                     <span className="flex-1">
                       <em>{c.text}</em>
                       <span className="ml-2 text-[11.5px] text-stone">
-                        {item ? matrixRowLabel(item) : t('goneSource')} · {tagLabel(c.column)}
+                        {item ? matrixRowLabel(item) : t('goneSource')} · {columnLabel(settings, c.column, t('unnamedSearch'))}
                       </span>
                     </span>
                     <button type="button" onClick={() => dropComment(c)} aria-label={t('deleteComment')} title={t('deleteComment')} className="rounded p-0.5 text-stone hover:text-ink">
@@ -616,18 +624,21 @@ function CellFilterChips({ settings, onCells }: { settings: MatrixSettings; onCe
 function MatrixSetup(props: {
   settings: MatrixSettings;
   rows: Item[];
+  cells: MatrixCells;
   onRows: (patch: Partial<MatrixSettings['rows']>) => void;
   onCells: (patch: Partial<MatrixSettings['cells']>) => void;
-  onColumns: (columns: string[]) => void;
+  onSettings: (settings: MatrixSettings) => void;
 }) {
   const t = useTranslations('matrix');
   const tA = useTranslations('annotationsMode');
   const tKinds = useTranslations('kinds');
   const lib = useLibrary();
   const typeLabel = useTypeLabel();
-  const tagColor = useTagColor();
   const { palette } = usePalette();
-  const { settings, rows, onRows, onCells, onColumns } = props;
+  const { settings, rows, cells, onRows, onCells, onSettings } = props;
+  const onColumns = (columns: string[]) => onSettings({ ...settings, columns });
+  /** The search column being edited ('new' for one being added). */
+  const [editing, setEditing] = useState<string | null>(null);
   const r = settings.rows;
   const [addingRow, setAddingRow] = useState(false);
   const [addingColumn, setAddingColumn] = useState(false);
@@ -639,8 +650,7 @@ function MatrixSetup(props: {
     a[0].localeCompare(b[0]),
   );
   const suggested = suggestedColumns(rows, lib.annotations, lib.tagPathsByAnnotation, settings).filter(([path]) => !settings.columns.includes(path));
-  const counts = new Map(suggestedColumns(rows, lib.annotations, lib.tagPathsByAnnotation, settings));
-  const columnCount = (col: string) => [...counts].filter(([path]) => path === col || path.startsWith(`${col}/`)).reduce((n, [, c]) => n + c, 0);
+  const columnCount = (col: string) => rows.reduce((n, r) => n + (cells.get(r.id)?.get(col)?.length ?? 0), 0);
 
   // Projects as an indented list (subprojects under their project).
   const projectOptions: { id: string; label: string }[] = [];
@@ -790,9 +800,20 @@ function MatrixSetup(props: {
           <ol className="flex flex-col gap-1">
             {settings.columns.map((col, i) => (
               <li key={col} className="flex items-center gap-1">
-                <TagBadge path={col} label={tagLabel(col)} color={tagColor(col)} size="md" />
+                <ColumnBadge settings={settings} column={col} />
                 <span className="text-[11.5px] text-stone">{columnCount(col)}</span>
                 <span className="ml-auto flex">
+                  {isSearchColumn(col) && (
+                    <button
+                      type="button"
+                      onClick={() => setEditing(editing === col ? null : col)}
+                      aria-label={t('editSearch')}
+                      title={t('editSearch')}
+                      className="rounded p-0.5 text-stone hover:text-ink"
+                    >
+                      <Pencil size={12} />
+                    </button>
+                  )}
                   <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('moveLeft')} title={t('moveLeft')} className="rounded p-0.5 text-stone hover:text-ink disabled:opacity-30">
                     <ArrowUp size={13} />
                   </button>
@@ -808,9 +829,9 @@ function MatrixSetup(props: {
                   </button>
                   <button
                     type="button"
-                    onClick={() => onColumns(settings.columns.filter((x) => x !== col))}
-                    aria-label={t('removeColumn', { tag: tagLabel(col) })}
-                    title={t('removeColumn', { tag: tagLabel(col) })}
+                    onClick={() => onSettings(removeColumn(settings, col))}
+                    aria-label={t('removeColumn', { tag: columnLabel(settings, col, t('unnamedSearch')) })}
+                    title={t('removeColumn', { tag: columnLabel(settings, col, t('unnamedSearch')) })}
                     className="rounded p-0.5 text-stone hover:text-ink"
                   >
                     <X size={13} />
@@ -819,9 +840,42 @@ function MatrixSetup(props: {
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => setAddingColumn((v) => !v)} className="flex items-center gap-1 self-start text-[12px] text-accent hover:underline">
-            {addingColumn ? <X size={12} /> : <Plus size={12} />} {addingColumn ? tA('closePicker') : t('addColumn')}
-          </button>
+          {editing && (
+            <SearchEditor
+              key={editing}
+              settings={settings}
+              rows={rows}
+              initial={editing === 'new' ? EMPTY_SEARCH : (settings.searches[editing] ?? EMPTY_SEARCH)}
+              onCancel={() => setEditing(null)}
+              onSave={(search) => {
+                setEditing(null);
+                if (editing === 'new') onSettings(addSearchColumn(settings, search).settings);
+                else onSettings({ ...settings, searches: { ...settings.searches, [editing]: search } });
+              }}
+            />
+          )}
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setAddingColumn((v) => !v);
+                setEditing(null);
+              }}
+              className="flex items-center gap-1 text-[12px] text-accent hover:underline"
+            >
+              {addingColumn ? <X size={12} /> : <Plus size={12} />} {addingColumn ? tA('closePicker') : t('addColumn')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(editing === 'new' ? null : 'new');
+                setAddingColumn(false);
+              }}
+              className="flex items-center gap-1 text-[12px] text-accent hover:underline"
+            >
+              <Search size={12} /> {t('addSearch')}
+            </button>
+          </div>
           {addingColumn && (
             <div className="rounded-md border border-dust bg-surface p-2">
               <SearchPick
@@ -903,6 +957,7 @@ function MatrixSetup(props: {
               onChange={(e) => onCells({ text: e.target.value })}
               placeholder={t('textFilter')}
               aria-label={t('textFilter')}
+              title={t('textFilterHint')}
               className="min-w-0 flex-1 bg-transparent py-1 text-[12.5px] outline-none placeholder:text-stone"
             />
           </label>
@@ -910,5 +965,126 @@ function MatrixSetup(props: {
       )}
       <p className="text-[12px] text-stone">{t('dynamicHint')}</p>
     </div>
+  );
+}
+
+/** A column's heading: the tag as a badge, or a search (magnifier and its name). */
+function ColumnBadge({ settings, column }: { settings: MatrixSettings; column: string }) {
+  const t = useTranslations('matrix');
+  const tagColor = useTagColor();
+  if (!isSearchColumn(column)) return <TagBadge path={column} label={tagLabel(column)} color={tagColor(column)} size="md" />;
+  const s = settings.searches[column];
+  const label = columnLabel(settings, column, t('unnamedSearch'));
+  return (
+    <span
+      title={s ? [t('searchColumn'), s.text && `“${s.text}”`, s.tags.length ? s.tags.map(tagLabel).join(', ') : ''].filter(Boolean).join(' · ') : undefined}
+      className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-soft px-2 py-[2px] text-[12px] text-accent"
+    >
+      <Search size={11} className="shrink-0" />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
+/** Making or changing a search column: name, words, annotation tags, colors and types, with how many it finds. */
+function SearchEditor(props: { settings: MatrixSettings; rows: Item[]; initial: MatrixSearch; onSave: (s: MatrixSearch) => void; onCancel: () => void }) {
+  const t = useTranslations('matrix');
+  const tA = useTranslations('annotationsMode');
+  const tCommon = useTranslations('common');
+  const lib = useLibrary();
+  const { palette } = usePalette();
+  const [draft, setDraft] = useState<MatrixSearch>(props.initial);
+  const set = (patch: Partial<MatrixSearch>) => setDraft((d) => ({ ...d, ...patch }));
+  const empty = !draft.text.trim() && !draft.tags.length && !draft.colors.length;
+
+  // How many annotations in these rows it would take (with the matrix's cell filters).
+  const found = useMemo(() => {
+    const key = '#search-draft';
+    const preview = { ...props.settings, searches: { ...props.settings.searches, [key]: draft } };
+    const takes = columnTest(preview, key, (a) => lib.tagPathsByAnnotation.get(a.id) ?? []);
+    const rowIds = new Set(props.rows.map((r) => r.id));
+    return lib.annotations.filter((a) => rowIds.has(a.itemId) && inCells(a, props.settings) && takes(a)).length;
+  }, [draft, props.settings, props.rows, lib.annotations, lib.tagPathsByAnnotation]);
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!empty) props.onSave({ ...draft, name: draft.name.trim(), text: draft.text.trim() });
+      }}
+      className="flex flex-col gap-2 rounded-md border border-dust bg-surface p-2.5 text-[12.5px]"
+    >
+      <label className="flex flex-col gap-0.5">
+        <span className="text-sage">{t('searchWords')}</span>
+        <input
+          autoFocus
+          value={draft.text}
+          onChange={(e) => set({ text: e.target.value })}
+          placeholder={t('searchWordsPlaceholder')}
+          className="rounded-md border border-dust bg-surface px-2 py-1 outline-none focus:border-accent2"
+        />
+        <span className="text-[11.5px] text-stone">{t('searchWordsHint')}</span>
+      </label>
+      <label className="flex flex-col gap-0.5">
+        <span className="text-sage">{t('searchName')}</span>
+        <input
+          value={draft.name}
+          onChange={(e) => set({ name: e.target.value })}
+          placeholder={draft.text.trim() || t('searchNamePlaceholder')}
+          maxLength={80}
+          className="rounded-md border border-dust bg-surface px-2 py-1 outline-none focus:border-accent2"
+        />
+      </label>
+      <TagFilter title={tA('annotationTags')} paths={draft.tags} onChange={(tags) => set({ tags })} several />
+      <div className="flex items-center justify-between gap-2">
+        <span>{tA('colors')}</span>
+        <div className="flex gap-1">
+          {palette.map((p, i) => {
+            const slot = (i + 1) as ColorSlot;
+            const on = draft.colors.includes(slot);
+            return (
+              <button
+                key={slot}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set({ colors: on ? draft.colors.filter((x) => x !== slot) : [...draft.colors, slot] })}
+                title={p.name ?? String(slot)}
+                aria-label={p.name ?? tA('color', { n: slot })}
+                className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-transparent aria-pressed:border-ink"
+              >
+                <span className="h-4 w-4 rounded-full" style={{ background: p.color }} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span>{tA('types')}</span>
+        <div className="flex gap-1">
+          {ANNOTATION_GROUPS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={!draft.hiddenGroups.includes(g)}
+              onClick={() => set({ hiddenGroups: draft.hiddenGroups.includes(g) ? draft.hiddenGroups.filter((x) => x !== g) : [...draft.hiddenGroups, g] })}
+              className="rounded-md border border-dust px-2 py-0.5 text-[12px] text-stone aria-pressed:border-accent2 aria-pressed:bg-softer aria-pressed:text-ink"
+            >
+              {tA(`group_${g}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p aria-live="polite" className="pt-1 text-[11.5px] text-stone">
+        {empty ? t('searchEmpty') : t('searchFound', { count: found })}
+      </p>
+      <div className="flex items-center justify-end gap-2">
+        <button type="button" onClick={props.onCancel} className="rounded-md px-2 py-1 text-sage hover:bg-sand hover:text-ink">
+          {tCommon('cancel')}
+        </button>
+        <button type="submit" disabled={empty} className="rounded-md bg-accent px-2.5 py-1 text-paper hover:opacity-90 disabled:opacity-40">
+          {props.initial === EMPTY_SEARCH ? t('addSearchButton') : tCommon('save')}
+        </button>
+      </div>
+    </form>
   );
 }
