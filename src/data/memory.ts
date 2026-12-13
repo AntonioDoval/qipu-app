@@ -10,6 +10,7 @@ import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
 import type { QipuData } from './repository';
 import { storedFileIds } from './links';
+import { passagesInBatches } from './pageSearch';
 import { SAMPLE_ANCHORS, SAMPLE_ANNOTATIONS, SAMPLE_GOOGLE_DOCS, SAMPLE_ITEMS, SAMPLE_PROJECTS } from './sample';
 import {
   ConflictError,
@@ -28,7 +29,7 @@ import {
   type Profile,
   type Project,
   type RecentItem,
-  type PagePassage,
+  type PageHit,
   type Tag,
 } from './types';
 
@@ -544,17 +545,26 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async savePageTexts(itemId, texts) {
       pages.set(itemId, texts);
     },
-    async searchPages(search, itemIds) {
+    async findPages(search, itemIds) {
       const only = itemIds ? new Set(itemIds) : null;
       const live = new Set(items.filter((i) => !i.deletedAt).map((i) => i.id));
-      const results: PagePassage[] = [];
+      const hits: PageHit[] = [];
       for (const [itemId, texts] of pages) {
         if (!live.has(itemId) || (only && !only.has(itemId))) continue;
-        // Like the database (migration 012): the first three matching pages, up to five passages each.
-        const found = texts.map((text, k) => ({ page: k + 1, snippets: passagesOf(text, search).slice(0, 5) })).filter((p) => p.snippets.length);
-        for (const p of found.slice(0, 3)) for (const snippet of p.snippets) results.push({ itemId, page: p.page, snippet, pageCount: found.length });
+        // Like the database (migration 013): the first three matching pages, and how many match.
+        const found = texts.flatMap((text, k) => (passagesOf(text, search).length ? [k + 1] : []));
+        for (const page of found.slice(0, 3)) hits.push({ itemId, page, pageCount: found.length });
       }
-      return later(results);
+      return later(hits);
+    },
+
+    async pagePassages(search, wanted) {
+      // Up to five per page, like the database.
+      return later(wanted.flatMap((w) => passagesOf(pages.get(w.itemId)?.[w.page - 1] ?? '', search).slice(0, 5).map((snippet) => ({ itemId: w.itemId, page: w.page, snippet }))));
+    },
+
+    async searchPages(search, itemIds) {
+      return passagesInBatches(api, search, await api.findPages(search, itemIds));
     },
 
     async markOpened(itemId) {

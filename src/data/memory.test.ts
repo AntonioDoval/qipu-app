@@ -44,6 +44,11 @@ describe('memory data layer', () => {
     const found = await data.searchPages(parseSearch('reciprocidád'));
     expect(found).toEqual([{ itemId: first.id, page: 2, snippet: 'La ⟦reciprocidad⟧ y el ayni; otra vez ⟦reciprocidad⟧.', pageCount: 1 }]);
     expect(await data.searchPages(parseSearch('ayni'), ['other'])).toEqual([]);
+    // The two steps on their own: which pages, then their passages.
+    expect(await data.findPages(parseSearch('ayni'), [first.id])).toEqual([{ itemId: first.id, page: 2, pageCount: 1 }]);
+    expect(await data.pagePassages(parseSearch('ayni'), [{ itemId: first.id, page: 2 }, { itemId: first.id, page: 1 }])).toEqual([
+      { itemId: first.id, page: 2, snippet: 'La reciprocidad y el ⟦ayni⟧; otra vez reciprocidad.' },
+    ]);
     await data.trashItems([first.id]);
     expect((await data.listItems({ trash: true })).map((i) => i.id)).toEqual([first.id]);
     await data.restoreItems([first.id]);

@@ -19,3 +19,4 @@ export type { QipuData } from './repository';
 export * from './types';
 export { saveItemDetails, citekeyFits, type ItemDetailsInput, type SavedDetails } from './details';
 export { storedFileIds, storedFileUrl, storedFolderUrl } from './links';
+export { passagesInBatches, PASSAGE_BATCH } from './pageSearch';

@@ -168,6 +168,7 @@
     "passageCount": "{count, plural, one {# pasaje} other {# pasajes}}",
     "passagesMore": "+ {count, plural, one {# más} other {# más}}",
     "passagesLess": "Mostrar menos",
+    "passagesLoading": "Cargando pasajes de {count, plural, one {# página} other {# páginas}}…",
     "otherPages": "También en {count, plural, one {# página más} other {# páginas más}} del PDF",
     "passageInText": "texto",
     "openAnnotation": "Abrir en esta anotación",

@@ -4,11 +4,12 @@
 // Kept in the app layout, so opening an item and coming back finds the library as it was.
 // Sorting and visible columns are also remembered in this browser.
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { getData, type Item, type ItemKind, type PagePassage } from '@/data';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { getData, passagesInBatches, type Item, type ItemKind, type PagePassage } from '@/data';
 import type { ColorSlot } from '@/data';
-import { DEFAULT_QUERY, nextSort, typeKey, type AnnotationGroup, type HasFilter, type HasState, type LibraryQuery, type SortKey } from '@/lib/libraryQuery';
+import { DEFAULT_QUERY, filterItems, nextSort, sourceFilterCount, typeKey, type AnnotationGroup, type HasFilter, type HasState, type LibraryQuery, type SortKey } from '@/lib/libraryQuery';
 import { parseSearch } from '@/lib/searchWords';
+import { useLibrary } from './LibraryProvider';
 import { useStored } from '@/lib/useStored';
 
 export const ALL_COLUMNS = ['kind', 'title', 'authors', 'year', 'created', 'modified', 'tags', 'has'] as const;
@@ -29,7 +30,10 @@ interface LibraryUI {
   /** Enter in the search bar: search inside everything (annotations, notes, pasted texts, PDF pages). */
   runFullText: () => Promise<void>;
   clearFullText: () => void;
-  /** The PDF page passages found by the last Enter (null when not searching). */
+  /**
+   * The PDF pages found by the last Enter (null when not searching). Pages whose passages are still
+   * loading come with `pending` and no snippet.
+   */
   pagePassages: PagePassage[] | null;
   searchStatus: SearchStatus;
   /** Why the last full-text search failed (shown small, to help fix it). */
@@ -62,6 +66,9 @@ interface LibraryUI {
 
 const LibraryUIContext = createContext<LibraryUI | null>(null);
 
+/** Each full-text search gets a number; results of an older one are dropped (there is one provider). */
+let searchRun = 0;
+
 export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
   const [sort, setSort] = useStored<LibraryQuery['sort']>('qipu.library.sort', DEFAULT_QUERY.sort);
   const [columns, setColumns] = useStored<Column[]>('qipu.library.columns', [...ALL_COLUMNS]);
@@ -82,29 +89,70 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
 
   const setText = useCallback((text: string) => {
     // Typing again goes back to the instant title/author search.
+    searchRun++;
     setFilters((f) => ({ ...f, text, fullText: null }));
     setHits(null);
     setSearchStatus('idle');
   }, []);
 
-  const runFullText = useCallback(async () => {
-    const text = filters.text.trim();
-    const search = parseSearch(text);
-    if (!search.length) return;
-    setFilters((f) => ({ ...f, fullText: text }));
+  // With source filters on, the database only looks in the items that pass them (faster on a large
+  // library). The key changes when that set of items does, and the search runs again.
+  const lib = useLibrary();
+  const onlyItems = useMemo(() => {
+    const q = { ...filters, sort, fullText: filters.fullText ?? filters.text };
+    if (!sourceFilterCount(q)) return null;
+    return filterItems(lib.items, q, lib.facts).map((i) => i.id).sort();
+  }, [filters, sort, lib.items, lib.facts]);
+  const onlyKey = onlyItems ? onlyItems.join(',') : '';
+
+  const search = useCallback(async (text: string, only: string[] | null) => {
+    const words = parseSearch(text);
+    if (!words.length) return;
+    const run = ++searchRun;
+    const current = () => run === searchRun;
     setSearchStatus('searching');
+    setSearchError(null);
+    const data = getData();
     try {
-      setHits(await getData().searchPages(search));
+      // Step 1: which pages match (fast). They show at once as "loading passages".
+      const hits = await data.findPages(words, only ?? undefined);
+      if (!current()) return;
+      setHits(hits.map((h) => ({ ...h, snippet: '', pending: true })));
       setSearchStatus('done');
+      // Step 2: their passages, in small batches.
+      const key = (p: { itemId: string; page: number }) => `${p.itemId}\u0000${p.page}`;
+      await passagesInBatches(data, words, hits, (batch, error) => {
+        if (!current()) return;
+        if (error) console.error(error);
+        const done = new Set(batch.map(key));
+        setHits((prev) => [...(prev ?? []).filter((p) => !done.has(key(p))), ...batch]);
+      });
     } catch (e) {
+      if (!current()) return;
       console.error(e);
       setHits([]);
       setSearchError(e instanceof Error ? e.message : String(e));
       setSearchStatus('error');
     }
-  }, [filters.text]);
+  }, []);
+
+  const runFullText = useCallback(async () => {
+    const text = filters.text.trim();
+    if (!parseSearch(text).length) return;
+    setFilters((f) => ({ ...f, fullText: text }));
+    await search(text, onlyItems);
+  }, [filters.text, onlyItems, search]);
+
+  // Source filters changed while showing a search: search again within the new set.
+  const searched = useRef({ fullText: filters.fullText, onlyKey });
+  useEffect(() => {
+    const before = searched.current;
+    searched.current = { fullText: filters.fullText, onlyKey };
+    if (filters.fullText && before.fullText === filters.fullText && before.onlyKey !== onlyKey) void search(filters.fullText, onlyItems);
+  }, [filters.fullText, onlyKey, onlyItems, search]);
 
   const clearFullText = useCallback(() => {
+    searchRun++;
     setFilters((f) => ({ ...f, text: '', fullText: null }));
     setHits(null);
     setSearchStatus('idle');

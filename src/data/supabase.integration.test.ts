@@ -137,6 +137,11 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     expect((await a.searchPages(parseSearch('"ayni y la" -kula'), [pdf.id])).map((h) => h.page)).toEqual([2]);
     expect(await a.searchPages(parseSearch('primer*'), [])).toEqual([]);
     expect((await a.searchPages(parseSearch('primer*; zzz'))).map((h) => h.page)).toEqual([1]);
+    // The two steps on their own (migration 013).
+    expect(await a.findPages(parseSearch('minga'), [pdf.id])).toEqual([{ itemId: pdf.id, page: 2, pageCount: 1 }]);
+    const passages = await a.pagePassages(parseSearch('minga'), [{ itemId: pdf.id, page: 2 }, { itemId: pdf.id, page: 1 }]);
+    expect(passages.map((p) => p.page)).toEqual([2]);
+    expect(passages[0].snippet).toContain('⟦minga⟧');
   });
 
   it('trash, recently opened, profile and palette', async () => {

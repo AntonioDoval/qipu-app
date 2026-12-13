@@ -27,7 +27,20 @@ export const printedPageOf = (item: Item | undefined, page: number) =>
  * `otherPages`: pages of the PDF that also match but came without passages (a large search); a link
  * (`otherPagesHref`) opens the reader's own search there.
  */
-export function Passages({ passages, colors, otherPages = 0, otherPagesHref }: { passages: SearchPassage[]; colors: readonly string[]; otherPages?: number; otherPagesHref?: string }) {
+export function Passages({
+  passages,
+  colors,
+  otherPages = 0,
+  otherPagesHref,
+  pendingPages = 0,
+}: {
+  passages: SearchPassage[];
+  colors: readonly string[];
+  otherPages?: number;
+  otherPagesHref?: string;
+  /** Pages whose passages are still loading. */
+  pendingPages?: number;
+}) {
   const t = useTranslations('library');
   const [open, setOpen] = useState(false);
   const shown = open ? passages : passages.slice(0, FIRST);
@@ -43,6 +56,11 @@ export function Passages({ passages, colors, otherPages = 0, otherPagesHref }: {
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="self-start rounded px-1 text-[0.85em] text-accent hover:bg-soft">
           {open ? t('passagesLess') : t('passagesMore', { count: more })}
         </button>
+      )}
+      {pendingPages > 0 && (
+        <span className="px-1 text-[0.85em] text-stone" role="status">
+          {t('passagesLoading', { count: pendingPages })}
+        </span>
       )}
       {otherPages > 0 &&
         (otherPagesHref ? (

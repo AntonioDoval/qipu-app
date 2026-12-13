@@ -21,7 +21,7 @@ async function sample() {
   for (const r of await data.listItemTags()) tagPathsByItem.set(r.itemId, [...(tagPathsByItem.get(r.itemId) ?? []), pathById.get(r.tagId)!]);
   const facts = { tagPathsByItem, projectIdsByItem: new Map(), projects: [], annotationCount: new Map(), noteCount: new Map() };
   const argonauts = all.find((i) => i.id === kula.itemId)!;
-  const run = (patch: Partial<LibraryQuery>, pages: { itemId: string; page: number; snippet: string; pageCount?: number }[] = []) => {
+  const run = (patch: Partial<LibraryQuery>, pages: { itemId: string; page: number; snippet: string; pageCount?: number; pending?: boolean }[] = []) => {
     const q = { ...DEFAULT_QUERY, ...patch };
     const sources = sortItems(filterItems(all, q, facts), q.sort);
     return searchResults({ sources, annotations, tagPathsByAnnotation: byAnnotation, q, search: parseSearch(q.fullText ?? ''), pagePassages: pages.map((p) => ({ pageCount: 1, ...p })) });
@@ -88,5 +88,20 @@ describe('search results', () => {
     const only = run({ text: 'zzword', fullText: 'zzword' }, [{ itemId: argonauts.id, page: 9, snippet: '', pageCount: 12 }])!.get(argonauts.id)!;
     expect(only.passages).toEqual([]);
     expect(only.otherPages).toBe(12);
+  });
+
+  it('pages whose passages are still loading show as pending, not as other pages', async () => {
+    const { argonauts, run } = await sample();
+    const pages = [
+      { itemId: argonauts.id, page: 5, snippet: 'the ⟦zzword⟧ here', pageCount: 40 },
+      { itemId: argonauts.id, page: 7, snippet: '', pageCount: 40, pending: true },
+      { itemId: argonauts.id, page: 8, snippet: '', pageCount: 40, pending: true },
+    ];
+    const r = run({ text: 'zzword', fullText: 'zzword' }, pages)!.get(argonauts.id)!;
+    expect(r.passages.map((p) => p.page)).toEqual([5]);
+    expect(r.pendingPages).toBe(2);
+    expect(r.otherPages).toBe(37);
+    const waiting = run({ text: 'zzword', fullText: 'zzword' }, [{ itemId: argonauts.id, page: 2, snippet: '', pageCount: 1, pending: true }])!.get(argonauts.id)!;
+    expect(waiting).toMatchObject({ passages: [], pendingPages: 1, otherPages: 0 });
   });
 });

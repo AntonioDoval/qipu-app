@@ -801,11 +801,12 @@ function Row(props: {
             {item.title}
           </Link>
         )}
-        {props.result && (props.result.passages.length > 0 || props.result.otherPages > 0) && (
+        {props.result && (props.result.passages.length > 0 || props.result.otherPages > 0 || props.result.pendingPages > 0) && (
           <Passages
             passages={props.result.passages}
             colors={props.colors}
             otherPages={props.result.otherPages}
+            pendingPages={props.result.pendingPages}
             otherPagesHref={props.readerWord ? `/item/${item.id}?${new URLSearchParams({ q: props.readerWord })}` : undefined}
           />
         )}

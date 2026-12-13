@@ -292,14 +292,21 @@ export interface ItemLink {
 }
 
 /** One place in a PDF's text where a search matched (several per page are possible). */
-export interface PagePassage {
+/** A PDF page that matches a search (the first step of the search; migration 013). */
+export interface PageHit {
   itemId: string;
   page: number;
-  /** Text around the match; matched words are wrapped in ⟦ ⟧ (see splitSnippet). Empty when the
-   * page matches but its passages were not made (a large search: see migration 012). */
-  snippet: string;
-  /** How many pages of this item match (only its first few come back). */
+  /** How many pages of this item match (only its first three come back). */
   pageCount: number;
+}
+
+/** A passage of a matching PDF page (the second step). */
+export interface PagePassage extends PageHit {
+  /** Text around the match; matched words are wrapped in ⟦ ⟧ (see splitSnippet). Empty when the
+   * page matches but has no passage (yet, while `pending`; or none could be made). */
+  snippet: string;
+  /** Its passages are still being fetched. */
+  pending?: boolean;
 }
 
 export interface PaletteSlot {

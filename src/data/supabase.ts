@@ -36,6 +36,7 @@ import {
 } from './drive';
 import type { QipuData } from './repository';
 import { storedFileIds } from './links';
+import { passagesInBatches } from './pageSearch';
 import {
   ConflictError,
   DataError,
@@ -1103,21 +1104,31 @@ export function createSupabaseData(
       }
     },
 
-    async searchPages(search, itemIds) {
+    async findPages(search, itemIds) {
       const tsq = toTsQuery(search);
       if (!tsq || (itemIds && itemIds.length === 0)) return [];
       const { data, error } = await client.rpc('search_pages', itemIds ? { tsq, only_items: itemIds } : { tsq });
       check(error, 'search');
-      // Several passages per page, separated by ⟪⟫; keep those with a marked word. A page whose
-      // passages were not made (migration 012) comes back with an empty snippet.
-      return (data ?? []).flatMap((row) => {
-        const pageCount = row.page_count ?? 1;
-        const snippets = (row.passages ?? '')
+      return (data ?? []).map((row) => ({ itemId: row.item_id, page: row.page, pageCount: row.page_count }));
+    },
+
+    async pagePassages(search, pages) {
+      const tsq = toTsQuery(search);
+      if (!tsq || !pages.length) return [];
+      const { data, error } = await client.rpc('page_passages', { tsq, item_ids: pages.map((p) => p.itemId), pages: pages.map((p) => p.page) });
+      check(error, 'search');
+      // Several passages per page, separated by ⟪⟫; keep those with a marked word.
+      return (data ?? []).flatMap((row) =>
+        (row.passages ?? '')
           .split('⟪⟫')
           .map((p) => p.replace(/\s+/g, ' ').trim())
-          .filter((p) => p.includes('⟦'));
-        return (snippets.length ? snippets : ['']).map((snippet) => ({ itemId: row.item_id, page: row.page, snippet, pageCount }));
-      });
+          .filter((p) => p.includes('⟦'))
+          .map((snippet) => ({ itemId: row.item_id, page: row.page, snippet })),
+      );
+    },
+
+    async searchPages(search, itemIds) {
+      return passagesInBatches(api, search, await api.findPages(search, itemIds));
     },
 
     // ── Recently opened ──────────────────────────────────────────────────────

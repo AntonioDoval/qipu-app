@@ -29,8 +29,10 @@ export interface ItemResult {
   passages: SearchPassage[];
   /** How many of them are annotations (they come first). */
   annotationCount: number;
-  /** PDF pages that also match but whose passages did not come back (a large search; migration 012). */
+  /** PDF pages that also match but whose passages are not asked for (only the first few pages per PDF are). */
   otherPages: number;
+  /** PDF pages whose passages are still on their way (the search asks for them in batches). */
+  pendingPages: number;
 }
 
 /** Annotations are shown whole up to about this many characters. */
@@ -107,17 +109,22 @@ export function searchResults(args: {
 
     const plain: SearchPassage[] = [];
     let otherPages = 0;
+    let pendingPages = 0;
     if (textToo) {
       // Words already inside a shown annotation on the same page.
       const covered = (page: number | null, snippet: string) => {
         const ctx = matchContext(snippet);
         return !!ctx && notes.some((n) => n.page === page && wordRun(n.annotation?.text ?? '').includes(` ${ctx} `));
       };
-      const fromPdf = pagesByItem.get(item.id) ?? [];
+      const fromPdf = [...(pagesByItem.get(item.id) ?? [])].sort((a, b) => a.page - b.page);
       fromPdf.forEach((p, k) => {
-        if (p.snippet && !covered(p.page, p.snippet)) plain.push({ key: `p:${p.page}:${k}`, itemId: item.id, page: p.page, snippet: p.snippet, annotation: null });
+        if (p.snippet && !p.pending && !covered(p.page, p.snippet)) plain.push({ key: `p:${p.page}:${k}`, itemId: item.id, page: p.page, snippet: p.snippet, annotation: null });
       });
-      if (fromPdf.length) otherPages = Math.max(0, Math.max(...fromPdf.map((p) => p.pageCount)) - new Set(fromPdf.filter((p) => p.snippet).map((p) => p.page)).size);
+      if (fromPdf.length) {
+        pendingPages = new Set(fromPdf.filter((p) => p.pending).map((p) => p.page)).size;
+        const asked = new Set(fromPdf.filter((p) => p.pending || p.snippet).map((p) => p.page)).size;
+        otherPages = Math.max(0, Math.max(...fromPdf.map((p) => p.pageCount)) - asked);
+      }
       if (item.body && item.contentSource !== 'drive_pdf') {
         passagesOf(item.body, search).forEach((snippet, k) => {
           if (!covered(null, snippet)) plain.push({ key: `b:${k}`, itemId: item.id, page: null, snippet, annotation: null });
@@ -126,8 +133,8 @@ export function searchResults(args: {
     }
 
     const passages = [...notes, ...plain];
-    if (passages.length || otherPages || (textToo && detailsMatch(item, q.fullText ?? '', search))) {
-      out.set(item.id, { passages, annotationCount: notes.length, otherPages });
+    if (passages.length || otherPages || pendingPages || (textToo && detailsMatch(item, q.fullText ?? '', search))) {
+      out.set(item.id, { passages, annotationCount: notes.length, otherPages, pendingPages });
     }
   }
   return out;

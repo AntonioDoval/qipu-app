@@ -576,6 +576,14 @@ export type Database = {
       owns_item: { Args: { target: string }; Returns: boolean }
       owns_project: { Args: { target: string }; Returns: boolean }
       owns_tag: { Args: { target: string }; Returns: boolean }
+      page_passages: {
+        Args: { item_ids: string[]; pages: number[]; tsq: string }
+        Returns: {
+          item_id: string
+          page: number
+          passages: string
+        }[]
+      }
       purge_trash: { Args: Record<PropertyKey, never>; Returns: number }
       qipu_fold: { Args: { t: string }; Returns: string }
       save_google_credentials: {

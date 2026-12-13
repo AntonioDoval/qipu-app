@@ -25,6 +25,7 @@ import type {
   Profile,
   Project,
   RecentItem,
+  PageHit,
   PagePassage,
   Tag,
 } from './types';
@@ -196,10 +197,17 @@ export interface QipuData {
   /** Store the text of each PDF page (index 0 = page 1), extracted in the browser at upload. */
   savePageTexts(itemId: string, pages: string[]): Promise<void>;
   /**
-   * Every passage of the PDF pages that match a search (src/lib/searchWords.ts), in item and page
-   * order; optionally only in some items. Titles, notes, pasted texts and annotations are already in
-   * the browser and are searched there with the same rules.
+   * The search in PDF pages, in two steps so each request stays small (migration 013). Titles,
+   * notes, pasted texts and annotations are already in the browser and are searched there with
+   * the same rules (src/lib/searchWords.ts).
+   *
+   * First, which pages match: each item's first three matching pages, with how many pages of it
+   * match; optionally only in some items.
    */
+  findPages(search: ParsedSearch, itemIds?: string[]): Promise<PageHit[]>;
+  /** Then the passages of some of those pages (at most PASSAGE_BATCH per call). */
+  pagePassages(search: ParsedSearch, pages: Pick<PageHit, 'itemId' | 'page'>[]): Promise<Pick<PagePassage, 'itemId' | 'page' | 'snippet'>[]>;
+  /** Both steps at once (all batches): the passages of the matching pages, in item and page order. */
   searchPages(search: ParsedSearch, itemIds?: string[]): Promise<PagePassage[]>;
 
   // ── Recently opened ───────────────────────────────────────────────────────
