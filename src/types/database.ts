@@ -592,7 +592,7 @@ export type Database = {
         }[]
       }
       search_pages: {
-        Args: { tsq: string; only_items?: string[] }
+        Args: { only_items?: string[]; tsq: string }
         Returns: {
           item_id: string
           page: number
