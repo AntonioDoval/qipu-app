@@ -596,8 +596,8 @@ export type Database = {
         Returns: {
           item_id: string
           page: number
-          passages: string
           page_count: number
+          passages: string
         }[]
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
