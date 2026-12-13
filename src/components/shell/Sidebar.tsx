@@ -196,7 +196,7 @@ export function Sidebar() {
                         path={tg.path}
                         label={tg.path.split('/').pop()}
                         color={tagColor(tg.path)}
-                        active={inLibrary && !ui.trash && (ui.mode === 'annotations' ? ui.query.annotationTags.includes(tg.path) : ui.query.tag === tg.path)}
+                        active={inLibrary && !ui.trash && ui.query.tag === tg.path}
                         onClick={() => showTag(tg.path)}
                         size="md"
                       />
@@ -248,7 +248,10 @@ function isWholeLibrary(q: LibraryQuery): boolean {
     !q.hiddenTypes.length &&
     !q.projectId &&
     !q.tag &&
+    !q.excludedTags.length &&
     !q.keyword &&
+    q.yearFrom == null &&
+    q.yearTo == null &&
     !Object.keys(q.has).length &&
     !annotationFiltersOn(q)
   );

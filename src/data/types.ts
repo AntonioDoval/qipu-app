@@ -291,11 +291,10 @@ export interface ItemLink {
   origin: 'manual' | 'text';
 }
 
-export interface SearchHit {
+/** One place in a PDF's text where a search matched (several per page are possible). */
+export interface PagePassage {
   itemId: string;
-  /** PDF page where the words were found; null for titles, authors, notes and pasted text. */
-  page: number | null;
-  rank: number;
+  page: number;
   /** Text around the match; matched words are wrapped in ⟦ ⟧ (see splitSnippet). */
   snippet: string;
 }

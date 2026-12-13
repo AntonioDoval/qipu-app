@@ -90,6 +90,8 @@ export function Reader({ item }: { item: Item }) {
   const [filter, setFilter] = useState<ColorSlot | null>(null);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
+  /** Opened from a library search (?q=<word>&p=<page>): the page whose match to select once found. */
+  const jumpTo = useRef<number | null>(null);
   const [hitIndex, setHitIndex] = useState(-1);
   const [searching, setSearching] = useState<{ done: number; total: number } | null>(null);
   const annotationTags = lib.annotationTags;
@@ -187,6 +189,15 @@ export function Reader({ item }: { item: Item }) {
           if (!alive) return;
           setHits(list);
           setHitIndex(-1);
+          const want = jumpTo.current;
+          if (want != null) {
+            jumpTo.current = null;
+            const n = list.findIndex((h) => h.page >= want);
+            if (n >= 0 && list[n].page === want) {
+              setHitIndex(n);
+              void pdf.current?.selectHit(list[n], q);
+            } else pdf.current?.scrollToPage(want);
+          }
         })
         .finally(() => alive && setSearching(null));
     }, 300);
@@ -944,12 +955,21 @@ export function Reader({ item }: { item: Item }) {
               setPage(info);
               setPdfLabels(info.labels ?? null);
               // Opened from a quote in a note (?a=<annotation>): go to that passage and select it.
-              const focus = new URLSearchParams(window.location.search).get('a');
+              const params = new URLSearchParams(window.location.search);
+              const focus = params.get('a');
               const target = focus ? annotations.find((x) => x.id === focus) : undefined;
               if (target) {
                 setTab('annotations');
                 setSelectedId(target.id);
                 setTimeout(() => pdf.current?.scrollToAnnotation(target), 50);
+              }
+              // Opened from a passage in a library search: search the word and select it on that page.
+              const word = params.get('q');
+              const at = Number(params.get('p'));
+              if (!target && word && word.trim().length >= 2) {
+                jumpTo.current = Number.isInteger(at) && at > 0 ? at : 1;
+                setTab('search');
+                setQuery(word);
               }
             }}
             onPage={setPage}

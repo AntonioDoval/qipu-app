@@ -16,7 +16,7 @@ describe('document keywords', () => {
   it('quick search and the keyword filter use them', () => {
     const items = [item('1', 'subjetividad, plataformas'), item('2', 'gig economy')];
     expect(quickMatch(items[0], 'subjetiv')).toBe(true);
-    const facts = { tagPathsByItem: new Map(), projectIdsByItem: new Map(), projects: [], annotationCount: new Map(), noteCount: new Map(), fullTextHits: null };
+    const facts = { tagPathsByItem: new Map(), projectIdsByItem: new Map(), projects: [], annotationCount: new Map(), noteCount: new Map() };
     expect(filterItems(items, { ...DEFAULT_QUERY, keyword: 'Gig Economy' }, facts).map((i) => i.id)).toEqual(['2']);
   });
 });

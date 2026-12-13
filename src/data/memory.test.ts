@@ -1,3 +1,4 @@
+import { parseSearch } from '@/lib/searchWords';
 import { describe, expect, it } from 'vitest';
 import { createMemoryData } from './memory';
 import { ConflictError, StorageNotSetUpError } from './types';
@@ -38,8 +39,11 @@ describe('memory data layer', () => {
 
   it('searches without accents and moves items to the trash and back', async () => {
     const data = createMemoryData();
-    expect((await data.search('reciprocidád')).length).toBeGreaterThan(0);
     const [first] = await data.listItems();
+    await data.savePageTexts(first.id, ['Nada.', 'La reciprocidad y el ayni; otra vez reciprocidad.']);
+    const found = await data.searchPages(parseSearch('reciprocidád'));
+    expect(found).toEqual([{ itemId: first.id, page: 2, snippet: 'La ⟦reciprocidad⟧ y el ayni; otra vez ⟦reciprocidad⟧.' }]);
+    expect(await data.searchPages(parseSearch('ayni'), ['other'])).toEqual([]);
     await data.trashItems([first.id]);
     expect((await data.listItems({ trash: true })).map((i) => i.id)).toEqual([first.id]);
     await data.restoreItems([first.id]);

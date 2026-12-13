@@ -4,7 +4,7 @@
 // (like a PDF, so it is never mistaken for a note). Texts from a Google Doc can be opened in Docs
 // and brought up to date from it. The right panel shows the text's details.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, Minus, OpenExternalIcon, Plus, RefreshCw } from '@/components/ui/icons';
 import { getData } from '@/data';
@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/Toaster';
 import { dateText } from '@/components/details/detailsDraft';
 import { authorsFull } from '@/lib/format';
 import { changedSince, cleanDocMarkdown, docsUrl, googleDocLink } from '@/lib/googleDocs';
+import { markWord } from './markWord';
 import { MarkdownPage } from './MarkdownPage';
 
 const ZOOM_KEY = 'qipu.textZoom';
@@ -99,6 +100,13 @@ export function TextReader({ item }: { item: Item }) {
   };
 
   const text = item.body ?? '';
+  // Opened from a passage in a library search (?q=<word>): mark the word and go to its first place.
+  const page = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const word = new URLSearchParams(window.location.search).get('q');
+    if (!word || !page.current) return;
+    return markWord(page.current, word);
+  }, [text]);
   const words = useMemo(() => (text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length, [text]);
   const authors = authorsFull(item.csl);
   const date = dateText(item.csl);
@@ -145,6 +153,7 @@ export function TextReader({ item }: { item: Item }) {
       {/* The page */}
       <div className="min-h-[60vh] flex-1 overflow-y-auto bg-sand px-3 py-6 sm:px-6 sm:py-8">
         <article
+          ref={page}
           className="mx-auto w-full max-w-[44em] bg-surface px-[clamp(1.25rem,6vw,4.5em)] py-[clamp(1.5rem,6vw,4em)] font-body leading-[1.7] text-ink shadow-md"
           style={{ fontSize: `${16 * zoom}px` }}
         >

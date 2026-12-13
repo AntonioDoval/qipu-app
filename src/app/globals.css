@@ -70,6 +70,14 @@ code, kbd, samp, pre {
   color: var(--ink);
 }
 
+/* A searched word in a pasted text, opened from a library search (textReader/markWord.ts). */
+::highlight(qipu-search) {
+  background-color: var(--soft);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+}
+
 @layer utilities {
   .text-balance { text-wrap: balance; }
 }

@@ -9,6 +9,7 @@ import { foldText } from '@/lib/format';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
+import { toTsQuery } from '@/lib/searchWords';
 import {
   copyFile,
   createFolder,
@@ -1102,12 +1103,19 @@ export function createSupabaseData(
       }
     },
 
-    async search(query) {
-      const q = query.trim();
-      if (!q) return [];
-      const { data, error } = await client.rpc('search_library', { q });
+    async searchPages(search, itemIds) {
+      const tsq = toTsQuery(search);
+      if (!tsq || (itemIds && itemIds.length === 0)) return [];
+      const { data, error } = await client.rpc('search_pages', itemIds ? { tsq, only_items: itemIds } : { tsq });
       check(error, 'search');
-      return (data ?? []).map((h) => ({ itemId: h.item_id, page: h.page ?? null, rank: h.rank, snippet: h.snippet ?? '' }));
+      // Several passages per page, separated by ⟪⟫ (migration 011); keep those with a marked word.
+      return (data ?? []).flatMap((row) =>
+        (row.passages ?? '')
+          .split('⟪⟫')
+          .map((p) => p.replace(/\s+/g, ' ').trim())
+          .filter((p) => p.includes('⟦'))
+          .map((snippet) => ({ itemId: row.item_id, page: row.page, snippet })),
+      );
     },
 
     // ── Recently opened ──────────────────────────────────────────────────────

@@ -591,6 +591,14 @@ export type Database = {
           snippet: string
         }[]
       }
+      search_pages: {
+        Args: { tsq: string; only_items?: string[] }
+        Returns: {
+          item_id: string
+          page: number
+          passages: string
+        }[]
+      }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }

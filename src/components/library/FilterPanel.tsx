@@ -1,14 +1,15 @@
 'use client';
 
-// The library's Filter panel: the three kinds as equal buttons (on/off), each with a list of its
-// types underneath (all ticked by default; tick one or several), and "Has": PDF and annotations,
-// each any / with / without (e.g. "without PDF" to find references still to complete).
-// In Annotations mode (spec §7) these become "Sources · where to look" (plus a source tag), and a
-// second section "Annotations · what to show" adds annotation tags, colors and types.
+// The library's Filter panel, in two sections (spec §7):
+//   Sources · where to look (the items; a matrix's rows): the three kinds as equal buttons (on/off),
+//     each with a list of its types; project; with / without tags; years; "Has" PDF and annotations,
+//     each any / with / without (e.g. "without PDF" to find references still to complete).
+//   Passages · what to show under them (a matrix's cells): only in annotations; annotation tags
+//     (any or all of them), without tags, colors and types. Any of these shows annotations only.
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, Plus, TagIcon, X } from '@/components/ui/icons';
+import { ChevronDown, Plus, ProjectIcon, TagIcon, X } from '@/components/ui/icons';
 import { SearchPick } from '@/components/ui/SearchPick';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { usePalette } from '@/components/reader/usePalette';
@@ -55,8 +56,10 @@ export function FilterPanel() {
   const ui = useLibraryUI();
   const { query } = ui;
   const kindTypes = useKindTypes();
+  const tF = useTranslations('filters');
+  const lib = useLibrary();
   const [openKind, setOpenKind] = useState<ItemKind | null>(null);
-  const annotationsMode = ui.mode === 'annotations';
+  const project = lib.projects.find((p) => p.id === query.projectId);
 
   const shownOf = (kind: ItemKind) => (kindTypes.get(kind) ?? []).filter((x) => !query.hiddenTypes.includes(typeKey(kind, x.type)));
   const label = 'font-mono text-[10.5px] uppercase tracking-wider text-sage';
@@ -64,7 +67,7 @@ export function FilterPanel() {
   return (
     <div className="flex flex-col gap-3 text-[13px]">
       <div className="flex flex-col gap-1.5">
-        <span className={label}>{annotationsMode ? t('sourcesSection') : t('show')}</span>
+        <span className={label}>{t('sourcesSection')}</span>
         <div className="grid grid-cols-3 gap-1.5">
           {FILTER_KINDS.map((k) => {
             const on = !query.hiddenKinds.includes(k);
@@ -110,9 +113,25 @@ export function FilterPanel() {
         )}
       </div>
 
+      <ProjectFilter
+        name={project?.name ?? null}
+        onChange={(id) => ui.setProject(id)}
+      />
+      <TagFilter title={tF('withTag')} paths={query.tag ? [query.tag] : []} onChange={(paths) => ui.setTag(paths[paths.length - 1] ?? null)} />
+      <TagFilter title={tF('withoutTags')} paths={query.excludedTags} onChange={(excludedTags) => ui.patch({ excludedTags })} several />
+
+      <div className="flex items-center justify-between gap-2">
+        <span>{tF('years')}</span>
+        <span className="flex items-center gap-1.5">
+          <YearInput value={query.yearFrom} onChange={(yearFrom) => ui.patch({ yearFrom })} label={tF('yearFrom')} />
+          <span className="text-stone">–</span>
+          <YearInput value={query.yearTo} onChange={(yearTo) => ui.patch({ yearTo })} label={tF('yearTo')} />
+        </span>
+      </div>
+
       <div className="flex flex-col gap-1.5">
         <span className={label}>{t('has')}</span>
-        {HAS.filter((h) => !(annotationsMode && h === 'annotations')).map((h) => (
+        {HAS.map((h) => (
           <div key={h} className="flex items-center justify-between gap-2">
             <span>{t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}</span>
             <HasChoice value={query.has[h] ?? null} onChange={(v) => ui.setHas(h, v)} name={t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')} />
@@ -120,15 +139,80 @@ export function FilterPanel() {
         ))}
       </div>
 
-      {annotationsMode && (
-        <>
-          <TagFilter
-            title={t('sourceTag')}
-            paths={query.tag ? [query.tag] : []}
-            onChange={(paths) => ui.setTag(paths[paths.length - 1] ?? null)}
+      <PassageFilters />
+    </div>
+  );
+}
+
+/** A year, applied when you leave the box or press Enter (so typing "19…" doesn't empty the list). */
+function YearInput({ value, onChange, label }: { value: number | null; onChange: (v: number | null) => void; label: string }) {
+  const [text, setText] = useState(value == null ? '' : String(value));
+  const [last, setLast] = useState(value);
+  if (last !== value) {
+    setLast(value);
+    setText(value == null ? '' : String(value));
+  }
+  const commit = () => {
+    const n = Number.parseInt(text, 10);
+    const next = text.trim() && Number.isFinite(n) ? n : null;
+    if (next !== value) onChange(next);
+    else setText(value == null ? '' : String(value));
+  };
+  return (
+    <input
+      inputMode="numeric"
+      value={text}
+      onChange={(e) => setText(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && commit()}
+      aria-label={label}
+      placeholder={label}
+      className="w-[4.2rem] rounded-md border border-dust bg-surface px-1.5 py-0.5 font-mono text-[12px] outline-none placeholder:font-sans placeholder:text-stone focus:border-accent2"
+    />
+  );
+}
+
+/** The project to look in (with its subprojects), or "+ project" to choose one. */
+function ProjectFilter({ name, onChange }: { name: string | null; onChange: (id: string | null) => void }) {
+  const tF = useTranslations('filters');
+  const lib = useLibrary();
+  const [adding, setAdding] = useState(false);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="mr-1">{tF('project')}</span>
+        {name && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2 py-px text-[12px] text-accent">
+            <ProjectIcon size={12} /> {name}
+            <button type="button" onClick={() => onChange(null)} aria-label={tF('removeProject')} className="text-accent2 hover:text-ink">
+              <X size={12} />
+            </button>
+          </span>
+        )}
+        {!name && !adding && (
+          <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 rounded-full px-2 py-px text-[12px] text-accent hover:bg-softer">
+            <Plus size={12} /> {tF('addProject')}
+          </button>
+        )}
+        {adding && (
+          <button type="button" onClick={() => setAdding(false)} aria-label={tF('closePicker')} className="ml-auto rounded p-0.5 text-sage hover:text-ink">
+            <X size={13} />
+          </button>
+        )}
+      </div>
+      {adding && (
+        <div className="rounded-md border border-dust bg-surface p-2">
+          <SearchPick
+            options={lib.projects.filter((p) => !p.archived).map((p) => ({ id: p.id, label: p.name }))}
+            placeholder={tF('projectSearch')}
+            emptyLabel={tF('noProjects')}
+            icon={<ProjectIcon size={13} />}
+            onPick={(o) => {
+              setAdding(false);
+              onChange(o.id);
+            }}
           />
-          <AnnotationFilters />
-        </>
+        </div>
       )}
     </div>
   );
@@ -193,17 +277,34 @@ function HasChoice({ value, onChange, name }: { value: HasState | null; onChange
   );
 }
 
-/** Annotations mode: what to show (a matrix's columns): annotation tags, colors, types. */
-function AnnotationFilters() {
+/** Passages: what to show under each source (a matrix's cells). */
+function PassageFilters() {
   const t = useTranslations('library');
   const tA = useTranslations('annotationsMode');
+  const tF = useTranslations('filters');
   const ui = useLibraryUI();
   const { query } = ui;
   const { palette } = usePalette();
   return (
     <div className="flex flex-col gap-2 border-t border-dust pt-3">
-      <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('annotationsSection')}</span>
+      <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('passagesSection')}</span>
+      <p className="text-[11.5px] leading-snug text-stone">{tF('passagesHint')}</p>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={query.onlyAnnotations} onChange={(e) => ui.patch({ onlyAnnotations: e.target.checked })} className="accent-accent" />
+        {tF('onlyAnnotations')}
+      </label>
       <TagFilter title={tA('annotationTags')} paths={query.annotationTags} onChange={ui.setAnnotationTags} several />
+      {query.annotationTags.length > 1 && (
+        <div role="radiogroup" aria-label={tF('tagMode')} className="flex items-center gap-2 pl-1 text-[12.5px]">
+          {(['any', 'all'] as const).map((m) => (
+            <label key={m} className="flex items-center gap-1.5">
+              <input type="radio" name="qipu-tag-mode" checked={query.annotationTagMode === m} onChange={() => ui.patch({ annotationTagMode: m })} className="accent-accent" />
+              {tF(m === 'any' ? 'tagModeAny' : 'tagModeAll')}
+            </label>
+          ))}
+        </div>
+      )}
+      <TagFilter title={tF('withoutTags')} paths={query.excludedAnnotationTags} onChange={(excludedAnnotationTags) => ui.patch({ excludedAnnotationTags })} several />
       <div className="flex items-center justify-between gap-2">
         <span>{tA('colors')}</span>
         <div className="flex gap-1">

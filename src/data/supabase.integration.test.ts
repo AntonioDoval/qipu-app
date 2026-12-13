@@ -3,6 +3,7 @@
 // Runs in the GitHub check ("Data layer against a real database"); skipped elsewhere.
 // Two users (A and B) prove that row-level security keeps their libraries apart.
 
+import { parseSearch } from '@/lib/searchWords';
 import { createHmac } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -129,10 +130,12 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
       contentSource: 'drive_pdf', drive: { fileId: 'drive-test-1', fileName: 'x.pdf', fileSize: 1, sha256: null }, pageCount: 2,
     });
     await a.savePageTexts(pdf.id, ['Primera página', 'El ayni y la minga en Huancayo\u0000']);
-    const hits = await a.search('MINGA');
+    const hits = await a.searchPages(parseSearch('MINGA'));
     expect(hits).toContainEqual(expect.objectContaining({ itemId: pdf.id, page: 2 }));
     expect(hits.find((h) => h.itemId === pdf.id)!.snippet).toContain('⟦minga⟧');
-    expect((await a.search('reciprocidád')).some((h) => h.itemId === pdf.id)).toBe(true);
+    expect((await a.searchPages(parseSearch('"ayni y la" -kula'), [pdf.id])).map((h) => h.page)).toEqual([2]);
+    expect(await a.searchPages(parseSearch('primer*'), [])).toEqual([]);
+    expect((await a.searchPages(parseSearch('primer*; zzz'))).map((h) => h.page)).toEqual([1]);
   });
 
   it('trash, recently opened, profile and palette', async () => {
@@ -160,7 +163,7 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     expect(aItems.length).toBeGreaterThan(0);
     expect(await b.listItems()).toHaveLength(0);
     expect(await b.getItem(aItems[0].id)).toBeNull();
-    expect(await b.search('mauss')).toHaveLength(0);
+    expect(await b.searchPages(parseSearch('minga'))).toHaveLength(0);
     expect(await b.listAnnotations()).toHaveLength(0);
     await expect(b.addLink(aItems[0].id, aItems[1].id)).rejects.toThrow();
     await b.trashItems([aItems[0].id]); // matches nothing under row-level security

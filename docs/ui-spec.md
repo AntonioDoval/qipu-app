@@ -83,13 +83,15 @@ Trash · Settings
 ## 4. Library
 
 ### Search bar (independent from the sidebar)
-- Typing filters by **title and author** instantly. **Enter** searches the **full text** (PDF text, pasted text and notes) and shows the matching passage under each title.
+- Typing filters by **title and author** instantly. **Enter** searches **everything**: annotations, notes, pasted texts and the text of PDFs, and lists every passage under each item (§7 A).
 - **Suggestions while typing** (decided 2026-12-08): tags and projects whose name matches show under the search bar (projects with their place, "Thesis / Ch. 2"). Choosing one (click, or ↑↓ and Enter) filters the library by it; Enter with nothing chosen searches the full text.
-- **Items | Annotations** toggle (see §7).
-- **Filter** button (decided 2026-12-08; redesigned 2026-12-09). The panel opens toward the left (under the button's right edge), so it is never cut off. It has:
-  - **Notes · Sources · Bibliography** as three equal buttons, each on or off on its own (all on by default). Under each, a small **types** dropdown ("All" / "3 of 7"). It opens a list of that kind's types in the library, with counts and **All · None**; all are ticked by default, and you tick one or several. Notes have a single type for now; the list is ready for note types.
-  - **Has**: **PDF** and **Annotations**, each **Any · With · Without**. "Without" finds what is still to complete, e.g. references without a PDF, or PDFs without annotations.
-  - Tags and projects are filtered from the sidebar or the search suggestions. Active filters show as removable badges ("Bibliography: 1 of 2 types", "Without PDF").
+- **Filter** button (decided 2026-12-08; redesigned 2026-12-09 and 2026-12-13). The panel opens toward the left (under the button's right edge), so it is never cut off. Two sections:
+  - **Sources · where to look** (the items; a matrix's rows):
+    - **Notes · Sources · Bibliography** as three equal buttons, each on or off on its own (all on by default). Under each, a small **types** dropdown ("All" / "3 of 7"). It opens a list of that kind's types in the library, with counts and **All · None**; all are ticked by default, and you tick one or several. Notes have a single type for now; the list is ready for note types.
+    - **Project** (with its subprojects), **With the tag**, **Without the tags**, **Years** from–to (items without a year are left out once a year is set).
+    - **Has**: **PDF** and **Annotations**, each **Any · With · Without**. "Without" finds what is still to complete, e.g. references without a PDF, or PDFs without annotations.
+  - **Passages · what to show** under each item (a matrix's cells), see §7 A.
+  - Tags and projects can also be chosen from the sidebar or the search suggestions. Every active filter shows as a removable badge ("Bibliography: 1 of 2 types", "Without PDF", "Years 1990–2010").
 - **+ Add** button (items) and **+ New note**; **Columns** picker.
 
 ### List
@@ -242,16 +244,22 @@ For academic writing: everything about a theme in one place. Matrices and canvas
 
 **No tag inheritance** (decided 2026-12-10, replaces 2026-11-26): an annotation has only the tags given to it. Which sources to look in is asked separately, by the sources' own tags (below). The database view `annotation_tags_effective` stays but is no longer used.
 
-### A. Annotations mode in the Library search
-- A switch next to the search bar: **Items | Annotations**. In Annotations mode each row is one annotation: its text (or a comment's words), color (and name), its own tags, source, page.
-- The Filter panel has two separate sections, which are exactly a matrix's rows and columns:
-  - **Sources · where to look** (→ rows): kinds and types, project, **source tags**, with/without PDF.
-  - **Annotations · what to show** (→ columns): **annotation tags** (several = any of them; a tag includes its child tags), color, type (highlight, comment, shape).
-- Typing searches the annotations' text and comments (decided 2026-12-10): words must all appear; a **comma** separates alternatives (`fiar deuda, deber` = fiar and deuda, or deber); `"quotes"` keep an exact phrase; accents and capitals are ignored. The same rules apply to a matrix's search columns and its cell words. In Annotations mode, clicking a tag in the sidebar sets an annotation tag.
-- Clicking an annotation opens the reader at that passage. Tick several → **Create from these** (below: for now **Create note** and **Matrix**). **Add as a matrix column** (when the search has words, annotation tags or colors) makes this search one column of a chosen matrix, or of a new one whose rows are the search's sources. **Create matrix from this search** (next to the count) turns the current filters into a matrix and opens it with its setup panel: kinds and types → rows, project and source tag → rows, annotation tags → columns (without any, the four tags most used in the results), colors, types and the typed words → cell filters.
+### A. Search: one search for items, annotations and text (decided 2026-12-13, replaces Annotations mode)
+- There is one library search, no Items | Annotations switch. **Enter** searches annotations, notes, pasted texts and PDF text. Each matching item lists its **passages** underneath: **annotations first** (color bar, page, their own tags), then **plain text** (grey bar, `p. 12 …las ⟦deudas⟧ del…`, or "text" for notes and pasted texts). The first three show; **+ N more** shows the rest (and **Show less**). An item also appears when only its title, authors, citekey, keywords or comment match.
+- Clicking a passage opens it: an annotation in the reader at that annotation; a PDF passage in the reader at that page with the word found and selected (`?q=word&p=12`); a pasted text with the word marked (`?q=word`).
+- A text passage already inside a shown annotation on the same page is not repeated.
+- **Search words** (same rules everywhere, including a matrix's search columns): **whole words**, accents and capitals ignored.
+  - `deuda fiar`: both words · `deuda fiar; deber`: a **semicolon** separates alternatives · `"todos deben"`: the exact phrase · `deud*`: words that start with *deud* · `-banco` (or `-"una frase"`): leave out passages with it.
+  - The browser matches annotations, notes and pasted texts; the database matches PDF pages (`search_pages`, migration 011) with the same query, built by the app (`toTsQuery`) so typed text can't break it.
+- **Passages · what to show** (the Filter panel's second section; a matrix's cells):
+  - **Only in annotations** (also a checkbox next to the count while searching).
+  - **Annotation tags**, several as **any of them** or **all at once** (where codes overlap); a tag includes its child tags. **Without the tags**. **Colors**. **Types** (highlight, comment, shape).
+  - Any passage filter shows annotations only. With a passage filter and no words, the list shows every annotation that passes, under its source (what Annotations mode did).
+- **Create matrix from this search** and **Add as a matrix column** sit in the search row while a search or passage filter is on. Until step B (below): the source filters become the rows; with words, the search (with its annotation tags, colors and types) is the first column; without words, the annotation tags are the columns (else the four most used).
+- Ticking annotations to make a note from them (old Annotations mode) is gone from the library for now; notes from annotations are made in the reader.
 
 ### B. Create from annotations
-From the reader's popover, the reader's Annotations panel or Annotations mode: **Create** asks **Text note · Matrix · Canvas**.
+From the reader's popover or the reader's Annotations panel: **Create** asks **Text note · Matrix · Canvas**.
 - **Text note:** as before (§6, *Make note from annotation*).
 - **Matrix:** rows = the sources of the chosen annotations (added by hand), columns = their tags; adjustable before creating. Being dynamic, a cell then shows every annotation with that tag in that source, not only the chosen ones.
 - **Canvas:** one card per annotation, grouped by source.
@@ -259,7 +267,7 @@ From the reader's popover, the reader's Annotations panel or Annotations mode: *
 ### C. Matrices (a type of note; dynamic)
 - **A title**, like every note (same uniqueness rule).
 - **Rows:** one per source or bibliography item that matches the matrix's **source filter** (kinds, types, project, source tags), plus sources **added** or **excluded** by hand. Editable at any time in the side panel. Rows with no annotations still show (absence is data); **Hide empty rows** removes them. Rows can be sorted.
-- **Columns:** a **tag** (counting its child tags) or a **search** (decided 2026-12-10): words (rules in A), and optionally annotation tags (any of them), colors and types, with an optional name shown as its heading (else its words). Made in the setup panel (**+ search**, which shows how many annotations it finds) or from the library (**Add as a matrix column**). Tags and searches mix in one ordered list. Add, remove, reorder, edit a search. Also kept with the matrix: the **cell filters** carried from the search (colors, types, text), shown and removable.
+- **Columns:** a **tag** (counting its child tags) or a **search** (decided 2026-12-10; to become searches only in step B): words (rules in A), and optionally annotation tags (any of them), colors and types, with an optional name shown as its heading (else its words). Made in the setup panel (**+ search**, which shows how many annotations it finds) or from the library (**Add as a matrix column**). Tags and searches mix in one ordered list. Add, remove, reorder, edit a search. Also kept with the matrix: the **cell filters** carried from the search (colors, types, text), shown and removable.
 - **Cells:** the annotations from that source with that tag (or matching that search): text, page, color. Long ones are cut to a few lines with **Show all**. Clicking one opens the passage in the reader. An annotation with two column tags appears in both cells.
 - **Cell comments:** hidden by default; **+ comment** shows on hover; a **Show comments** switch for the whole matrix. A comment whose row or column disappears goes to **Comments without a cell** (never lost).
 - **Setup panel** (from a search, from annotations, or a new empty matrix): sources for rows, tags for columns (suggested from the results, with counts), cell filters.
@@ -283,14 +291,17 @@ cells:
 
 ### D. Canvases (a type of note)
 - A board of **cards** joined by **arrows** (optional label and color): text card (Markdown) · item card (bibliography, source or note) · annotation card (text + citation, link back) · matrix card · web link · **group** (a labelled frame).
-- Double-click empty space for a text card; drag items and annotations in from a side search (the Library search, both modes). Items placed on a canvas show it in their Info ("On canvas …").
+- Double-click empty space for a text card; drag items and annotations in from a side search (the Library search). Items placed on a canvas show it in their Info ("On canvas …").
 - **Files:** saved as **`.canvas`** ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses) in `Drive/Qipu/Notes/`; item and matrix cards point to their files in the Qipu folder, so Obsidian opens them too. Qipu keeps the working copy in its database, as for notes.
 - Not in the first version: freehand drawing, images.
 
 ### E. Build order
-1. Tag inheritance off + Annotations mode in the Library search.
+1. Tag inheritance off + Annotations mode in the Library search. **Replaced 2026-12-13** by the single search (A).
 2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas. **Done 2026-12-10**, except **Create** in the reader's popover and Annotations panel (still makes a text note).
-3. Canvases.
+3. **Search and matrices rework (decided 2026-12-13).**
+   - **Step A, search: built 2026-12-13** (A above; migration 011).
+   - **Step B, matrices** (after step A is checked): columns become searches (a tag column is a search with that tag); the right panel becomes **Filters** like the library's (Sources only, plus one matrix-wide switch **Annotations only · Annotations + text**); the Setup tab and cell filters go; cells get text passages too, annotations first, with **+ N more**; an empty row says **No matches in this item**; old matrices are converted on opening.
+4. Canvases.
 Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§11), charts.
 
 ---

@@ -3,11 +3,11 @@
 // It follows the same contract as the Supabase version (and a future offline version would).
 
 import { foldText } from '@/lib/format';
+import { passagesOf } from '@/lib/searchWords';
 import { HIGHLIGHT_DEFAULTS } from '@/lib/tokens';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
-import { itemKeywords } from '@/lib/keywords';
 import type { QipuData } from './repository';
 import { storedFileIds } from './links';
 import { SAMPLE_ANCHORS, SAMPLE_ANNOTATIONS, SAMPLE_GOOGLE_DOCS, SAMPLE_ITEMS, SAMPLE_PROJECTS } from './sample';
@@ -28,7 +28,7 @@ import {
   type Profile,
   type Project,
   type RecentItem,
-  type SearchHit,
+  type PagePassage,
   type Tag,
 } from './types';
 
@@ -166,6 +166,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       itemIds.set(s.key, item.id);
       for (const t of ensureTags(s.tags ?? [])) itemTags.push({ itemId: item.id, tagId: t.id });
       for (const p of s.projects ?? []) itemProjects.push({ itemId: item.id, projectId: projectIds.get(p)! });
+      // Sample PDFs with text: the text their made-up pages show, so search finds it.
+      if (item.drive?.fileId.startsWith('sample-') && item.hasTextLayer) pages.set(item.id, samplePageTexts(item.drive.fileName ?? 'Sample'));
     }
     for (const [note, target] of Object.entries(SAMPLE_ANCHORS)) {
       const n = items.find((i) => i.id === itemIds.get(note));
@@ -542,28 +544,18 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async savePageTexts(itemId, texts) {
       pages.set(itemId, texts);
     },
-    async search(query) {
-      const q = foldText(query);
-      if (!q) return [];
-      const words = q.split(/\s+/).filter(Boolean);
-      const hit = (text: string) => words.every((w) => foldText(text).includes(w));
-      // Mark every word whose accent-free form contains a searched word (like the database's ⟦ ⟧).
-      const snippet = (text: string) => {
-        const tokens = text.replace(/\s+/g, ' ').split(/(\s+)/);
-        const first = tokens.findIndex((tok) => words.some((w) => foldText(tok).includes(w)));
-        const from = Math.max(0, first - 12);
-        const piece = tokens.slice(from, from + 40).map((tok) => (words.some((w) => foldText(tok).includes(w)) ? `⟦${tok}⟧` : tok));
-        return (from ? '…' : '') + piece.join('');
-      };
-      const results = items
-        .filter((i) => !i.deletedAt && hit(`${i.title} ${i.creatorsText} ${i.citekey ?? ''} ${itemKeywords(i).join(' ')} ${i.body ?? ''}`))
-        .map((i): SearchHit => ({ itemId: i.id, page: null, rank: 1, snippet: snippet(i.body && hit(i.body) ? i.body : i.title) }));
+    async searchPages(search, itemIds) {
+      const only = itemIds ? new Set(itemIds) : null;
+      const live = new Set(items.filter((i) => !i.deletedAt).map((i) => i.id));
+      const results: PagePassage[] = [];
       for (const [itemId, texts] of pages) {
+        if (!live.has(itemId) || (only && !only.has(itemId))) continue;
         texts.forEach((text, k) => {
-          if (hit(text)) results.push({ itemId, page: k + 1, rank: 0.5, snippet: snippet(text) });
+          // Up to five per page, like the database (migration 011).
+          for (const snippet of passagesOf(text, search).slice(0, 5)) results.push({ itemId, page: k + 1, snippet });
         });
       }
-      return results;
+      return later(results);
     },
 
     async markOpened(itemId) {
@@ -578,10 +570,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
   return api;
 }
 
-/** A small made-up PDF with real text, so the reader can be tried in the sample library. */
-async function samplePdf(name: string): Promise<Blob> {
-  const { makePdf } = await import('@/lib/pdf/testPdf');
-  const sentences = [
+const SAMPLE_SENTENCES = [
     'The gift is never free: it creates a bond between giver and receiver.',
     'In many societies, to give, to receive and to return are three obligations.',
     'Reciprocity organises work in the Andes: ayni between households,',
@@ -589,11 +578,21 @@ async function samplePdf(name: string): Promise<Blob> {
     'Exchange is not only economic; it is moral, political and religious at once.',
     'The spirit of the thing given, the hau, wants to return to its place of origin.',
     'Markets and gifts coexist; the question is how people move between them.',
-  ];
-  const page = (n: number) => [
-    { text: `${name.replace(/\.pdf$/i, '')} - page ${n}`, size: 16 },
-    ...Array.from({ length: 24 }, (_, i) => ({ text: sentences[(i + n) % sentences.length], size: 11 })),
-  ];
+];
+
+/** The lines of a sample PDF's page n. */
+const samplePageLines = (name: string, n: number) => [
+  `${name.replace(/\.pdf$/i, '')} - page ${n}`,
+  ...Array.from({ length: 24 }, (_, i) => SAMPLE_SENTENCES[(i + n) % SAMPLE_SENTENCES.length]),
+];
+
+/** The text of a sample PDF's four pages (what processing it would store). */
+const samplePageTexts = (name: string) => [1, 2, 3, 4].map((n) => samplePageLines(name, n).join(' '));
+
+/** A small made-up PDF with real text, so the reader can be tried in the sample library. */
+async function samplePdf(name: string): Promise<Blob> {
+  const { makePdf } = await import('@/lib/pdf/testPdf');
+  const page = (n: number) => samplePageLines(name, n).map((text, i) => ({ text, size: i === 0 ? 16 : 11 }));
   const bytes = makePdf([page(1), page(2), page(3), page(4)]);
   return new Blob([bytes.slice().buffer], { type: 'application/pdf' });
 }

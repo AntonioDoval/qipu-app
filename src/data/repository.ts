@@ -25,9 +25,10 @@ import type {
   Profile,
   Project,
   RecentItem,
-  SearchHit,
+  PagePassage,
   Tag,
 } from './types';
+import type { ParsedSearch } from '@/lib/searchWords';
 
 export interface QipuData {
   // ── Profile and settings ──────────────────────────────────────────────────
@@ -194,8 +195,12 @@ export interface QipuData {
   // ── Text of PDFs and search ───────────────────────────────────────────────
   /** Store the text of each PDF page (index 0 = page 1), extracted in the browser at upload. */
   savePageTexts(itemId: string, pages: string[]): Promise<void>;
-  /** Full-text search: titles, authors, notes, pasted text and PDF pages. Accent-insensitive. */
-  search(query: string): Promise<SearchHit[]>;
+  /**
+   * Every passage of the PDF pages that match a search (src/lib/searchWords.ts), in item and page
+   * order; optionally only in some items. Titles, notes, pasted texts and annotations are already in
+   * the browser and are searched there with the same rules.
+   */
+  searchPages(search: ParsedSearch, itemIds?: string[]): Promise<PagePassage[]>;
 
   // ── Recently opened ───────────────────────────────────────────────────────
   markOpened(itemId: string): Promise<void>;

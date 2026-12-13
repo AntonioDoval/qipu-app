@@ -234,14 +234,13 @@ export function rowsFromQuery(q: LibraryQuery, typeKeysByKind: Map<ItemKind, str
 }
 
 export function matrixFromQuery(q: LibraryQuery, typeKeysByKind: Map<ItemKind, string[]>, lib: MatrixLibrary): MatrixSettings {
-  const base: MatrixSettings = {
-    ...EMPTY_MATRIX,
-    rows: rowsFromQuery(q, typeKeysByKind),
-    cells: { colors: [...q.colors], hiddenGroups: [...q.hiddenAnnotationGroups], text: q.text.trim() },
-  };
-  if (q.annotationTags.length) return { ...base, columns: [...q.annotationTags] };
-  const { rows } = buildMatrix(base, lib);
-  return { ...base, columns: suggestedColumns(rows, lib.annotations, lib.tagPathsByAnnotation, base).slice(0, 4).map(([t]) => t) };
+  const base: MatrixSettings = { ...EMPTY_MATRIX, rows: rowsFromQuery(q, typeKeysByKind) };
+  // Words: the search itself (with its passage filters) is the first column.
+  if (q.text.trim()) return addSearchColumn(base, searchFromQuery(q)).settings;
+  const withCells = { ...base, cells: { colors: [...q.colors], hiddenGroups: [...q.hiddenAnnotationGroups], text: '' } };
+  if (q.annotationTags.length) return { ...withCells, columns: [...q.annotationTags] };
+  const { rows } = buildMatrix(withCells, lib);
+  return { ...withCells, columns: suggestedColumns(rows, lib.annotations, lib.tagPathsByAnnotation, withCells).slice(0, 4).map(([t]) => t) };
 }
 
 /** A matrix from chosen annotations: their sources as rows (added by hand), their tags as columns. */

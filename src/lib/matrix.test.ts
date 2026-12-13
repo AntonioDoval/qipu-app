@@ -109,10 +109,15 @@ describe('matrices', () => {
   it('is made from a search: its filters become rows, columns and cell filters', () => {
     const lib = { items, annotations, tagPathsByAnnotation, facts: facts() };
     const keys = new Map([['source' as const, ['source:interview', 'source:document']]]);
-    const fromTags = matrixFromQuery({ ...DEFAULT_QUERY, hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], annotationTags: ['familia'], colors: [2], text: ' deuda ' }, keys, lib);
+    const fromTags = matrixFromQuery({ ...DEFAULT_QUERY, hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], annotationTags: ['familia'], colors: [2] }, keys, lib);
     expect(fromTags.rows).toMatchObject({ kinds: ['source'], types: ['source:interview'] });
     expect(fromTags.columns).toEqual(['familia']);
-    expect(fromTags.cells).toEqual({ colors: [2], hiddenGroups: [], text: 'deuda' });
+    expect(fromTags.cells).toEqual({ colors: [2], hiddenGroups: [], text: '' });
+    // Words: the search is the first column, with its tags and colors.
+    const fromWords = matrixFromQuery({ ...DEFAULT_QUERY, annotationTags: ['familia'], colors: [2], text: ' deuda ' }, keys, lib);
+    expect(fromWords.columns).toHaveLength(1);
+    expect(fromWords.searches[fromWords.columns[0]]).toEqual({ name: '', text: 'deuda', tags: ['familia'], colors: [2], hiddenGroups: [] });
+    expect(fromWords.cells.text).toBe('');
     // Without annotation tags, the most used tags in the results.
     expect(matrixFromQuery(DEFAULT_QUERY, keys, lib).columns[0]).toBe('familia');
   });
@@ -136,9 +141,9 @@ describe('matrices', () => {
     expect(noteMarkdown({ ...note, type: 'note' }, [], { table: () => 'x', projectName: () => null })).not.toContain('qipu-type');
   });
 
-  it('has search columns: words (comma = or), tags, colors; next to tag columns', () => {
+  it('has search columns: words (semicolon = or), tags, colors; next to tag columns', () => {
     const base = settings({ rows: { added: [rosa.id, malinowski.id], sort: 'title' }, columns: ['trabajo'] });
-    const { settings: s, key } = addSearchColumn(base, { ...EMPTY_SEARCH, name: 'Deuda o kula', text: 'deben, kula' });
+    const { settings: s, key } = addSearchColumn(base, { ...EMPTY_SEARCH, name: 'Deuda o kula', text: 'deben; kula' });
     expect(key.startsWith('#search-')).toBe(true);
     expect(s.columns).toEqual(['trabajo', key]);
     const rows = matrixRows(s, items, facts());
@@ -155,7 +160,7 @@ describe('matrices', () => {
     // Files: its name as heading, its definition in the properties.
     const ctx = { rowLabel: (i: Item) => i.title, linkTarget: (i: Item) => i.title, orphansLabel: 'Orphans', sourceLabel: 'Source' };
     expect(matrixMarkdown(s, rows, cells, ctx)).toContain('| Source | trabajo | Deuda o kula |');
-    expect(matrixYaml(s, null).join('\n')).toContain(`searches:\n  "${key}":\n    name: "Deuda o kula"\n    text: "deben, kula"`);
+    expect(matrixYaml(s, null).join('\n')).toContain(`searches:\n  "${key}":\n    name: "Deuda o kula"\n    text: "deben; kula"`);
     // Removing it keeps its definition while a comment refers to it, so the comment keeps its heading.
     const commented = { ...s, comments: [{ row: rosa.id, column: key, text: 'ver' }] };
     expect(removeColumn(commented, key).searches[key]).toBeDefined();
