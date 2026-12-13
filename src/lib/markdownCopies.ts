@@ -85,9 +85,9 @@ function withHeader(lines: string[], text: string | null): string {
 
 type NoteForCopy = Pick<Item, 'id' | 'body' | 'createdAt' | 'updatedAt'> & Partial<Pick<Item, 'kind' | 'type' | 'metadata'>>;
 
-/** What a matrix's copy needs besides the note: its table now, and project names. */
+/** What a matrix's copy needs besides the note: its table now (null: not computed, so the note's own text), and project names. */
 export interface MatrixCopyContext {
-  table: (note: Item) => string;
+  table: (note: Item) => string | null;
   projectName: (id: string) => string | null;
 }
 
@@ -103,7 +103,7 @@ export function noteMarkdown(note: NoteForCopy, projects: string[], matrix?: Mat
       ...field('updated', localStamp(p.updated), true),
       ...field('projects', p.projects),
     ],
-    settings && matrix ? matrix.table(note as Item) : note.body,
+    (settings && matrix ? matrix.table(note as Item) : null) ?? note.body,
   );
 }
 

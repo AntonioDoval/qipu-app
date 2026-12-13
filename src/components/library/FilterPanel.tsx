@@ -7,7 +7,7 @@
 //   Passages · what to show under them (a matrix's cells): only in annotations; annotation tags
 //     (any or all of them), without tags, colors and types. Any of these shows annotations only.
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, Plus, ProjectIcon, TagIcon, X } from '@/components/ui/icons';
 import { SearchPick } from '@/components/ui/SearchPick';
@@ -16,7 +16,7 @@ import { usePalette } from '@/components/reader/usePalette';
 import { KindIcon } from '@/components/shell/KindIcon';
 import type { ColorSlot, ItemKind } from '@/data';
 import { foldText } from '@/lib/format';
-import { ANNOTATION_GROUPS, typeKey, type HasFilter, type HasState } from '@/lib/libraryQuery';
+import { ANNOTATION_GROUPS, typeKey, type HasFilter, type HasState, type LibraryQuery } from '@/lib/libraryQuery';
 import { tagLabel } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
@@ -50,27 +50,59 @@ export function useKindTypes(): Map<ItemKind, { type: string; label: string; cou
   }, [lib.items, typeLabel]);
 }
 
+/** The source filters (a matrix keeps the same ones for its rows). */
+export type SourceValue = Pick<LibraryQuery, 'hiddenKinds' | 'hiddenTypes' | 'projectId' | 'tag' | 'excludedTags' | 'yearFrom' | 'yearTo' | 'has'>;
+/** The passage filters (a matrix column has the same ones, without "only in annotations"). */
+export type PassageValue = Pick<LibraryQuery, 'annotationTags' | 'annotationTagMode' | 'excludedAnnotationTags' | 'colors' | 'hiddenAnnotationGroups'> & { onlyAnnotations?: boolean };
+
+/** The library's Filter panel: Sources and Passages, bound to the library's search. */
 export function FilterPanel() {
+  const ui = useLibraryUI();
+  return (
+    <div className="flex flex-col gap-3 text-[13px]">
+      <SourceFilters value={ui.query} onChange={ui.patch} kinds={FILTER_KINDS} />
+      <div className="flex flex-col gap-2 border-t border-dust pt-3">
+        <PassageFilters value={ui.query} onChange={ui.patch} />
+      </div>
+    </div>
+  );
+}
+
+/** Sources: kinds and their types, project, with / without tags, years, "Has". */
+export function SourceFilters({ value, onChange, kinds }: { value: SourceValue; onChange: (patch: Partial<SourceValue>) => void; kinds: ItemKind[] }) {
   const t = useTranslations('library');
   const tKinds = useTranslations('kinds');
-  const ui = useLibraryUI();
-  const { query } = ui;
-  const kindTypes = useKindTypes();
   const tF = useTranslations('filters');
+  const kindTypes = useKindTypes();
   const lib = useLibrary();
   const [openKind, setOpenKind] = useState<ItemKind | null>(null);
-  const project = lib.projects.find((p) => p.id === query.projectId);
+  const project = lib.projects.find((p) => p.id === value.projectId);
 
-  const shownOf = (kind: ItemKind) => (kindTypes.get(kind) ?? []).filter((x) => !query.hiddenTypes.includes(typeKey(kind, x.type)));
+  const shownOf = (kind: ItemKind) => (kindTypes.get(kind) ?? []).filter((x) => !value.hiddenTypes.includes(typeKey(kind, x.type)));
+  const toggleKind = (kind: ItemKind) =>
+    onChange({ hiddenKinds: value.hiddenKinds.includes(kind) ? value.hiddenKinds.filter((k) => k !== kind) : [...value.hiddenKinds, kind] });
+  const setShownTypes = (kind: ItemKind, shown: string[]) =>
+    onChange({
+      hiddenTypes: [
+        ...value.hiddenTypes.filter((k) => !k.startsWith(`${kind}:`)),
+        ...(kindTypes.get(kind) ?? []).filter((x) => !shown.includes(x.type)).map((x) => typeKey(kind, x.type)),
+      ],
+    });
+  const setHas = (h: HasFilter, state: HasState | null) => {
+    const has = { ...value.has };
+    if (state) has[h] = state;
+    else delete has[h];
+    onChange({ has });
+  };
   const label = 'font-mono text-[10.5px] uppercase tracking-wider text-sage';
 
   return (
-    <div className="flex flex-col gap-3 text-[13px]">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
         <span className={label}>{t('sourcesSection')}</span>
-        <div className="grid grid-cols-3 gap-1.5">
-          {FILTER_KINDS.map((k) => {
-            const on = !query.hiddenKinds.includes(k);
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${kinds.length}, minmax(0, 1fr))` }}>
+          {kinds.map((k) => {
+            const on = !value.hiddenKinds.includes(k);
             const all = kindTypes.get(k) ?? [];
             const shown = shownOf(k).length;
             return (
@@ -79,7 +111,7 @@ export function FilterPanel() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => {
-                    ui.toggleKind(k);
+                    toggleKind(k);
                     if (on && openKind === k) setOpenKind(null);
                   }}
                   className="flex min-w-0 flex-col items-center gap-1 px-1 pb-1 pt-2 text-[12.5px] text-stone aria-pressed:text-ink"
@@ -108,24 +140,21 @@ export function FilterPanel() {
             title={t('typesOf', { kind: tKinds(openKind) })}
             types={kindTypes.get(openKind) ?? []}
             shown={shownOf(openKind).map((x) => x.type)}
-            onChange={(shown) => ui.setShownTypes(openKind, shown, (kindTypes.get(openKind) ?? []).map((x) => x.type))}
+            onChange={(shown) => setShownTypes(openKind, shown)}
           />
         )}
       </div>
 
-      <ProjectFilter
-        name={project?.name ?? null}
-        onChange={(id) => ui.setProject(id)}
-      />
-      <TagFilter title={tF('withTag')} paths={query.tag ? [query.tag] : []} onChange={(paths) => ui.setTag(paths[paths.length - 1] ?? null)} />
-      <TagFilter title={tF('withoutTags')} paths={query.excludedTags} onChange={(excludedTags) => ui.patch({ excludedTags })} several />
+      <ProjectFilter name={project?.name ?? null} onChange={(projectId) => onChange({ projectId })} />
+      <TagFilter title={tF('withTag')} paths={value.tag ? [value.tag] : []} onChange={(paths) => onChange({ tag: paths[paths.length - 1] ?? null })} />
+      <TagFilter title={tF('withoutTags')} paths={value.excludedTags} onChange={(excludedTags) => onChange({ excludedTags })} several />
 
       <div className="flex items-center justify-between gap-2">
         <span>{tF('years')}</span>
         <span className="flex items-center gap-1.5">
-          <YearInput value={query.yearFrom} onChange={(yearFrom) => ui.patch({ yearFrom })} label={tF('yearFrom')} />
+          <YearInput value={value.yearFrom} onChange={(yearFrom) => onChange({ yearFrom })} label={tF('yearFrom')} />
           <span className="text-stone">–</span>
-          <YearInput value={query.yearTo} onChange={(yearTo) => ui.patch({ yearTo })} label={tF('yearTo')} />
+          <YearInput value={value.yearTo} onChange={(yearTo) => onChange({ yearTo })} label={tF('yearTo')} />
         </span>
       </div>
 
@@ -134,12 +163,10 @@ export function FilterPanel() {
         {HAS.map((h) => (
           <div key={h} className="flex items-center justify-between gap-2">
             <span>{t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')}</span>
-            <HasChoice value={query.has[h] ?? null} onChange={(v) => ui.setHas(h, v)} name={t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')} />
+            <HasChoice value={value.has[h] ?? null} onChange={(v) => setHas(h, v)} name={t(h === 'pdf' ? 'hasPdf' : 'hasAnnotations')} />
           </div>
         ))}
       </div>
-
-      <PassageFilters />
     </div>
   );
 }
@@ -277,46 +304,54 @@ function HasChoice({ value, onChange, name }: { value: HasState | null; onChange
   );
 }
 
-/** Passages: what to show under each source (a matrix's cells). */
-function PassageFilters() {
+/**
+ * Passages: what to show under each source (a matrix column's own filters). "Only in annotations"
+ * shows when the value has it (the library); a matrix decides that once for all its columns.
+ */
+export function PassageFilters({ value, onChange, heading = true }: { value: PassageValue; onChange: (patch: Partial<PassageValue>) => void; heading?: boolean }) {
   const t = useTranslations('library');
   const tA = useTranslations('annotationsMode');
   const tF = useTranslations('filters');
-  const ui = useLibraryUI();
-  const { query } = ui;
   const { palette } = usePalette();
+  const radioName = useId();
   return (
-    <div className="flex flex-col gap-2 border-t border-dust pt-3">
-      <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('passagesSection')}</span>
-      <p className="text-[11.5px] leading-snug text-stone">{tF('passagesHint')}</p>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={query.onlyAnnotations} onChange={(e) => ui.patch({ onlyAnnotations: e.target.checked })} className="accent-accent" />
-        {tF('onlyAnnotations')}
-      </label>
-      <TagFilter title={tA('annotationTags')} paths={query.annotationTags} onChange={ui.setAnnotationTags} several />
-      {query.annotationTags.length > 1 && (
+    <div className="flex flex-col gap-2">
+      {heading && (
+        <>
+          <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('passagesSection')}</span>
+          <p className="text-[11.5px] leading-snug text-stone">{tF('passagesHint')}</p>
+        </>
+      )}
+      {value.onlyAnnotations !== undefined && (
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={value.onlyAnnotations} onChange={(e) => onChange({ onlyAnnotations: e.target.checked })} className="accent-accent" />
+          {tF('onlyAnnotations')}
+        </label>
+      )}
+      <TagFilter title={tA('annotationTags')} paths={value.annotationTags} onChange={(annotationTags) => onChange({ annotationTags })} several />
+      {value.annotationTags.length > 1 && (
         <div role="radiogroup" aria-label={tF('tagMode')} className="flex items-center gap-2 pl-1 text-[12.5px]">
           {(['any', 'all'] as const).map((m) => (
             <label key={m} className="flex items-center gap-1.5">
-              <input type="radio" name="qipu-tag-mode" checked={query.annotationTagMode === m} onChange={() => ui.patch({ annotationTagMode: m })} className="accent-accent" />
+              <input type="radio" name={radioName} checked={value.annotationTagMode === m} onChange={() => onChange({ annotationTagMode: m })} className="accent-accent" />
               {tF(m === 'any' ? 'tagModeAny' : 'tagModeAll')}
             </label>
           ))}
         </div>
       )}
-      <TagFilter title={tF('withoutTags')} paths={query.excludedAnnotationTags} onChange={(excludedAnnotationTags) => ui.patch({ excludedAnnotationTags })} several />
+      <TagFilter title={tF('withoutTags')} paths={value.excludedAnnotationTags} onChange={(excludedAnnotationTags) => onChange({ excludedAnnotationTags })} several />
       <div className="flex items-center justify-between gap-2">
         <span>{tA('colors')}</span>
         <div className="flex gap-1">
           {palette.map((p, i) => {
             const slot = (i + 1) as ColorSlot;
-            const on = query.colors.includes(slot);
+            const on = value.colors.includes(slot);
             return (
               <button
                 key={slot}
                 type="button"
                 aria-pressed={on}
-                onClick={() => ui.toggleColor(slot)}
+                onClick={() => onChange({ colors: on ? value.colors.filter((c) => c !== slot) : [...value.colors, slot].sort() })}
                 title={p.name ?? String(slot)}
                 aria-label={p.name ?? tA('color', { n: slot })}
                 className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-transparent aria-pressed:border-ink"
@@ -330,17 +365,20 @@ function PassageFilters() {
       <div className="flex items-center justify-between gap-2">
         <span>{tA('types')}</span>
         <div className="flex gap-1">
-          {ANNOTATION_GROUPS.map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={!query.hiddenAnnotationGroups.includes(g)}
-              onClick={() => ui.toggleAnnotationGroup(g)}
-              className="rounded-md border border-dust px-2 py-0.5 text-[12px] text-stone aria-pressed:border-accent2 aria-pressed:bg-softer aria-pressed:text-ink"
-            >
-              {tA(`group_${g}`)}
-            </button>
-          ))}
+          {ANNOTATION_GROUPS.map((g) => {
+            const hidden = value.hiddenAnnotationGroups.includes(g);
+            return (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={!hidden}
+                onClick={() => onChange({ hiddenAnnotationGroups: hidden ? value.hiddenAnnotationGroups.filter((x) => x !== g) : [...value.hiddenAnnotationGroups, g] })}
+                className="rounded-md border border-dust px-2 py-0.5 text-[12px] text-stone aria-pressed:border-accent2 aria-pressed:bg-softer aria-pressed:text-ink"
+              >
+                {tA(`group_${g}`)}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

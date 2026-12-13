@@ -1,6 +1,6 @@
 'use client';
 
-// What a search found inside one item, under its title in the library (spec §7): annotations
+// What a search found inside one item, under its title in the library and in a matrix cell (spec §7): annotations
 // first (their color, page and tags), then plain text (grey, "p. 12" or "text"). The first few show;
 // "+ N more" shows the rest. Each passage opens the reader at that place.
 
@@ -10,7 +10,8 @@ import { useTranslations } from 'next-intl';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { splitSnippet } from '@/lib/format';
 import { annotationColor } from '@/lib/pdfColors';
-import { passageHref, type ItemResult, type SearchPassage } from '@/lib/searchResults';
+import type { Item } from '@/data';
+import { passageHref, type SearchPassage } from '@/lib/searchResults';
 import { tagLabel } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
 import { printedPage } from '@/components/reader/geometry';
@@ -18,11 +19,15 @@ import { printedPage } from '@/components/reader/geometry';
 /** Passages shown before "+ N more". */
 const FIRST = 3;
 
-export function Passages({ result, colors }: { result: ItemResult; colors: readonly string[] }) {
+/** A PDF page as printed (what the reader cites), from the item's first page or page range. */
+export const printedPageOf = (item: Item | undefined, page: number) =>
+  printedPage({ page, pdfLabel: null, firstPage: typeof item?.metadata.firstPage === 'number' ? item.metadata.firstPage : null, pagesField: item?.csl.page, pageCount: item?.pageCount ?? null });
+
+export function Passages({ passages, colors }: { passages: SearchPassage[]; colors: readonly string[] }) {
   const t = useTranslations('library');
   const [open, setOpen] = useState(false);
-  const shown = open ? result.passages : result.passages.slice(0, FIRST);
-  const more = result.passages.length - FIRST;
+  const shown = open ? passages : passages.slice(0, FIRST);
+  const more = passages.length - FIRST;
   return (
     <div className="mt-1 flex flex-col gap-0.5" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       <ul className="flex flex-col gap-0.5">
@@ -45,11 +50,7 @@ function Passage({ passage: p, colors }: { passage: SearchPassage; colors: reado
   const tagColor = useTagColor();
   const a = p.annotation;
   const tags = a ? lib.tagPathsByAnnotation.get(a.id) ?? [] : [];
-  // The page as printed (what the reader cites), from the item's first page or page range.
-  const item = lib.itemById(p.itemId);
-  const printed = (n: number) =>
-    printedPage({ page: n, pdfLabel: null, firstPage: typeof item?.metadata.firstPage === 'number' ? item.metadata.firstPage : null, pagesField: item?.csl.page, pageCount: item?.pageCount ?? null });
-  const where = a?.locator || (p.page != null ? t('page', { page: printed(p.page) }) : a ? '' : t('passageInText'));
+  const where = a?.locator || (p.page != null ? t('page', { page: printedPageOf(lib.itemById(p.itemId), p.page) }) : a ? '' : t('passageInText'));
   return (
     <li className="flex gap-2 text-[0.9em] leading-snug">
       <span

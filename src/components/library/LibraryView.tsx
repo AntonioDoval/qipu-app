@@ -13,7 +13,7 @@ import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { getData, storedFolderUrl, type Item, type ItemKind } from '@/data';
+import { getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
@@ -38,7 +38,7 @@ import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
-import { isMatrix, matrixFromQuery, rowsFromQuery, searchFromQuery } from '@/lib/matrix';
+import { isMatrix, matrixFromQuery, newFromQuery, searchFromQuery } from '@/lib/matrix';
 import { useAddSearchColumn, useNewMatrix } from '@/components/matrix/useNewMatrix';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
@@ -110,16 +110,6 @@ export function LibraryView() {
   const newMatrix = useNewMatrix();
   const addSearchColumn = useAddSearchColumn();
   const tM = useTranslations('matrix');
-  // Each kind's types in the library (to turn the search's hidden types into a matrix's chosen ones).
-  const typeKeysByKind = useMemo(() => {
-    const out = new Map<ItemKind, string[]>();
-    for (const i of lib.items) {
-      const key = typeKey(i.kind, i.type);
-      const list = out.get(i.kind) ?? [];
-      if (!list.includes(key)) out.set(i.kind, [...list, key]);
-    }
-    return out;
-  }, [lib.items]);
 
   // Spec §7: the source filters choose the items; the words and passage filters what shows under them.
   const sources = useMemo(() => {
@@ -502,7 +492,7 @@ export function LibraryView() {
             {results && lib.status === 'ready' && (
               <button
                 type="button"
-                onClick={() => void newMatrix(matrixFromQuery(query, typeKeysByKind, lib))}
+                onClick={() => void newMatrix(matrixFromQuery(query, lib))}
                 title={tM('fromSearchHint')}
                 className="flex items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-softer"
               >
@@ -533,7 +523,7 @@ export function LibraryView() {
                           label={m.title}
                           onClick={() => {
                             close();
-                            void addSearchColumn(m.id, searchFromQuery(query), rowsFromQuery(query, typeKeysByKind));
+                            void addSearchColumn(m.id, searchFromQuery(query), newFromQuery(query));
                           }}
                         />
                       ))}
@@ -543,7 +533,7 @@ export function LibraryView() {
                       hint={tM('asColumnNewHint')}
                       onClick={() => {
                         close();
-                        void addSearchColumn(null, searchFromQuery(query), rowsFromQuery(query, typeKeysByKind));
+                        void addSearchColumn(null, searchFromQuery(query), newFromQuery(query));
                       }}
                     />
                   </div>
@@ -802,7 +792,7 @@ function Row(props: {
             {item.title}
           </Link>
         )}
-        {props.result && props.result.passages.length > 0 && <Passages result={props.result} colors={props.colors} />}
+        {props.result && props.result.passages.length > 0 && <Passages passages={props.result.passages} colors={props.colors} />}
       </td>
     ),
     authors: (

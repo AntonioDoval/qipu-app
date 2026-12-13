@@ -117,7 +117,7 @@ Trash · Settings
 
 ### Adding items (+ Add)
 **Menu (decided 2026-12-08, replaces 2026-12-03):** **Note** · **Source** ("Fieldnotes, interviews, documents…") · **Bibliography** ("Articles, books, chapters, theses…") · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others").
-- **Note** asks which type (decided 2026-12-10): **Text** (opens a new note in the note editor) · **Matrix** (opens the matrix setup) · **Canvas** (opens an empty canvas). See §7.
+- **Note** asks which type (decided 2026-12-10): **Text** (opens a new note in the note editor) · **Matrix** (opens a new matrix with its Filters panel) · **Canvas** (opens an empty canvas). See §7.
 - **Source** opens a window with three ways in: from this computer (drop PDFs or click to choose), from Google Drive, or **Paste text** (the usual details form, kind fixed to Source, plus the text; saved read-only as it was pasted and opened in the text reader; not editable later).
 - **Bibliography** opens the same window without Paste text.
 - The kind is already chosen, so the upload doesn't ask "Bibliography or Source?" again.
@@ -255,38 +255,47 @@ For academic writing: everything about a theme in one place. Matrices and canvas
   - **Only in annotations** (also a checkbox next to the count while searching).
   - **Annotation tags**, several as **any of them** or **all at once** (where codes overlap); a tag includes its child tags. **Without the tags**. **Colors**. **Types** (highlight, comment, shape).
   - Any passage filter shows annotations only. With a passage filter and no words, the list shows every annotation that passes, under its source (what Annotations mode did).
-- **Create matrix from this search** and **Add as a matrix column** sit in the search row while a search or passage filter is on. Until step B (below): the source filters become the rows; with words, the search (with its annotation tags, colors and types) is the first column; without words, the annotation tags are the columns (else the four most used).
+- **Create matrix from this search** and **Add as a matrix column** sit in the search row while a search or passage filter is on. The source filters become the rows. The words and passage filters become the first column; without words, several annotation tags (any of them) become a column each; with nothing at all, the four tags most used in these sources. The cells show text too when the search did (words and no passage filter); otherwise annotations only.
 - Ticking annotations to make a note from them (old Annotations mode) is gone from the library for now; notes from annotations are made in the reader.
 
 ### B. Create from annotations
 From the reader's popover or the reader's Annotations panel: **Create** asks **Text note · Matrix · Canvas**.
 - **Text note:** as before (§6, *Make note from annotation*).
-- **Matrix:** rows = the sources of the chosen annotations (added by hand), columns = their tags; adjustable before creating. Being dynamic, a cell then shows every annotation with that tag in that source, not only the chosen ones.
+- **Matrix** (not built yet): rows = the sources of the chosen annotations (added by hand), columns = their tags; adjustable before creating. Being dynamic, a cell then shows every annotation with that tag in that source, not only the chosen ones.
 - **Canvas:** one card per annotation, grouped by source.
 
 ### C. Matrices (a type of note; dynamic)
+Reworked 2026-12-13 (step B): every column is a search, and the panel is the library's Filters.
 - **A title**, like every note (same uniqueness rule).
-- **Rows:** one per source or bibliography item that matches the matrix's **source filter** (kinds, types, project, source tags), plus sources **added** or **excluded** by hand. Editable at any time in the side panel. Rows with no annotations still show (absence is data); **Hide empty rows** removes them. Rows can be sorted.
-- **Columns:** a **tag** (counting its child tags) or a **search** (decided 2026-12-10; to become searches only in step B): words (rules in A), and optionally annotation tags (any of them), colors and types, with an optional name shown as its heading (else its words). Made in the setup panel (**+ search**, which shows how many annotations it finds) or from the library (**Add as a matrix column**). Tags and searches mix in one ordered list. Add, remove, reorder, edit a search. Also kept with the matrix: the **cell filters** carried from the search (colors, types, text), shown and removable.
-- **Cells:** the annotations from that source with that tag (or matching that search): text, page, color. Long ones are cut to a few lines with **Show all**. Clicking one opens the passage in the reader. An annotation with two column tags appears in both cells.
+- **Rows:** one per source or bibliography item that passes the matrix's **source filters**, the same as the library's (kinds and their types, project, with the tag, without the tags, years, has PDF / annotations), plus sources **added** or **taken out** by hand. Rows with nothing in them still show (absence is data), saying **No matches in this item**; **Hide empty rows** removes them. Rows can be sorted.
+- **Columns:** each is a **search**: words (rules in A) and the passage filters (annotation tags, any or all of them; without the tags; colors; types), with an optional name shown as its heading (else its words, else its tags). A "tag column" is just a search with that tag. Clicking a heading opens its search to change it, move it (← →) or remove it; **+ column** at the right of the headings adds one (showing how many annotations it finds), or one of the tags used in these sources' annotations, with counts. Also from the library (**Add as a matrix column**).
+- **Cells show** (one switch for the whole matrix, at the top of the Filters panel): **Annotations only** or **Annotations + text**. With text, a column with words also finds them in the text of the sources (PDF pages from the database, pasted texts and Google Docs here), after their annotations, leaving out text already inside a shown annotation; a column with any passage filter keeps to annotations. The first three passages show, then **+ N more**. Each opens the reader at that place (an annotation by its id, text at its page with the word selected). An annotation can be in several cells.
 - **Cell comments:** hidden by default; **+ comment** shows on hover; a **Show comments** switch for the whole matrix. A comment whose row or column disappears goes to **Comments without a cell** (never lost).
-- **Setup panel** (from a search, from annotations, or a new empty matrix): sources for rows, tags for columns (suggested from the results, with counts), cell filters.
+- **Right panel:** tabs **Filters** (cells show; the source filters; added by hand; taken out, with **Put back**) and **Info**.
 - **Dynamic:** tag a new annotation and it appears. **Freeze** (a static, editable snapshot) is designed for but not offered yet.
-- **Files:** shown in Qipu as a table; saved as one **`.md`** in `Drive/Qipu/Notes/` (file over app): YAML properties with `qipu-id`, `qipu-type: matrix`, the row and column settings (a search column is listed in `columns` by its key, `#search-…`, and defined under `searches:` with its name, words, tags, colors and hidden types) and `updated`, then a Markdown table (source as "Mayer 2002" above its `[[link]]`, annotations as "text" (p. N), several separated by `<br>`, comments in italics; a `#word` or `[[…]]` inside a quote is escaped, so it never becomes a tag or link of the matrix). Rows added or taken out by hand are written as their Qipu ids. Written by Qipu, made fresh from the library each time (edits made to the file in Drive don't come back, as for notes). **Download** offers the same **.md** or a **CSV** (UTF-8, one cell per source and tag, several annotations on separate lines inside the cell, comments in [brackets]).
-- **Built (2026-12-10):** the table with a sticky source column and tag headers; the toolbar (Show comments, Hide empty rows, Sort by author/year/title, Download); the setup panel (tab **Setup**, next to **Info**): rows (kinds, types, project, source tags, added by hand, taken out with **Put back**), columns (add, ↑ ↓, remove, with counts; suggested tags from these sources' annotations), cells (colors, types, words). Taking a row out with its × adds it to *Taken out* (or just unadds it when it was only added by hand). A hidden comment shows as a small speech bubble in its cell. A matrix is a note of type `matrix` (migration 010 allows `matrix` and `canvas` as note types); its settings live in the note's metadata and its text is the table, kept current while it is open.
+- **Files:** shown in Qipu as a table; saved as one **`.md`** in `Drive/Qipu/Notes/` (file over app): YAML properties with `qipu-id`, `qipu-type: matrix`, the row settings, `cells` (annotations / annotations and text), `columns` (their keys, `#search-…`) and `searches:` (each with its name, words, tags, tags needed when several, without-tags, colors and hidden types), and `updated`; then a Markdown table (source as "Mayer 2002" above its `[[link]]`; annotations as "text" (p. N); text passages as …words with the **found words** in bold… (p. N); several separated by `<br>`; comments in italics; a `#word` or `[[…]]` inside a passage is escaped, so it never becomes a tag or link of the matrix). Rows added or taken out by hand are written as their Qipu ids. Written by Qipu, made fresh from the library each time (edits made to the file in Drive don't come back, as for notes); text passages of PDFs come from what the matrix fetched while open, so until a matrix with text is opened in a session, its copy keeps the table last saved. **Download** offers the same **.md** or a **CSV** (UTF-8, one cell per source and column, several passages on separate lines inside the cell, comments in [brackets]).
+- **Matrices made before 2026-12-13** are converted when opened: tag columns become searches with that tag; commas in words become `;`; the old cell filters go into every column (their colors when the column had none, types added, words combined with the column's); only the first source tag is kept.
+- **Built:** a matrix is a note of type `matrix` (migration 010 allows `matrix` and `canvas` as note types); its settings live in the note's metadata (`version: 2`) and its text is the table, kept current while it is open. Taking a row out with its × adds it to *Taken out* (or just unadds it when it was only added by hand). A hidden comment shows as a small speech bubble in its cell.
 
 ```yaml
 rows:
-  kinds: [source]
-  types: [interview]
-  project: Tesis
-  source-tags: [feria]
+  kinds: ["source"]
+  hidden-types: ["source:document"]
+  project: "Tesis"
+  tag: "feria"
+  without-tags: []
   added: []
   excluded: []
-columns: [familia, trabajo, migración]
-cells:
-  colors: []
-  text: ""
+cells: annotations and text
+columns: ["#search-1a2b3c4d"]
+searches:
+  "#search-1a2b3c4d":
+    name: "Deuda"
+    text: "deuda; fiar"
+    tags: []
+    without-tags: []
+    colors: []
+    hidden-types: []
 ```
 
 ### D. Canvases (a type of note)
@@ -300,7 +309,7 @@ cells:
 2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas. **Done 2026-12-10**, except **Create** in the reader's popover and Annotations panel (still makes a text note).
 3. **Search and matrices rework (decided 2026-12-13).**
    - **Step A, search: built 2026-12-13** (A above; migration 011).
-   - **Step B, matrices** (after step A is checked): columns become searches (a tag column is a search with that tag); the right panel becomes **Filters** like the library's (Sources only, plus one matrix-wide switch **Annotations only · Annotations + text**); the Setup tab and cell filters go; cells get text passages too, annotations first, with **+ N more**; an empty row says **No matches in this item**; old matrices are converted on opening.
+   - **Step B, matrices: built 2026-12-13** (C above): columns become searches (a tag column is a search with that tag); the right panel becomes **Filters** like the library's (Sources only, plus one matrix-wide switch **Annotations only · Annotations + text**); the Setup tab and cell filters go; cells get text passages too, annotations first, with **+ N more**; an empty row says **No matches in this item**; old matrices are converted on opening.
 4. Canvases.
 Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§11), charts.
 
