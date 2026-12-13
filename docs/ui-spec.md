@@ -251,6 +251,7 @@ For academic writing: everything about a theme in one place. Matrices and canvas
 - **Search words** (same rules everywhere, including a matrix's search columns): **whole words**, accents and capitals ignored.
   - `deuda fiar`: both words · `deuda fiar; deber`: a **semicolon** separates alternatives · `"todos deben"`: the exact phrase · `deud*`: words that start with *deud* · `-banco` (or `-"una frase"`): leave out passages with it.
   - The browser matches annotations, notes and pasted texts; the database matches PDF pages (`search_pages`, migration 011) with the same query, built by the app (`toTsQuery`) so typed text can't break it.
+- **PDF text in large libraries** (decided 2026-12-13, migration 012): every PDF with the words is listed, but only its first three matching pages come with passages (600 pages at most per search, the PDFs with most matches first); the rest show as **Also on N other pages of the PDF**, which opens the reader's own search. Making passages for every page ran past the database's time limit. If a search fails, the reason shows under the message.
 - **Passages · what to show** (the Filter panel's second section; a matrix's cells):
   - **Only in annotations** (also a checkbox next to the count while searching).
   - **Annotation tags**, several as **any of them** or **all at once** (where codes overlap); a tag includes its child tags. **Without the tags**. **Colors**. **Types** (highlight, comment, shape).

@@ -1108,14 +1108,16 @@ export function createSupabaseData(
       if (!tsq || (itemIds && itemIds.length === 0)) return [];
       const { data, error } = await client.rpc('search_pages', itemIds ? { tsq, only_items: itemIds } : { tsq });
       check(error, 'search');
-      // Several passages per page, separated by ⟪⟫ (migration 011); keep those with a marked word.
-      return (data ?? []).flatMap((row) =>
-        (row.passages ?? '')
+      // Several passages per page, separated by ⟪⟫; keep those with a marked word. A page whose
+      // passages were not made (migration 012) comes back with an empty snippet.
+      return (data ?? []).flatMap((row) => {
+        const pageCount = row.page_count ?? 1;
+        const snippets = (row.passages ?? '')
           .split('⟪⟫')
           .map((p) => p.replace(/\s+/g, ' ').trim())
-          .filter((p) => p.includes('⟦'))
-          .map((snippet) => ({ itemId: row.item_id, page: row.page, snippet })),
-      );
+          .filter((p) => p.includes('⟦'));
+        return (snippets.length ? snippets : ['']).map((snippet) => ({ itemId: row.item_id, page: row.page, snippet, pageCount }));
+      });
     },
 
     // ── Recently opened ──────────────────────────────────────────────────────

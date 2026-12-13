@@ -23,7 +23,11 @@ const FIRST = 3;
 export const printedPageOf = (item: Item | undefined, page: number) =>
   printedPage({ page, pdfLabel: null, firstPage: typeof item?.metadata.firstPage === 'number' ? item.metadata.firstPage : null, pagesField: item?.csl.page, pageCount: item?.pageCount ?? null });
 
-export function Passages({ passages, colors }: { passages: SearchPassage[]; colors: readonly string[] }) {
+/**
+ * `otherPages`: pages of the PDF that also match but came without passages (a large search); a link
+ * (`otherPagesHref`) opens the reader's own search there.
+ */
+export function Passages({ passages, colors, otherPages = 0, otherPagesHref }: { passages: SearchPassage[]; colors: readonly string[]; otherPages?: number; otherPagesHref?: string }) {
   const t = useTranslations('library');
   const [open, setOpen] = useState(false);
   const shown = open ? passages : passages.slice(0, FIRST);
@@ -40,6 +44,14 @@ export function Passages({ passages, colors }: { passages: SearchPassage[]; colo
           {open ? t('passagesLess') : t('passagesMore', { count: more })}
         </button>
       )}
+      {otherPages > 0 &&
+        (otherPagesHref ? (
+          <Link href={otherPagesHref} className="self-start px-1 text-[0.85em] text-stone hover:text-ink hover:underline">
+            {t('otherPages', { count: otherPages })}
+          </Link>
+        ) : (
+          <span className="px-1 text-[0.85em] text-stone">{t('otherPages', { count: otherPages })}</span>
+        ))}
     </div>
   );
 }

@@ -550,10 +550,9 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       const results: PagePassage[] = [];
       for (const [itemId, texts] of pages) {
         if (!live.has(itemId) || (only && !only.has(itemId))) continue;
-        texts.forEach((text, k) => {
-          // Up to five per page, like the database (migration 011).
-          for (const snippet of passagesOf(text, search).slice(0, 5)) results.push({ itemId, page: k + 1, snippet });
-        });
+        // Like the database (migration 012): the first three matching pages, up to five passages each.
+        const found = texts.map((text, k) => ({ page: k + 1, snippets: passagesOf(text, search).slice(0, 5) })).filter((p) => p.snippets.length);
+        for (const p of found.slice(0, 3)) for (const snippet of p.snippets) results.push({ itemId, page: p.page, snippet, pageCount: found.length });
       }
       return later(results);
     },

@@ -133,6 +133,7 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     const hits = await a.searchPages(parseSearch('MINGA'));
     expect(hits).toContainEqual(expect.objectContaining({ itemId: pdf.id, page: 2 }));
     expect(hits.find((h) => h.itemId === pdf.id)!.snippet).toContain('⟦minga⟧');
+    expect(hits.find((h) => h.itemId === pdf.id)!.pageCount).toBe(1);
     expect((await a.searchPages(parseSearch('"ayni y la" -kula'), [pdf.id])).map((h) => h.page)).toEqual([2]);
     expect(await a.searchPages(parseSearch('primer*'), [])).toEqual([]);
     expect((await a.searchPages(parseSearch('primer*; zzz'))).map((h) => h.page)).toEqual([1]);

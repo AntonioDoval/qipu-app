@@ -42,7 +42,7 @@ describe('memory data layer', () => {
     const [first] = await data.listItems();
     await data.savePageTexts(first.id, ['Nada.', 'La reciprocidad y el ayni; otra vez reciprocidad.']);
     const found = await data.searchPages(parseSearch('reciprocidád'));
-    expect(found).toEqual([{ itemId: first.id, page: 2, snippet: 'La ⟦reciprocidad⟧ y el ayni; otra vez ⟦reciprocidad⟧.' }]);
+    expect(found).toEqual([{ itemId: first.id, page: 2, snippet: 'La ⟦reciprocidad⟧ y el ayni; otra vez ⟦reciprocidad⟧.', pageCount: 1 }]);
     expect(await data.searchPages(parseSearch('ayni'), ['other'])).toEqual([]);
     await data.trashItems([first.id]);
     expect((await data.listItems({ trash: true })).map((i) => i.id)).toEqual([first.id]);

@@ -138,7 +138,7 @@ describe('matrices', () => {
     // and the PDF's passages come from the database (here given by hand), after its annotations.
     const t = { ...s, textToo: true };
     expect(textColumns(t)).toEqual([{ key: 'c0', tsq: "('deben') | ('kula')", text: 'deben; kula' }]);
-    const pages = new Map([['c0', [{ itemId: malinowski.id, page: 92, snippet: 'the ⟦Kula⟧ exchange' }]]]);
+    const pages = new Map([['c0', [{ itemId: malinowski.id, page: 92, snippet: 'the ⟦Kula⟧ exchange', pageCount: 1 }]]]);
     const cells = matrixCells(t, rows, lib(), pages);
     const rosaCell = cells.get(rosa.id)!.get('c0')!;
     expect(rosaCell[0].annotation).not.toBeNull();
@@ -185,7 +185,7 @@ describe('matrices', () => {
     expect(csv).toContain('"Acá nadie fía, dicen, pero todos deben."" (¶4)\n[Debt as kinship]"');
     // Text passages: the words in bold in Markdown, plain in CSV, with their page.
     const t = withColumns({ ...s, textToo: true, comments: [] }, { ...EMPTY_SEARCH, text: 'kula' });
-    const pages = new Map([['c0', [{ itemId: malinowski.id, page: 92, snippet: 'the ⟦Kula⟧ #exchange' }]]]);
+    const pages = new Map([['c0', [{ itemId: malinowski.id, page: 92, snippet: 'the ⟦Kula⟧ #exchange', pageCount: 1 }]]]);
     const tc = matrixCells(t, rows, lib(), pages);
     expect(matrixMarkdown(t, rows, tc, ctx)).toContain('the **Kula** \\#exchange (p. 92)');
     expect(matrixCsv(t, rows, tc, ctx)).toContain('the Kula #exchange (p. 92)');

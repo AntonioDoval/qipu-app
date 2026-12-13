@@ -32,6 +32,8 @@ interface LibraryUI {
   /** The PDF page passages found by the last Enter (null when not searching). */
   pagePassages: PagePassage[] | null;
   searchStatus: SearchStatus;
+  /** Why the last full-text search failed (shown small, to help fix it). */
+  searchError: string | null;
   /** Show or hide one kind of item (the three are independent). */
   toggleKind: (kind: ItemKind) => void;
   setProject: (projectId: string | null) => void;
@@ -66,6 +68,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
   const [filters, setFilters] = useState<Omit<LibraryQuery, 'sort'>>(DEFAULT_QUERY);
   const [pagePassages, setHits] = useState<PagePassage[] | null>(null);
   const [searchStatus, setSearchStatus] = useState<SearchStatus>('idle');
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [trash, setTrash] = useState(false);
   const [trashItems, setTrashItems] = useState<Item[]>([]);
@@ -93,8 +96,10 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
     try {
       setHits(await getData().searchPages(search));
       setSearchStatus('done');
-    } catch {
+    } catch (e) {
+      console.error(e);
       setHits([]);
+      setSearchError(e instanceof Error ? e.message : String(e));
       setSearchStatus('error');
     }
   }, [filters.text]);
@@ -129,6 +134,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
       clearFullText,
       pagePassages,
       searchStatus,
+      searchError,
       toggleKind: (kind) => {
         leaveTrash();
         setFilters((f) => ({ ...f, hiddenKinds: f.hiddenKinds.includes(kind) ? f.hiddenKinds.filter((k) => k !== kind) : [...f.hiddenKinds, kind] }));
@@ -190,7 +196,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
       savedScroll,
       rememberScroll,
     }),
-    [filters, sort, setText, runFullText, clearFullText, pagePassages, searchStatus, leaveTrash, setSort, columns, setColumns, selectedId, trash, trashItems, savedScroll, rememberScroll],
+    [filters, sort, setText, runFullText, clearFullText, pagePassages, searchStatus, searchError, leaveTrash, setSort, columns, setColumns, selectedId, trash, trashItems, savedScroll, rememberScroll],
   );
 
   return <LibraryUIContext.Provider value={value}>{children}</LibraryUIContext.Provider>;

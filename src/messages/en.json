@@ -168,6 +168,7 @@
     "passageCount": "{count, plural, one {# passage} other {# passages}}",
     "passagesMore": "+ {count} more",
     "passagesLess": "Show less",
+    "otherPages": "Also on {count, plural, one {# other page} other {# other pages}} of the PDF",
     "passageInText": "text",
     "openAnnotation": "Open at this annotation",
     "openPassage": "Open at this passage"

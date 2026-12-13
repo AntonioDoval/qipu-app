@@ -29,6 +29,8 @@ export interface ItemResult {
   passages: SearchPassage[];
   /** How many of them are annotations (they come first). */
   annotationCount: number;
+  /** PDF pages that also match but whose passages did not come back (a large search; migration 012). */
+  otherPages: number;
 }
 
 /** Annotations are shown whole up to about this many characters. */
@@ -104,15 +106,18 @@ export function searchResults(args: {
     }
 
     const plain: SearchPassage[] = [];
+    let otherPages = 0;
     if (textToo) {
       // Words already inside a shown annotation on the same page.
       const covered = (page: number | null, snippet: string) => {
         const ctx = matchContext(snippet);
         return !!ctx && notes.some((n) => n.page === page && wordRun(n.annotation?.text ?? '').includes(` ${ctx} `));
       };
-      (pagesByItem.get(item.id) ?? []).forEach((p, k) => {
-        if (!covered(p.page, p.snippet)) plain.push({ key: `p:${p.page}:${k}`, itemId: item.id, page: p.page, snippet: p.snippet, annotation: null });
+      const fromPdf = pagesByItem.get(item.id) ?? [];
+      fromPdf.forEach((p, k) => {
+        if (p.snippet && !covered(p.page, p.snippet)) plain.push({ key: `p:${p.page}:${k}`, itemId: item.id, page: p.page, snippet: p.snippet, annotation: null });
       });
+      if (fromPdf.length) otherPages = Math.max(0, Math.max(...fromPdf.map((p) => p.pageCount)) - new Set(fromPdf.filter((p) => p.snippet).map((p) => p.page)).size);
       if (item.body && item.contentSource !== 'drive_pdf') {
         passagesOf(item.body, search).forEach((snippet, k) => {
           if (!covered(null, snippet)) plain.push({ key: `b:${k}`, itemId: item.id, page: null, snippet, annotation: null });
@@ -121,8 +126,8 @@ export function searchResults(args: {
     }
 
     const passages = [...notes, ...plain];
-    if (passages.length || (textToo && detailsMatch(item, q.fullText ?? '', search))) {
-      out.set(item.id, { passages, annotationCount: notes.length });
+    if (passages.length || otherPages || (textToo && detailsMatch(item, q.fullText ?? '', search))) {
+      out.set(item.id, { passages, annotationCount: notes.length, otherPages });
     }
   }
   return out;

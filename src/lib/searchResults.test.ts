@@ -21,10 +21,10 @@ async function sample() {
   for (const r of await data.listItemTags()) tagPathsByItem.set(r.itemId, [...(tagPathsByItem.get(r.itemId) ?? []), pathById.get(r.tagId)!]);
   const facts = { tagPathsByItem, projectIdsByItem: new Map(), projects: [], annotationCount: new Map(), noteCount: new Map() };
   const argonauts = all.find((i) => i.id === kula.itemId)!;
-  const run = (patch: Partial<LibraryQuery>, pages: { itemId: string; page: number; snippet: string }[] = []) => {
+  const run = (patch: Partial<LibraryQuery>, pages: { itemId: string; page: number; snippet: string; pageCount?: number }[] = []) => {
     const q = { ...DEFAULT_QUERY, ...patch };
     const sources = sortItems(filterItems(all, q, facts), q.sort);
-    return searchResults({ sources, annotations, tagPathsByAnnotation: byAnnotation, q, search: parseSearch(q.fullText ?? ''), pagePassages: pages });
+    return searchResults({ sources, annotations, tagPathsByAnnotation: byAnnotation, q, search: parseSearch(q.fullText ?? ''), pagePassages: pages.map((p) => ({ pageCount: 1, ...p })) });
   };
   return { all, kula, articles, rosa, argonauts, run };
 }
@@ -74,5 +74,19 @@ describe('search results', () => {
     // Words with "only in annotations": no plain text, no items found by their details alone.
     expect(ids({ text: 'fia', fullText: 'fia', onlyAnnotations: true })).toEqual([rosa.id]);
     expect(run({ text: 'malinowski', fullText: 'malinowski', onlyAnnotations: true })!.size).toBe(0);
+  });
+
+  it('a large search: pages without passages count as other pages, and the item still shows', async () => {
+    const { argonauts, run } = await sample();
+    const pages = [
+      { itemId: argonauts.id, page: 5, snippet: 'the ⟦zzword⟧ here', pageCount: 40 },
+      { itemId: argonauts.id, page: 9, snippet: '', pageCount: 40 },
+    ];
+    const r = run({ text: 'zzword', fullText: 'zzword' }, pages)!.get(argonauts.id)!;
+    expect(r.passages.map((p) => p.page)).toEqual([5]);
+    expect(r.otherPages).toBe(39);
+    const only = run({ text: 'zzword', fullText: 'zzword' }, [{ itemId: argonauts.id, page: 9, snippet: '', pageCount: 12 }])!.get(argonauts.id)!;
+    expect(only.passages).toEqual([]);
+    expect(only.otherPages).toBe(12);
   });
 });

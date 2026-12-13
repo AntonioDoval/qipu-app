@@ -295,8 +295,11 @@ export interface ItemLink {
 export interface PagePassage {
   itemId: string;
   page: number;
-  /** Text around the match; matched words are wrapped in ⟦ ⟧ (see splitSnippet). */
+  /** Text around the match; matched words are wrapped in ⟦ ⟧ (see splitSnippet). Empty when the
+   * page matches but its passages were not made (a large search: see migration 012). */
   snippet: string;
+  /** How many pages of this item match (only its first few come back). */
+  pageCount: number;
 }
 
 export interface PaletteSlot {

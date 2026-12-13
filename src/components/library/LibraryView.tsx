@@ -116,6 +116,8 @@ export function LibraryView() {
     if (ui.trash) return sortItems(ui.trashItems, query.sort);
     return sortItems(filterItems(lib.items, query, lib.facts), query.sort);
   }, [ui.trash, ui.trashItems, lib.items, lib.facts, query]);
+  // The first word (or phrase) searched, for the reader's own search.
+  const readerWord = useMemo(() => parseSearch(query.fullText ?? '').flat().find((term) => !term.negate)?.words.join(' ') ?? '', [query.fullText]);
   const results = useMemo<Map<string, ItemResult> | null>(() => {
     if (ui.trash) return null;
     return searchResults({
@@ -571,7 +573,11 @@ export function LibraryView() {
             <Loader2 size={15} className="animate-spin" /> {t('searching')}
           </p>
         )}
-        {query.fullText && ui.searchStatus === 'error' && <p className="px-6 py-3 text-[13px] text-danger">{t('searchError')}</p>}
+        {query.fullText && ui.searchStatus === 'error' && (
+          <p className="px-6 py-3 text-[13px] text-danger">
+            {t('searchError')} {ui.searchError && <span className="block text-[12px] text-stone">{ui.searchError}</span>}
+          </p>
+        )}
 
         {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
           <div className="mx-auto mt-16 flex max-w-md flex-col items-center gap-3 px-6 text-center">
@@ -670,6 +676,7 @@ export function LibraryView() {
                   tagColor={tagColor}
                   annotationCount={lib.facts.annotationCount.get(item.id) ?? 0}
                   result={results?.get(item.id)}
+                  readerWord={readerWord}
                   colors={paletteColors}
                   titleLines={rows.titleLines}
                   menu={
@@ -759,6 +766,8 @@ function Row(props: {
   annotationCount: number;
   /** What a search found inside the item (spec §7). */
   result?: ItemResult;
+  /** The searched words to look for in the reader (for "also on N other pages"). */
+  readerWord: string;
   /** Highlight colors (palette), for annotation passages. */
   colors: readonly string[];
   titleLines: 1 | 2;
@@ -792,7 +801,14 @@ function Row(props: {
             {item.title}
           </Link>
         )}
-        {props.result && props.result.passages.length > 0 && <Passages passages={props.result.passages} colors={props.colors} />}
+        {props.result && (props.result.passages.length > 0 || props.result.otherPages > 0) && (
+          <Passages
+            passages={props.result.passages}
+            colors={props.colors}
+            otherPages={props.result.otherPages}
+            otherPagesHref={props.readerWord ? `/item/${item.id}?${new URLSearchParams({ q: props.readerWord })}` : undefined}
+          />
+        )}
       </td>
     ),
     authors: (
