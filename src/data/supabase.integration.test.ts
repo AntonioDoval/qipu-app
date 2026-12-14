@@ -189,7 +189,7 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
       { ...noteLike, id: noteId, title: 'Restored note', body: 'Restored text', anchorItemId: bookId, deletedAt: null, createdAt: at, updatedAt: at },
     ];
     const annotation: Annotation = {
-      id: annotationId, itemId: bookId, kind: 'highlight', color: 2, page: 3, position: null, quote: null, text: 'restored words',
+      id: annotationId, itemId: bookId, kind: 'highlight', color: 2, page: 3, position: null, quote: { exact: 'restored words', prefix: '', suffix: '' }, text: 'restored words',
       locator: 'p. 3', originalColor: null, pdfRef: null, deletedAt: null, createdAt: at, updatedAt: at,
     };
     const backup: LibrarySnapshot = {
