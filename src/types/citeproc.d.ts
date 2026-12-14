@@ -11,7 +11,7 @@ declare module 'citeproc' {
     /** 0 first, 1 subsequent, 2 ibid, 3 ibid with locator. */
     position?: number;
   }
-  class Engine {
+  export class Engine {
     constructor(sys: CiteprocSys, style: string, lang?: string, forceLang?: boolean);
     opt: { xclass: 'in-text' | 'note' };
     setOutputFormat(format: 'html' | 'text' | 'rtf'): void;
