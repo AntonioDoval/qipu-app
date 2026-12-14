@@ -201,7 +201,7 @@ Tabs: **Info · Annotations · Search**.
 - Cmd+Z undoes. Every delete shows an Undo message.
 - **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
 - **Annotations have only their own tags** (decided 2026-12-10; they no longer inherit their item's tags, see §7).
-- **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader. (From 2026-12-10 this is **Create**, which asks Text note · Matrix · Canvas; §7 B.)
+- **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader. (No matrix from the reader, decided 2026-12-14; a canvas option may come with canvases; §7 B.)
   - Title `Mauss 1925 p 17` (no punctuation); if taken, `Mauss 1925 p 17 (1)` (same rule as every note, decided 2026-12-08).
   - Body starts with `[[Item title]]`, then, in reading order: highlight → its text as a quote; shape → the PDF text inside the shape as a quote (or just the citation if none); pen → the citation only; comment → its words as a paragraph.
   - Each citation links back to its passage (`[Mauss 1925, p. 17](qipu:annotation/<id>)`); clicking it opens the reader with that annotation selected.
@@ -260,10 +260,10 @@ For academic writing: everything about a theme in one place. Matrices and canvas
 - Ticking annotations to make a note from them (old Annotations mode) is gone from the library for now; notes from annotations are made in the reader.
 
 ### B. Create from annotations
-From the reader's popover or the reader's Annotations panel: **Create** asks **Text note · Matrix · Canvas**.
-- **Text note:** as before (§6, *Make note from annotation*).
-- **Matrix** (not built yet): rows = the sources of the chosen annotations (added by hand), columns = their tags; adjustable before creating. Being dynamic, a cell then shows every annotation with that tag in that source, not only the chosen ones.
-- **Canvas:** one card per annotation, grouped by source.
+From the reader's popover or the reader's Annotations panel:
+- **Make note** (§6, *Make note from annotation*).
+- **Canvas** (to decide when canvases are built): one card per annotation.
+- **No matrix from the reader** (dropped 2026-12-14): everything in the reader comes from one PDF, so it would be a one-row matrix. Matrices start from a library search, as a column added to a matrix, or empty from **+ Add → Note → Matrix** (C below).
 
 ### C. Matrices (a type of note; dynamic)
 Reworked 2026-12-13 (step B): every column is a search, and the panel is the library's Filters.
@@ -307,7 +307,7 @@ searches:
 
 ### E. Build order
 1. Tag inheritance off + Annotations mode in the Library search. **Replaced 2026-12-13** by the single search (A).
-2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas. **Done 2026-12-10**, except **Create** in the reader's popover and Annotations panel (still makes a text note).
+2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas. **Done 2026-12-10** (creating a matrix from the reader was dropped 2026-12-14, see B).
 3. **Search and matrices rework (decided 2026-12-13).**
    - **Step A, search: built 2026-12-13** (A above; migration 011).
    - **Step B, matrices: built 2026-12-13** (C above): columns become searches (a tag column is a search with that tag); the right panel becomes **Filters** like the library's (Sources only, plus one matrix-wide switch **Annotations only · Annotations + text**); the Setup tab and cell filters go; cells get text passages too, annotations first, with **+ N more**; an empty row says **No matches in this item**; old matrices are converted on opening.
