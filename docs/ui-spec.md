@@ -204,13 +204,17 @@ Tabs: **Info · Annotations · Search**.
 - **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader. (No matrix from the reader, decided 2026-12-14; a canvas option may come with canvases; §7 B.)
   - Title `Mauss 1925 p 17` (no punctuation); if taken, `Mauss 1925 p 17 (1)` (same rule as every note, decided 2026-12-08).
   - Body starts with `[[Item title]]`, then, in reading order: highlight → its text as a quote; shape → the PDF text inside the shape as a quote (or just the citation if none); pen → the citation only; comment → its words as a paragraph.
-  - Each citation links back to its passage (`[Mauss 1925, p. 17](qipu:annotation/<id>)`); clicking it opens the reader with that annotation selected.
+  - Each citation (in the chosen citation style) links back to its passage (`[Mauss 1925, p. 17](qipu:annotation/<id>)`); clicking it opens the reader with that annotation selected.
 - **New note from item** (Info tab): a note starting with `[[Item title]]`, opened in the note editor.
 - Changing a palette color recolors all annotations that use it (they store the color slot, not the hex value).
 
-### Citation style (decided 2026-12-02)
-- One **citation style** chosen in **Settings** (APA 6, APA 7, Chicago, MLA… any CSL style) and used everywhere: "Copy with citation", quotes added to notes, "Copy citations" in the library, the Annotations view.
-- Until it exists, Qipu uses author–year with the printed page: "Mauss 1925, p. 81".
+### Citation style (decided 2026-12-02; built 2026-12-14)
+- One **citation style** chosen in **Settings → Citation style**, with an example citation in that style under the menu. Built in: **APA 7** (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard (Cite Them Right), AAA. **Other style (.csl file)…** uploads any independent CSL style (e.g. from the Zotero style repository); it then appears as "My style: <title>" and stays available after choosing another. A dependent style (one that only points to its "parent") is refused with a message asking for the parent.
+- Formatted with citeproc-js and the CSL style files, in the **app language** (Spanish or English terms: "p.", "y"/"and", "párr."). Styles and locales ship with the app (`public/csl/`); the uploaded style is stored in the profile.
+- Used in **Copy with citation** (the reader; plain text, plus HTML with italics for Word and Docs) and in the quotes of **Make note** (`> quote ([Mauss 1925:81](qipu:annotation/<id>))`). Later: "Copy citations" in the library and citing while writing.
+- A citation is the style's in-text citation without its outer parentheses; note styles (Chicago notes) give their short note ("Mauss, «Essai sur le don», 81"). Locators "p. 81", "pp. 8–9", "¶4" are passed to the style as page / paragraph; any other locator is added as written.
+- Note titles, matrix rows and lists inside Qipu keep the simple author–year label ("Mauss 1925, p. 81"), which is also used while the style loads.
+- Credits for citeproc-js (CPAL 1.0) and the CSL styles (CC BY-SA 3.0) under the menu and on the privacy page.
 - Page to cite: the first page set by the user for that PDF, else the PDF's own page labels, else the pages in the details ("17-32" → PDF page 1 = p. 17; one extra page = cover sheet), else the PDF page.
 
 ### Download

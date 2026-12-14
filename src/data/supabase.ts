@@ -391,7 +391,11 @@ export function createSupabaseData(
     // ── Profile ──────────────────────────────────────────────────────────────
     async getProfile(): Promise<Profile> {
       const id = await uid();
-      const { data: r, error } = await client.from('profiles').select('*').eq('id', id).single();
+      const { data: r, error } = await client
+        .from('profiles')
+        .select('id, email, full_name, avatar_url, locale, palette, source_types, drive_folder_id, drive_folder_name, citation_style')
+        .eq('id', id)
+        .single();
       check(error, 'load your profile');
       if (!r) throw new DataError('Your profile was not found.');
       return {
@@ -403,7 +407,22 @@ export function createSupabaseData(
         palette: (r.palette as unknown as PaletteSlot[]) ?? [],
         sourceTypes: r.source_types ?? [],
         storage: r.drive_folder_id ? { folderId: r.drive_folder_id, folderName: r.drive_folder_name ?? 'Qipu' } : null,
+        citationStyle: r.citation_style ?? 'apa',
       };
+    },
+
+    async setCitationStyle(style, customStyle) {
+      if (!/^[a-z0-9-]{1,80}$/.test(style)) throw new DataError('Unknown citation style.');
+      const row: { citation_style: string; custom_style?: string } = { citation_style: style };
+      if (customStyle !== undefined) row.custom_style = customStyle;
+      const res = await client.from('profiles').update(row).eq('id', await uid());
+      check(res.error, 'save the citation style');
+    },
+
+    async getCustomStyle() {
+      const { data, error } = await client.from('profiles').select('custom_style').eq('id', await uid()).single();
+      check(error, 'load your citation style');
+      return data?.custom_style ?? null;
     },
 
     async updatePalette(palette) {

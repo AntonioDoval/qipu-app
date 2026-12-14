@@ -60,7 +60,28 @@
     "clearType": "To confirm, type <b>{word}</b>:",
     "clearWord": "CLEAR",
     "clearConfirm": "Clear everything",
-    "cleared": "Done: {items, plural, one {# item} other {# items}} in the trash, {projects, plural, one {# project} other {# projects}} and {tags, plural, one {# tag} other {# tags}} deleted."
+    "cleared": "Done: {items, plural, one {# item} other {# items}} in the trash, {projects, plural, one {# project} other {# projects}} and {tags, plural, one {# tag} other {# tags}} deleted.",
+    "citationStyle": "Citation style",
+    "citationOther": "Other style (.csl file)…",
+    "citationMine": "My style: {title}",
+    "citationExample": "Example:",
+    "citationBroken": "Qipu could not use that style.",
+    "citationProblem": {
+      "notXml": "That file is not a citation style (.csl).",
+      "notStyle": "That file is not a citation style (.csl).",
+      "dependent": "That style only points to another one (its “parent”). Upload the parent style instead.",
+      "tooLong": "That file is too large for a citation style."
+    },
+    "citationCredit": "Citations made with <citeproc>citeproc-js</citeproc> and <csl>CSL</csl> styles (CC BY-SA)."
+  },
+  "citationStyles": {
+    "apa": "APA 7",
+    "apa-6th-edition": "APA 6",
+    "chicago-author-date": "Chicago (author-date)",
+    "chicago-notes-bibliography": "Chicago (notes)",
+    "modern-language-association": "MLA 9",
+    "harvard-cite-them-right": "Harvard",
+    "american-anthropological-association": "AAA (American Anthropological Association)"
   },
   "kinds": {
     "bibliography": "Bibliography",
@@ -757,6 +778,10 @@
     "changes": {
       "title": "Changes to this page",
       "p1": "If this page changes in a way that matters, Qipu will tell you in the app. The date at the top shows the last change."
+    },
+    "credits": {
+      "title": "Credits",
+      "p1": "Citations are formatted with <citeproc>citeproc-js</citeproc> by Frank Bennett, used under the Common Public Attribution License (CPAL 1.0), and with styles and locales from the <csl>Citation Style Language</csl> project, under Creative Commons Attribution-ShareAlike 3.0 (each style names its authors)."
     }
   },
   "backup": {

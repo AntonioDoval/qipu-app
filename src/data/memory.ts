@@ -50,7 +50,9 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     palette: HIGHLIGHT_DEFAULTS.map((color) => ({ color, name: null })),
     sourceTypes: [],
     storage: null,
+    citationStyle: 'apa',
   };
+  let customStyle: string | null = null;
   const files = new Map<string, Blob>();
   // Markdown copies of notes and pasted texts (the sample's stand-in for Drive), with their text.
   const noteFiles = new Map<string, MarkdownCopy & { content: string }>();
@@ -232,6 +234,12 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async addSourceType(label) {
       if (!profile.sourceTypes.some((t) => foldText(t) === foldText(label))) profile.sourceTypes.push(label.trim());
     },
+    async setCitationStyle(style, custom) {
+      if (custom !== undefined) customStyle = custom;
+      if (style === 'custom' && customStyle === null) throw new Error('No uploaded style.');
+      profile.citationStyle = style;
+    },
+    getCustomStyle: () => later(customStyle),
 
     async createStorageFolder(name) {
       profile.storage = { folderId: newId(), folderName: name.trim() || 'Qipu' };

@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { PublicFrame } from './PublicFrame';
 import { OPERATOR, PRIVACY_UPDATED } from './operator';
 
-const SECTIONS = ['who', 'keeps', 'drive', 'use', 'where', 'storage', 'control', 'changes'] as const;
+const SECTIONS = ['who', 'keeps', 'drive', 'use', 'where', 'storage', 'control', 'changes', 'credits'] as const;
 const GOOGLE_POLICY = 'https://developers.google.com/terms/api-services-user-data-policy';
 const GOOGLE_PERMISSIONS = 'https://myaccount.google.com/connections';
 
@@ -30,6 +30,8 @@ export function PrivacyPage() {
     mail: link(`mailto:${OPERATOR.email}`),
     policy: link(GOOGLE_POLICY),
     google: link(GOOGLE_PERMISSIONS),
+    citeproc: link('https://github.com/Juris-M/citeproc-js'),
+    csl: link('https://citationstyles.org/'),
     b: (chunks: React.ReactNode) => <strong className="font-semibold">{chunks}</strong>,
   };
 

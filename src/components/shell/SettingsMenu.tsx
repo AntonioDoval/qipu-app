@@ -1,7 +1,7 @@
 'use client';
 
 // Settings, opened from the bottom of the sidebar: language, Sync (Google Drive, with a short status;
-// it opens the Sync window), keyboard shortcuts, sign out, and (for the testing stage) Clear all data.
+// it opens the Sync window), citation style, keyboard shortcuts, sign out, and (for the testing stage) Clear all data.
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -16,6 +16,7 @@ import { isDriveConnected } from '@/lib/google/driveAuth';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { DriveSyncDialog } from '@/components/backup/DriveSyncDialog';
+import { CitationStyleSetting } from '@/components/citation/CitationStyleSetting';
 import { ClearDataDialog } from './ClearDataDialog';
 import { timeAgo } from '@/lib/format';
 
@@ -142,6 +143,9 @@ export function SettingsMenu() {
               {syncStatus}
             </span>
           </button>
+
+          <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('citationStyle')}</p>
+          <CitationStyleSetting />
 
           <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('shortcuts')}</p>
           <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">

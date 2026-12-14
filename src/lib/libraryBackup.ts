@@ -9,6 +9,7 @@
 import { citekeyBase, nextCitekey } from '@/data/derive';
 import type { BackupFile, BackupFolder, Item, LibrarySnapshot } from '@/data/types';
 import { toBibtex } from './export/bibtex';
+import { cslItem } from './export/csl';
 import { foldText } from './format';
 
 export const BACKUP_FORMAT = 'qipu-backup';
@@ -28,7 +29,7 @@ export interface QipuBackup {
 export function cslJson(items: Item[]): Record<string, unknown>[] {
   return items
     .filter((i) => i.kind !== 'note' && !i.deletedAt)
-    .map((i) => ({ ...i.csl, id: i.citekey ?? i.id, type: i.kind === 'bibliography' ? i.type : 'document', title: i.title }));
+    .map((i) => cslItem(i, i.citekey ?? i.id));
 }
 
 /** The three files of a backup. */

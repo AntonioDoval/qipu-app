@@ -3,6 +3,7 @@ import { LibraryProvider } from '@/components/library/LibraryProvider';
 import { LibraryUIProvider } from '@/components/library/LibraryUIProvider';
 import { UploadProvider } from '@/components/upload/UploadProvider';
 import { AppShell } from '@/components/shell/AppShell';
+import { CitationProvider } from '@/components/citation/CitationProvider';
 import { DriveSyncProvider } from '@/components/backup/DriveSyncProvider';
 import { LibraryBackupProvider } from '@/components/backup/LibraryBackupProvider';
 import { ShellProvider } from '@/components/shell/ShellProvider';
@@ -27,7 +28,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <UploadProvider>
             <DriveSyncProvider>
               <LibraryBackupProvider>
-                <AppShell>{children}</AppShell>
+                <CitationProvider>
+                  <AppShell>{children}</AppShell>
+                </CitationProvider>
               </LibraryBackupProvider>
             </DriveSyncProvider>
           </UploadProvider>

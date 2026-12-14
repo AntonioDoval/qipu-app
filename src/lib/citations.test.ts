@@ -1,0 +1,86 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CITATION_STYLES, readCustomStyle } from './citationStyles';
+import { htmlToMarkdown, makeCiter, parseLocator, withoutOuterParens } from './citations';
+
+const csl = (file: string) => readFileSync(join(process.cwd(), 'public/csl', file), 'utf8');
+const locales = { 'es-ES': csl('locales-es-ES.xml'), 'en-US': csl('locales-en-US.xml') };
+const citer = (id: string, lang = 'es-ES') => makeCiter(csl(`${id}.csl`), locales, lang);
+
+const mauss = {
+  id: 'm',
+  kind: 'bibliography' as const,
+  type: 'article-journal',
+  title: 'Essai sur le don',
+  csl: { author: [{ family: 'Mauss', given: 'Marcel' }], issued: { 'date-parts': [[1925]] }, 'container-title': "L'Année sociologique", language: 'fr' },
+};
+const alberti = {
+  id: 'a',
+  kind: 'bibliography' as const,
+  type: 'book',
+  title: 'Reciprocidad e intercambio en los Andes peruanos',
+  csl: { author: [{ family: 'Alberti', given: 'Giorgio' }, { family: 'Mayer', given: 'Enrique' }], issued: { 'date-parts': [[1974]] }, publisher: 'IEP' },
+};
+const rosa = { id: 'r', kind: 'source' as const, type: 'interview', title: 'Entrevista a Doña R.', csl: { author: [{ literal: 'Doña R.' }], issued: { 'date-parts': [[2026, 3, 14]] } } };
+
+describe('citations', () => {
+  it('reads locators', () => {
+    expect(parseLocator('p. 81')).toEqual({ label: 'page', locator: '81' });
+    expect(parseLocator('pp. 8–9')).toEqual({ label: 'page', locator: '8–9' });
+    expect(parseLocator('¶4')).toEqual({ label: 'paragraph', locator: '4' });
+    expect(parseLocator('12')).toEqual({ label: 'page', locator: '12' });
+    expect(parseLocator('Caja 14')).toBeNull();
+    expect(parseLocator(null)).toBeNull();
+  });
+
+  it('cites in every bundled style without the outer parentheses', () => {
+    for (const s of CITATION_STYLES) {
+      for (const lang of ['es-ES', 'en-US']) {
+        const c = citer(s.id, lang).cite(mauss, 'p. 81');
+        expect(c?.text, `${s.id} ${lang}`).toContain('Mauss');
+        expect(c?.text.startsWith('(')).toBe(false);
+      }
+    }
+  }, 60_000);
+
+  it('follows each style', () => {
+    expect(citer('apa').cite(mauss, 'p. 81')?.text).toBe('Mauss, 1925, p. 81');
+    expect(citer('apa').cite(alberti, 'pp. 12–13')?.text).toBe('Alberti & Mayer, 1974, pp. 12–13');
+    expect(citer('american-anthropological-association').cite(alberti, 'p. 12')?.text).toBe('Alberti y Mayer 1974:12');
+    expect(citer('american-anthropological-association', 'en-US').cite(alberti, 'p. 12')?.text).toBe('Alberti and Mayer 1974:12');
+    expect(citer('modern-language-association').cite(mauss, 'p. 81')?.text).toBe('Mauss 81');
+    expect(citer('apa').cite(rosa, '¶4')?.text).toBe('Doña R., comunicación personal, 14 de marzo de 2026, párr. 4');
+    expect(citer('apa').cite(mauss, null)?.text).toBe('Mauss, 1925');
+  });
+
+  it('gives the short note in note styles, with italics in Markdown and HTML', () => {
+    const chicago = citer('chicago-notes-bibliography');
+    expect(chicago.noteStyle).toBe(true);
+    const c = chicago.cite(alberti, 'p. 12');
+    expect(c?.markdown).toBe('Alberti y Mayer, *Reciprocidad e intercambio en los Andes peruanos*, 12');
+    expect(c?.html).toBe('Alberti y Mayer, <i>Reciprocidad e intercambio en los Andes peruanos</i>, 12');
+    expect(citer('apa').noteStyle).toBe(false);
+  });
+
+  it('adds a locator styles do not know as it is', () => {
+    expect(citer('apa').cite(mauss, 'Caja 14')?.text).toBe('Mauss, 1925, Caja 14');
+  });
+
+  it('cleans up citeproc output', () => {
+    expect(withoutOuterParens('(Mauss, 1925)')).toBe('Mauss, 1925');
+    expect(withoutOuterParens('(a) (b)')).toBe('(a) (b)');
+    expect(withoutOuterParens('Mauss (1925)')).toBe('Mauss (1925)');
+    expect(htmlToMarkdown('A &#38; B, <i>Título</i>')).toBe('A & B, *Título*');
+  });
+
+  it('accepts independent .csl files only', () => {
+    expect(readCustomStyle(csl('apa.csl'))).toMatchObject({ noteStyle: false });
+    expect(readCustomStyle(csl('apa.csl'))).toMatchObject({ title: 'APA Style 7th edition' });
+    expect(readCustomStyle(csl('chicago-notes-bibliography.csl'))).toMatchObject({ noteStyle: true });
+    const dependent = '<?xml version="1.0"?><style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0"><info><title>X</title><link href="http://www.zotero.org/styles/apa" rel="independent-parent"/></info></style>';
+    expect(readCustomStyle(dependent)).toEqual({ problem: 'dependent' });
+    expect(readCustomStyle('hello')).toEqual({ problem: 'notXml' });
+    expect(readCustomStyle('<html></html>')).toEqual({ problem: 'notStyle' });
+  });
+});

@@ -41,6 +41,13 @@ export interface QipuData {
   updatePalette(palette: PaletteSlot[]): Promise<void>;
   /** Remember a source type the user created ("Price list"). */
   addSourceType(label: string): Promise<void>;
+  /**
+   * Choose the citation style: a built-in style's CSL id, or "custom". `customStyle` (a .csl file's
+   * XML) replaces the uploaded style; it is kept when switching to a built-in style, to go back to it.
+   */
+  setCitationStyle(style: string, customStyle?: string): Promise<void>;
+  /** The uploaded .csl style, or null. */
+  getCustomStyle(): Promise<string | null>;
 
   // ── Files (Google Drive today; a local folder in a future desktop version) ──
   /**

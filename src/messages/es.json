@@ -60,7 +60,28 @@
     "clearType": "Para confirmar, escribí <b>{word}</b>:",
     "clearWord": "BORRAR",
     "clearConfirm": "Borrar todo",
-    "cleared": "Listo: {items, plural, one {# elemento} other {# elementos}} en la papelera, {projects, plural, one {# proyecto} other {# proyectos}} y {tags, plural, one {# etiqueta} other {# etiquetas}} borrados."
+    "cleared": "Listo: {items, plural, one {# elemento} other {# elementos}} en la papelera, {projects, plural, one {# proyecto} other {# proyectos}} y {tags, plural, one {# etiqueta} other {# etiquetas}} borrados.",
+    "citationStyle": "Estilo de cita",
+    "citationOther": "Otro estilo (archivo .csl)…",
+    "citationMine": "Mi estilo: {title}",
+    "citationExample": "Ejemplo:",
+    "citationBroken": "Qipu no pudo usar ese estilo.",
+    "citationProblem": {
+      "notXml": "Ese archivo no es un estilo de cita (.csl).",
+      "notStyle": "Ese archivo no es un estilo de cita (.csl).",
+      "dependent": "Ese estilo solo remite a otro (su “padre”). Subí el estilo padre.",
+      "tooLong": "Ese archivo es demasiado grande para un estilo de cita."
+    },
+    "citationCredit": "Citas hechas con <citeproc>citeproc-js</citeproc> y estilos <csl>CSL</csl> (CC BY-SA)."
+  },
+  "citationStyles": {
+    "apa": "APA 7",
+    "apa-6th-edition": "APA 6",
+    "chicago-author-date": "Chicago (autor-fecha)",
+    "chicago-notes-bibliography": "Chicago (notas)",
+    "modern-language-association": "MLA 9",
+    "harvard-cite-them-right": "Harvard",
+    "american-anthropological-association": "AAA (Asociación Antropológica Americana)"
   },
   "kinds": {
     "bibliography": "Bibliografía",
@@ -757,6 +778,10 @@
     "changes": {
       "title": "Cambios en esta página",
       "p1": "Si esta página cambia en algo importante, Qipu te lo va a avisar en la aplicación. La fecha de arriba indica el último cambio."
+    },
+    "credits": {
+      "title": "Créditos",
+      "p1": "Las citas se hacen con <citeproc>citeproc-js</citeproc>, de Frank Bennett, usado bajo la Common Public Attribution License (CPAL 1.0), y con estilos e idiomas del proyecto <csl>Citation Style Language</csl>, bajo Creative Commons Atribución-CompartirIgual 3.0 (cada estilo nombra a sus autores)."
     }
   },
   "backup": {

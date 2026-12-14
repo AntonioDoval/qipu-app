@@ -1,0 +1,116 @@
+// Citations in the person's citation style, made with citeproc-js (CPAL-1.0, by Frank Bennett) from
+// CSL styles. A citation comes without its outer parentheses, so it reads the same inside a note's
+// "(…)" link as in a copied quote: "Mauss, 1925, p. 81" (APA), "Mauss 1925:81" (AAA). Note styles
+// (Chicago notes) give their short note: "Mauss, «Essai sur le don», 81".
+//
+// This module loads the engine (large), so screens import it lazily; the list of styles is in
+// citationStyles.ts.
+
+import CSL from 'citeproc';
+import type { Item } from '@/data/types';
+import { cslItem } from './export/csl';
+
+/** One citation, as plain text, Markdown (italics as *…*) and HTML (for pasting into Word or Docs). */
+export interface Citation {
+  text: string;
+  markdown: string;
+  html: string;
+}
+
+export interface Citer {
+  /** True for note styles (footnote citations), false for in-text styles. */
+  noteStyle: boolean;
+  /** The citation for an item and a locator ("p. 81", "pp. 8–9", "¶4"), or null when the style fails. */
+  cite(item: Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl'>, locator: string | null): Citation | null;
+}
+
+const LABELS: [RegExp, string][] = [
+  [/^pp?\.?\s*(\S.*)$/i, 'page'],
+  [/^(?:¶|párr\.?|parr\.?|para\.?)\s*(\S.*)$/i, 'paragraph'],
+  [/^(?:cap\.?|chap\.?|ch\.)\s*(\S.*)$/i, 'chapter'],
+  [/^(?:fol\.?|f\.)\s*(\S.*)$/i, 'folio'],
+  [/^(?:l\.|ll\.|línea|line)\s*(\S.*)$/i, 'line'],
+];
+
+/** "p. 81" → page 81, "¶4" → paragraph 4; null for a locator citation styles do not know. */
+export function parseLocator(raw: string | null): { label: string; locator: string } | null {
+  const text = raw?.trim();
+  if (!text) return null;
+  if (/^\d+(?:\s*[-–]\s*\d+)?$/.test(text)) return { label: 'page', locator: text };
+  for (const [re, label] of LABELS) {
+    const m = re.exec(text);
+    if (m) return { label, locator: m[1].trim() };
+  }
+  return null;
+}
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+function decode(html: string): string {
+  return html.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
+    if (code[0] !== '#') return ENTITIES[code.toLowerCase()] ?? whole;
+    const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+    return Number.isFinite(n) ? String.fromCodePoint(n) : whole;
+  });
+}
+
+/** citeproc's HTML as Markdown: italics as *…*, bold as **…**, other tags dropped. */
+export function htmlToMarkdown(html: string): string {
+  return decode(
+    html
+      .replace(/<(i|em)>\s*([\s\S]*?)\s*<\/\1>/g, (_, _t, inner: string) => (inner ? `*${inner}*` : ''))
+      .replace(/<(b|strong)>\s*([\s\S]*?)\s*<\/\1>/g, (_, _t, inner: string) => (inner ? `**${inner}**` : ''))
+      .replace(/<[^>]+>/g, ''),
+  ).replace(/\s+/g, ' ').trim();
+}
+
+export function htmlToText(html: string): string {
+  return decode(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+}
+
+/** Without the parentheses around the whole citation: "(Mauss, 1925)" → "Mauss, 1925". */
+export function withoutOuterParens(s: string): string {
+  if (!s.startsWith('(') || !s.endsWith(')')) return s;
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')' && --depth === 0 && i < s.length - 1) return s; // "(a) (b)": not one pair
+  }
+  return s.slice(1, -1).trim();
+}
+
+/**
+ * An engine for one style and language. `locales` holds the CSL locale files by language
+ * ("es-ES", "en-US"); citeproc always needs en-US as its fallback.
+ */
+export function makeCiter(styleXml: string, locales: Record<string, string>, lang: string): Citer {
+  const items = new Map<string, Record<string, unknown>>();
+  const sys = {
+    retrieveLocale: (wanted: string) => locales[wanted] ?? Object.entries(locales).find(([k]) => k.slice(0, 2) === wanted.slice(0, 2))?.[1],
+    retrieveItem: (id: string) => items.get(id),
+  };
+  const engine = new CSL.Engine(sys, styleXml, lang, true);
+  engine.setOutputFormat('html');
+  const noteStyle = engine.opt.xclass === 'note';
+
+  return {
+    noteStyle,
+    cite(item, locator) {
+      try {
+        items.set(item.id, cslItem(item, item.id));
+        engine.updateItems([item.id]);
+        const where = parseLocator(locator);
+        // Note styles: the short form a note uses once the work has been cited (position 1).
+        const html = engine.makeCitationCluster([{ id: item.id, ...(where ?? {}), position: noteStyle ? 1 : 0 }]);
+        let inner = withoutOuterParens(html.trim());
+        if (noteStyle) inner = inner.replace(/\.$/, '');
+        const extra = locator?.trim() && !where ? `, ${locator.trim()}` : '';
+        if (!htmlToText(inner)) return null;
+        const escaped = extra.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        return { text: htmlToText(inner) + extra, markdown: htmlToMarkdown(inner) + extra, html: inner + escaped };
+      } catch {
+        return null;
+      }
+    },
+  };
+}

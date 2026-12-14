@@ -327,6 +327,8 @@ export interface Profile {
   sourceTypes: string[];
   /** The folder where Qipu keeps the user's files (chosen by the user), or null if not set up yet. */
   storage: StorageLocation | null;
+  /** CSL id of the citation style ("apa"…), or "custom" for the .csl file the user uploaded. */
+  citationStyle: string;
 }
 
 export interface StorageLocation {

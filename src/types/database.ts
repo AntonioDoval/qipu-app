@@ -436,7 +436,9 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          citation_style: string
           created_at: string
+          custom_style: string | null
           drive_connected: boolean
           drive_folder_id: string | null
           drive_folder_name: string | null
@@ -450,7 +452,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
+          citation_style?: string
           created_at?: string
+          custom_style?: string | null
           drive_connected?: boolean
           drive_folder_id?: string | null
           drive_folder_name?: string | null
@@ -463,7 +467,9 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          citation_style?: string
           created_at?: string
+          custom_style?: string | null
           drive_connected?: boolean
           drive_folder_id?: string | null
           drive_folder_name?: string | null

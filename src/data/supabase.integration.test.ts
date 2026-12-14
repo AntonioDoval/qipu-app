@@ -163,6 +163,13 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     const updated = await a.getProfile();
     expect(updated.palette[0].name).toBe('Key argument');
     expect(updated.sourceTypes).toContain('Price list');
+
+    expect(profile.citationStyle).toBe('apa');
+    await a.setCitationStyle('custom', '<style xmlns="http://purl.org/net/xbiblio/csl"/>');
+    await a.setCitationStyle('modern-language-association');
+    expect((await a.getProfile()).citationStyle).toBe('modern-language-association');
+    expect(await a.getCustomStyle()).toContain('<style');
+    await expect(a.setCitationStyle('Not a style!')).rejects.toThrow();
   });
 
   it('user B sees and reaches nothing of user A', async () => {

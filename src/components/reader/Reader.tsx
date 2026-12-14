@@ -15,7 +15,8 @@ import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useNewNote } from '@/components/note/useNewNote';
 import { useToast } from '@/components/ui/Toaster';
 import { foldText } from '@/lib/format';
-import { citationFor, type NotePart } from '@/lib/noteFrom';
+import { type NotePart } from '@/lib/noteFrom';
+import { useCitations } from '@/components/citation/CitationProvider';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
@@ -64,6 +65,7 @@ export function Reader({ item }: { item: Item }) {
   const t = useTranslations('reader');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
+  const citations = useCitations();
   const { toast } = useToast();
   const { palette, save: savePalette } = usePalette();
   const colors = useMemo(() => palette.map((p) => p.color), [palette]);
@@ -156,7 +158,7 @@ export function Reader({ item }: { item: Item }) {
     const chosen = annotations.filter((a) => annotationIds.includes(a.id));
     const parts: NotePart[] = await Promise.all(
       chosen.map(async (a): Promise<NotePart> => {
-        const base = { citation: citationFor(item, a.locator), annotationId: a.id };
+        const base = { citation: citations.cite(item, a.locator).markdown, annotationId: a.id };
         if (a.kind === 'highlight') return { ...base, kind: 'quote', text: a.text ?? '' };
         if (a.kind === 'comment') return { ...base, kind: 'words', text: a.text ?? '' };
         const box = a.position && 'box' in a.position ? (a.position.box as Rect) : null;
@@ -522,9 +524,20 @@ export function Reader({ item }: { item: Item }) {
   };
 
   const copy = async (a: Annotation) => {
-    const text = a.kind === 'comment' ? `${a.text ?? ''} (${citationFor(item, a.locator)})` : `“${a.text ?? ''}” (${citationFor(item, a.locator)})`;
+    const c = citations.cite(item, a.locator);
+    const words = a.text ?? '';
+    const quoted = (s: string) => (a.kind === 'comment' ? s : `“${s}”`);
+    const text = `${quoted(words)} (${c.text})`;
+    const html = `${quoted(words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))} (${c.html})`;
     try {
-      await navigator.clipboard.writeText(text);
+      // Plain text everywhere; with italics where the place you paste in reads HTML (Word, Docs).
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) }),
+        ]);
+      } else {
+        await navigator.clipboard.writeText(text);
+      }
       toast(t('copied'));
     } catch {
       toast(text);
