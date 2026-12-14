@@ -185,7 +185,7 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     const [bookId, noteId, annotationId, tagId, parentId, projectId] = Array.from({ length: 6 }, () => crypto.randomUUID());
     const at = '2026-01-02T03:04:05.000Z';
     const items: Item[] = [
-      { ...book, id: bookId, title: 'Restored book', citekey: book.citekey, deletedAt: null, createdAt: at, updatedAt: at },
+      { ...book, id: bookId, title: 'Restored book', citekey: book.citekey, contentSource: 'none', drive: null, pageCount: null, hasTextLayer: null, deletedAt: null, createdAt: at, updatedAt: at },
       { ...noteLike, id: noteId, title: 'Restored note', body: 'Restored text', anchorItemId: bookId, deletedAt: null, createdAt: at, updatedAt: at },
     ];
     const annotation: Annotation = {
@@ -208,6 +208,7 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
       noteAnnotations: [{ noteId, annotationId }],
     };
     const plan = restorePlan(backup, snapshot);
+    expect(plan.records.items.map((i) => i.id)).toEqual([bookId, noteId]);
     expect(plan.records.items[0].citekey).not.toBe(book.citekey); // taken: a new one
     await a.restoreRecords(plan.records);
 
