@@ -1229,21 +1229,15 @@ export function createSupabaseData(
         'id',
       );
       await put('tags', r.tags.map((t) => ({ id: t.id, user_id, path: t.path, color: t.color })), 'id');
-      // Items a note points to (its anchor) go in before the note.
+      // The item a note points to (its anchor) must already be saved when the note is checked
+      // (row-level security), so they go in waves: first items that point to nothing new, then the rest.
       const pending = new Map(r.items.map((i) => [i.id, i]));
-      const ordered: Item[] = [];
       while (pending.size) {
-        const ready = [...pending.values()].filter((i) => !i.anchorItemId || !pending.has(i.anchorItemId) || i.anchorItemId === i.id);
-        for (const i of ready.length ? ready : [...pending.values()]) {
-          ordered.push(ready.length ? i : { ...i, anchorItemId: null });
-          pending.delete(i.id);
-        }
+        let wave = [...pending.values()].filter((i) => !i.anchorItemId || !pending.has(i.anchorItemId));
+        if (!wave.length) wave = [...pending.values()].map((i) => ({ ...i, anchorItemId: null })); // a loop: drop the anchors
+        for (const i of wave) pending.delete(i.id);
+        await put('items', wave.map((i) => ({ ...itemFields(i), id: i.id, user_id, deleted_at: i.deletedAt, updated_at: i.updatedAt })), 'id');
       }
-      await put(
-        'items',
-        ordered.map((i) => ({ ...itemFields(i), id: i.id, user_id, deleted_at: i.deletedAt, updated_at: i.updatedAt })),
-        'id',
-      );
       await put(
         'annotations',
         r.annotations.map((a) => ({ ...annotationRow(a, user_id), id: a.id, deleted_at: a.deletedAt, created_at: a.createdAt, updated_at: a.updatedAt })),
