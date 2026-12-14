@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/Toaster';
 import { foldText } from '@/lib/format';
 import { type NotePart } from '@/lib/noteFrom';
 import { useCitations } from '@/components/citation/CitationProvider';
+import { copyRich } from '@/lib/clipboard';
 import { tagLabel } from '@/lib/tags';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
@@ -530,14 +531,7 @@ export function Reader({ item }: { item: Item }) {
     const text = `${quoted(words)} (${c.text})`;
     const html = `${quoted(words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))} (${c.html})`;
     try {
-      // Plain text everywhere; with italics where the place you paste in reads HTML (Word, Docs).
-      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) }),
-        ]);
-      } else {
-        await navigator.clipboard.writeText(text);
-      }
+      await copyRich(text, html);
       toast(t('copied'));
     } catch {
       toast(text);

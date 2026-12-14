@@ -83,4 +83,17 @@ describe('citations', () => {
     expect(readCustomStyle('hello')).toEqual({ problem: 'notXml' });
     expect(readCustomStyle('<html></html>')).toEqual({ problem: 'notStyle' });
   });
+
+  it('makes a reference list, sorted by the style, with italics and hanging indent', () => {
+    const apa = citer('apa').bibliography([mauss, alberti]);
+    expect(apa?.count).toBe(2);
+    expect(apa?.text).toBe(
+      'Alberti, G., & Mayer, E. (1974). Reciprocidad e intercambio en los Andes peruanos. IEP.\nMauss, M. (1925). Essai sur le don. L’Année sociologique.',
+    );
+    expect(apa?.markdown.split('\n\n')[0]).toBe('Alberti, G., & Mayer, E. (1974). *Reciprocidad e intercambio en los Andes peruanos*. IEP.');
+    expect(apa?.html).toContain('<p style="margin:0 0 0 0.5in;text-indent:-0.5in">Alberti, G., &#38; Mayer, E. (1974). <i>Reciprocidad');
+    // AAA: the authors on a line of their own, then the year and the rest.
+    const aaa = citer('american-anthropological-association').bibliography([alberti]);
+    expect(aaa?.text).toBe('Alberti, Giorgio, y Enrique Mayer\n1974 Reciprocidad e intercambio en los Andes peruanos. IEP.');
+  });
 });

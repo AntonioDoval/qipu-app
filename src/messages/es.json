@@ -562,7 +562,12 @@
     "createTag": "Crear etiqueta «{tag}»",
     "noTags": "Todavía no hay etiquetas.",
     "projectSearch": "Buscar o crear proyecto…",
-    "createProject": "Crear proyecto «{project}»"
+    "createProject": "Crear proyecto «{project}»",
+    "copyReferences": "Copiar referencias",
+    "referencesCopied": "{count, plural, one {# referencia copiada} other {# referencias copiadas}} ({style}). Pegalas en tu texto.",
+    "referencesCopiedSome": "{count, plural, one {# referencia copiada} other {# referencias copiadas}} ({style}); {left, plural, one {# no va} other {# no van}} en la lista de referencias de este estilo (por ejemplo, las entrevistas en APA).",
+    "referencesFailed": "Qipu no pudo escribir estas referencias en tu estilo de cita.",
+    "yourStyle": "tu estilo"
   },
   "tagMenu": {
     "menu": "Opciones de «{tag}»",

@@ -109,8 +109,8 @@ Trash · Settings
 - **Smart dates:** "14:32" (today) → "Yesterday" → "Mon" → "12 Mar" (this year) → "12 Mar 2024". Full timestamp on hover. Dates follow the ES/EN setting.
 - Click a header to sort; click again to flip the order. A column picker shows/hides columns (remembered).
 - **Every badge is clickable:** tag → Library filtered by that tag; project → Library filtered by that project; item or note → opens it. In list rows, clicking a badge filters instead of selecting the row.
-- **Multi-select actions:** add tags, add to project, move to trash. **Add tag** and **Add to project** open a small search box over the existing ones, with **Create tag / project «…»** when nothing matches (decided 2026-12-08). For Bibliography items only:
-  - **Copy citations** (APA 6/7, Chicago, MLA, any CSL style), formatted with italics, sorted alphabetically, ready to paste into a paper's bibliography
+- **Multi-select actions:** add tags, add to project, move to trash. **Add tag** and **Add to project** open a small search box over the existing ones, with **Create tag / project «…»** when nothing matches (decided 2026-12-08). For references (bibliography and sources; notes are left out):
+  - **Copy references** (built 2026-12-14): their entries in the chosen citation style, sorted the way the style sorts, ready to paste into a paper's reference list. Copied as plain text (one entry per line) and as HTML with italics and the style's hanging indent (Word, Google Docs). The message says how many were copied and how many the style leaves out of its reference list (e.g. interviews in APA, which are personal communications).
   - export BibTeX / RIS
 - Right panel: details of the selected item.
 - **Empty library (first run):** a clear empty state: drop your first PDF, import from Paperpile / Zotero / BibTeX, or write a note.
@@ -211,7 +211,7 @@ Tabs: **Info · Annotations · Search**.
 ### Citation style (decided 2026-12-02; built 2026-12-14)
 - One **citation style** chosen in **Settings → Citation style**, with an example citation in that style under the menu. Built in: **APA 7** (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard (Cite Them Right), AAA. **Other style (.csl file)…** uploads any independent CSL style (e.g. from the Zotero style repository); it then appears as "My style: <title>" and stays available after choosing another. A dependent style (one that only points to its "parent") is refused with a message asking for the parent.
 - Formatted with citeproc-js and the CSL style files, in the **app language** (Spanish or English terms: "p.", "y"/"and", "párr."). Styles and locales ship with the app (`public/csl/`); the uploaded style is stored in the profile.
-- Used in **Copy with citation** (the reader; plain text, plus HTML with italics for Word and Docs) and in the quotes of **Make note** (`> quote ([Mauss 1925:81](qipu:annotation/<id>))`). Later: "Copy citations" in the library and citing while writing.
+- Used in **Copy with citation** (the reader; plain text, plus HTML with italics for Word and Docs) and in the quotes of **Make note** (`> quote ([Mauss 1925:81](qipu:annotation/<id>))`). Also **Copy references** in the library's selection bar (§ Library). Later: citing while writing.
 - A citation is the style's in-text citation without its outer parentheses; note styles (Chicago notes) give their short note ("Mauss, «Essai sur le don», 81"). Locators "p. 81", "pp. 8–9", "¶4" are passed to the style as page / paragraph; any other locator is added as written.
 - Note titles, matrix rows and lists inside Qipu keep the simple author–year label ("Mauss 1925, p. 81"), which is also used while the style loads.
 - Credits for citeproc-js (CPAL 1.0) and the CSL styles (CC BY-SA 3.0) under the menu and on the privacy page.

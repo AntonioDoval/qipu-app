@@ -17,11 +17,20 @@ export interface Citation {
   html: string;
 }
 
+/** A reference list: one entry per reference, sorted the way the style sorts it. */
+export interface Bibliography extends Citation {
+  count: number;
+}
+
+type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl'>;
+
 export interface Citer {
   /** True for note styles (footnote citations), false for in-text styles. */
   noteStyle: boolean;
+  /** The reference list of these items, or null when the style has none (or fails). */
+  bibliography(items: CiteItem[]): Bibliography | null;
   /** The citation for an item and a locator ("p. 81", "pp. 8–9", "¶4"), or null when the style fails. */
-  cite(item: Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl'>, locator: string | null): Citation | null;
+  cite(item: CiteItem, locator: string | null): Citation | null;
 }
 
 const LABELS: [RegExp, string][] = [
@@ -80,6 +89,22 @@ export function withoutOuterParens(s: string): string {
 }
 
 /**
+ * One reference-list entry of citeproc's HTML on one line (or two, for styles such as AAA that put
+ * the authors on a line of their own): its layout divs become a line break or a space.
+ */
+export function flattenEntry(html: string): string {
+  return html
+    .trim()
+    .replace(/^<div class="csl-entry">([\s\S]*)<\/div>$/, '$1')
+    .replace(/<div class="csl-block">([\s\S]*?)<\/div>/g, '$1<br>')
+    .replace(/<div class="csl-left-margin">([\s\S]*?)<\/div>/g, '$1 ')
+    .replace(/<\/?div[^>]*>/g, '')
+    .replace(/\s*<br>\s*/g, '<br>')
+    .replace(/[ \t\n]+/g, ' ')
+    .trim();
+}
+
+/**
  * An engine for one style and language. `locales` holds the CSL locale files by language
  * ("es-ES", "en-US"); citeproc always needs en-US as its fallback.
  */
@@ -95,6 +120,28 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
 
   return {
     noteStyle,
+    bibliography(list) {
+      try {
+        for (const i of list) items.set(i.id, cslItem(i, i.id));
+        engine.updateItems(list.map((i) => i.id));
+        const out = engine.makeBibliography();
+        if (!out) return null;
+        const [meta, raw] = out;
+        const entries = raw.map(flattenEntry).filter((e) => htmlToText(e));
+        if (!entries.length) return null;
+        // Hanging indent where the style asks for it, so it pastes ready into Word or Docs.
+        const indent = meta.hangingindent ? 'margin:0 0 0 0.5in;text-indent:-0.5in' : 'margin:0';
+        const lines = (e: string, toLine: (part: string) => string) => e.split('<br>').map(toLine).join('\n');
+        return {
+          count: entries.length,
+          text: entries.map((e) => lines(e, htmlToText)).join('\n'),
+          markdown: entries.map((e) => lines(e, htmlToMarkdown)).join('\n\n'),
+          html: entries.map((e) => `<p style="${indent}">${e}</p>`).join(''),
+        };
+      } catch {
+        return null;
+      }
+    },
     cite(item, locator) {
       try {
         items.set(item.id, cslItem(item, item.id));

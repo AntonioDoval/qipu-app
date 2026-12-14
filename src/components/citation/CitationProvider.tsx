@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useLocale } from 'next-intl';
 import { getData, type Item } from '@/data';
 import { builtInStyle, cslLocaleFor, DEFAULT_CITATION_STYLE } from '@/lib/citationStyles';
-import type { Citation, Citer } from '@/lib/citations';
+import type { Bibliography, Citation, Citer } from '@/lib/citations';
 import { citationFor } from '@/lib/noteFrom';
 
 type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'year'>;
@@ -21,6 +21,8 @@ interface CitationApi {
   noteStyle: boolean;
   /** The citation of an item at a locator ("p. 81"), without outer parentheses. */
   cite(item: CiteItem, locator: string | null): Citation;
+  /** The reference list of these items in the chosen style (waits for the style to load); null if it has none. */
+  bibliography(items: CiteItem[]): Promise<Bibliography | null>;
   /** Choose a style; `customXml` uploads a .csl file. Rejects (and saves nothing) if the style does not work. */
   setStyle(style: string, customXml?: string): Promise<void>;
   /** The uploaded .csl style, if there is one. */
@@ -103,6 +105,14 @@ export function CitationProvider({ children }: { children: React.ReactNode }) {
 
   const cite = useCallback((item: CiteItem, locator: string | null) => current?.cite(item, locator) ?? simple(item, locator), [current]);
 
+  const bibliography = useCallback(
+    async (items: CiteItem[]) => {
+      const engine = current ?? (await buildCiter(await styleXml(style ?? DEFAULT_CITATION_STYLE), locale));
+      return engine.bibliography(items);
+    },
+    [current, style, locale],
+  );
+
   const setStyle = useCallback(
     async (next: string, customXml?: string) => {
       const xml = customXml ?? (await styleXml(next));
@@ -121,10 +131,11 @@ export function CitationProvider({ children }: { children: React.ReactNode }) {
       ready: !!current,
       noteStyle: current?.noteStyle ?? false,
       cite,
+      bibliography,
       setStyle,
       customStyle: () => getData().getCustomStyle(),
     }),
-    [style, current, cite, setStyle],
+    [style, current, cite, bibliography, setStyle],
   );
 
   return <CitationContext.Provider value={api}>{children}</CitationContext.Provider>;

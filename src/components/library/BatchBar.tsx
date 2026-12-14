@@ -1,17 +1,20 @@
 'use client';
 
 // Actions on several selected items (checkboxes in the library list): add a tag, add to a
-// project, process PDFs, download their files, export BibTeX, move to trash (or restore, in the trash).
+// project, process PDFs, copy their references in the citation style, download their files, export BibTeX, move to trash (or restore, in the trash).
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Download, Highlighter, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
+import { Download, Highlighter, TextQuote, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { SearchPick } from '@/components/ui/SearchPick';
 import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { toBibtex } from '@/lib/export/bibtex';
+import { copyRich } from '@/lib/clipboard';
+import { builtInStyle } from '@/lib/citationStyles';
+import { useCitations } from '@/components/citation/CitationProvider';
 import { isProcessed } from '@/lib/pdf/process';
 import { tagLabel, toTagPath } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
@@ -35,6 +38,8 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
   const uploads = useUploads();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const citations = useCitations();
+  const tStyle = useTranslations('citationStyles');
 
   const ids = items.map((i) => i.id);
   const pdfs = items.filter((i) => i.contentSource === 'drive_pdf' && !!i.drive);
@@ -114,6 +119,20 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
     toast(t('exported', { count: exportable.length }));
   };
 
+  /** The references' entries in the citation style, ready to paste into a paper's reference list. */
+  const copyReferences = () =>
+    run(async () => {
+      const list = await citations.bibliography(exportable);
+      if (!list) {
+        toast(t('referencesFailed'));
+        return;
+      }
+      await copyRich(list.text, list.html);
+      const style = builtInStyle(citations.style) ? tStyle(citations.style) : t('yourStyle');
+      const left = exportable.length - list.count;
+      toast(left > 0 ? t('referencesCopiedSome', { count: list.count, style, left }) : t('referencesCopied', { count: list.count, style }));
+    });
+
   const button =
     'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] text-ink hover:bg-sand disabled:opacity-40 aria-expanded:bg-sand';
 
@@ -167,6 +186,10 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
               <PdfIcon size={14} /> {t('process', { count: toProcess.length })}
             </button>
           )}
+
+          <button type="button" disabled={busy || exportable.length === 0} onClick={() => void copyReferences()} className={button}>
+            <TextQuote size={14} /> {t('copyReferences')}
+          </button>
 
           <DownloadButton items={items} className={button} />
 
