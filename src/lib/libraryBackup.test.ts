@@ -83,7 +83,7 @@ describe('library backups', () => {
       tags: [{ id: 't1', path: 'don', color: '#fff' }, { id: 't2', path: 'Reciprocity', color: null }],
       itemTags: [{ itemId: 'a', tagId: 't1' }, { itemId: 'b', tagId: 't2' }],
       annotationTags: [{ annotationId: 'x', tagId: 't2' }],
-      projects: [{ id: 'p2', parentId: 'p1', name: 'Ch. 2', description: null, color: 'sage', archived: false, createdAt: at, updatedAt: at }, { id: 'p1', parentId: null, name: 'Thesis', description: null, color: 'sage', archived: false, createdAt: at, updatedAt: at }],
+      projects: [{ id: 'p2', parentId: 'p1', name: 'Ch. 2', description: null, color: '#a89b85', archived: false, createdAt: at, updatedAt: at }, { id: 'p1', parentId: null, name: 'Thesis', description: null, color: '#a89b85', archived: false, createdAt: at, updatedAt: at }],
       itemProjects: [{ itemId: 'a', projectId: 'p2' }],
       links: [{ fromItemId: 'n', toItemId: 'a', origin: 'text' }],
       noteAnnotations: [{ noteId: 'n', annotationId: 'x' }],

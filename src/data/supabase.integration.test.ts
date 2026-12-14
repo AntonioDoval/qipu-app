@@ -200,8 +200,8 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
       itemTags: [{ itemId: bookId, tagId }],
       annotationTags: [{ annotationId, tagId }],
       projects: [
-        { id: projectId, parentId, name: 'Restored chapter', description: null, color: 'sage', archived: false, createdAt: at, updatedAt: at },
-        { id: parentId, parentId: null, name: 'Restored thesis', description: null, color: 'sage', archived: false, createdAt: at, updatedAt: at },
+        { id: projectId, parentId, name: 'Restored chapter', description: null, color: '#a89b85', archived: false, createdAt: at, updatedAt: at },
+        { id: parentId, parentId: null, name: 'Restored thesis', description: null, color: '#a89b85', archived: false, createdAt: at, updatedAt: at },
       ],
       itemProjects: [{ itemId: bookId, projectId }],
       links: [{ fromItemId: noteId, toItemId: bookId, origin: 'manual' }],
