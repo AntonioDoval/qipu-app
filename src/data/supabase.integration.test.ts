@@ -213,7 +213,8 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     await a.restoreRecords(plan.records);
 
     const restored = (await a.getItem(bookId))!;
-    expect(restored).toMatchObject({ title: 'Restored book', citekey: plan.records.items[0].citekey, createdAt: at });
+    expect(restored).toMatchObject({ title: 'Restored book', citekey: plan.records.items[0].citekey });
+    expect(new Date(restored.createdAt).toISOString()).toBe(at); // its own date, not today
     expect((await a.getItem(noteId))!.anchorItemId).toBe(bookId);
     expect((await a.listAnnotations(bookId)).map((x) => x.text)).toEqual(['restored words']);
     expect(await a.listNoteAnnotations(noteId)).toEqual([annotationId]);
