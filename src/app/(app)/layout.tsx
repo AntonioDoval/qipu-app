@@ -4,6 +4,7 @@ import { LibraryUIProvider } from '@/components/library/LibraryUIProvider';
 import { UploadProvider } from '@/components/upload/UploadProvider';
 import { AppShell } from '@/components/shell/AppShell';
 import { DriveSyncProvider } from '@/components/backup/DriveSyncProvider';
+import { LibraryBackupProvider } from '@/components/backup/LibraryBackupProvider';
 import { ShellProvider } from '@/components/shell/ShellProvider';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
 import { createClient } from '@/lib/supabase/server';
@@ -25,7 +26,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <LibraryUIProvider>
           <UploadProvider>
             <DriveSyncProvider>
-              <AppShell>{children}</AppShell>
+              <LibraryBackupProvider>
+                <AppShell>{children}</AppShell>
+              </LibraryBackupProvider>
             </DriveSyncProvider>
           </UploadProvider>
         </LibraryUIProvider>

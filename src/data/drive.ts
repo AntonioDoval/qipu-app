@@ -360,6 +360,27 @@ export async function listFolderFiles(token: string, folderId: string): Promise<
   return found;
 }
 
+/** The folders or files Qipu can see directly inside a folder, with their names and when they were made. */
+export async function listChildren(token: string, folderId: string, what: 'folders' | 'files'): Promise<{ id: string; name: string; createdTime: string }[]> {
+  const found: { id: string; name: string; createdTime: string }[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({
+      q: `'${folderId.replace(/'/g, "\\'")}' in parents and mimeType ${what === 'folders' ? '=' : '!='} '${FOLDER_MIME}' and trashed = false`,
+      fields: 'nextPageToken, files(id,name,createdTime)',
+      pageSize: '1000',
+      spaces: 'drive',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+    const res = await fetch(`${API}/files?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) await fail(res, 'list the folder');
+    const body = (await res.json()) as { nextPageToken?: string; files: { id: string; name: string; createdTime: string }[] };
+    found.push(...body.files);
+    pageToken = body.nextPageToken;
+  } while (pageToken);
+  return found;
+}
+
 /**
  * Move a file between folders (it keeps its id, name and content). `from` is stored on the file
  * (appProperties.qipuFrom) to move it back later; null clears it.

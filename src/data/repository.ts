@@ -4,7 +4,10 @@
 
 import type {
   Annotation,
+  BackupFile,
+  BackupFolder,
   DriveFile,
+  LibrarySnapshot,
   StorageLocation,
   AnnotationDraft,
   AnnotationPatch,
@@ -91,6 +94,15 @@ export interface QipuData {
   moveStoredFileToTrash(fileId: string, trashFolderName: string): Promise<void>;
   /** Move a file out of Qipu's trash folder, back where it was (the Qipu folder when unknown). */
   moveStoredFileOutOfTrash(file: TrashedFile): Promise<void>;
+  // ── Library backups (Qipu/Backup/<date>/ in the user's storage) ─────────
+  /** Write one backup: a new folder with these files (the Backup folder is made if missing). */
+  writeBackup(folderName: string, files: BackupFile[]): Promise<BackupFolder>;
+  /** The backups in the Backup folder, newest first (none while it does not exist). */
+  listBackups(): Promise<BackupFolder[]>;
+  /** One file of a backup as text; null when that backup has no such file. */
+  readBackupFile(folderId: string, fileName: string): Promise<string | null>;
+  /** Move a whole backup to the storage's own trash (Drive keeps it 30 days). */
+  trashBackup(folderId: string): Promise<void>;
   // ── Google Docs (read only: Qipu never changes a Doc) ────────────────────
   /** A picked Doc's name and last change; null when it is gone or Qipu can no longer open it. */
   googleDocInfo(fileId: string): Promise<GoogleDocInfo | null>;
@@ -209,6 +221,16 @@ export interface QipuData {
   pagePassages(search: ParsedSearch, pages: Pick<PageHit, 'itemId' | 'page'>[]): Promise<Pick<PagePassage, 'itemId' | 'page' | 'snippet'>[]>;
   /** Both steps at once (all batches): the passages of the matching pages, in item and page order. */
   searchPages(search: ParsedSearch, itemIds?: string[]): Promise<PagePassage[]>;
+
+  // ── The whole library at once (backups) ───────────────────────────────────
+  /** Everything a backup holds, the trash included (see LibrarySnapshot). */
+  librarySnapshot(): Promise<LibrarySnapshot>;
+  /**
+   * Put back records from a backup with their own ids (lib/libraryBackup.ts `restorePlan` decides
+   * which). Anything already there is left as it is. Source types are added; the palette is not
+   * touched.
+   */
+  restoreRecords(records: LibrarySnapshot, onProgress?: (done: number, total: number) => void): Promise<void>;
 
   // ── Recently opened ───────────────────────────────────────────────────────
   markOpened(itemId: string): Promise<void>;

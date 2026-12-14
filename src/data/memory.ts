@@ -29,6 +29,8 @@ import {
   type Profile,
   type Project,
   type RecentItem,
+  type BackupFile,
+  type BackupFolder,
   type PageHit,
   type Tag,
 } from './types';
@@ -65,6 +67,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
   const labels = new Map<string, { label: 'pdf' | 'plaintext'; itemId: string }>();
   // Files in the sample's stand-in for Qipu's trash folder, with where they came from.
   const trashFolder = new Map<string, string[]>();
+  // The sample's stand-in for Qipu/Backup: one entry per backup, with its files.
+  const backups = new Map<string, BackupFolder & { files: BackupFile[] }>();
   let items: Item[] = [];
   let projects: Project[] = [];
   let tags: Tag[] = [];
@@ -263,6 +267,23 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       noteFiles.set(fileId, file);
       return withoutText(file);
     },
+    async writeBackup(folderName, files) {
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const folder = { folderId: newId(), name: folderName, createdAt: new Date().toISOString() };
+      backups.set(folder.folderId, { ...folder, files: files.map((f) => ({ ...f })) });
+      return later(folder);
+    },
+    async listBackups() {
+      const list = [...backups.values()].map(({ folderId, name, createdAt }) => ({ folderId, name, createdAt }));
+      return later(list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    },
+    async readBackupFile(folderId, fileName) {
+      return later(backups.get(folderId)?.files.find((f) => f.name === fileName)?.content ?? null);
+    },
+    async trashBackup(folderId) {
+      backups.delete(folderId);
+    },
+
     async listTrashFolder() {
       if (!profile.storage) throw new StorageNotSetUpError();
       return [...trashFolder].map(([fileId, from]) => ({ fileId, from }));
@@ -565,6 +586,45 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
 
     async searchPages(search, itemIds) {
       return passagesInBatches(api, search, await api.findPages(search, itemIds));
+    },
+
+    async librarySnapshot() {
+      const kept = new Set(annotations.filter((a) => !a.deletedAt).map((a) => a.id));
+      return later(
+        structuredClone({
+          items,
+          annotations: annotations.filter((a) => kept.has(a.id)),
+          tags,
+          itemTags,
+          annotationTags: annotationTags.filter((t) => kept.has(t.annotationId)),
+          projects,
+          itemProjects,
+          links,
+          noteAnnotations: noteAnnotations.filter((n) => kept.has(n.annotationId)).map((n) => ({ noteId: n.itemId, annotationId: n.annotationId })),
+          sourceTypes: profile.sourceTypes,
+          palette: profile.palette,
+        }),
+      );
+    },
+
+    async restoreRecords(r, onProgress) {
+      // Like the database: anything already there (same id or same pair) is left as it is.
+      const add = <T>(list: T[], rows: T[], key: (x: T) => string): T[] => {
+        const have = new Set(list.map(key));
+        return [...list, ...structuredClone(rows).filter((x) => !have.has(key(x)))];
+      };
+      for (const type of r.sourceTypes) await api.addSourceType(type);
+      projects = add(projects, r.projects, (p) => p.id);
+      tags = add(tags, r.tags, (t) => t.id);
+      items = add(items, r.items, (i) => i.id);
+      annotations = add(annotations, r.annotations, (a) => a.id);
+      itemTags = add(itemTags, r.itemTags, (t) => `${t.itemId}|${t.tagId}`);
+      annotationTags = add(annotationTags, r.annotationTags, (t) => `${t.annotationId}|${t.tagId}`);
+      itemProjects = add(itemProjects, r.itemProjects, (p) => `${p.itemId}|${p.projectId}`);
+      links = add(links, r.links, (l) => `${l.fromItemId}|${l.toItemId}|${l.origin}`);
+      noteAnnotations = add(noteAnnotations, r.noteAnnotations.map((n) => ({ itemId: n.noteId, annotationId: n.annotationId })), (n) => `${n.itemId}|${n.annotationId}`);
+      const total = [r.projects, r.tags, r.items, r.annotations, r.itemTags, r.annotationTags, r.itemProjects, r.links, r.noteAnnotations].reduce((n, l) => n + l.length, 0);
+      onProgress?.(total, total);
     },
 
     async markOpened(itemId) {

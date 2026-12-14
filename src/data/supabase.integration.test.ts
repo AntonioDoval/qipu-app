@@ -11,7 +11,8 @@ import type { QipuSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/database';
 import type { QipuData } from './repository';
 import { createSupabaseData } from './supabase';
-import { ConflictError } from './types';
+import { ConflictError, type Annotation, type Item, type LibrarySnapshot } from './types';
+import { emptySnapshot, nothingToRestore, restorePlan } from '@/lib/libraryBackup';
 
 const URL_ = process.env.QIPU_PGRST_URL;
 const SECRET = process.env.QIPU_JWT_SECRET ?? '';
@@ -174,5 +175,54 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     await expect(b.addLink(aItems[0].id, aItems[1].id)).rejects.toThrow();
     await b.trashItems([aItems[0].id]); // matches nothing under row-level security
     expect((await a.getItem(aItems[0].id))!.deletedAt).toBeNull();
+  });
+
+  it('backs up the whole library and restores what is missing, keeping ids', async () => {
+    const snapshot = await a.librarySnapshot();
+    expect(snapshot.items.length).toBeGreaterThan(3);
+    const book = snapshot.items.find((i) => i.kind === 'bibliography')!;
+    const noteLike = snapshot.items.find((i) => i.kind === 'note')!;
+    const [bookId, noteId, annotationId, tagId, parentId, projectId] = Array.from({ length: 6 }, () => crypto.randomUUID());
+    const at = '2026-01-02T03:04:05.000Z';
+    const items: Item[] = [
+      { ...book, id: bookId, title: 'Restored book', citekey: book.citekey, deletedAt: null, createdAt: at, updatedAt: at },
+      { ...noteLike, id: noteId, title: 'Restored note', body: 'Restored text', anchorItemId: bookId, deletedAt: null, createdAt: at, updatedAt: at },
+    ];
+    const annotation: Annotation = {
+      id: annotationId, itemId: bookId, kind: 'highlight', color: 2, page: 3, position: null, quote: null, text: 'restored words',
+      locator: 'p. 3', originalColor: null, pdfRef: null, deletedAt: null, createdAt: at, updatedAt: at,
+    };
+    const backup: LibrarySnapshot = {
+      ...emptySnapshot(),
+      items,
+      annotations: [annotation],
+      tags: [{ id: tagId, path: 'restored/tag', color: null }],
+      itemTags: [{ itemId: bookId, tagId }],
+      annotationTags: [{ annotationId, tagId }],
+      projects: [
+        { id: projectId, parentId, name: 'Restored chapter', description: null, color: 'sage', archived: false, createdAt: at, updatedAt: at },
+        { id: parentId, parentId: null, name: 'Restored thesis', description: null, color: 'sage', archived: false, createdAt: at, updatedAt: at },
+      ],
+      itemProjects: [{ itemId: bookId, projectId }],
+      links: [{ fromItemId: noteId, toItemId: bookId, origin: 'manual' }],
+      noteAnnotations: [{ noteId, annotationId }],
+    };
+    const plan = restorePlan(backup, snapshot);
+    expect(plan.records.items[0].citekey).not.toBe(book.citekey); // taken: a new one
+    await a.restoreRecords(plan.records);
+
+    const restored = (await a.getItem(bookId))!;
+    expect(restored).toMatchObject({ title: 'Restored book', citekey: plan.records.items[0].citekey, createdAt: at });
+    expect((await a.getItem(noteId))!.anchorItemId).toBe(bookId);
+    expect((await a.listAnnotations(bookId)).map((x) => x.text)).toEqual(['restored words']);
+    expect(await a.listNoteAnnotations(noteId)).toEqual([annotationId]);
+    expect(await a.listItemTags()).toContainEqual({ itemId: bookId, tagId });
+    expect(await a.listAnnotationTags()).toContainEqual({ annotationId, tagId });
+    expect((await a.listProjects()).find((p) => p.id === projectId)!.parentId).toBe(parentId);
+    expect(await a.listLinks()).toContainEqual({ fromItemId: noteId, toItemId: bookId, origin: 'manual' });
+
+    // Again: nothing to add. And the other user sees none of it.
+    expect(nothingToRestore(restorePlan(backup, await a.librarySnapshot()))).toBe(true);
+    expect(await b.getItem(bookId)).toBeNull();
   });
 });

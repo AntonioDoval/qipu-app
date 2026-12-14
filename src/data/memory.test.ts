@@ -1,5 +1,6 @@
 import { parseSearch } from '@/lib/searchWords';
 import { describe, expect, it } from 'vitest';
+import { backupFiles, parseBackup, restorePlan } from '@/lib/libraryBackup';
 import { createMemoryData } from './memory';
 import { ConflictError, StorageNotSetUpError } from './types';
 
@@ -79,5 +80,31 @@ describe('memory data layer', () => {
     expect((await data.getProfile()).storage).toEqual(location);
     const stored = await data.storeFile(pdf, 'x.pdf');
     expect(await (await data.readFile(stored)).text()).toBe('%PDF-1.7');
+  });
+
+  it('backs up the whole library and restores it into an empty one', async () => {
+    const data = createMemoryData();
+    const [first] = await data.listItems();
+    await data.trashItems([first.id]);
+    await data.createStorageFolder('Qipu', null);
+    const snapshot = await data.librarySnapshot();
+    expect(snapshot.items.some((i) => i.deletedAt)).toBe(true);
+    expect(snapshot.annotations.length).toBeGreaterThan(0);
+    const folder = await data.writeBackup('2026-12-14 10.00', backupFiles(snapshot, new Date()));
+    expect((await data.listBackups()).map((b) => b.name)).toEqual(['2026-12-14 10.00']);
+    const backup = parseBackup((await data.readBackupFile(folder.folderId, 'qipu.json'))!);
+
+    const empty = createMemoryData({ sample: false });
+    const plan = restorePlan(backup.library, await empty.librarySnapshot());
+    await empty.restoreRecords(plan.records);
+    const back = await empty.librarySnapshot();
+    expect(back.items.map((i) => i.id).sort()).toEqual(snapshot.items.map((i) => i.id).sort());
+    expect(back.annotations.map((a) => a.id).sort()).toEqual(snapshot.annotations.map((a) => a.id).sort());
+    expect(back.itemTags.length).toBe(snapshot.itemTags.length);
+    expect(back.links.length).toBe(snapshot.links.length);
+    expect((await empty.listItems({ trash: true })).map((i) => i.id)).toEqual([first.id]);
+
+    await data.trashBackup(folder.folderId);
+    expect(await data.listBackups()).toEqual([]);
   });
 });

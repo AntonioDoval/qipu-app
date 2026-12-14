@@ -779,7 +779,14 @@
     "syncNow": "Sincronizar ahora",
     "connect": "Conectar Drive",
     "chooseFolder": "Elegir carpeta",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "backupTitle": "Copias de seguridad",
+    "backupHint": "Una vez por día Qipu guarda toda tu biblioteca en la carpeta Backup: referencias, anotaciones, etiquetas, proyectos y notas. Se guardan las 14 más recientes; las anteriores van a la papelera de Drive.",
+    "lastBackup": "Última copia",
+    "backingUp": "Guardando…",
+    "backupNow": "Hacer una copia ahora",
+    "restore": "Restaurar…",
+    "backupFailed": "Falló la última copia: {message}"
   },
   "textReader": {
     "panel": "Panel del texto",
@@ -978,5 +985,44 @@
     "notAnnotationTagBadge": "Anotaciones sin #{tag}",
     "annotationTagsBadge": "Anotaciones: {tags}",
     "annotationTagsAllBadge": "Anotaciones con todas: {tags}"
+  },
+  "restore": {
+    "title": "Restaurar desde una copia",
+    "intro": "Qipu vuelve a agregar lo que falta en tu biblioteca. Lo que ya está queda como está.",
+    "loading": "Buscando copias…",
+    "none": "Todavía no hay copias en la carpeta Backup.",
+    "cannotList": "No se pudieron leer las copias de Drive. Podés elegir un archivo qipu.json de esta computadora.",
+    "choose": "Copia",
+    "newest": "la más reciente",
+    "openInDrive": "Abrir en Drive",
+    "fromFile": "Elegir un archivo qipu.json de esta computadora…",
+    "checking": "Revisando la copia…",
+    "back": "Atrás",
+    "cancel": "Cancelar",
+    "continue": "Continuar",
+    "restore": "Restaurar",
+    "close": "Cerrar",
+    "nothing": "Todo lo de la copia ({from}) ya está en tu biblioteca. No hay nada para restaurar.",
+    "willAdd": "De la copia ({from}) vuelve:",
+    "keeps": "{count, plural, =0 {Nada de la copia está ya en tu biblioteca.} one {# cosa de la copia ya está en tu biblioteca y queda como está.} other {# cosas de la copia ya están en tu biblioteca y quedan como están.}}",
+    "starting": "Restaurando…",
+    "progress": "Restaurando… {done} de {total}",
+    "done": "Listo. Volvió a tu biblioteca:",
+    "onlyLinks": "Solo vínculos entre cosas que ya tenías (etiquetas, proyectos o enlaces).",
+    "pdfsHint": "{count, plural, one {# PDF volvió sin su texto: seleccionalo} other {# PDF volvieron sin su texto: seleccionalos}} en la biblioteca y usá «Procesar» para poder buscar en {count, plural, one {él} other {ellos}}. Si un PDF ya no está en tu Drive, sacalo de la papelera de Drive.",
+    "count": {
+      "bibliography": "{count, plural, one {# referencia bibliográfica} other {# referencias bibliográficas}}",
+      "source": "{count, plural, one {# fuente} other {# fuentes}}",
+      "note": "{count, plural, one {# nota} other {# notas}}",
+      "annotations": "{count, plural, one {# anotación} other {# anotaciones}}",
+      "tags": "{count, plural, one {# etiqueta} other {# etiquetas}}",
+      "projects": "{count, plural, one {# proyecto} other {# proyectos}}"
+    },
+    "error": {
+      "notJson": "Ese archivo no es una copia de Qipu (no es JSON).",
+      "notQipu": "Ese archivo no es una copia de Qipu.",
+      "tooNew": "Esa copia es de una versión más nueva de Qipu. Recargá la página y probá de nuevo.",
+      "other": "No se pudo restaurar: {message}"
+    }
   }
 }

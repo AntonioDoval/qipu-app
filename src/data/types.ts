@@ -70,6 +70,8 @@ export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
 export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const;
 /** Qipu's trash folder, inside the Qipu folder: files of items in Qipu's trash wait there. */
 export const TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
+/** Library backups, inside the Qipu folder: one subfolder per backup (same name in every language). */
+export const BACKUP_FOLDER_NAME = 'Backup';
 
 /**
  * What a Markdown copy in Drive holds (file over app): a note (in the "Notas" folder, editable in
@@ -385,4 +387,43 @@ export class DataError extends Error {
     super(message);
     this.name = 'DataError';
   }
+}
+
+/** A note's link to the annotations it was made from. */
+export interface NoteAnnotation {
+  noteId: string;
+  annotationId: string;
+}
+
+/**
+ * Everything a library backup holds: the whole library, items in the trash included. Not in it:
+ * the PDFs (they stay in Drive), the text read from them (it can be read again), deleted
+ * annotations, note history and recently opened.
+ */
+export interface LibrarySnapshot {
+  items: Item[];
+  annotations: Annotation[];
+  tags: Tag[];
+  itemTags: ItemTag[];
+  annotationTags: AnnotationTag[];
+  projects: Project[];
+  itemProjects: ItemProject[];
+  links: ItemLink[];
+  noteAnnotations: NoteAnnotation[];
+  sourceTypes: string[];
+  palette: PaletteSlot[];
+}
+
+/** One backup in Drive: a folder inside Qipu/Backup, named by its date and time. */
+export interface BackupFolder {
+  folderId: string;
+  name: string;
+  createdAt: string;
+}
+
+/** A file of a backup, as written to Drive. */
+export interface BackupFile {
+  name: string;
+  content: string;
+  type: string;
 }

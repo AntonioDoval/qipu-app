@@ -20,6 +20,7 @@ import {
   DriveError,
   fileMeta,
   listFolderFiles,
+  listChildren,
   listLabelledFiles,
   findLabelledFile,
   labelFile,
@@ -43,6 +44,7 @@ import {
   StorageNotSetUpError,
   NOTE_FOLDER_NAMES,
   TRASH_FOLDER_NAMES,
+  BACKUP_FOLDER_NAME,
   TEXT_FOLDER_NAMES,
   type MarkdownCopy,
   type Annotation,
@@ -234,7 +236,7 @@ export function createSupabaseData(
   // Drive access tokens come from our server (lib/google/driveAuth); tests can pass their own.
   const textFolders = new Map<string, { id: string; name: string }>();
   // The notes and trash subfolders, per Qipu folder, found once per session.
-  const qipuFolders = new Map<string, { notes?: string; trash?: string }>();
+  const qipuFolders = new Map<string, { notes?: string; trash?: string; backup?: string }>();
   const driveToken = options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken());
   // `userId` is only passed by tests (their database has no sign-in service); the app asks Supabase.
   let userId: string | null = options.userId ?? null;
@@ -251,11 +253,11 @@ export function createSupabaseData(
    * A subfolder of the Qipu folder: the notes ("Notas"/"Notes") or Qipu's trash ("Papelera"/"Trash").
    * With a `create` name, a missing one is made; without, null.
    */
-  async function qipuFolder(token: string, root: string, which: 'notes' | 'trash', create: string | null): Promise<string | null> {
+  async function qipuFolder(token: string, root: string, which: 'notes' | 'trash' | 'backup', create: string | null): Promise<string | null> {
     const known = qipuFolders.get(root) ?? {};
     qipuFolders.set(root, known);
     if (!known[which]) {
-      const names: readonly string[] = which === 'notes' ? NOTE_FOLDER_NAMES : TRASH_FOLDER_NAMES;
+      const names: readonly string[] = which === 'notes' ? NOTE_FOLDER_NAMES : which === 'trash' ? TRASH_FOLDER_NAMES : [BACKUP_FOLDER_NAME];
       known[which] = (await findFolder(token, root, [...names, ...(create ? [create] : [])]))?.id;
       if (!known[which] && create) known[which] = (await createFolder(token, create, root)).id;
     }
@@ -546,6 +548,46 @@ export function createSupabaseData(
         if (!file.from.length || !(e instanceof DriveError) || (e.status !== 404 && e.status !== 403)) throw e;
         await moveFile(token, file.fileId, { add: [root], remove, from: null });
       }
+    },
+
+    async writeBackup(folderName, files) {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const token = await driveToken();
+      const parent = (await qipuFolder(token, profile.storage.folderId, 'backup', BACKUP_FOLDER_NAME))!;
+      let folder: { id: string; name: string };
+      try {
+        folder = await createFolder(token, folderName, parent);
+      } catch (e) {
+        // The Backup folder was removed in Drive since Qipu found it: look for it again.
+        if (!(e instanceof DriveError) || e.status !== 404) throw e;
+        qipuFolders.delete(profile.storage.folderId);
+        folder = await createFolder(token, folderName, (await qipuFolder(token, profile.storage.folderId, 'backup', BACKUP_FOLDER_NAME))!);
+      }
+      for (const f of files) await uploadFile(token, folder.id, new Blob([f.content], { type: f.type }), f.name);
+      return { folderId: folder.id, name: folder.name, createdAt: now() };
+    },
+
+    async listBackups() {
+      const profile = await api.getProfile();
+      if (!profile.storage) return [];
+      const token = await driveToken();
+      const parent = await qipuFolder(token, profile.storage.folderId, 'backup', null);
+      if (!parent) return [];
+      const folders = await listChildren(token, parent, 'folders');
+      return folders
+        .map((f) => ({ folderId: f.id, name: f.name, createdAt: f.createdTime }))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    async readBackupFile(folderId, fileName) {
+      const token = await driveToken();
+      const file = (await listChildren(token, folderId, 'files')).find((f) => f.name === fileName);
+      return file ? (await downloadFile(token, file.id)).text() : null;
+    },
+
+    async trashBackup(folderId) {
+      await trashFile(await driveToken(), folderId);
     },
 
     async freeCitekey(base) {
@@ -1129,6 +1171,89 @@ export function createSupabaseData(
 
     async searchPages(search, itemIds) {
       return passagesInBatches(api, search, await api.findPages(search, itemIds));
+    },
+
+    // ── The whole library at once (backups) ───────────────────────────────────
+    async librarySnapshot() {
+      const [live, trash, annotations, tags, itemTags, annotationTags, projects, itemProjects, links, noteRows, profile] = await Promise.all([
+        api.listItems(),
+        api.listItems({ trash: true }),
+        api.listAnnotations(),
+        api.listTags(),
+        api.listItemTags(),
+        api.listAnnotationTags(),
+        api.listProjects(),
+        api.listItemProjects(),
+        api.listLinks(),
+        fetchAll(
+          (from, to) => client.from('note_annotations').select('note_id, annotation_id').order('note_id').order('annotation_id').range(from, to),
+          "load the notes' highlights",
+        ),
+        api.getProfile(),
+      ]);
+      const kept = new Set(annotations.map((a) => a.id));
+      return {
+        items: [...live, ...trash],
+        annotations,
+        tags,
+        itemTags,
+        annotationTags: annotationTags.filter((t) => kept.has(t.annotationId)),
+        projects,
+        itemProjects,
+        links,
+        noteAnnotations: noteRows.filter((r) => kept.has(r.annotation_id)).map((r) => ({ noteId: r.note_id, annotationId: r.annotation_id })),
+        sourceTypes: profile.sourceTypes,
+        palette: profile.palette,
+      };
+    },
+
+    async restoreRecords(r, onProgress) {
+      const user_id = await uid();
+      const lists = [r.projects, r.tags, r.items, r.annotations, r.itemTags, r.annotationTags, r.itemProjects, r.links, r.noteAnnotations];
+      const total = lists.reduce((n, l) => n + l.length, 0);
+      let done = 0;
+      // Rows that are already there (same key) are skipped, never changed.
+      const put = async <T extends object>(table: keyof Tables, rows: T[], onConflict: string) => {
+        for (const chunk of chunks(rows, 200)) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- one helper for nine tables
+          const res = await (client.from(table) as any).upsert(chunk, { onConflict, ignoreDuplicates: true });
+          check(res.error, 'restore the backup');
+          done += chunk.length;
+          onProgress?.(done, total);
+        }
+      };
+      for (const type of r.sourceTypes) await api.addSourceType(type);
+      await put(
+        'projects',
+        r.projects.map((p) => ({ id: p.id, user_id, parent_id: p.parentId, name: p.name, description: p.description, color: p.color, archived: p.archived, created_at: p.createdAt, updated_at: p.updatedAt })),
+        'id',
+      );
+      await put('tags', r.tags.map((t) => ({ id: t.id, user_id, path: t.path, color: t.color })), 'id');
+      // Items a note points to (its anchor) go in before the note.
+      const pending = new Map(r.items.map((i) => [i.id, i]));
+      const ordered: Item[] = [];
+      while (pending.size) {
+        const ready = [...pending.values()].filter((i) => !i.anchorItemId || !pending.has(i.anchorItemId) || i.anchorItemId === i.id);
+        for (const i of ready.length ? ready : [...pending.values()]) {
+          ordered.push(ready.length ? i : { ...i, anchorItemId: null });
+          pending.delete(i.id);
+        }
+      }
+      await put(
+        'items',
+        ordered.map((i) => ({ ...itemFields(i), id: i.id, user_id, deleted_at: i.deletedAt, updated_at: i.updatedAt })),
+        'id',
+      );
+      await put(
+        'annotations',
+        r.annotations.map((a) => ({ ...annotationRow(a, user_id), id: a.id, deleted_at: a.deletedAt, created_at: a.createdAt, updated_at: a.updatedAt })),
+        'id',
+      );
+      await put('item_tags', r.itemTags.map((t) => ({ item_id: t.itemId, tag_id: t.tagId })), 'item_id,tag_id');
+      await put('annotation_tags', r.annotationTags.map((t) => ({ annotation_id: t.annotationId, tag_id: t.tagId })), 'annotation_id,tag_id');
+      await put('item_projects', r.itemProjects.map((p) => ({ item_id: p.itemId, project_id: p.projectId })), 'item_id,project_id');
+      await put('item_links', r.links.map((l) => ({ from_item_id: l.fromItemId, to_item_id: l.toItemId, origin: l.origin })), 'from_item_id,to_item_id,origin');
+      await put('note_annotations', r.noteAnnotations.map((n) => ({ note_id: n.noteId, annotation_id: n.annotationId })), 'note_id,annotation_id');
     },
 
     // ── Recently opened ──────────────────────────────────────────────────────

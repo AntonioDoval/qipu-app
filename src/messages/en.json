@@ -779,7 +779,14 @@
     "syncNow": "Sync now",
     "connect": "Connect Drive",
     "chooseFolder": "Choose folder",
-    "close": "Close"
+    "close": "Close",
+    "backupTitle": "Backups",
+    "backupHint": "Once a day Qipu saves your whole library to the Backup folder: references, annotations, tags, projects and notes. The newest 14 are kept; older ones go to Drive’s trash.",
+    "lastBackup": "Last backup",
+    "backingUp": "Saving…",
+    "backupNow": "Back up now",
+    "restore": "Restore…",
+    "backupFailed": "The last backup failed: {message}"
   },
   "textReader": {
     "panel": "Text panel",
@@ -978,5 +985,44 @@
     "notAnnotationTagBadge": "Annotations without #{tag}",
     "annotationTagsBadge": "Annotations: {tags}",
     "annotationTagsAllBadge": "Annotations with all: {tags}"
+  },
+  "restore": {
+    "title": "Restore from a backup",
+    "intro": "Qipu adds back what is missing from your library. Everything already there stays as it is.",
+    "loading": "Looking for backups…",
+    "none": "There are no backups in the Backup folder yet.",
+    "cannotList": "Qipu could not read the backups in Drive. You can choose a qipu.json file from this computer.",
+    "choose": "Backup",
+    "newest": "newest",
+    "openInDrive": "Open in Drive",
+    "fromFile": "Choose a qipu.json file from this computer…",
+    "checking": "Checking the backup…",
+    "back": "Back",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "restore": "Restore",
+    "close": "Close",
+    "nothing": "Everything in the backup ({from}) is already in your library. There is nothing to restore.",
+    "willAdd": "From the backup ({from}), this comes back:",
+    "keeps": "{count, plural, =0 {Nothing in the backup is in your library now.} one {# thing in the backup is already in your library and stays as it is.} other {# things in the backup are already in your library and stay as they are.}}",
+    "starting": "Restoring…",
+    "progress": "Restoring… {done} of {total}",
+    "done": "Done. Back in your library:",
+    "onlyLinks": "Only connections between things you already had (tags, projects or links).",
+    "pdfsHint": "{count, plural, one {# PDF came back without its text: select it} other {# PDFs came back without their text: select them}} in the library and use “Process” to search inside {count, plural, one {it} other {them}}. If a PDF is no longer in your Drive, take it out of Drive’s trash.",
+    "count": {
+      "bibliography": "{count, plural, one {# bibliography reference} other {# bibliography references}}",
+      "source": "{count, plural, one {# source} other {# sources}}",
+      "note": "{count, plural, one {# note} other {# notes}}",
+      "annotations": "{count, plural, one {# annotation} other {# annotations}}",
+      "tags": "{count, plural, one {# tag} other {# tags}}",
+      "projects": "{count, plural, one {# project} other {# projects}}"
+    },
+    "error": {
+      "notJson": "That file is not a Qipu backup (it isn’t JSON).",
+      "notQipu": "That file is not a Qipu backup.",
+      "tooNew": "That backup comes from a newer Qipu. Reload the page and try again.",
+      "other": "Could not restore: {message}"
+    }
   }
 }
