@@ -104,6 +104,7 @@ export const SlidersHorizontal = styled(L.SlidersHorizontal);
 export const Square = styled(L.Square);
 export const Star = styled(L.Star);
 export const TextQuote = styled(L.TextQuote);
+export const AtSign = styled(L.AtSign);
 export const Type = styled(L.Type);
 export const Upload = styled(L.Upload);
 export const X = styled(L.X);

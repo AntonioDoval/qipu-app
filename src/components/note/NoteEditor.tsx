@@ -2,7 +2,7 @@
 
 // The note editor (spec §8): title, a formatting bar (same place and shape as the reader's
 // annotation bar) and the text, written in Markdown with live preview (like Obsidian). Typing
-// [[ or # opens a picker for links and tags. Saved automatically. The right panel shows what the
+// [[, @ or # opens a picker for links, citations and tags. Saved automatically. The right panel shows what the
 // note's details (what it mentions and was made from right below the title), and a search inside it.
 // Two notes never share a title: a taken title is not saved, and leaving the title adds "(1)".
 
@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
+import { AtSign, Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
 import type { EditorView } from '@codemirror/view';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -25,9 +25,10 @@ import { readableOn } from '@/lib/color';
 import { foldText, timeAgo } from '@/lib/format';
 import { citationFor, freeTitle, linkableTitle, noteTitles } from '@/lib/noteFrom';
 import { findMatches } from '@/lib/textSearch';
-import { setHeading, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
+import { citationEdit, citeMatches, citeOpen, quoteEdit } from './editor/cite';
+import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
-import { NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
+import { citeOptions, NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
 import { NoteProperties } from './NoteProperties';
 import { annotationColor } from '@/lib/pdfColors';
 
@@ -43,6 +44,7 @@ export function NoteEditor({ id }: { id: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const tagColor = useTagColor();
+  const { palette } = usePalette();
   const editor = useRef<EditorHandle>(null);
   const titleInput = useRef<HTMLTextAreaElement>(null);
 
@@ -232,21 +234,45 @@ export function NoteEditor({ id }: { id: string }) {
     }
   };
 
-  // ── The [[link]] / #tag picker ──
+  // ── The [[link]] / @citation / #tag picker ──
   const [trigger, setTrigger] = useState<{ trigger: Trigger; at: { left: number; top: number; bottom: number } } | null>(null);
   const [active, setActive] = useState(0);
-  /** Escape closes the picker until a new [[ or # is typed. */
+  /** Escape closes the picker until a new [[, @ or # is typed. */
   const [dismissed, setDismissed] = useState<number | null>(null);
   const tagPaths = useMemo(() => lib.tags.map((tg) => tg.path), [lib.tags]);
-  const options = useMemo(
-    () => (trigger ? pickerOptions(trigger.trigger.kind, trigger.trigger.query, lib.items, tagPaths, id) : []),
-    [trigger, lib.items, tagPaths, id],
+  const citekeys = useMemo(() => new Set(lib.items.map((i) => i.citekey).filter((k): k is string => !!k)), [lib.items]);
+  const cited = useMemo(
+    () => (trigger?.trigger.kind === 'cite' ? citeMatches(trigger.trigger.query, lib.items, lib.annotations, id) : null),
+    [trigger, lib.items, lib.annotations, id],
   );
-  const pickerOpen = !!trigger && dismissed !== trigger.trigger.from;
+  const options = useMemo(
+    () =>
+      !trigger ? [] : cited ? citeOptions(cited) : pickerOptions(trigger.trigger.kind as 'link' | 'tag', trigger.trigger.query, lib.items, tagPaths, id),
+    [trigger, cited, lib.items, tagPaths, id],
+  );
+  const pickerOpen =
+    !!trigger && dismissed !== trigger.trigger.from && (!cited || citeOpen(trigger.trigger.query, cited, citekeys));
+  const paletteColors = palette.map((p) => p.color);
 
-  const choose = async (o: PickerOption) => {
+  const choose = async (o: PickerOption, citationOnly = false) => {
     if (!trigger) return;
     const { from, to } = trigger.trigger;
+    if (o.kind === 'ref' || o.kind === 'highlight') {
+      const body = latest.current.body;
+      const lineStart = body.lastIndexOf('\n', from - 1) + 1;
+      const at = { from, to, line: body.slice(lineStart, from), lineStart };
+      const key = o.item.citekey!;
+      const edit =
+        o.kind === 'ref'
+          ? citationEdit(at, key, null)
+          : citationOnly
+            ? citationEdit(at, key, o.annotation.locator)
+            : quoteEdit(at, o.annotation.text ?? '', key, o.annotation.locator);
+      editor.current?.replace(edit.from, edit.to, edit.insert, edit.cursor);
+      // The note keeps the highlight it cites, so the citation can open the text right there.
+      if (o.kind === 'highlight') void getData().attachNoteToAnnotations(id, [o.annotation.id]).catch(() => undefined);
+      return;
+    }
     if (o.kind === 'item') return editor.current?.replace(from, to, `[[${linkableTitle(o.item.title)}]]`);
     if (o.kind === 'newNote') {
       try {
@@ -271,7 +297,7 @@ export function NoteEditor({ id }: { id: string }) {
     if (!options.length) return false;
     if (key === 'up') setActive((i) => (i - 1 + options.length) % options.length);
     else if (key === 'down') setActive((i) => (i + 1) % options.length);
-    else void choose(options[Math.min(active, options.length - 1)]);
+    else void choose(options[Math.min(active, options.length - 1)], key === 'shiftEnter');
     return true;
   };
 
@@ -322,6 +348,7 @@ export function NoteEditor({ id }: { id: string }) {
     [
       { label: t('tag'), keys: 'Mod-Shift-E', icon: Hash, run: startTag },
       { label: t('link'), keys: 'Mod-K', icon: Link2, run: startLink },
+      { label: t('cite'), keys: '@', icon: AtSign, run: startCite },
     ],
   ];
 
@@ -526,7 +553,9 @@ export function NoteEditor({ id }: { id: string }) {
       {pickerOpen && trigger && (
         <NotePicker
           kind={trigger.trigger.kind}
+          query={trigger.trigger.query}
           options={options}
+          highlightColor={(a) => annotationColor(a, paletteColors)}
           active={Math.min(active, Math.max(0, options.length - 1))}
           at={trigger.at}
           tagColor={tagColor}

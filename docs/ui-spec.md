@@ -321,10 +321,10 @@ Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§
 
 - Notes are listed in the Library (switch **Notes**, or **All**); **+ New note** creates one.
 - **One read & write mode** (live preview, like current Obsidian; decided 2026-12-06): Markdown symbols hide except on the line being edited; headings, quotes, lists, links and tags look finished.
-- **Formatting bar** in the same place and shape as the reader's annotation bar: H1 · H2 · H3 · bold · italic · bullet list · numbered list · quote · #tag · [[link]].
+- **Formatting bar** in the same place and shape as the reader's annotation bar: H1 · H2 · H3 · bold · italic · bullet list · numbered list · quote · #tag · [[link]] · @ cite.
 - **Shortcuts** (⌘ on Mac, Ctrl elsewhere): headings ⌘⌥1/2/3 · bold ⌘B · italic ⌘I · bullet list ⌘⇧8 · numbered list ⌘⇧7 · quote ⌘⇧. · link ⌘K · tag ⌘⇧E (⌘⇧T is taken by the browser) · new note anywhere ⌘⌥N.
 - **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`), shown as colored badges; clicking one filters the Library.
-- Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags, items and notes, or create a new one. Clicking a link to a missing note creates it.
+- Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags, items and notes, or create a new one. Typing `@` (or the bar's @ button) opens the citation picker (below). Clicking a link to a missing note creates it.
 - **Collapsing** (like Obsidian; decided 2026-12-08): an arrow left of each heading hides its section (up to the next heading of the same or a higher level); an arrow by a list item hides its sub-items. Arrows show while the pointer is over the note; a collapsed part shows as `…` (click to open). Keys: ⌘⌥[ / ⌘⌥] (Ctrl+Shift+[ / ] elsewhere). What is collapsed is remembered per note, in that browser only.
 - **Properties** under the title (like Obsidian; decided 2026-12-08): the same fields as the header of the note's Markdown file (`qipu-id`, `created`, `updated`, `projects` when any), read-only; projects are clickable. Collapsed by default; open it with its arrow (the choice is remembered in this browser).
 - **Autosave**, with the save status at the right end of the formatting bar.
@@ -339,12 +339,16 @@ Mockup: `docs/design/mockup-citations.html`.
   - `[-@mauss1925, p. 81]` → (1925, p. 81), without the author
   - `@mauss1925 [p. 81]` → Mauss (1925, p. 81), the author in the sentence
 - **Built (2026-12-15):** sources have citekeys (§10, Data model); a citation counts as a link from the note to what it cites (it shows in *Mentions* and the item's notes); when an item's citekey changes (new author or year), every `@old` in the notes that cite it becomes `@new`; a restored backup's notes follow any key that changed. Citations inside code, `[[…]]`, web addresses and e-mail addresses are ignored.
+- **`@` picker (built 2026-12-15):** typing `@` (after a space, `(`, `[`, `;` or `-`; not inside an e-mail address) searches, in two groups:
+  - **References and sources** with a citekey, by citekey, author, year or title (every typed word must match). **Enter** inserts `[@key]`.
+  - **Your highlights**, by their words, or the author plus words (`@mauss hau`), once three letters are typed; the matching part is shown, with its colour and "Mauss 1925, p. 158". **Enter** inserts the quote with its citation: on an empty line a block quote `> text [@key, p. 158]` and a new paragraph; inside a sentence an inline quote `“text” [@key, p. 158]`. **Shift+Enter** inserts the citation only, `[@key, p. 158]`. Either way the note keeps the link to the highlight (as Make note does).
+  - Right after another citation (`[@a] @`), the new one joins it: `[@a; @b]`. Inside brackets being typed (`[see @`), only `@key` goes in.
+  - The search may have spaces; the picker closes when the words match nothing, or after a finished key (`@mauss1925 dice que…`). Escape closes it. Hovering chooses only when the mouse moves.
 - **Planned, in this order:**
-  1. **`@` picker:** typing `@` searches references, sources *and your highlights* (by author, title, citekey or the quoted words), in two groups. **Enter** inserts the quote with its citation (a block quote at the start of a line, an inline quote "…" otherwise) and keeps the link to the highlight; **Shift+Enter** inserts the citation only. A citation typed next to another one joins it (`[@a; @b]`).
-  2. **Finished look:** in the editor a citation reads in the chosen style, "(Mauss, 1925, p. 81)", and shows its Markdown only while the cursor is on it. Clicking it opens a **card**: the full reference, the form (Mauss, 1925) / Mauss (1925) / (1925), the page, **Open at page** (opens the reader at the highlight the note quotes, else at the page), **Details** and **Remove**. The right panel lists the works **cited in this note**.
-  3. `[[` offers notes only. **Make note** writes `[@key, p. 81]` instead of `qipu:annotation` links.
-  4. **Files:** `library.json` (CSL-JSON, kept up to date) in the Qipu folder, and one `Qipu/References/@key.md` per reference or source that has highlights, a comment or is cited: its details (YAML), the formatted reference, the comment and the highlights with page, colour and tags. Old notes with `[[Reference]]` or `qipu:annotation` links get converted to citations after a list to confirm.
-  5. **Export** a note to Word (.docx) and Google Docs: citations in the chosen style (footnotes for note styles), a reference list of the works cited, and `[[links to notes]]` as the note's title in *italics*.
+  1. **Finished look:** in the editor a citation reads in the chosen style, "(Mauss, 1925, p. 81)", and shows its Markdown only while the cursor is on it. Clicking it opens a **card**: the full reference, the form (Mauss, 1925) / Mauss (1925) / (1925), the page, **Open at page** (opens the reader at the highlight the note quotes, else at the page), **Details** and **Remove**. The right panel lists the works **cited in this note**.
+  2. `[[` offers notes only. **Make note** writes `[@key, p. 81]` instead of `qipu:annotation` links.
+  3. **Files:** `library.json` (CSL-JSON, kept up to date) in the Qipu folder, and one `Qipu/References/@key.md` per reference or source that has highlights, a comment or is cited: its details (YAML), the formatted reference, the comment and the highlights with page, colour and tags. Old notes with `[[Reference]]` or `qipu:annotation` links get converted to citations after a list to confirm.
+  4. **Export** a note to Word (.docx) and Google Docs: citations in the chosen style (footnotes for note styles), a reference list of the works cited, and `[[links to notes]]` as the note's title in *italics*.
 
 ---
 

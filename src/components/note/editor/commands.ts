@@ -78,6 +78,16 @@ export function startLink(view: EditorView): boolean {
   return true;
 }
 
+/** Start a citation at the cursor: the "@" picker opens. */
+export function startCite(view: EditorView): boolean {
+  const { from, to } = view.state.selection.main;
+  const prev = view.state.sliceDoc(from - 1, from);
+  const insert = prev && !/[\s([;-]/.test(prev) ? ' @' : '@';
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } });
+  view.focus();
+  return true;
+}
+
 /** Start a #tag at the cursor: the tag picker opens. */
 export function startTag(view: EditorView): boolean {
   const { from, to } = view.state.selection.main;
@@ -102,10 +112,10 @@ export const formatKeymap: KeyBinding[] = [
   { key: 'Mod-Shift-e', run: startTag },
 ];
 
-/** What the cursor is typing right now: a [[link]] or a #tag (the picker follows it). */
+/** What the cursor is typing right now: a [[link]], an @citation or a #tag (the picker follows it). */
 export interface Trigger {
-  kind: 'link' | 'tag';
-  /** Where the "[[" or "#" starts, and where the replacement ends. */
+  kind: 'link' | 'cite' | 'tag';
+  /** Where the "[[", "@" or "#" starts, and where the replacement ends. */
   from: number;
   to: number;
   query: string;
@@ -121,6 +131,13 @@ export function findTrigger(state: EditorState): Trigger | null {
   if (link) {
     const close = /^[^[\]\n]*\]\]/.exec(after);
     return { kind: 'link', from: sel.head - link[0].length, to: sel.head + (close ? close[0].length : 0), query: link[1] };
+  }
+  // "@" after a space, "(", "[", ";" or "-" (not inside an e-mail address); the search may have
+  // spaces ("@mauss hau") but no punctuation that ends a citation.
+  const cite = /(^|[\s([;-])@([^\n,;[\]()@]{0,80})$/u.exec(before);
+  if (cite) {
+    const rest = cite[2].includes(' ') ? '' : (/^[\p{L}\p{N}_:.#$%&+?<>~/-]*/u.exec(after)?.[0] ?? '');
+    return { kind: 'cite', from: sel.head - cite[2].length - 1, to: sel.head + rest.length, query: cite[2] };
   }
   const tag = /(^|[\s(\[])#([^\s#()[\]{},;:!?"'«»“”]*)$/.exec(before);
   if (tag) {

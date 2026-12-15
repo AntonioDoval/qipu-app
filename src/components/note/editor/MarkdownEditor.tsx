@@ -1,7 +1,7 @@
 'use client';
 
 // The note's text: CodeMirror 6 with Markdown, live preview, the formatting shortcuts and the
-// [[link]] / #tag picker. The text itself is always plain Markdown.
+// [[link]] / @citation / #tag picker. The text itself is always plain Markdown.
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
@@ -56,8 +56,8 @@ export type OpenTarget =
 export interface EditorHandle {
   /** Run a formatting command (the bar's buttons). */
   run: (command: (view: EditorView) => boolean) => void;
-  /** Replace a range (the picker's choice) and put the cursor after it. */
-  replace: (from: number, to: number, text: string) => void;
+  /** Replace a range (the picker's choice) and put the cursor after it, or at `cursor`. */
+  replace: (from: number, to: number, text: string, cursor?: number) => void;
   focus: () => void;
   /** Put the cursor at the end of the text, ready to write. */
   focusEnd: () => void;
@@ -65,8 +65,10 @@ export interface EditorHandle {
   showMatches: (ranges: { from: number; to: number }[], current: number) => void;
 }
 
-/** Keys the picker wants while it is open (arrows, Enter, Tab, Escape). Return true if handled. */
-export type PickerKeys = (key: 'up' | 'down' | 'enter' | 'escape') => boolean;
+/** Keys the picker wants while it is open (arrows, Enter, Shift+Enter, Tab, Escape). Return true if handled. */
+export type PickerKeys = (key: 'up' | 'down' | 'enter' | 'shiftEnter' | 'escape') => boolean;
+
+const PICKER_KEYS = { ArrowUp: 'up', ArrowDown: 'down', Enter: 'enter', 'Shift-Enter': 'shiftEnter', Tab: 'enter', Escape: 'escape' } as const;
 
 export const MarkdownEditor = forwardRef<
   EditorHandle,
@@ -75,7 +77,7 @@ export const MarkdownEditor = forwardRef<
     onChange: (text: string) => void;
     preview: PreviewOptions;
     onOpen: (target: OpenTarget) => void;
-    /** The [[link]] or #tag being typed (null: none), with where to show the picker. */
+    /** The [[link]], @citation or #tag being typed (null: none), with where to show the picker. */
     onTrigger: (trigger: Trigger | null, at: { left: number; top: number; bottom: number } | null) => void;
     pickerKeys: PickerKeys;
     placeholder: string;
@@ -103,9 +105,9 @@ export const MarkdownEditor = forwardRef<
           history(),
           Prec.highest(
             keymap.of(
-              (['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'] as const).map((key) => ({
+              (Object.keys(PICKER_KEYS) as (keyof typeof PICKER_KEYS)[]).map((key) => ({
                 key,
-                run: () => latest.current.pickerKeys(key === 'ArrowUp' ? 'up' : key === 'ArrowDown' ? 'down' : key === 'Escape' ? 'escape' : 'enter'),
+                run: () => latest.current.pickerKeys(PICKER_KEYS[key]),
               })),
             ),
           ),
@@ -167,10 +169,10 @@ export const MarkdownEditor = forwardRef<
     run: (command) => {
       if (view.current) command(view.current);
     },
-    replace: (from, to, text) => {
+    replace: (from, to, text, cursor) => {
       const v = view.current;
       if (!v) return;
-      v.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length } });
+      v.dispatch({ changes: { from, to, insert: text }, selection: { anchor: cursor ?? from + text.length }, scrollIntoView: true });
       v.focus();
     },
     focus: () => view.current?.focus(),
