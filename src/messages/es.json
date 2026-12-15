@@ -741,8 +741,7 @@
     "showAsText": "Texto",
     "showAsIcon": "Ícono",
     "deleteTitle": "¿Eliminar {count, plural, one {este resaltado} other {# resaltados}}?",
-    "deleteWhat": "{count, plural, one {Su comentario y sus etiquetas se van con él.} other {Sus comentarios y etiquetas se van con ellos.}}",
-    "deleteSure": "Sí, eliminar"
+    "deleteWhat": "{count, plural, one {Su comentario y sus etiquetas se van con él.} other {Sus comentarios y etiquetas se van con ellos.}}"
   },
   "addFiles": {
     "title": "Agregar archivos",

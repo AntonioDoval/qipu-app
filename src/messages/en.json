@@ -741,8 +741,7 @@
     "showAsText": "Text",
     "showAsIcon": "Icon",
     "deleteTitle": "Delete {count, plural, one {this highlight} other {# highlights}}?",
-    "deleteWhat": "{count, plural, one {Its comment and tags go with it.} other {Their comments and tags go with them.}}",
-    "deleteSure": "Yes, delete"
+    "deleteWhat": "{count, plural, one {Its comment and tags go with it.} other {Their comments and tags go with them.}}"
   },
   "addFiles": {
     "title": "Add files",

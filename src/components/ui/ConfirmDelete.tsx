@@ -2,7 +2,8 @@
 
 // Every delete asks twice: the dialog says what will go, its button turns into a red
 // "Are you sure?" with a second button, and only that one deletes. Same steps as tag and
-// project delete, so the user meets one pattern everywhere.
+// project delete, so the user meets one pattern everywhere. Highlights ask once (`once`):
+// they are deleted often while reading, and each delete can be undone.
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -15,8 +16,10 @@ export function ConfirmDelete(props: {
   children?: React.ReactNode;
   /** First button, e.g. "Move to trash". */
   action: string;
-  /** Second button, e.g. "Yes, move to trash". */
-  sure: string;
+  /** Second button, e.g. "Yes, move to trash". Not used with `once`. */
+  sure?: string;
+  /** Ask only once: the first button deletes. */
+  once?: boolean;
   /** Shown in red at the second step. Defaults to "Are you sure?". */
   again?: string;
   /** Does the deleting. A thrown error is shown in the dialog. */
@@ -56,9 +59,9 @@ export function ConfirmDelete(props: {
           <button type="button" onClick={props.onClose} disabled={busy} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
             {t('cancel')}
           </button>
-          {sure ? (
-            <button type="button" autoFocus disabled={busy || !armed} onClick={() => void confirm()} className={danger}>
-              {busy && <Loader2 size={14} className="animate-spin" />} {props.sure}
+          {sure || props.once ? (
+            <button type="button" autoFocus disabled={busy || (!armed && !props.once)} onClick={() => void confirm()} className={danger}>
+              {busy && <Loader2 size={14} className="animate-spin" />} {props.once ? props.action : props.sure}
             </button>
           ) : (
             <button type="button" autoFocus onClick={() => setSure(true)} className={danger}>

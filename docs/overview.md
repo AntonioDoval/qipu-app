@@ -37,7 +37,7 @@ These run through everything, and any future version (such as the desktop one) k
 5. **Standard formats:** references in **CSL-JSON** (what citation styles read), **BibTeX** in and out, **standard PDF annotations**, **Markdown** notes, citation styles as **CSL** files.
 6. **Privacy:** **sources** (fieldwork material) are **never** sent to any outside service. Only for Bibliography are bibliographic clues (DOI, ISBN, title) sent to public services to fill in details. Interviews use **aliases**, never real names. No ads, analytics or tracking.
 7. **Colors and texts in one place:** every color comes from `src/lib/tokens.ts`; every interface text from `src/messages/es.json` and `en.json`.
-8. **Small, reversible steps:** a trash, **Undo** on almost everything, and every delete button asks twice (what will go, then *Are you sure?*): items to the trash, Empty trash, highlights, matrix comments, tags, projects.
+8. **Small, reversible steps:** a trash, **Undo** on almost everything, and every delete button asks twice (what will go, then *Are you sure?*): items to the trash, Empty trash, matrix comments, tags, projects. Highlights ask once, since they are deleted often and can be undone.
 
 ---
 

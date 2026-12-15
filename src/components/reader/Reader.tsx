@@ -1077,7 +1077,7 @@ export function Reader({ item }: { item: Item }) {
         <ConfirmDelete
           title={t('deleteTitle', { count: askDelete.length })}
           action={t('delete')}
-          sure={t('deleteSure')}
+          once
           onConfirm={() => (askDelete.length === 1 ? remove(askDelete[0]!) : removeMany(askDelete.map((x) => x.id)))}
           onClose={() => setAskDelete(null)}
         >

@@ -199,7 +199,7 @@ Tabs: **Info · Annotations · Search**.
 - **Comments are annotations** (decided 2026-12-06): click the page with **Text** (words shown on the page) or **Comment** (an icon; the words are read in the Annotations panel). Same thing underneath, switchable in the popover. Movable by dragging, recolor, tags, delete. An empty comment disappears when closed. Esc returns to Select. Pen must work with a stylus later (pointer events).
 - **Shapes and pen work on PDFs only**, not on pasted text.
 - **Clicking an annotation:** change color · tags · **Make note** · copy (with citation) · delete.
-- Cmd+Z undoes. Every delete asks twice first (see *Deleting asks twice*) and then shows an Undo message.
+- Cmd+Z undoes. Deleting a highlight asks once (see *Deleting asks twice*) and then shows an Undo message.
 - **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
 - **Annotations have only their own tags** (decided 2026-12-10; they no longer inherit their item's tags, see §7).
 - **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader. (No matrix from the reader, decided 2026-12-14; a canvas option may come with canvases; §7 B.)
@@ -375,7 +375,8 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 
 ### Deleting asks twice (decided 2026-12-15)
 - **Every delete button asks twice**, in one dialog: the first step says what will go (the highlight's words, how many items…) and offers the red button; pressing it shows **Are you sure?** and a second red button (**Yes, move to the trash**, **Yes, delete**…), which is the only one that deletes. The second button stays inactive for half a second, so a double-click on the first one does not delete. Cancel or Esc closes it at either step.
-- It covers: the bin in the Info panel, **Move to trash** in the row ⋯ menu and the selection bar, **Empty trash**, deleting a highlight (× in the Annotations list, the popover, several ticked), a matrix comment that lost its cell, and (already before) tags, projects and **Clear all data**.
+- It covers: the bin in the Info panel, **Move to trash** in the row ⋯ menu and the selection bar, **Empty trash**, a matrix comment that lost its cell, and (already before) tags, projects and **Clear all data**.
+- **Highlights ask once** (decided 2026-12-15): × in the Annotations list, Delete in the popover, or several ticked open the same dialog, showing the highlight's words, and its red **Delete** deletes. They are deleted often while reading, and each delete can be undone (Undo message, ⌘Z).
 - Not a delete button, so not asked: removing a tag from an item, a column or row from a matrix, a work from a citation (that edits the note's text, ⌘Z undoes it); the eraser tool; an empty comment disappearing when closed.
 
 ### Tooling and process
