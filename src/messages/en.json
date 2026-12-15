@@ -19,6 +19,8 @@
     "togglePanel": "Show or hide the right panel ({keys})",
     "home": "Library home",
     "backToLibrary": "Library",
+    "back": "Back",
+    "backTo": "Back to “{name}”",
     "resize": "Drag to change the width · double-click: original size",
     "working": "Updating…"
   },

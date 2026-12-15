@@ -121,7 +121,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 
 ### 4.1 The frame — **Built**
 - **One view at a time:** the Library is home; opening an item replaces it in the same place (reader for bibliography and sources, editor for notes). **← Library**, the logo or the browser's back button return, and the library keeps its search, filters, sort, scroll and selection. Every item has its own address (`/item/<id>`), so it can open in a new browser tab.
-- **Top bar:** left panel toggle, logo, and while something is open **← Library**, the item's type and short name; right panel toggle at the far right. Shortcuts ⌃⌘S / ⌃⌘I (Ctrl+Alt+S / I on Windows), by physical key so they work on Latin American keyboards.
+- **Top bar:** left panel toggle, logo (always the library home), and while something is open **← Back** (to the item opened before, step by step; **← Library** on the first one), the item's type and short name; right panel toggle at the far right. Shortcuts ⌃⌘S / ⌃⌘I (Ctrl+Alt+S / I on Windows), by physical key so they work on Latin American keyboards.
 - **Left sidebar:** **Library** (with the count), **Projects** (tree with their items), **Tags** (colored badges, tree), **Trash**, **Settings**.
 - **Right panel:** the details of what is selected, or the reader's and editor's tabs.
 - **Settings:** language · **Sync** (Google Drive status, opens the Sync window) · **Citation style** · keyboard shortcuts · **Testing → Clear all data** (only for this testing stage) · sign out.

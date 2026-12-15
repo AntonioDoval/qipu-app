@@ -19,6 +19,8 @@
     "togglePanel": "Mostrar u ocultar el panel derecho ({keys})",
     "home": "Inicio de la biblioteca",
     "backToLibrary": "Biblioteca",
+    "back": "Atrás",
+    "backTo": "Volver a «{name}»",
     "resize": "Arrastrá para cambiar el ancho · doble clic: tamaño original",
     "working": "Actualizando…"
   },

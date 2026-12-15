@@ -37,15 +37,17 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 
 ```
 In the library:   [◧]  Qipu                                                        [◨]
-Item open:        [◧]  Qipu   [← Library]  (▤ Article)  Mauss, 1925                [◨]
+Item open:        [◧]  Qipu   [← Back]     (▤ Article)  Mauss, 1925                [◨]
+First item open:  [◧]  Qipu   [← Library]  (▤ Article)  Mauss, 1925                [◨]
 ```
 
 From left to right:
 1. **Left sidebar toggle** (⌃⌘S; Ctrl+Alt+S on Windows). Fixed position whether the sidebar is open or closed.
-2. **Qipu logo/name.** Goes to the Library home: no filters, no search.
-3. Only while something is open: **← Library** as a clearly visible button (white, bordered), then a badge with the item's icon and type ("Article", "Book", "Interview", "Note"…; decided 2026-12-08), then the item's short name.
+2. **Qipu logo/name.** Always goes to the Library home: no filters, no search.
+3. Only while something is open: **← Back** as a clearly visible button (white, bordered), then a badge with the item's icon and type ("Article", "Book", "Interview", "Note"…; decided 2026-12-08), then the item's short name.
    - Bibliography / Sources: `author, year`. The author is cut at 15 characters, with "…" **only if it was cut** (e.g. "Malinowski, 1922", "Municipalidad P…, 2019"). If there is no author, the title is used.
    - Notes: the note's title, cut at 15 characters with "…" only if cut.
+   - **← Back** (decided 2026-12-15) returns to the item opened before this one. Qipu keeps the items opened one after another since you last left the library (a note → the paper it cites → another note → a source), and each ← Back goes one step further back; its tooltip names where it goes ("Back to “Mauss, 1925”"). On the first item it reads **← Library** and goes to the library as you left it. Opening an item adds a step (also one opened before); the browser's back and forward keep the record in step; going to the library clears it. Items moved to the trash since are skipped. The record lasts for the browser tab, through reloads.
 4. Far right: **right panel toggle** (⌃⌘I; Ctrl+Alt+I on Windows). Fixed position whether the panel is open or closed.
 
 - Panel shortcuts use letters (matched by physical key) so they work on any keyboard layout; ⌘\ and ⌘. were dropped because they are hard to type on a Latin American layout (decided 2026-11-27).
