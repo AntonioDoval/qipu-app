@@ -38,6 +38,32 @@ describe('memory data layer', () => {
     expect(ayni.body).toContain('[[The Gift]]');
   });
 
+  it('gives sources citekeys, links cited items and follows a new citekey', async () => {
+    const data = createMemoryData();
+    // The sample interview already has "donar2026"; a second one with the same alias and year gets "b".
+    expect((await data.listItems()).some((i) => i.kind === 'source' && i.citekey === 'donar2026')).toBe(true);
+    const source = await data.createItem({
+      kind: 'source',
+      type: 'interview',
+      title: 'Entrevista con Doña R.',
+      csl: { author: [{ literal: 'Doña R.' }], issued: { 'date-parts': [[2026, 4, 2]] } },
+    });
+    expect(source.citekey).toBe('donar2026b');
+    const mauss = (await data.listItems()).find((i) => i.title === 'Essai sur le don')!;
+    const note = await data.createItem({
+      kind: 'note',
+      type: 'note',
+      title: 'Citas',
+      body: `Ver [@${mauss.citekey}, p. 81] y @donar2026b [¶4]. Sin dueño: [@nadie1900]`,
+    });
+    const linked = (await data.listLinks()).filter((l) => l.fromItemId === note.id).map((l) => l.toItemId);
+    expect(linked.sort()).toEqual([mauss.id, source.id].sort());
+
+    await data.updateItem(source.id, { citekey: 'rosa2026' });
+    expect((await data.getItem(note.id))!.body).toBe(`Ver [@${mauss.citekey}, p. 81] y @rosa2026 [¶4]. Sin dueño: [@nadie1900]`);
+    expect((await data.listLinks()).some((l) => l.fromItemId === note.id && l.toItemId === source.id)).toBe(true);
+  });
+
   it('searches without accents and moves items to the trash and back', async () => {
     const data = createMemoryData();
     const [first] = await data.listItems();

@@ -90,6 +90,23 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     expect((await a.listTags()).map((t) => t.path)).toContain('feria-dominical/papa');
   });
 
+  it('gives sources citekeys, links cited items and follows a new citekey', async () => {
+    const source = await a.createItem({
+      kind: 'source',
+      type: 'interview',
+      title: 'Entrevista con Doña R.',
+      csl: { author: [{ literal: 'Doña R.' }], issued: { 'date-parts': [[2026, 3, 14]] } },
+    });
+    expect(source.citekey).toBe('donar2026');
+    const note = await a.createItem({ kind: 'note', type: 'note', title: 'Citas', body: 'Ver [@mauss1925, p. 81] y @donar2026 [¶4].' });
+    const mauss = (await a.listItems()).find((i) => i.citekey === 'mauss1925')!;
+    const linked = (await a.listLinks()).filter((l) => l.fromItemId === note.id).map((l) => l.toItemId);
+    expect(linked.sort()).toEqual([mauss.id, source.id].sort());
+
+    await a.updateItem(source.id, { citekey: 'rosa2026' });
+    expect((await a.getItem(note.id))!.body).toBe('Ver [@mauss1925, p. 81] y @rosa2026 [¶4].');
+  });
+
   it('tags, projects (nested) and links on items', async () => {
     const item = await a.createItem({ kind: 'source', type: 'interview', title: 'Entrevista a Doña R.', csl: { issued: { 'date-parts': [[2026, 3]] } } });
     expect(item.datePrecision).toBe('month');

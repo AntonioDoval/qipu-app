@@ -43,7 +43,7 @@ describe('saveItemDetails', () => {
     expect(again.item.citekey).toBe('pena2003b');
   });
 
-  it('turning it into a source drops the citekey and uses title_year', async () => {
+  it('turning it into a source gives it a source citekey and names the file title_year', async () => {
     const { data, item } = await setup();
     const { item: saved } = await saveItemDetails(data, item, {
       kind: 'source',
@@ -53,7 +53,7 @@ describe('saveItemDetails', () => {
       metadata: { interviewee: 'Doña R.', empty: '' },
     });
     expect(saved.kind).toBe('source');
-    expect(saved.citekey).toBeNull();
+    expect(saved.citekey).toBe('entrevista2026');
     expect(saved.drive?.fileName).toBe('Entrevista a Doña R._2026.pdf');
     expect(saved.metadata.interviewee).toBe('Doña R.');
     expect('empty' in saved.metadata).toBe(false);

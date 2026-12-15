@@ -7,6 +7,7 @@ import type { QipuSupabaseClient } from '@/lib/supabase/client';
 import type { Database, Json } from '@/types/database';
 import { foldText } from '@/lib/format';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
+import { citedKeys, renameCitekey } from '@/lib/pandocCite';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
 import { toTsQuery } from '@/lib/searchWords';
@@ -331,12 +332,13 @@ export function createSupabaseData(
     }
   }
 
-  /** Bring a note's tags and text links in line with its Markdown. */
+  /** Bring a note's tags and text links ([[Title]] and [@citekey] citations) in line with its Markdown. */
   async function syncNoteReferences(note: Item): Promise<void> {
     const body = note.body ?? '';
     await replaceTagLinks('item', note.id, parseNoteTags(body));
 
     const titles = parseNoteLinks(body);
+    const keys = citedKeys(body);
     const { data: current, error } = await client
       .from('item_links')
       .select('to_item_id')
@@ -367,6 +369,16 @@ export function createSupabaseData(
         if (target) wanted.add(target); // no match yet: the link shows as "create this note"
       }
     }
+    if (keys.length) {
+      // Citations point to the reference or source with that citekey (one per person).
+      const { data: cited, error: citedError } = await client
+        .from('items')
+        .select('id')
+        .is('deleted_at', null)
+        .in('citekey', keys);
+      check(citedError, 'resolve citations');
+      for (const r of cited ?? []) if (r.id !== note.id) wanted.add(r.id);
+    }
 
     const remove = [...currentIds].filter((id) => !wanted.has(id));
     const add = [...wanted].filter((id) => !currentIds.has(id));
@@ -384,6 +396,30 @@ export function createSupabaseData(
         .from('item_links')
         .insert(add.map((to_item_id) => ({ from_item_id: note.id, to_item_id, origin: 'text' })));
       check(res.error, 'add links');
+    }
+  }
+
+  /** Rewrite the text of every note that links to or cites this item (after a rename or a new citekey). */
+  async function rewriteLinkingNotes(id: string, rewrite: (body: string) => string): Promise<void> {
+    const { data: links, error } = await client
+      .from('item_links')
+      .select('from_item_id')
+      .eq('to_item_id', id)
+      .eq('origin', 'text');
+    check(error, 'find notes that link here');
+    for (const { from_item_id } of links ?? []) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const note = await api.getItem(from_item_id);
+        if (!note || note.kind !== 'note' || !note.body) break;
+        const body = rewrite(note.body);
+        if (body === note.body) break;
+        try {
+          await api.saveNote(note.id, { title: note.title, body }, note.revision);
+          break;
+        } catch (e) {
+          if (!(e instanceof ConflictError)) throw e; // edited at the same moment: read again and retry once
+        }
+      }
     }
   }
 
@@ -721,12 +757,18 @@ export function createSupabaseData(
     },
 
     async updateItem(id, patch, expectedRevision) {
+      const oldKey = patch.citekey !== undefined ? ((await getItemRow(id))?.citekey ?? null) : null;
       let q = client.from('items').update(itemFields(patch)).eq('id', id);
       if (expectedRevision !== undefined) q = q.eq('revision', expectedRevision);
       const { data, error } = await q.select(ITEM_COLUMNS).maybeSingle();
       check(error, 'save the item');
       if (!data) throw expectedRevision !== undefined ? new ConflictError(id) : new DataError('Item not found.');
-      return toItem(data);
+      const saved = toItem(data);
+      // A new citekey: notes that cite [@old] now cite [@new].
+      if (oldKey && saved.citekey && oldKey !== saved.citekey) {
+        await rewriteLinkingNotes(id, (body) => renameCitekey(body, oldKey, saved.citekey!));
+      }
+      return saved;
     },
 
     async replacePastedText(id, body, metadata) {
@@ -749,26 +791,7 @@ export function createSupabaseData(
         must(await client.from('items').update({ title: title.trim() }).eq('id', id).select(ITEM_COLUMNS).single(), 'rename the item'),
       );
       // Rewrite [[Old title]] in the notes that link to this item through their text.
-      const { data: links, error } = await client
-        .from('item_links')
-        .select('from_item_id')
-        .eq('to_item_id', id)
-        .eq('origin', 'text');
-      check(error, 'find notes that link here');
-      for (const { from_item_id } of links ?? []) {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const note = await api.getItem(from_item_id);
-          if (!note || note.kind !== 'note' || !note.body) break;
-          const body = renameLinks(note.body, before.title, renamed.title);
-          if (body === note.body) break;
-          try {
-            await api.saveNote(note.id, { title: note.title, body }, note.revision);
-            break;
-          } catch (e) {
-            if (!(e instanceof ConflictError)) throw e; // edited at the same moment: read again and retry once
-          }
-        }
-      }
+      await rewriteLinkingNotes(id, (body) => renameLinks(body, before.title, renamed.title));
       return renamed;
     },
 

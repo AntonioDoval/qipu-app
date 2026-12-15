@@ -6,6 +6,7 @@ import { foldText } from '@/lib/format';
 import { passagesOf } from '@/lib/searchWords';
 import { HIGHLIGHT_DEFAULTS } from '@/lib/tokens';
 import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
+import { citedKeys, renameCitekey } from '@/lib/pandocCite';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
 import type { QipuData } from './repository';
@@ -97,7 +98,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       type: draft.type,
       title: draft.title.trim(),
       citekey:
-        draft.kind === 'bibliography'
+        draft.kind !== 'note'
           ? draft.citekey ?? nextCitekey(citekeyBase(csl, draft.title, derived.year), taken)
           : null,
       csl,
@@ -142,6 +143,10 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     const targets = parseNoteLinks(note.body ?? '')
       .map((title) => live.find((i) => foldText(i.title) === foldText(title))?.id)
       .filter((id): id is string => !!id);
+    for (const key of citedKeys(note.body ?? '')) {
+      const cited = live.find((i) => i.citekey === key);
+      if (cited) targets.push(cited.id);
+    }
     links = [
       ...links.filter((l) => !(l.fromItemId === note.id && l.origin === 'text')),
       ...[...new Set(targets)].map((toItemId) => ({ fromItemId: note.id, toItemId, origin: 'text' as const })),
@@ -368,7 +373,19 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       const item = get(id);
       if (!item) throw new DataError('Item not found.');
       if (expectedRevision !== undefined && item.revision !== expectedRevision) throw new ConflictError(id);
-      return structuredClone(touch(item, patch as Partial<Item>));
+      const oldKey = item.citekey;
+      const saved = touch(item, patch as Partial<Item>);
+      // A new citekey: notes that cite [@old] now cite [@new].
+      if (oldKey && saved.citekey && oldKey !== saved.citekey) {
+        for (const l of links.filter((x) => x.toItemId === id && x.origin === 'text')) {
+          const note = get(l.fromItemId);
+          if (note?.body) {
+            const body = renameCitekey(note.body, oldKey, saved.citekey);
+            if (body !== note.body) syncNote(touch(note, { body }));
+          }
+        }
+      }
+      return structuredClone(saved);
     },
     async replacePastedText(id, body, metadata) {
       const item = get(id);

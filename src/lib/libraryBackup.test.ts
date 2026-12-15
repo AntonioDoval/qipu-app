@@ -77,7 +77,7 @@ describe('library backups', () => {
       items: [
         item('a', { citekey: 'mauss1925', contentSource: 'drive_pdf', drive: { fileId: 'f1', fileName: 'a.pdf', fileSize: 1, sha256: null }, pageCount: 30, hasTextLayer: true }),
         item('b', { citekey: 'mauss1925b' }),
-        item('n', { kind: 'note', type: 'note', csl: {}, title: 'Ideas', body: '[[Title a]]', anchorItemId: 'a' }),
+        item('n', { kind: 'note', type: 'note', csl: {}, title: 'Ideas', body: '[[Title a]] [@mauss1925, p. 3] @mauss1925b', anchorItemId: 'a' }),
       ],
       annotations: [annotation('x', 'a'), annotation('y', 'a', { pdfRef: '12R' })],
       tags: [{ id: 't1', path: 'don', color: '#fff' }, { id: 't2', path: 'Reciprocity', color: null }],
@@ -103,6 +103,8 @@ describe('library backups', () => {
     expect(a.citekey).toBe('mauss1925c'); // taken: mauss1925 and mauss1925b
     expect(a.pageCount).toBeNull(); // to read its text again
     expect(records.items[1]).toMatchObject({ title: 'Ideas (1)', anchorItemId: 'a' });
+    // The restored note cites the restored "a" under its new key; "b" kept its key.
+    expect(records.items[1].body).toBe('[[Title a]] [@mauss1925c, p. 3] @mauss1925b');
     expect(records.tags.map((t) => t.id)).toEqual(['t1']);
     expect(records.itemTags).toEqual([{ itemId: 'a', tagId: 't1' }, { itemId: 'b', tagId: 'T2' }]);
     expect(records.annotationTags).toEqual([{ annotationId: 'x', tagId: 'T2' }]);

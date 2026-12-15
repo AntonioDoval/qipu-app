@@ -211,7 +211,7 @@ Tabs: **Info · Annotations · Search**.
 ### Citation style (decided 2026-12-02; built 2026-12-14)
 - One **citation style** chosen in **Settings → Citation style**, with an example citation in that style under the menu. Built in: **APA 7** (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard (Cite Them Right), AAA. **Other style (.csl file)…** uploads any independent CSL style (e.g. from the Zotero style repository); it then appears as "My style: <title>" and stays available after choosing another. A dependent style (one that only points to its "parent") is refused with a message asking for the parent.
 - Formatted with citeproc-js and the CSL style files, in the **app language** (Spanish or English terms: "p.", "y"/"and", "párr."). Styles and locales ship with the app (`public/csl/`); the uploaded style is stored in the profile.
-- Used in **Copy with citation** (the reader; plain text, plus HTML with italics for Word and Docs) and in the quotes of **Make note** (`> quote ([Mauss 1925:81](qipu:annotation/<id>))`). Also **Copy references** in the library's selection bar (§ Library). Later: citing while writing.
+- Used in **Copy with citation** (the reader; plain text, plus HTML with italics for Word and Docs) and in the quotes of **Make note** (`> quote ([Mauss 1925:81](qipu:annotation/<id>))`). Also **Copy references** in the library's selection bar (§ Library), and citations in notes (§8).
 - A citation is the style's in-text citation without its outer parentheses; note styles (Chicago notes) give their short note ("Mauss, «Essai sur le don», 81"). Locators "p. 81", "pp. 8–9", "¶4" are passed to the style as page / paragraph; any other locator is added as written.
 - Note titles, matrix rows and lists inside Qipu keep the simple author–year label ("Mauss 1925, p. 81"), which is also used while the style loads.
 - Credits for citeproc-js (CPAL 1.0) and the CSL styles (CC BY-SA 3.0) under the menu and on the privacy page.
@@ -331,6 +331,21 @@ Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§
 - **Titles** wrap onto as many lines as they need. **Two notes never share a title** (case and accents ignored, as for `[[links]]`; decided 2026-12-08): a new note whose title is taken gets `(1)`, `(2)`…; renaming to a taken title shows a warning and, on leaving the title, adds `(1)`.
 - Right panel with two tabs, styled like the reader's: **Info** (same layout as an item's details in the Library, with *Mentions* and *Made from* right below the title) and **Search** (inside this note, ignoring case and accents; results grouped by heading, matches marked in the text, Enter / Shift+Enter to move).
 
+### Citations in notes (decided 2026-12-15)
+Mockup: `docs/design/mockup-citations.html`.
+- **Two kinds of link, never mixed.** `[[Title]]` links a note to another **note** (Obsidian style). **`@`** points to a **reference or source**, in Pandoc's citation form, so the same `.md` file works in Pandoc, Quarto, Zettlr and Obsidian's citation plugins:
+  - `[@mauss1925, p. 81]` → (Mauss, 1925, p. 81)
+  - `[see @mauss1925; @malinowski1922, ch. 3]` → several works in one citation
+  - `[-@mauss1925, p. 81]` → (1925, p. 81), without the author
+  - `@mauss1925 [p. 81]` → Mauss (1925, p. 81), the author in the sentence
+- **Built (2026-12-15):** sources have citekeys (§10, Data model); a citation counts as a link from the note to what it cites (it shows in *Mentions* and the item's notes); when an item's citekey changes (new author or year), every `@old` in the notes that cite it becomes `@new`; a restored backup's notes follow any key that changed. Citations inside code, `[[…]]`, web addresses and e-mail addresses are ignored.
+- **Planned, in this order:**
+  1. **`@` picker:** typing `@` searches references, sources *and your highlights* (by author, title, citekey or the quoted words), in two groups. **Enter** inserts the quote with its citation (a block quote at the start of a line, an inline quote "…" otherwise) and keeps the link to the highlight; **Shift+Enter** inserts the citation only. A citation typed next to another one joins it (`[@a; @b]`).
+  2. **Finished look:** in the editor a citation reads in the chosen style, "(Mauss, 1925, p. 81)", and shows its Markdown only while the cursor is on it. Clicking it opens a **card**: the full reference, the form (Mauss, 1925) / Mauss (1925) / (1925), the page, **Open at page** (opens the reader at the highlight the note quotes, else at the page), **Details** and **Remove**. The right panel lists the works **cited in this note**.
+  3. `[[` offers notes only. **Make note** writes `[@key, p. 81]` instead of `qipu:annotation` links.
+  4. **Files:** `library.json` (CSL-JSON, kept up to date) in the Qipu folder, and one `Qipu/References/@key.md` per reference or source that has highlights, a comment or is cited: its details (YAML), the formatted reference, the comment and the highlights with page, colour and tags. Old notes with `[[Reference]]` or `qipu:annotation` links get converted to citations after a list to confirm.
+  5. **Export** a note to Word (.docx) and Google Docs: citations in the chosen style (footnotes for note styles), a reference list of the works cited, and `[[links to notes]]` as the note's title in *italics*.
+
 ---
 
 ## 9. Build plan
@@ -364,7 +379,7 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 
 ### Data model
 - **References in CSL-JSON** (the format citation styles use), stored in JSONB, with types aligned to CSL. Authors with family/given names. Citations rendered with citeproc and CSL styles. BibTeX/RIS import/export through the same format.
-- **Citekeys:** every Bibliography item gets a stable key `surnameyear` (lowercase, no accents), with a letter when duplicated: `malinowski1922`, `malinowski1922b`. Used for links and, later, for citations in the writing space.
+- **Citekeys:** every Bibliography item and every Source gets a stable key `surnameyear` (lowercase, no accents), with a letter when duplicated: `malinowski1922`, `malinowski1922b`. A source uses its first author, alias or organisation (`donar2026` for "Doña R."), else its title's first word, plus the year (`nd` without one). Sources got keys on 2026-12-15 (migration 015; existing ones were given keys, oldest first, without changing their "modified" date). Notes cite with them (§8, Citations in notes).
 - `items.kind` is a real column (`bib` / `source` / `note`). Source types are free text (user-defined); Bibliography types stay a fixed CSL list.
 - Source date with precision (year / month / day), next to `year`.
 - **Links stored by ID.** Notes show `[[Title]]`; when anything is renamed, Qipu rewrites the `[[...]]` text in every note that links to it. Suggestions disambiguate duplicate titles (author, year).

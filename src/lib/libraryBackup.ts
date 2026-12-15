@@ -7,6 +7,7 @@
 // Restoring adds back what is missing and leaves everything already in the library as it is.
 
 import { citekeyBase, nextCitekey } from '@/data/derive';
+import { renameCitekeys } from './pandocCite';
 import type { BackupFile, BackupFolder, Item, LibrarySnapshot } from '@/data/types';
 import { toBibtex } from './export/bibtex';
 import { cslItem } from './export/csl';
@@ -141,23 +142,32 @@ export function restorePlan(backup: LibrarySnapshot, current: LibrarySnapshot): 
   const itemIds = new Set(current.items.map((i) => i.id));
   const byDriveFile = new Map(current.items.filter((i) => i.drive?.fileId).map((i) => [i.drive!.fileId, i.id]));
   const citekeys = new Set(current.items.map((i) => i.citekey).filter((k): k is string => !!k));
+  const currentKey = new Map(current.items.map((i) => [i.id, i.citekey]));
+  // Keys that are different here than in the backup: restored notes that cite them follow.
+  const keyMap = new Map<string, string>();
+  const follow = (from: string | null, to: string | null | undefined) => {
+    if (from && to && from !== to) keyMap.set(from, to);
+  };
   const noteTitles = new Set(current.items.filter((i) => i.kind === 'note' && !i.deletedAt).map((i) => foldText(i.title)));
   const itemMap = new Map<string, string>();
   for (const b of backup.items) {
     if (itemIds.has(b.id)) {
       itemMap.set(b.id, b.id);
+      follow(b.citekey, currentKey.get(b.id));
       alreadyThere++;
       continue;
     }
     const sameFile = b.drive?.fileId ? byDriveFile.get(b.drive.fileId) : undefined;
     if (sameFile) {
       itemMap.set(b.id, sameFile);
+      follow(b.citekey, currentKey.get(sameFile));
       alreadyThere++;
       continue;
     }
     const item: Item = { ...b };
     if (item.citekey && citekeys.has(item.citekey)) item.citekey = nextCitekey(citekeyBase(item.csl, item.title, item.year), citekeys);
     if (item.citekey) citekeys.add(item.citekey);
+    follow(b.citekey, item.citekey);
     if (item.kind === 'note' && !item.deletedAt) {
       let title = item.title;
       for (let n = 1; noteTitles.has(foldText(title)); n++) title = `${item.title} (${n})`;
@@ -175,6 +185,7 @@ export function restorePlan(backup: LibrarySnapshot, current: LibrarySnapshot): 
   }
   // A note keeps the text it comments on only if that item is there.
   for (const item of records.items) {
+    if (item.kind === 'note' && item.body && keyMap.size) item.body = renameCitekeys(item.body, keyMap);
     const anchor = item.anchorItemId ? itemMap.get(item.anchorItemId) : null;
     item.anchorItemId = anchor && anchor !== item.id ? anchor : null;
   }

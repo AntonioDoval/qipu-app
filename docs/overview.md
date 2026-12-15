@@ -54,7 +54,7 @@ Everything in Qipu is an **item**, of one of three **kinds**:
 
 - Bibliography and sources can have a **PDF** (in Drive), a **pasted text** (read-only), or nothing (a reference without a file).
 - Every item has its details in **CSL-JSON**: authors as `{family, given}` or `{literal}` (organizations, aliases), a date with its precision (year, month or day), container title, publisher, volume, pages, DOI, ISBN, URL, abstract, keywords… Sources use the same format, plus their own fields (interviewee alias, interviewer, place, language, length, date accessed).
-- **Citekey:** a stable short key for each Bibliography item, `surnameyear` in lowercase without accents (`malinowski1922`), with a letter when taken (`malinowski1922b`). Recalculated when the author or year changes.
+- **Citekey:** a stable short key for each Bibliography item and Source, `surnameyear` in lowercase without accents (`malinowski1922`, an interview with "Doña R." `donar2026`), with a letter when taken (`malinowski1922b`). Recalculated when the author or year changes; notes that cite the old key are rewritten.
 - **Comment:** each source and bibliography item has one general comment (plain text), stored as CSL's `annote` field, so it travels in CSL-JSON and BibTeX and is written into annotated PDFs.
 
 ### 3.2 Tags (your layer) — **Built**
@@ -85,7 +85,7 @@ Everything marked on a text:
 - A note can be **made from** one or several annotations; the link is kept.
 
 ### 3.6 Notes — **Built**
-- **Text notes:** Markdown with `#tags` and `[[links]]` to any item or note. Links are stored by ID; renaming something rewrites `[[...]]` in every note that links to it.
+- **Text notes:** Markdown with `#tags`, `[[links]]` and citations `[@mauss1925, p. 81]` (§3.7). Links and citations are stored by ID; renaming something rewrites `[[...]]` in every note that links to it, and a new citekey rewrites `@key`. (Today `[[links]]` can still point to references; once the `@` picker is built, `[[ ]]` is for notes only.)
 - **Two notes never share a title** (case and accents ignored): a taken title gets "(1)", "(2)"…
 - Autosave, a warning when another tab changed the same note, and a version history kept in the database (**Planned:** a screen to see and restore versions).
 - **Matrices** and **canvases** are also notes (types of the Note kind): see §4.6 and §4.7.
@@ -94,7 +94,9 @@ Everything marked on a text:
 - **One citation style**, chosen in Settings: APA 7 (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard, AAA, or **any CSL style file** you upload. Formatted by citeproc-js with the CSL style files, in the app's language.
 - Used for **Copy with citation** (reader), the quotes in **Make note**, and **Copy references** (a reference list from the library).
 - Inside Qipu's own lists (note titles, matrix rows) the simple label "Mauss 1925, p. 81" is used.
-- **Planned (being designed, 2026-12-15): citing while writing.** Type `@` in a note to search references *and* your highlights (by author, title or the quoted words) and insert a citation, or a quote with its citation. In the note it reads as finished text, "(Mauss, 1925, p. 81)"; click it to see the reference, open it at the page, change the page or the form ("Mauss (1925)"). The Markdown file saves it in the standard Pandoc form `[@mauss1925, p. 81]`. Mockup: `docs/design/mockup-citations.html` (2026-12-15). Not yet in the spec: the details are being settled with the developer.
+- **Citing while writing (decided 2026-12-15; being built):** a note cites references and sources with `@`, in Pandoc's standard form `[@mauss1925, p. 81]`, so the `.md` file works in Pandoc, Quarto, Zettlr and Obsidian. `[[ ]]` stays for links between notes. Full design in the spec (§8, Citations in notes); mockup `docs/design/mockup-citations.html`.
+  - **Built:** sources have citekeys; a citation counts as a link (Mentions, the item's notes); a changed citekey is rewritten in the notes that cite it.
+  - **Planned:** type `@` to search references *and* your highlights and insert a citation (Shift+Enter) or the quote with its citation (Enter); citations read as "(Mauss, 1925, p. 81)" in the editor, with a card to change the page or form and open the text at the highlight; `library.json` and a `References/@key.md` file per cited or annotated reference in Drive; converting old `[[Reference]]` links; export to Word / Google Docs with a reference list.
 
 ### 3.8 Your files in Google Drive — **Built**
 The Qipu folder (name and place chosen the first time) holds:
@@ -185,7 +187,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 ## 5. Roadmap
 
 **Now / next (the writing side):**
-1. **Citing while writing** (§3.7), being designed.
+1. **Citing while writing** (§3.7), being built (keys and links done; next the `@` picker).
 2. **Export a note** to Word / Google Docs / Markdown, with citations in the chosen style and a reference list of the works cited.
 
 **Then:** canvases (§4.7).
@@ -237,7 +239,7 @@ src/
     lookup/               CrossRef / OpenLibrary / Google Books
     citations.ts          citation engine (citeproc); citationStyles.ts lists the styles
     libraryBackup.ts      backup files and the restore plan
-    matrix.ts, searchWords.ts, searchResults.ts, notes.ts, noteFrom.ts, tags.ts, keywords.ts, tokens.ts…
+    matrix.ts, searchWords.ts, searchResults.ts, notes.ts, pandocCite.ts, noteFrom.ts, tags.ts, keywords.ts, tokens.ts…
     google/, server/      Drive access token, picker; token encryption and Google OAuth (server only)
   components/
     shell/                top bar, sidebar, settings
@@ -249,7 +251,7 @@ src/
     tags/, ui/, public/, i18n/
   messages/es.json, en.json   every interface text
 public/csl/               bundled citation styles and locales (CC BY-SA)
-supabase/migrations/      database changes, 001–014
+supabase/migrations/      database changes, 001–015
 supabase/tests/           SQL tests for the migrations
 docs/                     this overview, the spec, setup notes, mockups
 ```
@@ -258,7 +260,7 @@ docs/                     this overview, the spec, setup notes, mockups
 The boundary every screen respects (screens get it with `getData()`; in sample mode, `npm run preview:sample`, it is the in-memory version). Its operations, grouped:
 - **Profile:** profile, palette, source types, citation style (and the uploaded style).
 - **Files:** create the Qipu folder, store / read / rename / label files, plain-text copies, Markdown copies of notes and pasted texts, the trash folder, backups, Google Docs.
-- **Items:** list, get, create, update (with a revision check), rename (rewrites `[[links]]`), trash, restore, empty trash, clear the library, free citekey.
+- **Items:** list, get, create, update (with a revision check; a new citekey rewrites `@key` in citing notes), rename (rewrites `[[links]]`), trash, restore, empty trash, clear the library, free citekey.
 - **Notes:** save (syncs tags and links from the text), versions.
 - **Tags, projects, links:** list, set, add, rename, recolor, delete.
 - **Annotations:** list, create, import from a PDF, update, delete, restore, tags, notes made from them.

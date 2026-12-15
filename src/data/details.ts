@@ -34,11 +34,9 @@ export async function saveItemDetails(data: QipuData, item: Item, input: ItemDet
   if (title !== item.title) current = await data.renameItem(item.id, title);
 
   const { year } = deriveFromCsl(input.csl);
-  let citekey: string | null = null;
-  if (input.kind === 'bibliography') {
-    const base = citekeyBase(input.csl, title, year);
-    citekey = current.kind === 'bibliography' && citekeyFits(current.citekey, base) ? current.citekey : await data.freeCitekey(base);
-  }
+  // References and sources both have a citekey (notes cite them as [@key]).
+  const base = citekeyBase(input.csl, title, year);
+  const citekey = citekeyFits(current.citekey, base) ? current.citekey : await data.freeCitekey(base);
 
   const metadata: Record<string, unknown> = { ...current.metadata };
   for (const [k, v] of Object.entries(input.metadata)) {
