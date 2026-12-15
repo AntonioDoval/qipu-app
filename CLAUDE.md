@@ -6,6 +6,8 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 
 **Source of truth for what to build: `docs/ui-spec.md`.** Read it before any feature work. The clickable mockup is `docs/design/mockup-v3.html` (layout and flow only; the spec wins where they differ).
 
+**The general picture: `docs/overview.md`.** What Qipu is, every part of the app, how it is built, and what is built, planned or an idea. **Keep it up to date:** every commit that adds, changes or removes a feature (or a planned one) updates the overview in the same commit, along with the spec. All documentation is in English.
+
 ## The person you work with
 - Anthropology PhD student, **not a developer**. Explain every terminal, git, Supabase or config step one at a time, and say what each command does.
 - Mac, Apple Silicon.
