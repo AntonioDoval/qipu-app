@@ -51,13 +51,17 @@ export type OpenTarget =
   | { kind: 'link'; title: string }
   | { kind: 'passage'; annotationId: string }
   | { kind: 'external'; href: string }
-  | { kind: 'tag'; path: string };
+  | { kind: 'tag'; path: string }
+  /** A citation shown in the style: where it starts in the text, and where it is on screen. */
+  | { kind: 'cite'; pos: number; at: { left: number; top: number; bottom: number } };
 
 export interface EditorHandle {
   /** Run a formatting command (the bar's buttons). */
   run: (command: (view: EditorView) => boolean) => void;
   /** Replace a range (the picker's choice) and put the cursor after it, or at `cursor`. */
   replace: (from: number, to: number, text: string, cursor?: number) => void;
+  /** Change a range without moving the cursor or the focus (edits made from a citation's card). */
+  change: (from: number, to: number, text: string) => void;
   focus: () => void;
   /** Put the cursor at the end of the text, ready to write. */
   focusEnd: () => void;
@@ -131,6 +135,13 @@ export const MarkdownEditor = forwardRef<
           }),
           EditorView.domEventHandlers({
             mousedown: (e, v) => {
+              const cite = (e.target as HTMLElement | null)?.closest?.('.cm-cite') as HTMLElement | null;
+              if (cite && e.button === 0) {
+                e.preventDefault();
+                const r = cite.getBoundingClientRect();
+                latest.current.onOpen({ kind: 'cite', pos: v.posAtDOM(cite), at: { left: r.left, top: r.top, bottom: r.bottom } });
+                return true;
+              }
               const el = (e.target as HTMLElement | null)?.closest?.('.cm-wikilink, .cm-passage, .cm-extlink, .cm-tag') as HTMLElement | null;
               if (!el || e.button !== 0) return false;
               // On the line being edited a click places the cursor; ⌘/Ctrl+click always opens.
@@ -175,6 +186,7 @@ export const MarkdownEditor = forwardRef<
       v.dispatch({ changes: { from, to, insert: text }, selection: { anchor: cursor ?? from + text.length }, scrollIntoView: true });
       v.focus();
     },
+    change: (from, to, text) => view.current?.dispatch({ changes: { from, to, insert: text } }),
     focus: () => view.current?.focus(),
     focusEnd: () => {
       const v = view.current;

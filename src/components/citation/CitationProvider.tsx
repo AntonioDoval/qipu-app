@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useLocale } from 'next-intl';
 import { getData, type Item } from '@/data';
 import { builtInStyle, cslLocaleFor, DEFAULT_CITATION_STYLE } from '@/lib/citationStyles';
-import type { Bibliography, Citation, Citer } from '@/lib/citations';
+import type { Bibliography, Citation, CitationCluster, Citer } from '@/lib/citations';
 import { citationFor } from '@/lib/noteFrom';
 
 type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'year'>;
@@ -21,6 +21,8 @@ interface CitationApi {
   noteStyle: boolean;
   /** The citation of an item at a locator ("p. 81"), without outer parentheses. */
   cite(item: CiteItem, locator: string | null): Citation;
+  /** A note's citations as they read in the text (see Citer.clusters); the simple form while loading. */
+  clusters(items: CiteItem[], clusters: CitationCluster[]): (Citation | null)[];
   /** The reference list of these items in the chosen style (waits for the style to load); null if it has none. */
   bibliography(items: CiteItem[]): Promise<Bibliography | null>;
   /** Choose a style; `customXml` uploads a .csl file. Rejects (and saves nothing) if the style does not work. */
@@ -105,6 +107,20 @@ export function CitationProvider({ children }: { children: React.ReactNode }) {
 
   const cite = useCallback((item: CiteItem, locator: string | null) => current?.cite(item, locator) ?? simple(item, locator), [current]);
 
+  const clusters = useCallback(
+    (items: CiteItem[], list: CitationCluster[]) => {
+      if (current) return current.clusters(items, list);
+      const byId = new Map(items.map((i) => [i.id, i]));
+      return list.map((c) => {
+        const parts = c.parts.map((p) => byId.get(p.id));
+        if (parts.some((p) => !p)) return null;
+        const text = `(${c.parts.map((p, i) => citationFor(parts[i]!, p.locator)).join('; ')})`;
+        return { text, markdown: text, html: escapeHtml(text) };
+      });
+    },
+    [current],
+  );
+
   const bibliography = useCallback(
     async (items: CiteItem[]) => {
       const engine = current ?? (await buildCiter(await styleXml(style ?? DEFAULT_CITATION_STYLE), locale));
@@ -131,11 +147,12 @@ export function CitationProvider({ children }: { children: React.ReactNode }) {
       ready: !!current,
       noteStyle: current?.noteStyle ?? false,
       cite,
+      clusters,
       bibliography,
       setStyle,
       customStyle: () => getData().getCustomStyle(),
     }),
-    [style, current, cite, bibliography, setStyle],
+    [style, current, cite, clusters, bibliography, setStyle],
   );
 
   return <CitationContext.Provider value={api}>{children}</CitationContext.Provider>;

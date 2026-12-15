@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { AtSign, Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
 import type { EditorView } from '@codemirror/view';
+import { useCitations } from '@/components/citation/CitationProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
@@ -24,7 +25,10 @@ import { ConflictError, getData, type Item } from '@/data';
 import { readableOn } from '@/lib/color';
 import { foldText, timeAgo } from '@/lib/format';
 import { citationFor, freeTitle, linkableTitle, noteTitles } from '@/lib/noteFrom';
+import { citedKeys, parseCitations, type CiteCluster, type CiteItem } from '@/lib/pandocCite';
 import { findMatches } from '@/lib/textSearch';
+import { CitationCard } from './CitationCard';
+import { citationPreview } from './editor/citationPreview';
 import { citationEdit, citeMatches, citeOpen, quoteEdit } from './editor/cite';
 import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
@@ -45,6 +49,7 @@ export function NoteEditor({ id }: { id: string }) {
   const { toast } = useToast();
   const tagColor = useTagColor();
   const { palette } = usePalette();
+  const citations = useCitations();
   const editor = useRef<EditorHandle>(null);
   const titleInput = useRef<HTMLTextAreaElement>(null);
 
@@ -198,6 +203,7 @@ export function NoteEditor({ id }: { id: string }) {
 
   // ── What the text shows: tag colors, links that exist or not ──
   const titles = useMemo(() => new Set(lib.items.filter((i) => !i.deletedAt).map((i) => foldText(i.title))), [lib.items]);
+  const citeClusters = citations.clusters;
   const preview = useMemo(
     () => ({
       tagStyle: (path: string) => {
@@ -205,13 +211,17 @@ export function NoteEditor({ id }: { id: string }) {
         return color ? { background: color, color: readableOn(color) } : null;
       },
       linkExists: (title: string) => titles.has(foldText(title)),
+      citation: citationPreview(lib.items, citeClusters),
     }),
-    [tagColor, titles],
+    [tagColor, titles, lib.items, citeClusters],
   );
 
   // ── Clicking a link, a passage, a tag ──
   const open = async (target: OpenTarget) => {
-    if (target.kind === 'external') {
+    if (target.kind === 'cite') {
+      const cluster = parseCitations(latest.current.body).find((c) => c.from === target.pos);
+      if (cluster) setCard({ cluster, anchor: new DOMRect(target.at.left, target.at.top, 0, target.at.bottom - target.at.top) });
+    } else if (target.kind === 'external') {
       window.open(target.href, '_blank', 'noopener,noreferrer');
     } else if (target.kind === 'tag') {
       ui.setTag(target.path);
@@ -232,6 +242,28 @@ export function NoteEditor({ id }: { id: string }) {
         toast(e instanceof Error ? e.message : String(e));
       }
     }
+  };
+
+  // ── A citation's card ──
+  const [card, setCard] = useState<{ cluster: CiteCluster; anchor: DOMRect } | null>(null);
+  const cardItems = useMemo(
+    () => card?.cluster.items.map((c) => lib.items.find((i) => !i.deletedAt && i.citekey === c.key) ?? null) ?? [],
+    [card, lib.items],
+  );
+
+  /** Open the cited text where the note quotes it: its highlight, else the page. */
+  const openCited = async (item: Item, part: CiteItem) => {
+    const linked = await getData()
+      .listNoteAnnotations(id)
+      .catch(() => [] as string[]);
+    const same = (a: string | null) => (a ?? '').replace(/\s+/g, '').toLowerCase() === part.suffix.replace(/\s+/g, '').toLowerCase();
+    const mine = lib.annotations.filter((a) => a.itemId === item.id && !a.deletedAt);
+    // The highlight this note quotes at that place, else any highlight of the text at that place.
+    const quoted =
+      mine.find((a) => linked.includes(a.id) && same(a.locator)) ?? (part.suffix ? mine.find((a) => same(a.locator)) : undefined);
+    if (quoted) return router.push(`/item/${item.id}?a=${quoted.id}`);
+    const page = /\d+/.exec(part.suffix)?.[0];
+    router.push(page && /^(p|pp|pág|págs)?\.?\s*\d/i.test(part.suffix) ? `/item/${item.id}?p=${page}` : `/item/${item.id}`);
   };
 
   // ── The [[link]] / @citation / #tag picker ──
@@ -376,7 +408,7 @@ export function NoteEditor({ id }: { id: string }) {
           item={lib.itemById(id) ?? note}
           inTrash={false}
           showOpen={false}
-          afterTitle={<NoteConnections note={note} onOpenPassage={(annotationId) => void open({ kind: 'passage', annotationId })} />}
+          afterTitle={<NoteConnections note={note} body={body} onOpenPassage={(annotationId) => void open({ kind: 'passage', annotationId })} />}
         />
       )}
 
@@ -550,6 +582,27 @@ export function NoteEditor({ id }: { id: string }) {
         </div>
       </div>
 
+      {card && (
+        <CitationCard
+          key={`${card.cluster.from}:${card.cluster.to}`}
+          cluster={card.cluster}
+          items={cardItems}
+          anchor={card.anchor}
+          onReplace={(markdown) => {
+            const { from, to } = card.cluster;
+            editor.current?.change(from, to, markdown);
+            const next = parseCitations(latest.current.body).find((c) => c.from === from);
+            setCard(next ? { ...card, cluster: next } : null);
+          }}
+          onOpen={(item, part) => void openCited(item, part)}
+          onDetails={(item) => {
+            ui.select(item.id);
+            router.push('/library');
+          }}
+          onClose={() => setCard(null)}
+        />
+      )}
+
       {pickerOpen && trigger && (
         <NotePicker
           kind={trigger.trigger.kind}
@@ -568,7 +621,7 @@ export function NoteEditor({ id }: { id: string }) {
 }
 
 /** Right panel: the items and notes this note mentions, and the annotations it was made from. */
-function NoteConnections({ note, onOpenPassage }: { note: Item; onOpenPassage: (annotationId: string) => void }) {
+function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: string; onOpenPassage: (annotationId: string) => void }) {
   const t = useTranslations('note');
   const lib = useLibrary();
   const { palette } = usePalette();
@@ -584,14 +637,32 @@ function NoteConnections({ note, onOpenPassage }: { note: Item; onOpenPassage: (
     };
   }, [note.id]);
 
+  // The works the note cites ([@key]), then what else it links to.
+  const cited = citedKeys(body)
+    .map((key) => lib.items.find((i) => !i.deletedAt && i.citekey === key))
+    .filter((i): i is Item => !!i);
+  const citedIds = new Set(cited.map((i) => i.id));
   const mentions = [...new Set(lib.links.filter((l) => l.fromItemId === note.id).map((l) => l.toItemId))]
+    .filter((itemId) => !citedIds.has(itemId))
     .map((itemId) => lib.itemById(itemId))
     .filter((i): i is Item => !!i && !i.deletedAt);
   const sources = fromIds.map((aid) => lib.annotations.find((a) => a.id === aid)).filter((a) => !!a);
 
-  if (!mentions.length && !sources.length) return null;
+  if (!cited.length && !mentions.length && !sources.length) return null;
   return (
     <div className="flex flex-col gap-4">
+      {cited.length > 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('cited')}</h3>
+          {cited.map((i) => (
+            <Link key={i.id} href={`/item/${i.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
+              <KindIcon kind={i.kind} type={i.type} size={13} />
+              <span className="min-w-0 flex-1 truncate">{i.title}</span>
+              <span className="shrink-0 font-mono text-[10.5px] text-stone">@{i.citekey}</span>
+            </Link>
+          ))}
+        </section>
+      )}
       {mentions.length > 0 && (
         <section className="flex flex-col gap-1.5">
           <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('mentions')}</h3>

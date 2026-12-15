@@ -10,6 +10,10 @@ declare module 'citeproc' {
     label?: string;
     /** 0 first, 1 subsequent, 2 ibid, 3 ibid with locator. */
     position?: number;
+    prefix?: string;
+    suffix?: string;
+    'suppress-author'?: boolean;
+    'author-only'?: boolean;
   }
   export class Engine {
     constructor(sys: CiteprocSys, style: string, lang?: string, forceLang?: boolean);

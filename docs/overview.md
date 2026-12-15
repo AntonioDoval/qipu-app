@@ -96,7 +96,8 @@ Everything marked on a text:
 - Inside Qipu's own lists (note titles, matrix rows) the simple label "Mauss 1925, p. 81" is used.
 - **Citing while writing (decided 2026-12-15; being built):** a note cites references and sources with `@`, in Pandoc's standard form `[@mauss1925, p. 81]`, so the `.md` file works in Pandoc, Quarto, Zettlr and Obsidian. `[[ ]]` stays for links between notes. Full design in the spec (§8, Citations in notes); mockup `docs/design/mockup-citations.html`.
   - **Built:** sources have citekeys; a citation counts as a link (Mentions, the item's notes); a changed citekey is rewritten in the notes that cite it. **Type `@`** in a note (or the @ button) to search references, sources *and your highlights* (by author, title, citekey or the highlight's words): Enter inserts the citation, or for a highlight the quote with its citation (a block quote on an empty line); Shift+Enter the citation only; a citation next to another joins it (`[@a; @b]`).
-  - **Planned:** citations read as "(Mauss, 1925, p. 81)" in the editor, with a card to change the page or form and open the text at the highlight; `library.json` and a `References/@key.md` file per cited or annotated reference in Drive; converting old `[[Reference]]` links; export to Word / Google Docs with a reference list.
+  - **Built:** in the editor citations read in the chosen style, "(Mauss, 1925, p. 81)" or "Mauss (1925, p. 81)" (1925a / 1925b when needed); clicking one opens a card with the full reference, the page, the form, Open the text here (at the quoted highlight or the page), Details and Remove. The right panel lists the works **cited** in the note.
+  - **Planned:** `[[ ]]` for notes only and Make note writing citations; `library.json` and a `References/@key.md` file per cited or annotated reference in Drive; converting old `[[Reference]]` links; export to Word / Google Docs with a reference list.
 
 ### 3.8 Your files in Google Drive — **Built**
 The Qipu folder (name and place chosen the first time) holds:
@@ -187,7 +188,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 ## 5. Roadmap
 
 **Now / next (the writing side):**
-1. **Citing while writing** (§3.7), being built (keys, links and the `@` picker done; next citations shown in the style, with a card).
+1. **Citing while writing** (§3.7), being built (keys, links, the `@` picker, citations shown in the style and their card done; next `[[ ]]` for notes only, Make note writing citations, and converting old links).
 2. **Export a note** to Word / Google Docs / Markdown, with citations in the chosen style and a reference list of the works cited.
 
 **Then:** canvases (§4.7).

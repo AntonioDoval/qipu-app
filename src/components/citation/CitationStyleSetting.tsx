@@ -9,22 +9,9 @@ import { Loader2 } from '@/components/ui/icons';
 import { useToast } from '@/components/ui/Toaster';
 import { CITATION_STYLES, readCustomStyle } from '@/lib/citationStyles';
 import { EXAMPLE, useCitations } from './CitationProvider';
+import { richText } from './richText';
 
 const OTHER = '__other';
-
-/** citeproc's HTML as React text, keeping only italics and bold (nothing from a style file runs as HTML). */
-function richText(html: string): React.ReactNode[] {
-  const walk = (node: Node, key: string): React.ReactNode => {
-    if (node.nodeType === Node.TEXT_NODE) return node.textContent;
-    const kids = [...node.childNodes].map((c, i) => walk(c, `${key}.${i}`));
-    const tag = node.nodeName.toLowerCase();
-    if (tag === 'i' || tag === 'em') return <i key={key}>{kids}</i>;
-    if (tag === 'b' || tag === 'strong') return <b key={key}>{kids}</b>;
-    return <span key={key}>{kids}</span>;
-  };
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
-  return [...doc.body.childNodes].map((n, i) => walk(n, String(i)));
-}
 
 export function CitationStyleSetting() {
   const t = useTranslations('settings');

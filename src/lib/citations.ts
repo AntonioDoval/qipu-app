@@ -31,6 +31,18 @@ export interface Citer {
   bibliography(items: CiteItem[]): Bibliography | null;
   /** The citation for an item and a locator ("p. 81", "pp. 8–9", "¶4"), or null when the style fails. */
   cite(item: CiteItem, locator: string | null): Citation | null;
+  /**
+   * A note's citations, as they read in the text: "(Mauss, 1925, p. 81)", "Mauss (1925, p. 81)",
+   * "(see Mauss, 1925; Malinowski, 1922)". `items` are all the works the note cites, so works by the
+   * same author and year are told apart ("1925a"). Null for a citation the style can't make.
+   */
+  clusters(items: CiteItem[], clusters: CitationCluster[]): (Citation | null)[];
+}
+
+/** One citation in a note: one or more works, in parentheses or with the author in the sentence. */
+export interface CitationCluster {
+  mode: 'paren' | 'narrative';
+  parts: { id: string; locator: string | null; prefix?: string; suppressAuthor?: boolean }[];
 }
 
 const LABELS: [RegExp, string][] = [
@@ -118,8 +130,52 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
   engine.setOutputFormat('html');
   const noteStyle = engine.opt.xclass === 'note';
 
+  /** citeproc's item for a part: a locator it knows ("p. 81"), else the locator as a suffix. */
+  const citationItem = (part: CitationCluster['parts'][number], extra: Record<string, unknown> = {}) => {
+    const where = parseLocator(part.locator);
+    const suffix = part.locator?.trim() && !where ? `, ${part.locator.trim()}` : undefined;
+    return {
+      id: part.id,
+      ...(where ?? {}),
+      ...(suffix ? { suffix } : {}),
+      ...(part.prefix ? { prefix: `${part.prefix} ` } : {}),
+      ...(part.suppressAuthor ? { 'suppress-author': true } : {}),
+      position: noteStyle ? 1 : 0,
+      ...extra,
+    };
+  };
+  const result = (html: string): Citation | null => {
+    // A note style's short note without its final period, as in `cite`.
+    const clean = noteStyle ? html.trim().replace(/\.$/, '') : html.trim();
+    if (!htmlToText(clean)) return null;
+    return { text: htmlToText(clean), markdown: htmlToMarkdown(clean), html: clean };
+  };
+
   return {
     noteStyle,
+    clusters(list, clusters) {
+      try {
+        for (const i of list) items.set(i.id, cslItem(i, i.id));
+        engine.updateItems(list.map((i) => i.id));
+      } catch {
+        return clusters.map(() => null);
+      }
+      return clusters.map((c) => {
+        try {
+          if (!c.parts.length || c.parts.some((p) => !items.has(p.id))) return null;
+          if (c.mode === 'narrative' && c.parts.length === 1) {
+            // The author in the sentence, the rest in parentheses: "Mauss (1925, p. 81)".
+            const part = c.parts[0];
+            const author = engine.makeCitationCluster([{ ...citationItem({ ...part, locator: null }), 'author-only': true }]).trim();
+            const rest = engine.makeCitationCluster([citationItem({ ...part, suppressAuthor: true })]).trim();
+            return result(author && rest ? `${author} ${rest}` : rest || author);
+          }
+          return result(engine.makeCitationCluster(c.parts.map((p) => citationItem(p))));
+        } catch {
+          return null;
+        }
+      });
+    },
     bibliography(list) {
       try {
         for (const i of list) items.set(i.id, cslItem(i, i.id));

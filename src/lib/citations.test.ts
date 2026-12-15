@@ -96,4 +96,38 @@ describe('citations', () => {
     const aaa = citer('american-anthropological-association').bibliography([alberti]);
     expect(aaa?.text).toBe('Alberti, Giorgio, y Enrique Mayer\n1974 Reciprocidad e intercambio en los Andes peruanos. IEP.');
   });
+
+  it('writes a note’s citations as they read in the text', () => {
+    const mauss2 = { ...mauss, id: 'm2', title: 'Sociologie et anthropologie' };
+    const apa = citer('apa');
+    const [paren, narrative, noAuthor, several, prefixed, unknown] = apa.clusters(
+      [mauss, mauss2, alberti],
+      [
+        { mode: 'paren', parts: [{ id: 'm', locator: 'p. 81' }] },
+        { mode: 'narrative', parts: [{ id: 'm', locator: 'p. 81' }] },
+        { mode: 'paren', parts: [{ id: 'm', locator: null, suppressAuthor: true }] },
+        { mode: 'paren', parts: [{ id: 'a', locator: null }, { id: 'm2', locator: 'cap. 2' }] },
+        { mode: 'paren', parts: [{ id: 'a', locator: 'fol. 3', prefix: 'véase' }] },
+        { mode: 'paren', parts: [{ id: 'nope', locator: null }] },
+      ],
+    );
+    // Two works by Mauss from 1925 in the same note: 1925a and 1925b.
+    expect(paren?.text).toBe('(Mauss, 1925a, p. 81)');
+    expect(narrative?.text).toBe('Mauss (1925a, p. 81)');
+    expect(noAuthor?.text).toBe('(1925a)');
+    expect(several?.text).toBe('(Alberti & Mayer, 1974; Mauss, 1925b, Capítulo 2)');
+    expect(prefixed?.text).toBe('(véase Alberti & Mayer, 1974, Folio 3)');
+    expect(unknown).toBeNull();
+    expect(paren?.html).toBe('(Mauss, 1925a, p. 81)');
+  });
+
+  it('a locator the style does not know is written as typed', () => {
+    const [c] = citer('apa').clusters([rosa], [{ mode: 'paren', parts: [{ id: 'r', locator: 'min. 12' }] }]);
+    expect(c?.text).toContain('min. 12');
+  });
+
+  it('note styles give their short note', () => {
+    const [c] = citer('chicago-notes-bibliography').clusters([mauss], [{ mode: 'paren', parts: [{ id: 'm', locator: 'p. 81' }] }]);
+    expect(c?.text).toBe('Mauss, «Essai sur le don», 81');
+  });
 });

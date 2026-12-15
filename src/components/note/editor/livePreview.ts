@@ -1,17 +1,21 @@
 // "Live preview", like Obsidian: Markdown looks formatted while you write. The marks themselves
 // (#, **, >, [[ ]], link addresses) are hidden except on the lines where the cursor is, so the
-// text stays plain Markdown and can always be edited by hand.
+// text stays plain Markdown and can always be edited by hand. Citations ([@mauss1925, p. 81])
+// read in the chosen style, "(Mauss, 1925, p. 81)", except while the cursor is on them.
 
 import { syntaxTree } from '@codemirror/language';
 import { type Range, StateEffect } from '@codemirror/state';
 import { Decoration, type DecorationSet, type EditorView, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view';
 import { annotationIdOf } from '@/lib/noteFrom';
+import { parseCitations } from '@/lib/pandocCite';
 
 export interface PreviewOptions {
   /** A tag's colors (background, text), or null for the plain look. */
   tagStyle: (path: string) => { background: string; color: string } | null;
   /** Does an item or note with this title exist? (Missing ones look different and create a note.) */
   linkExists: (title: string) => boolean;
+  /** A citation as written ("[@mauss1925, p. 81]") in the chosen style (HTML), or null if a key is unknown. */
+  citation?: (raw: string, doc: () => string) => { html: string; text: string } | null;
 }
 
 /** Ask the preview to redraw (e.g. tag colors or titles changed outside the editor). */
@@ -34,6 +38,50 @@ class BulletWidget extends WidgetType {
   }
 }
 const bullet = Decoration.replace({ widget: new BulletWidget() });
+
+/** citeproc's HTML as DOM, keeping only text and italics, bold, small caps, super- and subscript. */
+function richText(html: string, into: HTMLElement) {
+  const keep: Record<string, string> = { I: 'i', EM: 'i', B: 'b', STRONG: 'b', SUP: 'sup', SUB: 'sub' };
+  const copy = (from: Node, to: HTMLElement) => {
+    for (const n of Array.from(from.childNodes)) {
+      if (n.nodeType === Node.TEXT_NODE) to.append(n.textContent ?? '');
+      else if (n instanceof HTMLElement) {
+        const tag = keep[n.tagName];
+        const smallCaps = n.style.fontVariant === 'small-caps';
+        if (tag || smallCaps) {
+          const el = document.createElement(tag ?? 'span');
+          if (smallCaps) el.style.fontVariant = 'small-caps';
+          copy(n, el);
+          to.append(el);
+        } else copy(n, to);
+      }
+    }
+  };
+  copy(new DOMParser().parseFromString(html, 'text/html').body, into);
+}
+
+class CiteWidget extends WidgetType {
+  constructor(
+    readonly html: string,
+    readonly raw: string,
+  ) {
+    super();
+  }
+  eq(other: CiteWidget) {
+    return other.html === this.html && other.raw === this.raw;
+  }
+  toDOM() {
+    const el = document.createElement('span');
+    el.className = 'cm-cite';
+    el.title = this.raw;
+    el.dataset.cite = this.raw;
+    richText(this.html, el);
+    return el;
+  }
+  ignoreEvent() {
+    return false;
+  }
+}
 const hidden = Decoration.replace({});
 
 /** Lines that show their raw Markdown: where the cursor or selection is (only while editing). */
@@ -143,6 +191,7 @@ function build(view: EditorView, options: () => PreviewOptions): DecorationSet {
         hide(end - 2, end);
       }
     }
+    citations(view, opts, from, text, inCode, out);
     for (const m of text.matchAll(TAG)) {
       const start = from + m.index + m[1].length;
       if (inCode(start)) continue;
@@ -158,6 +207,23 @@ function build(view: EditorView, options: () => PreviewOptions): DecorationSet {
     }
   }
   return Decoration.set(out, true);
+}
+
+/** Citations in a visible stretch of text: in the style, or as written while being edited. */
+function citations(view: EditorView, opts: PreviewOptions, from: number, text: string, inCode: (pos: number) => boolean, out: Range<Decoration>[]) {
+  if (!opts.citation) return;
+  let whole: string | undefined;
+  const docText = () => (whole ??= view.state.doc.toString());
+  for (const c of parseCitations(text)) {
+    const start = from + c.from;
+    const end = from + c.to;
+    if (inCode(start)) continue;
+    const raw = text.slice(c.from, c.to);
+    const shown = opts.citation(raw, docText);
+    const editing = view.hasFocus && view.state.selection.ranges.some((r) => r.from <= end && r.to >= start);
+    if (shown && !editing) out.push(Decoration.replace({ widget: new CiteWidget(shown.html, raw) }).range(start, end));
+    else out.push(Decoration.mark({ class: shown ? 'cm-cite-raw' : 'cm-cite-raw cm-cite-missing' }).range(start, end));
+  }
 }
 
 export function livePreview(options: () => PreviewOptions) {

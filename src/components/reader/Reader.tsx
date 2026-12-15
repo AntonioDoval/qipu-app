@@ -978,6 +978,12 @@ export function Reader({ item }: { item: Item }) {
                 setTab('search');
                 setQuery(word);
               }
+              // Opened from a citation in a note (?p=81): the page printed as 81, else the 81st.
+              if (!target && !word && Number.isInteger(at) && at > 0) {
+                const printed = info.labels?.indexOf(String(at)) ?? -1;
+                const index = printed >= 0 ? printed + 1 : at;
+                setTimeout(() => pdf.current?.scrollToPage(index), 50);
+              }
             }}
             onPage={setPage}
             onSelection={(list, anchor) => setPending(list && anchor ? { list, anchor } : null)}

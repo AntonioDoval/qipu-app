@@ -210,3 +210,8 @@ body.qipu-resizing * { cursor: col-resize !important; }
 .qipu-md .cm-fold-closed svg { transform: rotate(-90deg); }
 .qipu-md .cm-foldPlaceholder { margin-left: 6px; padding: 0 7px; border: 1px solid var(--dust); border-radius: 999px; background: var(--sand); color: var(--sage); font-size: 0.8em; line-height: 1.4; cursor: pointer; }
 .qipu-md .cm-foldPlaceholder:hover { color: var(--ink); border-color: var(--stone); }
+/* Citations in notes: in the style while reading, as written while the cursor is on them. */
+.qipu-md .cm-cite { color: var(--accent); cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 45%, transparent); }
+.qipu-md .cm-cite:hover { background: var(--softer); border-radius: 3px; }
+.qipu-md .cm-cite-raw { color: var(--accent); font-family: var(--font-mono), monospace; font-size: 0.86em; }
+.qipu-md .cm-cite-missing { color: var(--danger); text-decoration: underline wavy color-mix(in srgb, var(--danger) 50%, transparent); }
