@@ -22,6 +22,11 @@ declare module 'citeproc' {
     updateItems(ids: string[]): void;
     makeCitationCluster(items: CitationItem[]): string;
     makeBibliography(): [Record<string, unknown>, string[]] | false;
+    /** Citations in document order; returns [citationID, noteIndex, html] in the same order. */
+    rebuildProcessorState(
+      citations: { citationID: string; citationItems: CitationItem[]; properties: { noteIndex: number } }[],
+      mode?: 'html' | 'text' | 'rtf',
+    ): [string, number, string][];
   }
   const CSL: { Engine: typeof Engine };
   export default CSL;

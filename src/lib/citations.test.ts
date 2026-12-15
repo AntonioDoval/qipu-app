@@ -131,3 +131,45 @@ describe('citations', () => {
     expect(c?.text).toBe('Mauss, «Essai sur le don», 81');
   });
 });
+
+describe('citations of a whole document (export)', () => {
+  it('in-text styles keep the citation in the text, with no footnote', () => {
+    const out = citer('apa').document([mauss, alberti], [
+      { mode: 'paren', parts: [{ id: 'm', locator: 'p. 81' }] },
+      { mode: 'narrative', parts: [{ id: 'a', locator: null }] },
+    ]);
+    expect(out.map((c) => [c.text?.text, c.note])).toEqual([
+      ['(Mauss, 1925, p. 81)', null],
+      ['Alberti & Mayer (1974)', null],
+    ]);
+  });
+
+  it('note styles make footnotes: in full the first time, short after (the style decides about ibid.)', () => {
+    const out = citer('chicago-notes-bibliography', 'en-US').document([mauss, alberti], [
+      { mode: 'paren', parts: [{ id: 'm', locator: 'p. 81' }] },
+      { mode: 'paren', parts: [{ id: 'a', locator: 'p. 12' }] },
+      { mode: 'narrative', parts: [{ id: 'm', locator: 'p. 90' }] },
+      { mode: 'paren', parts: [{ id: 'm', locator: 'p. 90' }] },
+      { mode: 'paren', parts: [{ id: 'nobody', locator: null }] },
+    ]);
+    const notes = out.map((c) => c.note?.text ?? null);
+    expect(notes[0]).toMatch(/^Marcel Mauss, “Essai sur le don,” L’Année sociologique, 1925, 81\.$/);
+    expect(notes[1]).toMatch(/^Giorgio Alberti and Enrique Mayer, Reciprocidad e Intercambio En Los Andes Peruanos \(IEP, 1974\), 12\.$/);
+    expect(notes[2]).toBe('Mauss, “Essai sur le don,” 90.');
+    expect(notes[3]).toBe('Mauss, “Essai sur le don,” 90.');
+    expect(notes[4]).toBeNull();
+    expect(out[2].text?.text).toBe('Mauss');
+    const once = citer('chicago-notes-bibliography', 'en-US').document([mauss], [{ mode: 'narrative', parts: [{ id: 'm', locator: null }] }]);
+    expect(once[0].text?.text).toBe('Marcel Mauss');
+    expect(out[0].text).toBeNull();
+  });
+
+  it('gives each reference-list entry and the hanging indent', () => {
+    const b = citer('apa').bibliography([mauss, alberti]);
+    expect(b?.entries).toEqual([
+      'Alberti, G., &#38; Mayer, E. (1974). <i>Reciprocidad e intercambio en los Andes peruanos</i>. IEP.',
+      'Mauss, M. (1925). Essai sur le don. <i>L’Année sociologique</i>.',
+    ]);
+    expect(b?.hangingIndent).toBe(true);
+  });
+});

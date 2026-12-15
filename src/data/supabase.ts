@@ -11,10 +11,12 @@ import { citedKeys, renameCitekey } from '@/lib/pandocCite';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
 import { toTsQuery } from '@/lib/searchWords';
+import { docsUrl } from '@/lib/googleDocs';
 import {
   copyFile,
   createFolder,
   exportGoogleDoc,
+  createGoogleDocFromWord,
   googleDocMeta,
   createMarkdownCopy,
   downloadFile,
@@ -44,6 +46,7 @@ import {
   DataError,
   StorageNotSetUpError,
   NOTE_FOLDER_NAMES,
+  EXPORT_FOLDER_NAMES,
   REFERENCE_FOLDER_NAMES,
   TRASH_FOLDER_NAMES,
   BACKUP_FOLDER_NAME,
@@ -238,7 +241,7 @@ export function createSupabaseData(
   // Drive access tokens come from our server (lib/google/driveAuth); tests can pass their own.
   const textFolders = new Map<string, { id: string; name: string }>();
   // The notes and trash subfolders, per Qipu folder, found once per session.
-  const qipuFolders = new Map<string, { notes?: string; references?: string; trash?: string; backup?: string }>();
+  const qipuFolders = new Map<string, { notes?: string; references?: string; exports?: string; trash?: string; backup?: string }>();
   const driveToken = options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken());
   // `userId` is only passed by tests (their database has no sign-in service); the app asks Supabase.
   let userId: string | null = options.userId ?? null;
@@ -255,11 +258,11 @@ export function createSupabaseData(
    * A subfolder of the Qipu folder: the notes ("Notas"/"Notes") or Qipu's trash ("Papelera"/"Trash").
    * With a `create` name, a missing one is made; without, null.
    */
-  async function qipuFolder(token: string, root: string, which: 'notes' | 'references' | 'trash' | 'backup', create: string | null): Promise<string | null> {
+  async function qipuFolder(token: string, root: string, which: 'notes' | 'references' | 'exports' | 'trash' | 'backup', create: string | null): Promise<string | null> {
     const known = qipuFolders.get(root) ?? {};
     qipuFolders.set(root, known);
     if (!known[which]) {
-      const names: readonly string[] = { notes: NOTE_FOLDER_NAMES, references: REFERENCE_FOLDER_NAMES, trash: TRASH_FOLDER_NAMES, backup: [BACKUP_FOLDER_NAME] }[which];
+      const names: readonly string[] = { notes: NOTE_FOLDER_NAMES, references: REFERENCE_FOLDER_NAMES, exports: EXPORT_FOLDER_NAMES, trash: TRASH_FOLDER_NAMES, backup: [BACKUP_FOLDER_NAME] }[which];
       known[which] = (await findFolder(token, root, [...names, ...(create ? [create] : [])]))?.id;
       if (!known[which] && create) known[which] = (await createFolder(token, create, root)).id;
     }
@@ -732,6 +735,24 @@ export function createSupabaseData(
 
     async googleDocPdf(fileId) {
       return exportGoogleDoc(await driveToken(), fileId, 'application/pdf');
+    },
+
+    async saveAsGoogleDoc(name, word, folderName) {
+      const profile = await api.getProfile();
+      if (!profile.storage) throw new StorageNotSetUpError();
+      const token = await driveToken();
+      const root = profile.storage.folderId;
+      const save = async () => createGoogleDocFromWord(token, (await qipuFolder(token, root, 'exports', folderName))!, name, word);
+      let doc: { id: string };
+      try {
+        doc = await save();
+      } catch (e) {
+        // The subfolder was removed meanwhile: look for it (or make it) again, once.
+        if (!(e instanceof DriveError) || e.status !== 404) throw e;
+        qipuFolders.delete(root);
+        doc = await save();
+      }
+      return { fileId: doc.id, url: docsUrl(doc.id) };
     },
 
     // ── Items ────────────────────────────────────────────────────────────────

@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useLocale } from 'next-intl';
 import { getData, type Item } from '@/data';
 import { builtInStyle, cslLocaleFor, DEFAULT_CITATION_STYLE } from '@/lib/citationStyles';
-import type { Bibliography, Citation, CitationCluster, Citer } from '@/lib/citations';
+import type { Bibliography, Citation, CitationCluster, Citer, DocumentCitation } from '@/lib/citations';
 import { citationFor } from '@/lib/noteFrom';
 
 type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'year'>;
@@ -25,6 +25,11 @@ interface CitationApi {
   clusters(items: CiteItem[], clusters: CitationCluster[]): (Citation | null)[];
   /** The reference list of these items in the chosen style (waits for the style to load); null if it has none. */
   bibliography(items: CiteItem[]): Promise<Bibliography | null>;
+  /**
+   * A whole note's citations for exporting it (footnotes in note styles) and the reference list of
+   * the works cited, in the chosen style (waits for the style to load).
+   */
+  document(items: CiteItem[], clusters: CitationCluster[]): Promise<{ cites: DocumentCitation[]; bibliography: Bibliography | null }>;
   /** Choose a style; `customXml` uploads a .csl file. Rejects (and saves nothing) if the style does not work. */
   setStyle(style: string, customXml?: string): Promise<void>;
   /** The uploaded .csl style, if there is one. */
@@ -129,6 +134,17 @@ export function CitationProvider({ children }: { children: React.ReactNode }) {
     [current, style, locale],
   );
 
+  // Named apart from the browser's `document`.
+  const forDocument = useCallback(
+    async (items: CiteItem[], list: CitationCluster[]) => {
+      const engine = current ?? (await buildCiter(await styleXml(style ?? DEFAULT_CITATION_STYLE), locale));
+      const cites = engine.document(items, list);
+      const cited = new Set(list.flatMap((c) => c.parts.map((p) => p.id)));
+      return { cites, bibliography: cited.size ? engine.bibliography(items.filter((i) => cited.has(i.id))) : null };
+    },
+    [current, style, locale],
+  );
+
   const setStyle = useCallback(
     async (next: string, customXml?: string) => {
       const xml = customXml ?? (await styleXml(next));
@@ -149,10 +165,11 @@ export function CitationProvider({ children }: { children: React.ReactNode }) {
       cite,
       clusters,
       bibliography,
+      document: forDocument,
       setStyle,
       customStyle: () => getData().getCustomStyle(),
     }),
-    [style, current, cite, clusters, bibliography, setStyle],
+    [style, current, cite, clusters, bibliography, forDocument, setStyle],
   );
 
   return <CitationContext.Provider value={api}>{children}</CitationContext.Provider>;

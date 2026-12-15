@@ -20,6 +20,18 @@ export interface Citation {
 /** A reference list: one entry per reference, sorted the way the style sorts it. */
 export interface Bibliography extends Citation {
   count: number;
+  /** Each entry as HTML (italics and bold as <i> and <b>; a second line after <br>). */
+  entries: string[];
+  /** The style asks for a hanging indent. */
+  hangingIndent: boolean;
+}
+
+/** A citation as it goes in a document: what stays in the text, and the footnote (note styles). */
+export interface DocumentCitation {
+  /** In-text styles: the whole citation. Note styles: only the author of a narrative citation. */
+  text: Citation | null;
+  /** Note styles: the footnote, in full the first time a work is cited and short after. */
+  note: Citation | null;
 }
 
 type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl'>;
@@ -37,6 +49,8 @@ export interface Citer {
    * same author and year are told apart ("1925a"). Null for a citation the style can't make.
    */
   clusters(items: CiteItem[], clusters: CitationCluster[]): (Citation | null)[];
+  /** The citations of a whole document, in order, for exporting it (each a footnote in note styles). */
+  document(items: CiteItem[], clusters: CitationCluster[]): DocumentCitation[];
 }
 
 /** One citation in a note: one or more works, in parentheses or with the author in the sentence. */
@@ -176,6 +190,47 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
         }
       });
     },
+    document(list, clusters) {
+      if (!noteStyle) return this.clusters(list, clusters).map((text) => ({ text, note: null }));
+      const full = (html: string): Citation | null => (htmlToText(html) ? { text: htmlToText(html), markdown: htmlToMarkdown(html), html: html.trim() } : null);
+      const known = clusters.map((c) => c.parts.length > 0 && c.parts.every((p) => list.some((i) => i.id === p.id)));
+      let notes: (Citation | null)[] = clusters.map(() => null);
+      try {
+        for (const i of list) items.set(i.id, cslItem(i, i.id));
+        // One footnote per citation, in order: citeproc decides first, subsequent and ibid.
+        const citations = clusters
+          .map((c, n) => ({ c, n }))
+          .filter(({ n }) => known[n])
+          .map(({ c, n }, at) => ({
+            citationID: `c${n}`,
+            citationItems: c.parts.map((p) => {
+              const item = citationItem(p);
+              delete (item as { position?: number }).position;
+              return item;
+            }),
+            properties: { noteIndex: at + 1 },
+          }));
+        const out = new Map(engine.rebuildProcessorState(citations, 'html').map(([id, , html]) => [id, html]));
+        notes = clusters.map((_, n) => full(out.get(`c${n}`) ?? ''));
+      } catch {
+        // Leave them out rather than fail the whole export.
+      }
+      // The author named in the sentence: in full the first time the work is cited, the surname after.
+      const seen = new Set<string>();
+      return clusters.map((c, n) => {
+        let text: Citation | null = null;
+        const first = known[n] && !seen.has(c.parts[0].id);
+        if (known[n]) for (const p of c.parts) seen.add(p.id);
+        if (c.mode === 'narrative' && known[n]) {
+          try {
+            text = result(engine.makeCitationCluster([{ id: c.parts[0].id, 'author-only': true, position: first ? 0 : 1 }]));
+          } catch {
+            text = null;
+          }
+        }
+        return { text, note: notes[n] };
+      });
+    },
     bibliography(list) {
       try {
         for (const i of list) items.set(i.id, cslItem(i, i.id));
@@ -190,6 +245,8 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
         const lines = (e: string, toLine: (part: string) => string) => e.split('<br>').map(toLine).join('\n');
         return {
           count: entries.length,
+          entries,
+          hangingIndent: !!meta.hangingindent,
           text: entries.map((e) => lines(e, htmlToText)).join('\n'),
           markdown: entries.map((e) => lines(e, htmlToMarkdown)).join('\n\n'),
           html: entries.map((e) => `<p style="${indent}">${e}</p>`).join(''),

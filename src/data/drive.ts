@@ -449,6 +449,25 @@ export async function googleDocMeta(token: string, fileId: string): Promise<Goog
   return raw.trashed ? null : { fileId: raw.id, name: raw.name, modifiedTime: raw.modifiedTime };
 }
 
+/** A new Google Doc in this folder: Drive converts the Word file given (footnotes, styles and lists included). */
+export async function createGoogleDocFromWord(token: string, folderId: string, name: string, word: Blob): Promise<{ id: string; name: string }> {
+  const boundary = `qipu${Math.random().toString(36).slice(2)}`;
+  const metadata = { name, mimeType: 'application/vnd.google-apps.document', parents: [folderId] };
+  const body = new Blob([
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+    `--${boundary}\r\nContent-Type: ${word.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}\r\n\r\n`,
+    word,
+    `\r\n--${boundary}--`,
+  ]);
+  const res = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body,
+  });
+  if (!res.ok) await fail(res, 'make the Google Doc');
+  return (await res.json()) as { id: string; name: string };
+}
+
 /** A Google Doc converted by Drive into Markdown or a PDF (Drive's limit: 10 MB). */
 export async function exportGoogleDoc(token: string, fileId: string, mimeType: 'text/markdown' | 'application/pdf'): Promise<Blob> {
   const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}/export?mimeType=${encodeURIComponent(mimeType)}`, {

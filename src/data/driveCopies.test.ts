@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createMarkdownCopy, listFolderFiles, listMarkdownCopies, moveFile, updateMarkdownCopy } from './drive';
+import { createGoogleDocFromWord, createMarkdownCopy, listFolderFiles, listMarkdownCopies, moveFile, updateMarkdownCopy } from './drive';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const raw = (id: string, over: object = {}) => ({ id, name: `${id}.md`, parents: ['notes'], appProperties: { qipu: 'note', qipuId: `n-${id}`, qipuHash: 'h1' }, ...over });
@@ -38,6 +38,18 @@ describe('notes and pasted texts as files in Google Drive (Google simulated)', (
     expect(meta).toEqual({ name: 'Ayni.md', mimeType: 'text/markdown', parents: ['notes'], appProperties: { qipu: 'note', qipuId: 'n-new', qipuHash: 'h9' } });
     expect(body).toContain('\r\n\r\n---\nqipu-id: n-new\n---\n\nTexto\r\n--');
     expect(init.headers['Content-Type']).toMatch(/^multipart\/related; boundary=qipu/);
+  });
+
+  it('asks Drive to turn an exported Word file into a Google Doc', async () => {
+    const fetchMock = vi.fn(async () => json({ id: 'doc1', name: 'Ayni' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const word = new Blob(['PK…'], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    expect(await createGoogleDocFromWord('tok', 'exports', 'Ayni', word)).toEqual({ id: 'doc1', name: 'Ayni' });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as Call;
+    expect(url).toContain('/upload/drive/v3/files?uploadType=multipart');
+    const body = await (init.body as Blob).text();
+    expect(JSON.parse(body.split('\r\n\r\n')[1].split('\r\n')[0])).toEqual({ name: 'Ayni', mimeType: 'application/vnd.google-apps.document', parents: ['exports'] });
+    expect(body).toContain('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\nPK…');
   });
 
   it('writes library.json as JSON', async () => {

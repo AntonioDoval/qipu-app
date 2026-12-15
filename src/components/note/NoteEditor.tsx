@@ -33,6 +33,7 @@ import { citationEdit, citeMatches, citeOpen, quoteEdit } from './editor/cite';
 import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
 import { citeOptions, NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
+import { NoteExport } from './NoteExport';
 import { NoteProperties } from './NoteProperties';
 import { annotationColor } from '@/lib/pdfColors';
 
@@ -507,6 +508,7 @@ export function NoteEditor({ id }: { id: string }) {
             ))}
           </span>
         ))}
+        <NoteExport title={title} body={() => body} />
         <p aria-live="polite" className={`ml-auto text-[12px] ${saveState === 'error' ? 'text-danger' : 'text-stone'}`}>
           {status}
         </p>

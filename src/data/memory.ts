@@ -344,6 +344,13 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       if (!doc) throw new DataError('Qipu can no longer open this Google Doc.');
       return { ...doc };
     },
+    async saveAsGoogleDoc(_name, word) {
+      if (!profile.storage) throw new StorageNotSetUpError();
+      // The sample has no Drive to convert it: the Word file is kept, and there is no Doc to open.
+      const fileId = newId();
+      files.set(fileId, word);
+      return { fileId, url: null };
+    },
     async googleDocPdf(fileId) {
       const doc = SAMPLE_GOOGLE_DOCS.find((d) => d.fileId === fileId);
       if (!doc) throw new DataError('Qipu can no longer open this Google Doc.');

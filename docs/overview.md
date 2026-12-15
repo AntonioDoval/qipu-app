@@ -90,16 +90,16 @@ Everything marked on a text:
 - Autosave, a warning when another tab changed the same note, and a version history kept in the database (**Planned:** a screen to see and restore versions).
 - **Matrices** and **canvases** are also notes (types of the Note kind): see §4.6 and §4.7.
 
-### 3.7 Citations — **Built** (citing while writing: **Planned**)
+### 3.7 Citations — **Built**
 - **One citation style**, chosen in Settings: APA 7 (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard, AAA, or **any CSL style file** you upload. Formatted by citeproc-js with the CSL style files, in the app's language.
 - Used for **Copy with citation** (reader), the quotes in **Make note**, and **Copy references** (a reference list from the library).
 - Inside Qipu's own lists (note titles, matrix rows) the simple label "Mauss 1925, p. 81" is used.
-- **Citing while writing (decided 2026-12-15; being built):** a note cites references and sources with `@`, in Pandoc's standard form `[@mauss1925, p. 81]`, so the `.md` file works in Pandoc, Quarto, Zettlr and Obsidian. `[[ ]]` stays for links between notes. Full design in the spec (§8, Citations in notes); mockup `docs/design/mockup-citations.html`.
+- **Citing while writing (decided and built 2026-12-15):** a note cites references and sources with `@`, in Pandoc's standard form `[@mauss1925, p. 81]`, so the `.md` file works in Pandoc, Quarto, Zettlr and Obsidian. `[[ ]]` stays for links between notes. Full design in the spec (§8, Citations in notes); mockup `docs/design/mockup-citations.html`.
   - **Built:** sources have citekeys; a citation counts as a link (Mentions, the item's notes); a changed citekey is rewritten in the notes that cite it. **Type `@`** in a note (or the @ button) to search references, sources *and your highlights* (by author, title, citekey or the highlight's words): Enter inserts the citation, or for a highlight the quote with its citation (a block quote on an empty line); Shift+Enter the citation only; a citation next to another joins it (`[@a; @b]`).
   - **Built:** in the editor citations read in the chosen style, "(Mauss, 1925, p. 81)" or "Mauss (1925, p. 81)" (1925a / 1925b when needed); clicking one opens a card with the full reference, the page, the form, Open the text here (at the quoted highlight or the page), Details and Remove. The right panel lists the works **cited** in the note.
   - **Built:** `[[ ]]` offers notes only; Make note and New note from item write citations.
   - **Built:** in Drive, `library.json` (CSL-JSON, for Pandoc, Zotero and Obsidian) and a `Referencias/@key.md` file per annotated or cited reference or source (its details, the reference in the style, the comment, the highlights with page, colour and tags, the notes citing it).
-  - **Planned:** export to Word / Google Docs with a reference list.
+  - **Built:** **Export** a note to **Word** or **Google Docs**: citations in the style (real footnotes for note styles), the reference list of the works cited, links to notes as their titles in italics, tags as plain words. Google Docs go to `Qipu/Exportaciones/`.
 
 ### 3.8 Your files in Google Drive — **Built**
 The Qipu folder (name and place chosen the first time) holds:
@@ -109,6 +109,7 @@ The Qipu folder (name and place chosen the first time) holds:
 - pasted texts as **Markdown files**, next to the PDFs;
 - `Referencias/` (`References/`): one `@citekey.md` per reference or source with highlights, a comment or citing notes (details, the reference in the style, comment, highlights, notes);
 - `library.json`: the whole library as **CSL-JSON** (citekeys as ids), for Pandoc, Zotero and Obsidian;
+- `Exportaciones/` (`Exports/`): notes exported as **Google Docs**;
 - `Papelera/` (`Trash/`): files of items in Qipu's trash;
 - `Backup/`: daily **library backups** (§4.8).
 
@@ -162,7 +163,8 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it. Items can be dragged from the sidebar into a note.
 - **Collapsing** sections and list items (remembered per note in that browser). **Properties** under the title (id, dates, projects).
 - Right panel: **Info** (mentions, made from, details) and **Search** inside the note.
-- **Planned:** citing while writing (§3.7), export to Word / Google Docs with a reference list, version history screen.
+- **Citing with `@`** (§3.7): a picker for references, sources and highlights; citations shown in the style, with a card. **Export** to Word or Google Docs.
+- **Planned:** version history screen.
 
 ### 4.6 Matrices — **Built**
 A matrix is a note shown as a table, for qualitative analysis: everything about a theme, source by source.
@@ -192,10 +194,8 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 ## 5. Roadmap
 
 **Now / next (the writing side):**
-1. **Citing while writing** (§3.7), being built (keys, links, the `@` picker, citations shown in the style with their card, notes-only `[[ ]]`, Make note citing and the files in Drive done; next export to Word / Google Docs).
-2. **Export a note** to Word / Google Docs / Markdown, with citations in the chosen style and a reference list of the works cited.
-
-**Then:** canvases (§4.7).
+1. ~~Citing while writing and exporting a note~~ (§3.7), done 2026-12-15.
+2. **Canvases** (§4.7).
 
 **Before real research data goes in (must-do):**
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
@@ -240,7 +240,7 @@ src/
   lib/
     pdf/                  read text, process, find DOI/ISBN, read and write PDF annotations, file cache
     import/               BibTeX reader, Paperpile JSON, matching, the import run
-    export/               BibTeX writer, CSL-JSON
+    export/               BibTeX writer, CSL-JSON; a note as a document (noteDocument.ts) and as Word (noteDocx.ts, with the docx library)
     lookup/               CrossRef / OpenLibrary / Google Books
     citations.ts          citation engine (citeproc); citationStyles.ts lists the styles
     libraryBackup.ts      backup files and the restore plan

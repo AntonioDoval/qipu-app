@@ -117,6 +117,11 @@ export interface QipuData {
   readGoogleDoc(fileId: string): Promise<GoogleDocInfo & { markdown: string }>;
   /** A picked Doc as a PDF (Drive converts it). */
   googleDocPdf(fileId: string): Promise<Blob>;
+  /**
+   * A new Google Doc made from a Word file (a note exported), in the "Exportaciones" subfolder of the
+   * Qipu folder (made with `folderName` if missing). Its address, or null where there is no real Drive (the sample).
+   */
+  saveAsGoogleDoc(name: string, word: Blob, folderName: string): Promise<{ fileId: string; url: string | null }>;
   /** The first free citekey for this base: base, base+b, base+c… */
   freeCitekey(base: string): Promise<string>;
 

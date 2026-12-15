@@ -349,8 +349,12 @@ Mockup: `docs/design/mockup-citations.html`.
 - **Right panel:** **Cited** lists the works the note cites (with their keys), above **Mentions** (its other links).
 - **`[[` offers notes only, and Make note writes citations** (built 2026-12-15). Converting old notes with `[[Reference]]` or `qipu:annotation` links: dropped (2026-12-15; there were none to convert). Old `[[Reference]]` links still work.
 - **Files in Drive (built 2026-12-15):** `library.json` and one `@key.md` per annotated or cited work, kept up to date with the rest of the sync (see §10, *Files and your data*). Pandoc, Zotero and Obsidian's citation plugins read `library.json`; in Obsidian, `[[@mauss1925]]` opens the work's file.
-- **Planned:**
-  1. **Export** a note to Word (.docx) and Google Docs: citations in the chosen style (footnotes for note styles), a reference list of the works cited, and `[[links to notes]]` as the note's title in *italics*.
+- **Export (built 2026-12-15):** **Export** in the note's toolbar offers **Word (.docx)** (downloaded) and **Google Docs** (a new Doc in `Drive/Qipu/Exportaciones/`, `Exports/` in English; a message says where it is, with **Open**). Each export makes a new file; Qipu never changes a Doc it exported. The document has:
+  - the note's title (Word's *Title* style), then its text with headings, bold, italics, lists, quotes, tables, links to the web and code kept, all in Word's own styles (Times New Roman 12, black), so a template or a journal's style can restyle it;
+  - citations in the chosen style. In-text styles: "(Mauss, 1925, p. 81)", "Mauss (1925, p. 81)". Note styles (Chicago notes): a real **footnote** per citation, in full the first time a work is cited and short after (the style decides about *ibid.*); for `@key [p. 81]` the author stays in the sentence, in full the first time and by surname after;
+  - **References** (*Referencias*) at the end: the works cited, sorted and formatted by the style, with its hanging indent;
+  - `[[links to notes]]` as the note's title (or the shown text of `[[Title|text]]`) in *italics*; `#tags` as plain words (`#Tesis_grado` → "Tesis grado");
+  - a citation whose key matches nothing, written as it is (`[@nadie2000]`), so nothing is lost silently.
 
 ---
 

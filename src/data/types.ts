@@ -70,6 +70,8 @@ export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
 export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const;
 /** Names of the references subfolder inside the Qipu folder: one @citekey.md per annotated or cited work. */
 export const REFERENCE_FOLDER_NAMES = ['Referencias', 'References'] as const;
+/** Names of the subfolder for notes exported as Google Docs, inside the Qipu folder. */
+export const EXPORT_FOLDER_NAMES = ['Exportaciones', 'Exports'] as const;
 /** Qipu's trash folder, inside the Qipu folder: files of items in Qipu's trash wait there. */
 export const TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
 /** Library backups, inside the Qipu folder: one subfolder per backup (same name in every language). */
