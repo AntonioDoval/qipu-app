@@ -241,7 +241,7 @@ export function ItemDetails({
               onClick={() => void moveToTrash()}
               title={tLib('moveToTrash')}
               aria-label={tLib('moveToTrash')}
-              className="flex items-center rounded-md border border-dust bg-surface px-2 py-1 text-sage hover:border-danger hover:text-danger"
+              className="flex items-center rounded-md border border-dust bg-surface px-2 py-1 text-danger hover:border-danger"
             >
               <TrashIcon size={14} />
             </button>
