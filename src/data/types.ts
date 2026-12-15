@@ -68,18 +68,24 @@ export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
 
 /** Names of the notes subfolder inside the Qipu folder (one per language). */
 export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const;
+/** Names of the references subfolder inside the Qipu folder: one @citekey.md per annotated or cited work. */
+export const REFERENCE_FOLDER_NAMES = ['Referencias', 'References'] as const;
 /** Qipu's trash folder, inside the Qipu folder: files of items in Qipu's trash wait there. */
 export const TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
 /** Library backups, inside the Qipu folder: one subfolder per backup (same name in every language). */
 export const BACKUP_FOLDER_NAME = 'Backup';
 
 /**
- * What a Markdown copy in Drive holds (file over app): a note (in the "Notas" folder, editable in
- * Qipu) or a pasted text (next to the PDFs in the Qipu folder; read-only in Qipu, like a PDF).
+ * What a copy in Drive holds (file over app): a note (in the "Notas" folder, editable in Qipu), a
+ * pasted text (next to the PDFs in the Qipu folder; read-only in Qipu, like a PDF), a reference's
+ * file (@citekey.md in the "Referencias" folder: its details, highlights and the notes citing it), or
+ * the library itself (library.json, CSL-JSON, in the Qipu folder; its item id is "library").
+ * Qipu writes them; it never reads them back.
  */
-export type MarkdownCopyKind = 'note' | 'text';
+export type MarkdownCopyKind = 'note' | 'text' | 'reference' | 'library';
+export const MARKDOWN_COPY_KINDS: readonly MarkdownCopyKind[] = ['note', 'text', 'reference', 'library'];
 
-/** A note's or a pasted text's Markdown copy in the user's storage (Drive). */
+/** A file Qipu keeps in step in the user's storage (Drive): see MarkdownCopyKind. */
 export interface MarkdownCopy {
   fileId: string;
   kind: MarkdownCopyKind;

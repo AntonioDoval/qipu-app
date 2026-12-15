@@ -98,7 +98,8 @@ Everything marked on a text:
   - **Built:** sources have citekeys; a citation counts as a link (Mentions, the item's notes); a changed citekey is rewritten in the notes that cite it. **Type `@`** in a note (or the @ button) to search references, sources *and your highlights* (by author, title, citekey or the highlight's words): Enter inserts the citation, or for a highlight the quote with its citation (a block quote on an empty line); Shift+Enter the citation only; a citation next to another joins it (`[@a; @b]`).
   - **Built:** in the editor citations read in the chosen style, "(Mauss, 1925, p. 81)" or "Mauss (1925, p. 81)" (1925a / 1925b when needed); clicking one opens a card with the full reference, the page, the form, Open the text here (at the quoted highlight or the page), Details and Remove. The right panel lists the works **cited** in the note.
   - **Built:** `[[ ]]` offers notes only; Make note and New note from item write citations.
-  - **Planned:** `library.json` and a `References/@key.md` file per cited or annotated reference in Drive; export to Word / Google Docs with a reference list.
+  - **Built:** in Drive, `library.json` (CSL-JSON, for Pandoc, Zotero and Obsidian) and a `Referencias/@key.md` file per annotated or cited reference or source (its details, the reference in the style, the comment, the highlights with page, colour and tags, the notes citing it).
+  - **Planned:** export to Word / Google Docs with a reference list.
 
 ### 3.8 Your files in Google Drive — **Built**
 The Qipu folder (name and place chosen the first time) holds:
@@ -106,6 +107,8 @@ The Qipu folder (name and place chosen the first time) holds:
 - `textoplano/` (`plaintext/`): a **plain-text copy** of each PDF, with "— p. N —" marks;
 - `Notas/` (`Notes/`): every note as a **Markdown file** (title as file name, a small header with `qipu-id`, dates and projects); matrices as Markdown tables;
 - pasted texts as **Markdown files**, next to the PDFs;
+- `Referencias/` (`References/`): one `@citekey.md` per reference or source with highlights, a comment or citing notes (details, the reference in the style, comment, highlights, notes);
+- `library.json`: the whole library as **CSL-JSON** (citekeys as ids), for Pandoc, Zotero and Obsidian;
 - `Papelera/` (`Trash/`): files of items in Qipu's trash;
 - `Backup/`: daily **library backups** (§4.8).
 
@@ -175,7 +178,7 @@ A matrix is a note shown as a table, for qualitative analysis: everything about 
 A board of **cards** joined by **arrows**: text cards, item cards, annotation cards (quote + citation), matrix cards, web links, groups. Saved as **`.canvas`** files ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses). Shown in the + Add menu but not available yet.
 
 ### 4.8 Sync, backups and restore — **Built**
-- **Sync window** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. Notes' and pasted texts' Markdown copies are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
+- **Sync window** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. Notes', pasted texts' and references' Markdown files and `library.json` are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
 - **Library backups:** once a day (the first time Qipu opens) and with **Back up now**, a folder `Drive/Qipu/Backup/<date time>/` with `qipu.json` (the whole library: items, annotations, tags, projects, links…), `library.json` (CSL-JSON) and `library.bib` (BibTeX). The newest 14 are kept; older ones go to Drive's trash.
 - **Restore:** from a backup in Drive or a `qipu.json` on the computer. Qipu first shows what would come back; restoring **only adds what is missing** and never changes what is in the library.
 - **Idea:** a **Check files** pass (leftover files, items missing their file, duplicates). Two-way sync (editing the Markdown files elsewhere and bringing changes back).
@@ -189,7 +192,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 ## 5. Roadmap
 
 **Now / next (the writing side):**
-1. **Citing while writing** (§3.7), being built (keys, links, the `@` picker, citations shown in the style with their card, notes-only `[[ ]]` and Make note citing done; next the files in Drive).
+1. **Citing while writing** (§3.7), being built (keys, links, the `@` picker, citations shown in the style with their card, notes-only `[[ ]]`, Make note citing and the files in Drive done; next export to Word / Google Docs).
 2. **Export a note** to Word / Google Docs / Markdown, with citations in the chosen style and a reference list of the works cited.
 
 **Then:** canvases (§4.7).

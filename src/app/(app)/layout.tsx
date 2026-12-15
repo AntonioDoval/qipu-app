@@ -26,13 +26,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <LibraryProvider>
         <LibraryUIProvider>
           <UploadProvider>
-            <DriveSyncProvider>
-              <LibraryBackupProvider>
-                <CitationProvider>
+            <CitationProvider>
+              <DriveSyncProvider>
+                <LibraryBackupProvider>
                   <AppShell>{children}</AppShell>
-                </CitationProvider>
-              </LibraryBackupProvider>
-            </DriveSyncProvider>
+                </LibraryBackupProvider>
+              </DriveSyncProvider>
+            </CitationProvider>
           </UploadProvider>
         </LibraryUIProvider>
       </LibraryProvider>

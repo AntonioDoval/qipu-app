@@ -275,8 +275,11 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     },
     async writeMarkdownCopy(draft, existing) {
       if (!profile.storage) throw new StorageNotSetUpError();
-      const fileId = (existing && noteFiles.has(existing.fileId) ? existing.fileId : null) ?? newId();
-      const file = { fileId, kind: draft.kind, itemId: draft.itemId, name: draft.name, hash: draft.hash, trashed: draft.trashed, parents: [], content: draft.content };
+      const before = existing ? noteFiles.get(existing.fileId) : undefined;
+      const fileId = before?.fileId ?? newId();
+      // Same fingerprint: only the name or place changes (as in Drive, the text is not sent again).
+      const content = before && before.hash === draft.hash ? before.content : draft.content;
+      const file = { fileId, kind: draft.kind, itemId: draft.itemId, name: draft.name, hash: draft.hash, trashed: draft.trashed, parents: [], content };
       noteFiles.set(fileId, file);
       return withoutText(file);
     },

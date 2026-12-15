@@ -44,6 +44,7 @@ import {
   DataError,
   StorageNotSetUpError,
   NOTE_FOLDER_NAMES,
+  REFERENCE_FOLDER_NAMES,
   TRASH_FOLDER_NAMES,
   BACKUP_FOLDER_NAME,
   TEXT_FOLDER_NAMES,
@@ -237,7 +238,7 @@ export function createSupabaseData(
   // Drive access tokens come from our server (lib/google/driveAuth); tests can pass their own.
   const textFolders = new Map<string, { id: string; name: string }>();
   // The notes and trash subfolders, per Qipu folder, found once per session.
-  const qipuFolders = new Map<string, { notes?: string; trash?: string; backup?: string }>();
+  const qipuFolders = new Map<string, { notes?: string; references?: string; trash?: string; backup?: string }>();
   const driveToken = options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken());
   // `userId` is only passed by tests (their database has no sign-in service); the app asks Supabase.
   let userId: string | null = options.userId ?? null;
@@ -254,11 +255,11 @@ export function createSupabaseData(
    * A subfolder of the Qipu folder: the notes ("Notas"/"Notes") or Qipu's trash ("Papelera"/"Trash").
    * With a `create` name, a missing one is made; without, null.
    */
-  async function qipuFolder(token: string, root: string, which: 'notes' | 'trash' | 'backup', create: string | null): Promise<string | null> {
+  async function qipuFolder(token: string, root: string, which: 'notes' | 'references' | 'trash' | 'backup', create: string | null): Promise<string | null> {
     const known = qipuFolders.get(root) ?? {};
     qipuFolders.set(root, known);
     if (!known[which]) {
-      const names: readonly string[] = which === 'notes' ? NOTE_FOLDER_NAMES : which === 'trash' ? TRASH_FOLDER_NAMES : [BACKUP_FOLDER_NAME];
+      const names: readonly string[] = { notes: NOTE_FOLDER_NAMES, references: REFERENCE_FOLDER_NAMES, trash: TRASH_FOLDER_NAMES, backup: [BACKUP_FOLDER_NAME] }[which];
       known[which] = (await findFolder(token, root, [...names, ...(create ? [create] : [])]))?.id;
       if (!known[which] && create) known[which] = (await createFolder(token, create, root)).id;
     }
@@ -538,9 +539,16 @@ export function createSupabaseData(
       if (!profile.storage) throw new StorageNotSetUpError();
       const root = profile.storage.folderId;
       const token = await driveToken();
-      // Notes go to Notas, pasted texts next to the PDFs in the Qipu folder; both to Papelera while in Qipu's trash.
+      // Notes go to Notas, references to Referencias, pasted texts (next to the PDFs) and library.json
+      // to the Qipu folder; all to Papelera while their item is in Qipu's trash.
       const target = async () =>
-        draft.trashed ? (await qipuFolder(token, root, 'trash', names.trash))! : draft.kind === 'note' ? (await qipuFolder(token, root, 'notes', names.notes))! : root;
+        draft.trashed
+          ? (await qipuFolder(token, root, 'trash', names.trash))!
+          : draft.kind === 'note'
+            ? (await qipuFolder(token, root, 'notes', names.notes))!
+            : draft.kind === 'reference'
+              ? (await qipuFolder(token, root, 'references', names.references))!
+              : root;
 
       if (existing) {
         const sameText = existing.hash === draft.hash;

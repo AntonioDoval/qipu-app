@@ -4,6 +4,9 @@
 //   Notes → a Markdown copy each, in the "Notas"/"Notes" subfolder.
 //   Pasted texts → a Markdown copy each, in the Qipu folder itself, next to the PDFs, named like a
 //     PDF would be. Read-only in Qipu (a library item, like a PDF).
+//   References and sources with highlights, a comment or citing notes → @citekey.md each, in the
+//     "Referencias"/"References" subfolder (kept up to date once made).
+//   The library → library.json (CSL-JSON) in the Qipu folder.
 //   Labels → each PDF and .txt copy carries an invisible label with its item (see data/drive.ts).
 //   Trash → items in Qipu's trash have their files (Markdown copy, or PDF and its .txt copy) in the
 //     "Papelera"/"Trash" subfolder of the Qipu folder, and get them back where they were when restored.
@@ -12,14 +15,15 @@
 // written. Qipu never deletes these files.
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { getData, storedFileIds, StorageNotSetUpError, type Item, type MarkdownCopy } from '@/data';
+import { useLocale, useTranslations } from 'next-intl';
+import { getData, itemComment, storedFileIds, StorageNotSetUpError, type Annotation, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
-import { backupPlan, noteDraft, pastedTextDraft } from '@/lib/markdownCopies';
+import { backupPlan, copyKey, libraryDraft, noteDraft, noteFileName, pastedTextDraft, referenceDraft } from '@/lib/markdownCopies';
+import { useCitations } from '@/components/citation/CitationProvider';
+import { usePalette } from '@/components/reader/usePalette';
 import { useMatrixFiles } from '@/components/matrix/useMatrixFiles';
-import { isMatrix } from '@/lib/matrix';
 
 const AFTER_CHANGE_MS = 4000;
 
@@ -58,22 +62,42 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
   const tTypes = useTranslations('types');
   const [status, setStatus] = useState<BackupStatus>({ phase: 'waiting', files: 0, lastRun: null, error: null });
 
-  // What Drive holds, by item (null until listed once this session).
+  // What Drive holds, by kind and item (see copyKey; null until listed once this session).
   const files = useRef<Map<string, MarkdownCopy> | null>(null);
-  // The same, for screens (item id → Drive file id).
+  // The notes' and pasted texts' copies, for screens (item id → Drive file id).
   const [copies, setCopies] = useState<ReadonlyMap<string, string>>(new Map());
-  const publish = () => setCopies(new Map([...(files.current ?? new Map<string, MarkdownCopy>()).values()].map((f) => [f.itemId, f.fileId])));
+  const publish = () =>
+    setCopies(
+      new Map(
+        [...(files.current ?? new Map<string, MarkdownCopy>()).values()].filter((f) => f.kind === 'note' || f.kind === 'text').map((f) => [f.itemId, f.fileId]),
+      ),
+    );
   const running = useRef(false);
   const again = useRef(false);
   const blockedAt = useRef(0);
   const matrixFiles = useMatrixFiles();
+  const citations = useCitations();
+  const locale = useLocale();
+  const { palette } = usePalette();
+  // Formatted references, by style, language and item version (the style engine is quick, but not free).
+  const formatted = useRef(new Map<string, string | null>());
   // The latest library and labels, read when a run starts.
   const snapshot = () => ({
     lib,
-    names: { notes: t('notesFolder'), trash: t('trashFolder') },
+    names: { notes: t('notesFolder'), references: t('referencesFolder'), trash: t('trashFolder') },
     untitled: t('untitled'),
     typeLabel: (type: string) => (tTypes.has(type) ? tTypes(type) : type),
     matrix: matrixFiles,
+    headings: { comment: t('refComment'), highlights: t('refHighlights'), notes: t('refNotes') },
+    colorName: (slot: number) => palette[slot - 1]?.name?.trim() || t('colorN', { n: slot }),
+    // Until the style has loaded, reference files wait (a run follows once it has).
+    reference: citations.ready
+      ? async (item: Item) => {
+          const key = `${citations.style}|${locale}|${item.id}|${item.updatedAt}`;
+          if (!formatted.current.has(key)) formatted.current.set(key, (await citations.bibliography([item]))?.markdown ?? null);
+          return formatted.current.get(key) ?? null;
+        }
+      : null,
   });
   const latest = useRef(snapshot());
   useEffect(() => {
@@ -89,11 +113,12 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     running.current = true;
     const data = getData();
     try {
-      const { lib: l, names, untitled, typeLabel, matrix } = latest.current;
+      const { lib: l, names, untitled, typeLabel, matrix, headings, colorName, reference } = latest.current;
       if (!files.current || manual) {
-        files.current = new Map((await data.listMarkdownCopies()).map((f) => [f.itemId, f]));
+        files.current = new Map((await data.listMarkdownCopies()).map((f) => [copyKey(f), f]));
         publish();
       }
+      const held = files.current;
       const trashed = await data.listItems({ trash: true });
       const live = l.items.filter((i) => !i.deletedAt);
       const isText = (i: Item) => i.kind !== 'note' && i.contentSource === 'pasted';
@@ -103,20 +128,56 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
       const projectName = new Map(l.projects.map((p) => [p.id, p.name]));
       const projectsOf = (id: string) =>
         [...(l.facts.projectIdsByItem.get(id) ?? [])].map((p) => projectName.get(p)).filter((x): x is string => !!x);
-      const drafts = [
+      const tagsOf = (id: string) => (l.facts.tagPathsByItem.get(id) ?? []).filter(Boolean);
+      const drafts: MarkdownCopyDraft[] = [
         ...notes.map((n) => noteDraft(n, projectsOf(n.id), untitled, matrix)),
-        ...texts.map((i) =>
-          pastedTextDraft(i, { typeLabel: typeLabel(i.type), tags: (l.facts.tagPathsByItem.get(i.id) ?? []).filter(Boolean), projects: projectsOf(i.id) }),
-        ),
+        ...texts.map((i) => pastedTextDraft(i, { typeLabel: typeLabel(i.type), tags: tagsOf(i.id), projects: projectsOf(i.id) })),
       ];
-      // Files kept for items not in the trash: their PDF, or their Markdown copy once written.
+
+      // A reference file for each work with highlights, a comment or citing notes; one made before
+      // stays up to date, and follows its work into the trash folder unchanged.
+      if (reference) {
+        const marks = new Map<string, Annotation[]>();
+        for (const a of l.annotations) if (!a.deletedAt && a.text?.trim()) marks.set(a.itemId, [...(marks.get(a.itemId) ?? []), a]);
+        for (const item of [...live, ...trashed]) {
+          if (item.kind === 'note' || !item.citekey) continue;
+          const made = held.get(copyKey({ kind: 'reference', itemId: item.id }));
+          if (item.deletedAt) {
+            if (made) drafts.push({ kind: 'reference', itemId: item.id, name: made.name, content: '', hash: made.hash, trashed: true });
+            continue;
+          }
+          const citing = l.notesAbout(item.id);
+          if (!made && !marks.get(item.id)?.length && !itemComment(item) && !citing.length) continue;
+          drafts.push(
+            referenceDraft(
+              { ...item, citekey: item.citekey },
+              {
+                typeLabel: typeLabel(item.type),
+                tags: tagsOf(item.id),
+                projects: projectsOf(item.id),
+                reference: await reference(item),
+                highlights: (marks.get(item.id) ?? []).map((a) => ({
+                  annotation: a,
+                  color: colorName(a.color),
+                  tags: (l.tagPathsByAnnotation.get(a.id) ?? []).filter(Boolean),
+                })),
+                notes: citing.map((n) => noteFileName(n.title, untitled).slice(0, -3)),
+                headings,
+              },
+            ),
+          );
+        }
+      }
+      if (live.some((i) => i.kind !== 'note')) drafts.push(libraryDraft(live));
+
+      // Files kept for items not in the trash: their PDF, or their copies once written.
       const pdfs = live.filter(isPdf).length;
-      const countFiles = () => pdfs + drafts.filter((d) => !d.trashed && files.current?.has(d.itemId)).length;
-      const jobs = backupPlan(drafts, [...files.current.values()]);
+      const countFiles = () => pdfs + drafts.filter((d) => !d.trashed && held.has(copyKey(d))).length;
+      const jobs = backupPlan(drafts, [...held.values()]);
       setStatus((s) => ({ ...s, phase: 'running', files: countFiles(), error: null }));
       for (const { draft, existing } of jobs) {
         const written = await data.writeMarkdownCopy(draft, existing, names);
-        files.current.set(draft.itemId, written);
+        held.set(copyKey(draft), written);
         if (!existing || existing.fileId !== written.fileId) publish();
         setStatus((s) => ({ ...s, files: countFiles() }));
       }
@@ -169,17 +230,16 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads the latest values through a ref
   }, [folderId]);
 
-  // Once the library is loaded, and a few seconds after items, titles, tags, projects or the trash change
-  // (and annotations or their tags, when there are matrices: their tables follow them).
+  // Once the library is loaded, and a few seconds after items, titles, tags, projects, the trash,
+  // annotations, links, the colors' names or the citation style change (reference files and
+  // matrices' tables follow them).
   const ready = lib.status === 'ready';
-  const hasMatrices = lib.items.some((i) => isMatrix(i) && !i.deletedAt);
-  const matrixInputs = hasMatrices ? [lib.annotations, lib.annotationTags] : null;
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => void run(false), AFTER_CHANGE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads the latest values through a ref
-  }, [ready, lib.items, lib.projects, lib.itemProjects, lib.itemTags, lib.tags, matrixInputs?.[0], matrixInputs?.[1]]);
+  }, [ready, lib.items, lib.projects, lib.itemProjects, lib.itemTags, lib.tags, lib.annotations, lib.annotationTags, lib.links, palette, citations.ready, citations.style, locale]);
 
   return (
     <BackupContext.Provider value={{ status, runNow: () => void run(true), fileOf: (itemId) => copies.get(itemId) ?? null }}>

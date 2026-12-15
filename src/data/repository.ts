@@ -87,9 +87,9 @@ export interface QipuData {
   /**
    * Write a copy: create it (existing null) or update it in place — new text (only when the
    * fingerprint changed), new name, and into or out of the trash folder. Never deletes a file.
-   * `folderNames`: names for folders that do not exist yet ("Notas" / "Papelera" in Spanish).
+   * `folderNames`: names for folders that do not exist yet ("Notas" / "Referencias" / "Papelera" in Spanish).
    */
-  writeMarkdownCopy(draft: MarkdownCopyDraft, existing: MarkdownCopy | null, folderNames: { notes: string; trash: string }): Promise<MarkdownCopy>;
+  writeMarkdownCopy(draft: MarkdownCopyDraft, existing: MarkdownCopy | null, folderNames: { notes: string; references: string; trash: string }): Promise<MarkdownCopy>;
   /** Qipu's trash folder in the user's storage (null while it does not exist, or with no Qipu folder). */
   trashFolderId(): Promise<string | null>;
   /** The files directly in Qipu's trash folder (none while it does not exist). */

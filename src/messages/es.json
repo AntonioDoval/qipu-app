@@ -751,7 +751,7 @@
     "readingTitle": "Lectura",
     "readingText": "Resaltá en cinco colores con nombres propios, dibujá sobre la página, agregá comentarios. Cada resaltado es una cita que sabe de qué página viene.",
     "notesTitle": "Notas",
-    "notesText": "Markdown simple con [[enlaces]] y #etiquetas. Una nota hecha desde un pasaje lo cita, indica la página y enlaza de vuelta a él.",
+    "notesText": "Markdown simple con [[enlaces]], @citas y #etiquetas. Una nota hecha desde un pasaje lo cita, indica la página y enlaza de vuelta a él.",
     "filesTitle": "Tus archivos",
     "filesText": "Archivo antes que aplicación: tus PDF quedan en tu Google Drive, intactos; tus notas se copian ahí como archivos Markdown; las anotaciones se pueden escribir dentro del PDF. Tu trabajo no depende de Qipu.",
     "name": "Su nombre viene del khipu, el registro andino hecho con cuerdas anudadas."
@@ -810,6 +810,11 @@
   "backup": {
     "notesFolder": "Notas",
     "trashFolder": "Papelera",
+    "referencesFolder": "Referencias",
+    "refComment": "Comentario",
+    "refHighlights": "Resaltados",
+    "refNotes": "Notas que la citan",
+    "colorN": "Color {n}",
     "untitled": "Sin título"
   },
   "sync": {
@@ -822,7 +827,7 @@
     "never": "Todavía no",
     "running": "Sincronizando…",
     "files": "Archivos",
-    "filesHint": "PDF, textos pegados y notas, sin contar la papelera",
+    "filesHint": "PDF, textos pegados, notas, archivos de referencias y library.json, sin contar la papelera",
     "failed": "Falló la última sincronización: {message}",
     "syncNow": "Sincronizar ahora",
     "connect": "Conectar Drive",

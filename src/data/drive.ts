@@ -2,7 +2,7 @@
 // Qipu uses the `drive.file` permission: it only sees files and folders it created,
 // or that the user picked in Google's picker.
 
-import type { GoogleDocInfo, MarkdownCopyKind } from './types';
+import { MARKDOWN_COPY_KINDS, type GoogleDocInfo, type MarkdownCopyKind } from './types';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
@@ -224,8 +224,8 @@ export async function fileMd5(token: string, fileId: string): Promise<string | n
   return ((await res.json()) as { md5Checksum?: string }).md5Checksum ?? null;
 }
 
-// ── Markdown copies of notes and pasted texts (file over app) ────────────────
-// Each copy carries appProperties { qipu: 'note' | 'text', qipuId, qipuHash }, so Qipu finds its
+// ── Copies of notes, pasted texts, references and the library (file over app) ─
+// Each copy carries appProperties { qipu: 'note' | 'text' | 'reference' | 'library', qipuId, qipuHash }, so Qipu finds its
 // copies wherever they are in the Drive (drive.file only sees Qipu's own files) and knows which are
 // current.
 
@@ -241,20 +241,20 @@ export interface DriveCopy {
 type RawMarkdownCopy = { id: string; name: string; parents?: string[]; appProperties?: Record<string, string> };
 const toMarkdownCopy = (f: RawMarkdownCopy): DriveCopy => ({
   id: f.id,
-  kind: f.appProperties?.qipu === 'text' ? 'text' : 'note',
+  kind: MARKDOWN_COPY_KINDS.find((k) => k === f.appProperties?.qipu) ?? 'note',
   name: f.name,
   parents: f.parents ?? [],
   itemId: f.appProperties?.qipuId ?? '',
   hash: f.appProperties?.qipuHash ?? '',
 });
 
-/** Every copy Qipu made (of notes and pasted texts) that is not in Drive's own trash. */
+/** Every copy Qipu made (of notes, pasted texts, references and the library) that is not in Drive's own trash. */
 export async function listMarkdownCopies(token: string): Promise<DriveCopy[]> {
   const found: DriveCopy[] = [];
   let pageToken: string | undefined;
   do {
     const params = new URLSearchParams({
-      q: "(appProperties has { key='qipu' and value='note' } or appProperties has { key='qipu' and value='text' }) and trashed = false",
+      q: `(${MARKDOWN_COPY_KINDS.map((k) => `appProperties has { key='qipu' and value='${k}' }`).join(' or ')}) and trashed = false`,
       fields: 'nextPageToken, files(id,name,parents,appProperties)',
       pageSize: '1000',
       spaces: 'drive',
@@ -269,12 +269,15 @@ export async function listMarkdownCopies(token: string): Promise<DriveCopy[]> {
   return found;
 }
 
+/** library.json is JSON; every other copy is Markdown. */
+const copyMime = (kind: MarkdownCopyKind) => (kind === 'library' ? 'application/json' : 'text/markdown');
+
 /** Metadata and content in one request (Drive's multipart upload). */
-function multipart(metadata: object, content: string): { body: Blob; type: string } {
+function multipart(metadata: object, content: string, mime: string): { body: Blob; type: string } {
   const boundary = `qipu${Math.random().toString(36).slice(2)}`;
   const body = new Blob([
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
-    `--${boundary}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n`,
+    `--${boundary}\r\nContent-Type: ${mime}; charset=UTF-8\r\n\r\n`,
     content,
     `\r\n--${boundary}--`,
   ]);
@@ -287,8 +290,9 @@ const copyProperties = (c: CopyFields) => ({ qipu: c.kind, qipuId: c.itemId, qip
 /** A new copy in this folder. */
 export async function createMarkdownCopy(token: string, folderId: string, note: CopyFields & { content: string }): Promise<DriveCopy> {
   const { body, type } = multipart(
-    { name: note.name, mimeType: 'text/markdown', parents: [folderId], appProperties: copyProperties(note) },
+    { name: note.name, mimeType: copyMime(note.kind), parents: [folderId], appProperties: copyProperties(note) },
     note.content,
+    copyMime(note.kind),
   );
   const res = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name,parents,appProperties`, {
     method: 'POST',
@@ -323,7 +327,7 @@ export async function updateMarkdownCopy(
           body: JSON.stringify(metadata),
         })
       : await (async () => {
-          const { body, type } = multipart(metadata, note.content!);
+          const { body, type } = multipart(metadata, note.content!, copyMime(note.kind));
           params.set('uploadType', 'multipart');
           return fetch(`${UPLOAD}/files/${encodeURIComponent(fileId)}?${params}`, {
             method: 'PATCH',

@@ -751,7 +751,7 @@
     "readingTitle": "Reading",
     "readingText": "Highlight in five colors you name yourself, draw on the page, add comments. Every highlight is a quote that knows its page.",
     "notesTitle": "Notes",
-    "notesText": "Plain Markdown with [[links]] and #tags. A note made from a passage quotes it, cites the page and links back to it.",
+    "notesText": "Plain Markdown with [[links]], @citations and #tags. A note made from a passage quotes it, cites the page and links back to it.",
     "filesTitle": "Your files",
     "filesText": "File over app: your PDFs stay in your Google Drive, untouched; your notes are copied there as Markdown files; annotations can be written into the PDF. Your work does not depend on Qipu.",
     "name": "Named after the khipu, the Andean record kept in knotted cords."
@@ -810,6 +810,11 @@
   "backup": {
     "notesFolder": "Notes",
     "trashFolder": "Trash",
+    "referencesFolder": "References",
+    "refComment": "Comment",
+    "refHighlights": "Highlights",
+    "refNotes": "Notes that cite it",
+    "colorN": "Color {n}",
     "untitled": "Untitled"
   },
   "sync": {
@@ -822,7 +827,7 @@
     "never": "Not yet",
     "running": "Syncing…",
     "files": "Files",
-    "filesHint": "PDFs, pasted texts and notes, not counting the trash",
+    "filesHint": "PDFs, pasted texts, notes, reference files and library.json, not counting the trash",
     "failed": "The last sync failed: {message}",
     "syncNow": "Sync now",
     "connect": "Connect Drive",

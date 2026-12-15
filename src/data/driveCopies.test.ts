@@ -20,7 +20,9 @@ describe('notes and pasted texts as files in Google Drive (Google simulated)', (
       ['b', 'text', 'n-b', 'h1'],
     ]); // a file without Qipu's marks is ignored
     const first = new URL((fetchMock.mock.calls[0] as Call)[0]);
-    expect(first.searchParams.get('q')).toBe("(appProperties has { key='qipu' and value='note' } or appProperties has { key='qipu' and value='text' }) and trashed = false");
+    expect(first.searchParams.get('q')).toBe(
+      "(appProperties has { key='qipu' and value='note' } or appProperties has { key='qipu' and value='text' } or appProperties has { key='qipu' and value='reference' } or appProperties has { key='qipu' and value='library' }) and trashed = false",
+    );
     expect(new URL((fetchMock.mock.calls[1] as Call)[0]).searchParams.get('pageToken')).toBe('p2');
   });
 
@@ -36,6 +38,16 @@ describe('notes and pasted texts as files in Google Drive (Google simulated)', (
     expect(meta).toEqual({ name: 'Ayni.md', mimeType: 'text/markdown', parents: ['notes'], appProperties: { qipu: 'note', qipuId: 'n-new', qipuHash: 'h9' } });
     expect(body).toContain('\r\n\r\n---\nqipu-id: n-new\n---\n\nTexto\r\n--');
     expect(init.headers['Content-Type']).toMatch(/^multipart\/related; boundary=qipu/);
+  });
+
+  it('writes library.json as JSON', async () => {
+    const fetchMock = vi.fn(async () => json(raw('lib', { appProperties: { qipu: 'library', qipuId: 'library', qipuHash: 'h1' } })));
+    vi.stubGlobal('fetch', fetchMock);
+    const out = await createMarkdownCopy('tok', 'root', { kind: 'library', itemId: 'library', name: 'library.json', content: '[]\n', hash: 'h1' });
+    const body = await ((fetchMock.mock.calls[0] as unknown as Call)[1].body as Blob).text();
+    expect(JSON.parse(body.split('\r\n\r\n')[1].split('\r\n')[0]).mimeType).toBe('application/json');
+    expect(body).toContain('Content-Type: application/json; charset=UTF-8\r\n\r\n[]\n\r\n--');
+    expect(out.kind).toBe('library');
   });
 
   it('renames and moves to the trash folder without resending unchanged text', async () => {

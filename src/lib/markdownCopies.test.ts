@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { backupPlan, fingerprint, localStamp, noteDraft, noteFileName, noteMarkdown, pastedTextDraft, pastedTextMarkdown } from './markdownCopies';
+import {
+  backupPlan,
+  fingerprint,
+  libraryDraft,
+  localStamp,
+  noteDraft,
+  noteFileName,
+  noteMarkdown,
+  pastedTextDraft,
+  pastedTextMarkdown,
+  referenceDraft,
+  referenceMarkdown,
+  type ReferenceCopyContext,
+} from './markdownCopies';
 
 const note = {
   id: '5c0e1d2a-0000-4000-8000-000000000001',
@@ -99,5 +112,122 @@ describe('pasted texts as Markdown files', () => {
     const d = pastedTextDraft(pasted, { typeLabel: 'Diario de campo', tags: [], projects: [] });
     expect(d).toMatchObject({ kind: 'text', itemId: pasted.id, name: 'Diario de campo, feria dominical (marzo 2026)_2026.md', trashed: false });
     expect(pastedTextDraft({ ...pasted, deletedAt: '2026-12-08T18:00:00Z' }, { typeLabel: 'x', tags: [], projects: [] }).trashed).toBe(true);
+  });
+});
+
+const work = {
+  id: '9d8c7b6a-0000-4000-8000-000000000003',
+  kind: 'bibliography' as const,
+  type: 'article-journal',
+  title: 'Essai sur le don',
+  citekey: 'mauss1925',
+  csl: {
+    author: [{ family: 'Mauss', given: 'Marcel' }],
+    issued: { 'date-parts': [[1925]] },
+    'container-title': "L'Année sociologique",
+    DOI: '10.1000/don',
+    annote: 'Clave para el capítulo 2.',
+  },
+  deletedAt: null as string | null,
+};
+
+const mark = (over: Partial<ReferenceCopyContext['highlights'][number]['annotation']>) => ({
+  id: 'a',
+  kind: 'highlight' as const,
+  page: 81,
+  locator: null,
+  text: 'Le don n’est jamais gratuit',
+  quote: null,
+  createdAt: '2026-12-01T10:00:00Z',
+  ...over,
+});
+
+const refContext: ReferenceCopyContext = {
+  typeLabel: 'Artículo de revista',
+  tags: ['reciprocidad'],
+  projects: ['Tesis'],
+  reference: 'Mauss, M. (1925). Essai sur le don. *L’Année sociologique*.',
+  highlights: [
+    { annotation: mark({ id: 'b', page: 158, text: 'la triple obligation' }), color: 'Color 2', tags: [] },
+    { annotation: mark({ id: 'a', locator: 'p. 81' }), color: 'Argumento clave', tags: ['don', 'economía moral'] },
+    { annotation: mark({ id: 'c', kind: 'comment', page: 90, text: 'Comparar con Malinowski.' }), color: 'Color 1', tags: [] },
+    { annotation: mark({ id: 'd', kind: 'square', text: null }), color: 'Color 3', tags: [] },
+  ],
+  notes: ['Ayni y don', 'Capítulo 2'],
+  headings: { comment: 'Comentario', highlights: 'Resaltados', notes: 'Notas que la citan' },
+};
+
+describe('reference files', () => {
+  it('holds the details, the reference, the comment, the highlights in reading order and the citing notes', () => {
+    expect(referenceMarkdown(work, refContext)).toBe(
+      '---\n' +
+        `qipu-id: ${work.id}\n` +
+        'citekey: mauss1925\n' +
+        'title: Essai sur le don\n' +
+        'type: Artículo de revista\n' +
+        'authors:\n  - "Mauss, Marcel"\n' +
+        'date: 1925\n' +
+        'container: "L\'Année sociologique"\n' +
+        'doi: "10.1000/don"\n' +
+        'tags:\n  - reciprocidad\n' +
+        'projects:\n  - Tesis\n' +
+        '---\n\n' +
+        '# Essai sur le don\n\n' +
+        'Mauss, M. (1925). Essai sur le don. *L’Année sociologique*.\n\n' +
+        '## Comentario\n\nClave para el capítulo 2.\n\n' +
+        '## Resaltados\n\n' +
+        '> Le don n’est jamais gratuit\n\n— p. 81 · Argumento clave · #don #economía_moral\n\n' +
+        'Comparar con Malinowski.\n— p. 90 · Color 1\n\n' +
+        '> la triple obligation\n\n— p. 158 · Color 2\n\n' +
+        '## Notas que la citan\n\n- [[Ayni y don]]\n- [[Capítulo 2]]\n',
+    );
+  });
+
+  it('leaves out empty sections, and orders pasted-text highlights by their place in the text', () => {
+    const md = referenceMarkdown(
+      { ...work, csl: {} },
+      {
+        ...refContext,
+        tags: [],
+        projects: [],
+        reference: null,
+        notes: [],
+        highlights: [
+          { annotation: mark({ id: 'y', page: null, text: 'segundo', quote: { exact: 'segundo', prefix: '', suffix: '', start: 40 } }), color: 'Color 1', tags: [] },
+          { annotation: mark({ id: 'x', page: null, text: 'primero', quote: { exact: 'primero', prefix: '', suffix: '', start: 3 } }), color: 'Color 1', tags: [] },
+        ],
+      },
+    );
+    expect(md).not.toMatch(/authors|tags|projects|Comentario|Notas que/);
+    expect(md).toContain('# Essai sur le don\n\n## Resaltados\n\n> primero\n\n— Color 1\n\n> segundo\n\n— Color 1\n');
+  });
+
+  it('is named after the citekey and follows the work into the trash', () => {
+    expect(referenceDraft(work, refContext)).toMatchObject({ kind: 'reference', itemId: work.id, name: '@mauss1925.md', trashed: false });
+    expect(referenceDraft({ ...work, deletedAt: '2026-12-08T18:00:00Z' }, refContext).trashed).toBe(true);
+  });
+
+  it('does not mix up a pasted text’s copy with its reference file', () => {
+    const text = pastedTextDraft(pasted, { typeLabel: 'Diario de campo', tags: [], projects: [] });
+    const ref = referenceDraft({ ...work, id: pasted.id }, refContext);
+    const file = { fileId: 'f-text', kind: text.kind, itemId: text.itemId, name: text.name, hash: text.hash, trashed: false, parents: [] };
+    expect(backupPlan([text, ref], [file]).map((p) => [p.draft.kind, p.existing])).toEqual([['reference', null]]);
+  });
+});
+
+describe('library.json', () => {
+  it('lists every reference and source not in the trash as CSL-JSON, by citekey', () => {
+    const d = libraryDraft([
+      { ...work },
+      { ...work, id: 'n', kind: 'note' as const, type: 'note', citekey: null },
+      { ...work, id: 't', citekey: 'gone2020', deletedAt: '2026-12-01T00:00:00Z' },
+      { ...work, id: 's', kind: 'source' as const, type: 'interview', title: 'Entrevista', citekey: 'donar2026', csl: {} },
+    ]);
+    expect(d).toMatchObject({ kind: 'library', itemId: 'library', name: 'library.json', trashed: false });
+    const list = JSON.parse(d.content) as { id: string; type: string; title: string }[];
+    expect(list.map((i) => [i.id, i.type, i.title])).toEqual([
+      ['donar2026', 'interview', 'Entrevista'],
+      ['mauss1925', 'article-journal', 'Essai sur le don'],
+    ]);
   });
 });

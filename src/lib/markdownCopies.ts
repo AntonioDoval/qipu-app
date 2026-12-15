@@ -19,8 +19,17 @@
 // header carries them: qipu-id, title, type, authors and date (when set), created, updated, and
 // tags and projects (when it has any), google-doc (the Doc's address) when it came from one, and
 // comment (the person's general comment on it) when it has one.
+//
+// A reference or source that has highlights, a comment or is cited by a note gets @citekey.md in
+// Qipu/Referencias (once made, it is kept up to date): its details as properties, the reference in
+// the person's citation style, the comment, the highlights and comments with page, color and #tags,
+// and the notes that cite it as [[links]]. Obsidian finds it as [[@mauss1925]].
+//
+// The library (every reference and source) is library.json in the Qipu folder: CSL-JSON, with the
+// citekey as id, the file Pandoc, Zotero and Obsidian's citation plugins read.
 
-import { itemComment, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
+import { itemComment, type Annotation, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
+import { cslItem } from './export/csl';
 import { isMatrix, matrixSettings, matrixYaml } from './matrix';
 import { storedFileName } from './fileName';
 import { docsUrl, googleDocLink } from './googleDocs';
@@ -176,12 +185,107 @@ export function pastedTextDraft(item: PastedText, ctx: PastedTextContext): Markd
   return { kind: 'text', itemId: item.id, name, content, hash: fingerprint(content), trashed: !!item.deletedAt };
 }
 
+export type ReferenceForCopy = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'citekey' | 'deletedAt'>;
+
+/** One highlight or comment, as it goes in a reference's file. */
+export interface ReferenceHighlight {
+  annotation: Pick<Annotation, 'id' | 'kind' | 'page' | 'locator' | 'text' | 'quote' | 'createdAt'>;
+  /** The color's name ("Key argument", or "Color 2" when it has none). */
+  color: string;
+  tags: string[];
+}
+
+export interface ReferenceCopyContext {
+  /** The type as the person sees it ("Artículo de revista", "Entrevista"…). */
+  typeLabel: string;
+  tags: string[];
+  projects: string[];
+  /** The reference in the person's citation style, as Markdown; null when the style cannot make it. */
+  reference: string | null;
+  highlights: ReferenceHighlight[];
+  /** The notes that cite it, by file name (without ".md"), so the [[links]] open them in Obsidian. */
+  notes: string[];
+  /** Section headings, in the person's language. */
+  headings: { comment: string; highlights: string; notes: string };
+}
+
+/** "@mauss1925.md". */
+export const referenceFileName = (citekey: string) => `@${citekey}.md`;
+
+/** Reading order: by page, then by place in the text, then by when it was made. */
+function readingOrder(a: ReferenceHighlight['annotation'], b: ReferenceHighlight['annotation']): number {
+  const page = (x: typeof a) => x.page ?? 0;
+  const at = (x: typeof a) => x.quote?.start ?? Number.MAX_SAFE_INTEGER;
+  return page(a) - page(b) || at(a) - at(b) || a.createdAt.localeCompare(b.createdAt);
+}
+
+/** "#Tesis_grado/don": as tags are written in notes (no spaces, which Obsidian reads too). */
+const hashTag = (path: string) => `#${path.trim().replace(/\s+/g, '_')}`;
+
+export function referenceMarkdown(item: ReferenceForCopy, ctx: ReferenceCopyContext): string {
+  const sorted = (list: string[]) => [...list].sort((a, b) => a.localeCompare(b));
+  const people = [...(item.csl.author ?? []), ...(item.csl.editor ?? [])].map(personName).filter(Boolean);
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const header = [
+    ...field('qipu-id', item.id, true),
+    ...field('citekey', item.citekey ?? ''),
+    ...field('title', item.title),
+    ...field('type', ctx.typeLabel),
+    ...field('authors', people),
+    ...field('date', itemDate(item), true),
+    ...field('container', text(item.csl['container-title'])),
+    ...field('doi', text(item.csl.DOI)),
+    ...field('url', text(item.csl.URL)),
+    ...field('tags', sorted(ctx.tags)),
+    ...field('projects', sorted(ctx.projects)),
+  ];
+  const parts: string[] = [`# ${item.title.replace(/\s+/g, ' ').trim()}`];
+  if (ctx.reference?.trim()) parts.push(ctx.reference.trim());
+  const comment = itemComment(item);
+  if (comment) parts.push(`## ${ctx.headings.comment}`, comment.replace(/\r\n?/g, '\n'));
+  const marks = ctx.highlights.filter((h) => h.annotation.text?.trim()).sort((a, b) => readingOrder(a.annotation, b.annotation));
+  if (marks.length) {
+    parts.push(`## ${ctx.headings.highlights}`);
+    for (const h of marks) {
+      const words = h.annotation.text!.trim().replace(/\r\n?/g, '\n');
+      const place = h.annotation.locator?.trim() || (h.annotation.page !== null ? `p. ${h.annotation.page}` : '');
+      const about = [place, h.color, [...h.tags].sort((a, b) => a.localeCompare(b)).map(hashTag).join(' ')].filter(Boolean).join(' · ');
+      // A highlight is a quotation; a comment is the person's own words.
+      const body = h.annotation.kind === 'comment' ? words : words.split('\n').map((l) => (l ? `> ${l}` : '>')).join('\n');
+      parts.push(about ? `${body}\n${h.annotation.kind === 'comment' ? '' : '\n'}— ${about}` : body);
+    }
+  }
+  if (ctx.notes.length) parts.push(`## ${ctx.headings.notes}`, sorted(ctx.notes).map((n) => `- [[${n}]]`).join('\n'));
+  return withHeader(header, parts.join('\n\n'));
+}
+
+export function referenceDraft(item: ReferenceForCopy & { citekey: string }, ctx: ReferenceCopyContext): MarkdownCopyDraft {
+  const content = referenceMarkdown(item, ctx);
+  return { kind: 'reference', itemId: item.id, name: referenceFileName(item.citekey), content, hash: fingerprint(content), trashed: !!item.deletedAt };
+}
+
+/** The library's item id and file name. */
+export const LIBRARY_FILE = { itemId: 'library', name: 'library.json' } as const;
+
+/** library.json: every reference and source not in the trash, as CSL-JSON (id = citekey), in a steady order. */
+export function libraryDraft(items: Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'citekey' | 'deletedAt'>[]): MarkdownCopyDraft {
+  const list = items
+    .filter((i) => i.kind !== 'note' && !i.deletedAt)
+    .map((i) => cslItem(i, i.citekey ?? i.id))
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const content = `${JSON.stringify(list, null, 2)}\n`;
+  return { kind: 'library', itemId: LIBRARY_FILE.itemId, name: LIBRARY_FILE.name, content, hash: fingerprint(content), trashed: false };
+}
+
+/** Copies are told apart by kind and item: a pasted text has its own copy and, once annotated, a reference file. */
+export const copyKey = (c: Pick<MarkdownCopy, 'kind' | 'itemId'>) => `${c.kind}:${c.itemId}`;
+
 /** The copies to write: missing ones, and those whose text, name or place (trash or not) is out of date. */
 export function backupPlan(drafts: MarkdownCopyDraft[], files: MarkdownCopy[]): { draft: MarkdownCopyDraft; existing: MarkdownCopy | null }[] {
   const byItem = new Map<string, MarkdownCopy>();
-  // If an item somehow has two copies, keep using the first one found.
-  for (const f of files) if (!byItem.has(f.itemId)) byItem.set(f.itemId, f);
+  // If an item somehow has two copies of a kind, keep using the first one found.
+  for (const f of files) if (!byItem.has(copyKey(f))) byItem.set(copyKey(f), f);
   return drafts
-    .map((draft) => ({ draft, existing: byItem.get(draft.itemId) ?? null }))
+    .map((draft) => ({ draft, existing: byItem.get(copyKey(draft)) ?? null }))
     .filter(({ draft, existing }) => !existing || existing.hash !== draft.hash || existing.name !== draft.name || existing.trashed !== draft.trashed);
 }
