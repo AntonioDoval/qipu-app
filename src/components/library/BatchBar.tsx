@@ -20,6 +20,7 @@ import { tagLabel, toTagPath } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
 import { DownloadButton } from './DownloadButton';
+import { ConfirmTrash } from './ConfirmTrash';
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -38,6 +39,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
   const uploads = useUploads();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [askTrash, setAskTrash] = useState(false);
   const citations = useCitations();
   const tStyle = useTranslations('citationStyles');
 
@@ -197,7 +199,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
             <Download size={14} /> {t('exportBibtex')}
           </button>
 
-          <button type="button" disabled={busy} onClick={() => void trash()} className={`${button} text-danger`}>
+          <button type="button" disabled={busy} onClick={() => setAskTrash(true)} className={`${button} text-danger`}>
             <TrashIcon size={14} /> {t('trash')}
           </button>
         </>
@@ -205,6 +207,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
       <button type="button" onClick={onClear} aria-label={t('clear')} title={t('clear')} className="ml-auto rounded-md p-1 text-sage hover:bg-sand hover:text-ink">
         <X size={15} />
       </button>
+      {askTrash && <ConfirmTrash items={items} onConfirm={trash} onClose={() => setAskTrash(false)} />}
     </div>
   );
 }

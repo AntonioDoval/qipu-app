@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { ArrowLeft, Download, MessageSquare, Plus, Search, X } from '@/components/ui/icons';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -67,6 +68,7 @@ const ROW_KINDS: ItemKind[] = ['source', 'bibliography'];
 export function MatrixView({ id }: { id: string }) {
   const t = useTranslations('matrix');
   const tNote = useTranslations('note');
+  const tCommon = useTranslations('common');
   const locale = useLocale();
   const lib = useLibrary();
   const files = useMatrixFiles();
@@ -77,6 +79,7 @@ export function MatrixView({ id }: { id: string }) {
   const [missing, setMissing] = useState(false);
   const [title, setTitle] = useState('');
   const [settings, setSettings] = useState<MatrixSettings | null>(null);
+  const [askComment, setAskComment] = useState<MatrixComment | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [tab, setTab] = useState<'filters' | 'info'>('filters');
   const [now, setNow] = useState(() => new Date());
@@ -497,7 +500,7 @@ export function MatrixView({ id }: { id: string }) {
                         {item ? matrixRowLabel(item) : t('goneSource')} · {columnLabel(settings, c.column, t('unnamedSearch'))}
                       </span>
                     </span>
-                    <button type="button" onClick={() => dropComment(c)} aria-label={t('deleteComment')} title={t('deleteComment')} className="rounded p-0.5 text-stone hover:text-ink">
+                    <button type="button" onClick={() => setAskComment(c)} aria-label={t('deleteComment')} title={t('deleteComment')} className="rounded p-0.5 text-stone hover:text-ink">
                       <X size={13} />
                     </button>
                   </li>
@@ -507,6 +510,17 @@ export function MatrixView({ id }: { id: string }) {
           </section>
         )}
       </div>
+      {askComment && (
+        <ConfirmDelete
+          title={t('deleteCommentTitle')}
+          action={tCommon('delete')}
+          sure={t('deleteCommentSure')}
+          onConfirm={() => dropComment(askComment)}
+          onClose={() => setAskComment(null)}
+        >
+          <p className="border-l-2 border-dust pl-3 text-[13.5px] italic">{askComment.text}</p>
+        </ConfirmDelete>
+      )}
     </ViewWithPanel>
   );
 }

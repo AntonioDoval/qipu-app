@@ -186,7 +186,7 @@ The result is always shown for checking before saving. Only bibliographic clues 
 ### Right panel
 Tabs: **Info · Annotations · Search**.
 - **Info:** metadata, tags, projects, links/backlinks, and **Notes on this text**: every note that mentions the item with `[[…]]` (newest first), with **+ New note** (decided 2026-12-06).
-- **Info buttons** (decided 2026-12-15, every kind of item): Open, Edit details, Download (Export for notes), Import annotations from the PDF, Open in Drive, and a bin button that moves the item to the trash (it replaced the *Move to trash* link at the bottom).
+- **Info buttons** (decided 2026-12-15, every kind of item): Open, Edit details, Download (Export for notes), Import annotations from the PDF, Open in Drive, and a bin button that moves the item to the trash after asking twice (it replaced the *Move to trash* link at the bottom).
 - **Comment** (decided 2026-12-09): every source and bibliography item has one general comment, a section of Info (also in the Library's details panel and on the page of a reference without a PDF). Plain text, saved when you click away, searchable from the library search. It is stored as the reference's CSL `annote` field, so it travels in CSL-JSON and BibTeX (`annote`), appears in pasted texts' `.md` copy, and **Download annotated PDF** writes it as a sticky note (Text annotation) at the top left of page 1, which any PDF reader shows. The PDF in Drive is never changed.
 - **Annotations:** every highlight / shape / drawing / comment, filterable by color (and color name). Clicking one scrolls the page to it, and the reverse. Tick several → "Note from these".
 - **Search:** search within this text; clicking a hit jumps to it and selects it, so 1–5 highlights it.
@@ -199,7 +199,7 @@ Tabs: **Info · Annotations · Search**.
 - **Comments are annotations** (decided 2026-12-06): click the page with **Text** (words shown on the page) or **Comment** (an icon; the words are read in the Annotations panel). Same thing underneath, switchable in the popover. Movable by dragging, recolor, tags, delete. An empty comment disappears when closed. Esc returns to Select. Pen must work with a stylus later (pointer events).
 - **Shapes and pen work on PDFs only**, not on pasted text.
 - **Clicking an annotation:** change color · tags · **Make note** · copy (with citation) · delete.
-- Cmd+Z undoes. Every delete shows an Undo message.
+- Cmd+Z undoes. Every delete asks twice first (see *Deleting asks twice*) and then shows an Undo message.
 - **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
 - **Annotations have only their own tags** (decided 2026-12-10; they no longer inherit their item's tags, see §7).
 - **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations ("Note from these"). The note opens in the note editor; nothing is edited inside the reader. (No matrix from the reader, decided 2026-12-14; a canvas option may come with canvases; §7 B.)
@@ -373,6 +373,11 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 - **Kind colors, a little stronger:** Bibliography blue, Source green, Note violet (tokens `kindBibliography`, `kindSource`, `kindNote`).
 - **Dark theme prepared, not on:** every color token also has a dark value (`C_DARK` in `tokens.ts`), written as CSS variables under `:root[data-theme="dark"]`. Turning it on later = setting that attribute (and a switch in Settings).
 
+### Deleting asks twice (decided 2026-12-15)
+- **Every delete button asks twice**, in one dialog: the first step says what will go (the highlight's words, how many items…) and offers the red button; pressing it shows **Are you sure?** and a second red button (**Yes, move to the trash**, **Yes, delete**…), which is the only one that deletes. The second button stays inactive for half a second, so a double-click on the first one does not delete. Cancel or Esc closes it at either step.
+- It covers: the bin in the Info panel, **Move to trash** in the row ⋯ menu and the selection bar, **Empty trash**, deleting a highlight (× in the Annotations list, the popover, several ticked), a matrix comment that lost its cell, and (already before) tags, projects and **Clear all data**.
+- Not a delete button, so not asked: removing a tag from an item, a column or row from a matrix, a work from a citation (that edits the note's text, ⌘Z undoes it); the eraser tool; an empty comment disappearing when closed.
+
 ### Tooling and process
 - Next.js 16 (not 14 as the old handoff said). Upgrade to the versions Next 16 expects (React 19, ESLint 9 flat config). Remove `legacy-peer-deps`. Rename `middleware.ts` → `proxy.ts`.
 - Every push runs a GitHub check: type-check, lint, build, and all migrations on a throwaway Postgres.
@@ -445,7 +450,7 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 - **Note version history** with restore.
 - Two tabs editing the same note: detect it and warn instead of overwriting.
 - Trash keeps items until you empty it (nothing is purged on its own yet; later, perhaps after 30 days). Qipu never deletes a Drive file unless you explicitly ask.
-- **Empty trash** (decided 2026-12-08): a button in the Trash view, greyed out when it is empty. It asks once, saying how many items go. The items leave Qipu for good, with their annotations, tags, links and places in projects. Their files (PDF, `.txt` and `.md` copies) go to **Google Drive's own trash**, where Google keeps them 30 days, so they can still be recovered from Drive; a file still used by an item outside the trash stays. While it works, the dialog shows how many files have gone to Drive's trash ("34 of 210"); several files are moved at once, a file already deleted in Drive counts as done, and a request that hangs is given up after 30 seconds. If Drive is not connected, nothing is removed and Qipu says to connect it first. Files Drive refuses to move stay in `Papelera`, and Qipu says how many.
+- **Empty trash** (decided 2026-12-08): a button in the Trash view, greyed out when it is empty. It asks twice (see *Deleting asks twice*), saying how many items go. The items leave Qipu for good, with their annotations, tags, links and places in projects. Their files (PDF, `.txt` and `.md` copies) go to **Google Drive's own trash**, where Google keeps them 30 days, so they can still be recovered from Drive; a file still used by an item outside the trash stays. While it works, the dialog shows how many files have gone to Drive's trash ("34 of 210"); several files are moved at once, a file already deleted in Drive counts as done, and a request that hangs is given up after 30 seconds. If Drive is not connected, nothing is removed and Qipu says to connect it first. Files Drive refuses to move stay in `Papelera`, and Qipu says how many.
 - The Trash view has **Open the Trash folder in Drive** and **Empty trash** at the top right (the first greyed out until that folder exists), in place of a link back to the library (decided 2026-12-08).
 
 ---

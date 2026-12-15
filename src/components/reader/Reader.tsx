@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { Highlighter, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
 import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -104,7 +105,8 @@ export function Reader({ item }: { item: Item }) {
   const [noteLinks, setNoteLinks] = useState<Map<string, string[]>>(new Map());
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   /** Two-click delete in the Annotations list: the id waiting for "Delete?" (or 'batch'). */
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  // Highlights waiting for the two-step delete confirmation.
+  const [askDelete, setAskDelete] = useState<Annotation[] | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [annQuery, setAnnQuery] = useState('');
   /** A comment just placed on the page: its box opens ready to type. */
@@ -473,7 +475,6 @@ export function Reader({ item }: { item: Item }) {
   };
 
   const remove = async (a: Annotation) => {
-    setConfirmDelete(null);
     setTicked((set) => toggleIn(set, a.id, false));
     setOpen(null);
     setSelectedId(null);
@@ -493,7 +494,6 @@ export function Reader({ item }: { item: Item }) {
 
   const removeMany = async (ids: string[]) => {
     const gone = annotations.filter((a) => ids.includes(a.id));
-    setConfirmDelete(null);
     setTicked(new Set());
     setOpen(null);
     setSelectedId(null);
@@ -639,16 +639,14 @@ export function Reader({ item }: { item: Item }) {
               <button type="button" onClick={() => void newNote([...ticked])} title={t('noteOnTheseFull', { count: ticked.size })} className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline">
                 <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
               </button>
-              {confirmDelete === 'batch' ? (
-                <button type="button" onClick={() => void removeMany([...ticked])} className="ml-auto rounded bg-danger px-2 py-0.5 text-[12px] text-paper hover:opacity-90">
-                  {t('deleteConfirmMany', { count: ticked.size })}
-                </button>
-              ) : (
-                <button type="button" onClick={() => setConfirmDelete('batch')} className="ml-auto flex items-center gap-1 text-danger hover:underline">
-                  <TrashIcon size={12} /> {t('deleteMany', { count: ticked.size })}
-                </button>
-              )}
-              <button type="button" onClick={() => (setTicked(new Set()), setConfirmDelete(null))} aria-label={t('clearTicks')} className="text-stone hover:text-ink">
+              <button
+                type="button"
+                onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
+                className="ml-auto flex items-center gap-1 text-danger hover:underline"
+              >
+                <TrashIcon size={12} /> {t('deleteMany', { count: ticked.size })}
+              </button>
+              <button type="button" onClick={() => setTicked(new Set())} aria-label={t('clearTicks')} className="text-stone hover:text-ink">
                 <X size={13} />
               </button>
             </div>
@@ -699,7 +697,6 @@ export function Reader({ item }: { item: Item }) {
                       type="checkbox"
                       checked={ticked.has(a.id)}
                       onChange={() => {
-                        setConfirmDelete(null);
                         setTicked((set) => {
                           const next = new Set(set);
                           if (next.has(a.id)) next.delete(a.id);
@@ -760,28 +757,16 @@ export function Reader({ item }: { item: Item }) {
                         </span>
                       </span>
                     </div>
-                    {/* Delete: × then a confirmation, both in place */}
-                    {confirmDelete === a.id ? (
-                      <button
-                        type="button"
-                        onClick={() => void remove(a)}
-                        onBlur={() => setConfirmDelete(null)}
-                        autoFocus
-                        className="absolute right-1 top-1 rounded bg-danger px-1.5 py-0.5 text-[11px] text-paper shadow hover:opacity-90"
-                      >
-                        {t('deleteConfirm')}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(a.id)}
-                        aria-label={t('deleteOne', { text: (a.text ?? '').slice(0, 40) })}
-                        title={t('delete')}
-                        className="absolute right-1 top-1 rounded p-0.5 text-stone opacity-0 hover:bg-sand hover:text-danger focus:opacity-100 group-hover/ann:opacity-100"
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
+                    {/* Delete: × opens the two-step confirmation */}
+                    <button
+                      type="button"
+                      onClick={() => setAskDelete([a])}
+                      aria-label={t('deleteOne', { text: (a.text ?? '').slice(0, 40) })}
+                      title={t('delete')}
+                      className="absolute right-1 top-1 rounded p-0.5 text-stone opacity-0 hover:bg-sand hover:text-danger focus:opacity-100 group-hover/ann:opacity-100"
+                    >
+                      <X size={13} />
+                    </button>
                   </li>
                 );
               })}
@@ -1083,9 +1068,24 @@ export function Reader({ item }: { item: Item }) {
             setOpen(null);
             router.push(`/item/${id}`);
           }}
-          onDelete={() => void remove(openAnnotation)}
+          onDelete={() => setAskDelete([openAnnotation])}
           onClose={closeOpen}
         />
+      )}
+
+      {askDelete && (
+        <ConfirmDelete
+          title={t('deleteTitle', { count: askDelete.length })}
+          action={t('delete')}
+          sure={t('deleteSure')}
+          onConfirm={() => (askDelete.length === 1 ? remove(askDelete[0]!) : removeMany(askDelete.map((x) => x.id)))}
+          onClose={() => setAskDelete(null)}
+        >
+          {askDelete.length === 1 && askDelete[0]!.text && (
+            <p className="line-clamp-3 border-l-2 border-dust pl-3 text-[13.5px] italic">{askDelete[0]!.text}</p>
+          )}
+          <p className="text-[13.5px]">{t('deleteWhat', { count: askDelete.length })}</p>
+        </ConfirmDelete>
       )}
 
       {pageSetup && (

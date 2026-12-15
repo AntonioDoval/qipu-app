@@ -22,6 +22,7 @@ import { DownloadButton } from './DownloadButton';
 import { canDownload } from './useDownload';
 import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
+import { ConfirmTrash } from './ConfirmTrash';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
@@ -97,6 +98,7 @@ export function ItemDetails({
     }
   };
   const [editing, setEditing] = useState(false);
+  const [askTrash, setAskTrash] = useState(false);
   const needsProcessing = item.contentSource === 'drive_pdf' && !!item.drive && !isProcessed(item);
   const busy = uploads.processing.has(item.id);
 
@@ -238,7 +240,7 @@ export function ItemDetails({
             )}
             <button
               type="button"
-              onClick={() => void moveToTrash()}
+              onClick={() => setAskTrash(true)}
               title={tLib('moveToTrash')}
               aria-label={tLib('moveToTrash')}
               className="flex items-center rounded-md border border-dust bg-surface px-2 py-1 text-danger hover:border-danger"
@@ -248,6 +250,7 @@ export function ItemDetails({
           </div>
         )}
         {editing && <EditDetailsDialog item={item} onClose={() => setEditing(false)} />}
+        {askTrash && <ConfirmTrash items={[item]} onConfirm={moveToTrash} onClose={() => setAskTrash(false)} />}
       </section>
 
       {isNote && datesList}

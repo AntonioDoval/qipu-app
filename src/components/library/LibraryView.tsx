@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ArrowDown, ArrowLeft, ArrowUp, BibliographyIcon, CanvasIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, MatrixIcon, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, TrashIcon, X } from '@/components/ui/icons';
 import { Loading } from '@/components/ui/Loading';
-import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -32,6 +31,8 @@ import { FILTER_KINDS, FilterPanel, useKindTypes } from './FilterPanel';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
+import { ConfirmTrash } from './ConfirmTrash';
+import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { ImportDialog } from '@/components/import/ImportDialog';
 import { useDates, useTypeLabel } from './labels';
@@ -92,6 +93,7 @@ export function LibraryView() {
   const actions = useItemActions();
   const tagColor = useTagColor();
   const [editing, setEditing] = useState<Item | null>(null);
+  const [trashing, setTrashing] = useState<Item | null>(null);
   const [importing, setImporting] = useState(false);
   // Checked rows (batch actions). Only rows still visible count as selected.
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -685,7 +687,7 @@ export function LibraryView() {
                       trash={ui.trash}
                       onEdit={() => setEditing(item)}
                       onProcess={() => void uploads.process(item)}
-                      onTrash={() => void actions.trash(item)}
+                      onTrash={() => setTrashing(item)}
                       onRestore={() => void actions.restore(item)}
                     />
                   }
@@ -697,6 +699,7 @@ export function LibraryView() {
       </div>
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
+      {trashing && <ConfirmTrash items={[trashing]} onConfirm={() => actions.trash(trashing)} onClose={() => setTrashing(null)} />}
     </ViewWithPanel>
   );
 }
@@ -948,31 +951,23 @@ function TrashFolderLink() {
 /** In the trash: remove everything in it for good (asks first). Its files go to Drive's own trash. */
 function EmptyTrashButton({ count }: { count: number }) {
   const t = useTranslations('library');
-  const tCommon = useTranslations('common');
   const lib = useLibrary();
   const ui = useLibraryUI();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const close = () => {
-    setOpen(false);
-    setError(null);
-  };
+  const [working, setWorking] = useState(false);
   const empty = async () => {
-    setBusy(true);
-    setError(null);
+    setWorking(true);
     try {
       const { removed, filesLeft } = await getData().emptyTrash((done, total) => setProgress({ done, total }));
       ui.select(null);
       await Promise.all([lib.reload(), ui.showTrash()]);
-      setOpen(false);
       toast(filesLeft ? t('trashEmptiedFilesLeft', { count: removed, files: filesLeft }) : t('trashEmptied', { count: removed }));
     } catch (e) {
-      setError(e instanceof DriveNotConnectedError ? t('emptyTrashNoDrive') : e instanceof Error ? e.message : String(e));
+      throw e instanceof DriveNotConnectedError ? new Error(t('emptyTrashNoDrive')) : e;
     } finally {
-      setBusy(false);
+      setWorking(false);
       setProgress(null);
     }
   };
@@ -987,40 +982,23 @@ function EmptyTrashButton({ count }: { count: number }) {
         <TrashIcon size={13} /> {t('emptyTrash')}
       </button>
       {open && (
-        <Modal
+        <ConfirmDelete
           title={t('emptyTrashTitle')}
-          onClose={close}
-          busy={busy}
-          footer={
-            <>
-              <button type="button" onClick={close} disabled={busy} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
-                {tCommon('cancel')}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void empty()}
-                className="flex items-center gap-1.5 rounded-md bg-danger px-3 py-1.5 text-[13.5px] text-paper hover:opacity-90 disabled:opacity-50"
-              >
-                {busy && <Loader2 size={14} className="animate-spin" />} {t('emptyTrashConfirm')}
-              </button>
-            </>
-          }
+          action={t('emptyTrashConfirm')}
+          sure={t('emptyTrashSure')}
+          again={t('emptyTrashAgain')}
+          onConfirm={empty}
+          onClose={() => setOpen(false)}
         >
           <p className="text-[13.5px]">{t('emptyTrashWhat', { count })}</p>
           <p className="text-[13px] text-sage">{t('emptyTrashFiles')}</p>
-          {busy && (
+          {working && (
             <p role="status" className="flex items-center gap-2 text-[13px] text-sage">
               <Loader2 size={14} className="animate-spin" />
               {progress && progress.total ? t('emptyTrashProgress', { done: progress.done, total: progress.total }) : t('emptyTrashWorking')}
             </p>
           )}
-          {error && (
-            <p role="alert" className="text-[13px] text-danger">
-              {error}
-            </p>
-          )}
-        </Modal>
+        </ConfirmDelete>
       )}
     </>
   );

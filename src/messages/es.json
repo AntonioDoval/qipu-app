@@ -11,7 +11,8 @@
     "close": "Cerrar",
     "delete": "Eliminar",
     "search": "Buscar",
-    "undo": "Deshacer"
+    "undo": "Deshacer",
+    "areYouSure": "¿Seguro?"
   },
   "shell": {
     "toggleSidebar": "Mostrar u ocultar la barra lateral ({keys})",
@@ -193,7 +194,13 @@
     "otherPages": "También en {count, plural, one {# página más} other {# páginas más}} del PDF",
     "passageInText": "texto",
     "openAnnotation": "Abrir en esta anotación",
-    "openPassage": "Abrir en este pasaje"
+    "openPassage": "Abrir en este pasaje",
+    "trashOneTitle": "¿Mover «{title}» a la papelera?",
+    "trashManyTitle": "¿Mover {count, plural, one {# ítem} other {# ítems}} a la papelera?",
+    "trashWhat": "{count, plural, one {Podés recuperarlo desde la papelera.} other {Podés recuperarlos desde la papelera.}} Nada se borra para siempre hasta que vacíes la papelera.",
+    "trashSure": "Sí, mover a la papelera",
+    "emptyTrashSure": "Sí, vaciarla para siempre",
+    "emptyTrashAgain": "¿Seguro? Esto no se puede deshacer."
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -699,10 +706,8 @@
     "continueAdd": "Agregar a este resaltado",
     "continueBanner": "Seleccioná el texto que continúa el resaltado",
     "continueCancel": "Cancelar",
-    "deleteConfirm": "¿Eliminar?",
     "deleteOne": "Eliminar «{text}…»",
     "deleteMany": "Eliminar ({count})",
-    "deleteConfirmMany": "¿Eliminar {count, plural, one {# resaltado} other {# resaltados}}?",
     "deletedMany": "{count, plural, one {# resaltado eliminado} other {# resaltados eliminados}}",
     "annotationsSearch": "Buscar en las anotaciones…",
     "showMore": "Ver todo",
@@ -734,7 +739,10 @@
     "commentText": "Texto del comentario",
     "commentShow": "Cómo se ve",
     "showAsText": "Texto",
-    "showAsIcon": "Ícono"
+    "showAsIcon": "Ícono",
+    "deleteTitle": "¿Eliminar {count, plural, one {este resaltado} other {# resaltados}}?",
+    "deleteWhat": "{count, plural, one {Su comentario y sus etiquetas se van con él.} other {Sus comentarios y etiquetas se van con ellos.}}",
+    "deleteSure": "Sí, eliminar"
   },
   "addFiles": {
     "title": "Agregar archivos",
@@ -1027,7 +1035,9 @@
     "emptyRowsHint": "Cambiá los filtros en el panel de la derecha, o agregá fuentes a mano.",
     "noMatchesRow": "Sin coincidencias en este ítem",
     "editColumn": "Cambiar la columna «{name}»",
-    "searchFoundText": "Los pasajes del texto aparecen en la tabla."
+    "searchFoundText": "Los pasajes del texto aparecen en la tabla.",
+    "deleteCommentTitle": "¿Borrar este comentario?",
+    "deleteCommentSure": "Sí, borrar"
   },
   "filters": {
     "withTag": "Con la etiqueta",

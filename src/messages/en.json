@@ -11,7 +11,8 @@
     "close": "Close",
     "delete": "Delete",
     "search": "Search",
-    "undo": "Undo"
+    "undo": "Undo",
+    "areYouSure": "Are you sure?"
   },
   "shell": {
     "toggleSidebar": "Show or hide the sidebar ({keys})",
@@ -193,7 +194,13 @@
     "otherPages": "Also on {count, plural, one {# other page} other {# other pages}} of the PDF",
     "passageInText": "text",
     "openAnnotation": "Open at this annotation",
-    "openPassage": "Open at this passage"
+    "openPassage": "Open at this passage",
+    "trashOneTitle": "Move “{title}” to the trash?",
+    "trashManyTitle": "Move {count, plural, one {# item} other {# items}} to the trash?",
+    "trashWhat": "{count, plural, one {You can bring it back from the trash.} other {You can bring them back from the trash.}} Nothing is deleted for good until you empty the trash.",
+    "trashSure": "Yes, move to the trash",
+    "emptyTrashSure": "Yes, empty it for good",
+    "emptyTrashAgain": "Are you sure? This cannot be undone."
   },
   "auth": {
     "signIn": "Sign in",
@@ -699,10 +706,8 @@
     "continueAdd": "Add to this highlight",
     "continueBanner": "Select the text that continues the highlight",
     "continueCancel": "Cancel",
-    "deleteConfirm": "Delete?",
     "deleteOne": "Delete “{text}…”",
     "deleteMany": "Delete ({count})",
-    "deleteConfirmMany": "Delete {count, plural, one {# highlight} other {# highlights}}?",
     "deletedMany": "{count, plural, one {# highlight deleted} other {# highlights deleted}}",
     "annotationsSearch": "Search the annotations…",
     "showMore": "Show all",
@@ -734,7 +739,10 @@
     "commentText": "Comment text",
     "commentShow": "How it shows",
     "showAsText": "Text",
-    "showAsIcon": "Icon"
+    "showAsIcon": "Icon",
+    "deleteTitle": "Delete {count, plural, one {this highlight} other {# highlights}}?",
+    "deleteWhat": "{count, plural, one {Its comment and tags go with it.} other {Their comments and tags go with them.}}",
+    "deleteSure": "Yes, delete"
   },
   "addFiles": {
     "title": "Add files",
@@ -1027,7 +1035,9 @@
     "emptyRowsHint": "Change the filters in the panel on the right, or add sources by hand.",
     "noMatchesRow": "No matches in this item",
     "editColumn": "Change the “{name}” column",
-    "searchFoundText": "Text passages show in the table."
+    "searchFoundText": "Text passages show in the table.",
+    "deleteCommentTitle": "Delete this comment?",
+    "deleteCommentSure": "Yes, delete"
   },
   "filters": {
     "withTag": "With the tag",
