@@ -152,14 +152,14 @@ export function Reader({ item }: { item: Item }) {
   const notesOn = (annotationId: string) => readingNotes.filter((n) => noteLinks.get(n.id)?.includes(annotationId));
 
   /**
-   * A new note from annotations (one, or several ticked): it starts with the [[link]] to this text,
-   * then each one's text from its page, and opens in the note editor.
+   * A new note from annotations (one, or several ticked): it starts with this text's citation,
+   * then each one's text from its page with its citation, and opens in the note editor.
    */
   const newNote = async (annotationIds: string[]) => {
     const chosen = annotations.filter((a) => annotationIds.includes(a.id));
     const parts: NotePart[] = await Promise.all(
       chosen.map(async (a): Promise<NotePart> => {
-        const base = { citation: citations.cite(item, a.locator).markdown, annotationId: a.id };
+        const base = { locator: a.locator, annotationId: a.id };
         if (a.kind === 'highlight') return { ...base, kind: 'quote', text: a.text ?? '' };
         if (a.kind === 'comment') return { ...base, kind: 'words', text: a.text ?? '' };
         const box = a.position && 'box' in a.position ? (a.position.box as Rect) : null;

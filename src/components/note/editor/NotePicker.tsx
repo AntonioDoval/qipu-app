@@ -1,7 +1,7 @@
 'use client';
 
 // The small panel that opens while typing [[, @ or # (or with ⌘K / ⌘⇧E or the bar's buttons):
-// it searches items and notes, references and highlights to cite, or tags, as you type; arrows
+// it searches notes to link, references and highlights to cite, or tags, as you type; arrows
 // choose, Enter inserts (for a highlight: the quote with its citation; Shift+Enter: the citation only).
 
 import { useTranslations } from 'next-intl';
@@ -30,19 +30,20 @@ const LIMIT = 8;
 export function pickerOptions(kind: 'link' | 'tag', query: string, items: Item[], tagPaths: string[], selfId: string): PickerOption[] {
   const q = foldText(query.trim());
   if (kind === 'link') {
-    const scored = items
-      .filter((i) => i.id !== selfId && !i.deletedAt)
+    // [[links]] are between notes; references and sources are cited with @.
+    const notes = items.filter((i) => i.kind === 'note' && !i.deletedAt);
+    const scored = notes
+      .filter((i) => i.id !== selfId)
       .map((item) => {
         const title = foldText(item.title);
-        const who = foldText(`${item.creatorsText ?? ''} ${item.year ?? ''} ${item.citekey ?? ''}`);
-        const score = !q ? 1 : title.startsWith(q) ? 3 : title.includes(q) ? 2 : who.includes(q) ? 1 : 0;
+        const score = !q ? 1 : title.startsWith(q) ? 2 : title.includes(q) ? 1 : 0;
         return { item, score };
       })
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score || (b.item.updatedAt ?? '').localeCompare(a.item.updatedAt ?? ''))
       .slice(0, LIMIT)
       .map(({ item }): PickerOption => ({ kind: 'item', item }));
-    const exact = items.some((i) => foldText(i.title) === q);
+    const exact = notes.some((i) => foldText(i.title) === q);
     return query.trim() && !exact ? [...scored, { kind: 'newNote', title: query.trim() }] : scored;
   }
   const found = tagPaths

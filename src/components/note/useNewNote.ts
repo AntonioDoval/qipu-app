@@ -1,7 +1,7 @@
 'use client';
 
-// "New note" from an item or from annotations: the note is created with its [[link]] to the item
-// (and the annotations' text), named after the citation ("Mauss 1925 p 17", "… (1)" if taken),
+// "New note" from an item or from annotations: the note is created citing the item
+// (and with the annotations' text and citations), named after the citation ("Mauss 1925 p 17", "… (1)" if taken),
 // and opened in the note editor.
 
 import { useCallback, useEffect, useRef } from 'react';
@@ -28,7 +28,7 @@ export function useNewNote() {
       try {
         const note = await track(
           (async () => {
-            const made = await getData().createItem({ kind: 'note', type: 'note', title, body: noteBody(opts.item.title, opts.parts ?? []) });
+            const made = await getData().createItem({ kind: 'note', type: 'note', title, body: noteBody(opts.item, opts.parts ?? []) });
             if (opts.annotationIds?.length) await getData().attachNoteToAnnotations(made.id, opts.annotationIds);
             return made;
           })(),

@@ -85,7 +85,7 @@ Everything marked on a text:
 - A note can be **made from** one or several annotations; the link is kept.
 
 ### 3.6 Notes — **Built**
-- **Text notes:** Markdown with `#tags`, `[[links]]` and citations `[@mauss1925, p. 81]` (§3.7). Links and citations are stored by ID; renaming something rewrites `[[...]]` in every note that links to it, and a new citekey rewrites `@key`. (Today `[[links]]` can still point to references; once the `@` picker is built, `[[ ]]` is for notes only.)
+- **Text notes:** Markdown with `#tags`, `[[links]]` to other notes and citations `[@mauss1925, p. 81]` of references and sources (§3.7). Links and citations are stored by ID; renaming something rewrites `[[...]]` in every note that links to it, and a new citekey rewrites `@key`.
 - **Two notes never share a title** (case and accents ignored): a taken title gets "(1)", "(2)"…
 - Autosave, a warning when another tab changed the same note, and a version history kept in the database (**Planned:** a screen to see and restore versions).
 - **Matrices** and **canvases** are also notes (types of the Note kind): see §4.6 and §4.7.
@@ -97,7 +97,8 @@ Everything marked on a text:
 - **Citing while writing (decided 2026-12-15; being built):** a note cites references and sources with `@`, in Pandoc's standard form `[@mauss1925, p. 81]`, so the `.md` file works in Pandoc, Quarto, Zettlr and Obsidian. `[[ ]]` stays for links between notes. Full design in the spec (§8, Citations in notes); mockup `docs/design/mockup-citations.html`.
   - **Built:** sources have citekeys; a citation counts as a link (Mentions, the item's notes); a changed citekey is rewritten in the notes that cite it. **Type `@`** in a note (or the @ button) to search references, sources *and your highlights* (by author, title, citekey or the highlight's words): Enter inserts the citation, or for a highlight the quote with its citation (a block quote on an empty line); Shift+Enter the citation only; a citation next to another joins it (`[@a; @b]`).
   - **Built:** in the editor citations read in the chosen style, "(Mauss, 1925, p. 81)" or "Mauss (1925, p. 81)" (1925a / 1925b when needed); clicking one opens a card with the full reference, the page, the form, Open the text here (at the quoted highlight or the page), Details and Remove. The right panel lists the works **cited** in the note.
-  - **Planned:** `[[ ]]` for notes only and Make note writing citations; `library.json` and a `References/@key.md` file per cited or annotated reference in Drive; converting old `[[Reference]]` links; export to Word / Google Docs with a reference list.
+  - **Built:** `[[ ]]` offers notes only; Make note and New note from item write citations.
+  - **Planned:** `library.json` and a `References/@key.md` file per cited or annotated reference in Drive; export to Word / Google Docs with a reference list.
 
 ### 3.8 Your files in Google Drive — **Built**
 The Qipu folder (name and place chosen the first time) holds:
@@ -147,7 +148,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Text reader** for pasted texts and Google Docs: read-only, shown as a printed page, with word count and text size. **Planned:** highlighting pasted texts.
 - **Highlight:** select text → keys 1–5 or a color dot. **Continue** a highlight with another piece. **Shapes and pen** (square, circle, star, pen, eraser; stylus-ready), **Text** and **Comment** tools. ⌘Z undoes; every delete offers Undo.
 - **Clicking an annotation:** color · tags · **Make note** · **Copy with citation** · delete.
-- **Make note:** from one annotation, or several ticked in the Annotations tab. The new note starts with `[[the text's title]]`, then each quote with its citation, linked back to its passage; it opens in the note editor.
+- **Make note:** from one annotation, or several ticked in the Annotations tab. The new note starts with the text's citation (`@mauss1925`, read as "Mauss (1925)"), then each quote with its citation `[@mauss1925, p. 17]`; it keeps the annotations it was made from, and opens in the note editor.
 - **Right panel tabs:** **Info** (details, comment, tags, projects, links, notes on this text, + New note, Import annotations from the PDF) · **Annotations** (list in reading order, filter by color, search, tick several → note or delete) · **Search** (every match, grouped by page).
 - **Download annotated PDF:** a copy with standard, editable PDF annotations in their exact colors (color names as subjects, comments as notes, the item comment as a sticky note on page 1). The original is never touched.
 - A reference without a PDF opens its details. A scanned PDF without text is marked: shapes and pen work, highlighting and search don't.
@@ -188,7 +189,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 ## 5. Roadmap
 
 **Now / next (the writing side):**
-1. **Citing while writing** (§3.7), being built (keys, links, the `@` picker, citations shown in the style and their card done; next `[[ ]]` for notes only, Make note writing citations, and converting old links).
+1. **Citing while writing** (§3.7), being built (keys, links, the `@` picker, citations shown in the style with their card, notes-only `[[ ]]` and Make note citing done; next the files in Drive).
 2. **Export a note** to Word / Google Docs / Markdown, with citations in the chosen style and a reference list of the works cited.
 
 **Then:** canvases (§4.7).

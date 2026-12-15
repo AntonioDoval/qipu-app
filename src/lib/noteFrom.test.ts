@@ -27,34 +27,36 @@ describe('notes from reading', () => {
     expect(noteTitles(items, 'n1')).toEqual([]);
   });
 
-  it('starts with the item, then quotes, words and citations that link back', () => {
-    const body = noteBody('Essai sur le don', [
-      { kind: 'quote', text: 'The gift is\nnever free', citation: 'Mauss 1925, p. 17', annotationId: 'a1' },
-      { kind: 'words', text: 'Compare with Malinowski', citation: 'Mauss 1925, p. 18', annotationId: 'a2' },
-      { kind: 'cite', text: '', citation: 'Mauss 1925, p. 19', annotationId: 'a3' },
+  it('starts with the item’s citation, then quotes, words and citations', () => {
+    const essai = { title: 'Essai sur le don', citekey: 'mauss1925' };
+    const body = noteBody(essai, [
+      { kind: 'quote', text: 'The gift is\nnever free', locator: 'p. 17', annotationId: 'a1' },
+      { kind: 'words', text: 'Compare with Malinowski', locator: 'p. 18', annotationId: 'a2' },
+      { kind: 'cite', text: '', locator: 'p. 19', annotationId: 'a3' },
     ]);
-    expect(body).toBe(
-      '[[Essai sur le don]]\n\n' +
-        '> The gift is never free ([Mauss 1925, p. 17](qipu:annotation/a1))\n\n' +
-        'Compare with Malinowski ([Mauss 1925, p. 18](qipu:annotation/a2))\n\n' +
-        '([Mauss 1925, p. 19](qipu:annotation/a3))\n\n',
+    expect(body).toBe('@mauss1925\n\n> The gift is never free [@mauss1925, p. 17]\n\nCompare with Malinowski [@mauss1925, p. 18]\n\n[@mauss1925, p. 19]\n\n');
+    expect(noteBody(essai, [])).toBe('@mauss1925\n\n');
+    // Without a citekey: a [[link]] and the title.
+    expect(noteBody({ title: 'Essai [sur] le don', citekey: null }, [{ kind: 'cite', text: '', locator: null, annotationId: 'a' }])).toBe(
+      '[[Essai sur le don]]\n\n(Essai sur le don)\n\n',
     );
-    expect(noteBody('Essai sur le don', [])).toBe('[[Essai sur le don]]\n\n');
+    // Older notes' links back to a passage are still read.
     expect(annotationIdOf('qipu:annotation/a1')).toBe('a1');
     expect(annotationIdOf('https://example.com')).toBeNull();
   });
 });
 
 describe('a note from annotations in several sources', () => {
-  it('links each source, then its annotations', () => {
-    const rosa = { csl: { interviewer: [], author: [{ literal: 'Doña R.' }] }, year: 2026, title: 'Entrevista a Doña R.' };
+  it('cites each source, then its annotations', () => {
     const body = noteBodyFromSources([
-      { itemTitle: mauss.title, parts: [notePartOf({ id: 'a1', kind: 'highlight', text: 'Le don oblige', locator: 'p. 17' }, mauss)] },
-      { itemTitle: rosa.title, parts: [notePartOf({ id: 'a2', kind: 'comment', text: 'Ver deudas', locator: '¶4' }, rosa), notePartOf({ id: 'a3', kind: 'square', text: null, locator: 'p. 2' }, rosa)] },
+      { source: { title: mauss.title, citekey: 'mauss1925' }, parts: [notePartOf({ id: 'a1', kind: 'highlight', text: 'Le don oblige', locator: 'p. 17' })] },
+      {
+        source: { title: 'Entrevista a Doña R.', citekey: 'donar2026' },
+        parts: [notePartOf({ id: 'a2', kind: 'comment', text: 'Ver deudas', locator: '¶4' }), notePartOf({ id: 'a3', kind: 'square', text: null, locator: 'p. 2' })],
+      },
     ]);
     expect(body).toBe(
-      '[[Essai sur le don]]\n\n> Le don oblige ([Mauss 1925, p. 17](qipu:annotation/a1))\n\n' +
-        '[[Entrevista a Doña R.]]\n\nVer deudas ([Doña R. 2026, ¶4](qipu:annotation/a2))\n\n([Doña R. 2026, p. 2](qipu:annotation/a3))\n\n',
+      '@mauss1925\n\n> Le don oblige [@mauss1925, p. 17]\n\n' + '@donar2026\n\nVer deudas [@donar2026, ¶4]\n\n[@donar2026, p. 2]\n\n',
     );
   });
 });
