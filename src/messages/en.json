@@ -744,7 +744,12 @@
     "showAsText": "Text",
     "showAsIcon": "Icon",
     "deleteTitle": "Delete {count, plural, one {this highlight} other {# highlights}}?",
-    "deleteWhat": "{count, plural, one {Its comment and tags go with it.} other {Their comments and tags go with them.}}"
+    "deleteWhat": "{count, plural, one {Its comment and tags go with it.} other {Their comments and tags go with them.}}",
+    "tagMany": "Tag",
+    "tagSearch": "Search or create a tag…",
+    "createTag": "Create tag «{tag}»",
+    "noTagsYet": "No tags yet.",
+    "taggedMany": "“{tag}” added to {count, plural, one {# highlight} other {# highlights}}"
   },
   "addFiles": {
     "title": "Add files",

@@ -744,7 +744,12 @@
     "showAsText": "Texto",
     "showAsIcon": "Ícono",
     "deleteTitle": "¿Eliminar {count, plural, one {este resaltado} other {# resaltados}}?",
-    "deleteWhat": "{count, plural, one {Su comentario y sus etiquetas se van con él.} other {Sus comentarios y etiquetas se van con ellos.}}"
+    "deleteWhat": "{count, plural, one {Su comentario y sus etiquetas se van con él.} other {Sus comentarios y etiquetas se van con ellos.}}",
+    "tagMany": "Etiquetar",
+    "tagSearch": "Buscar o crear etiqueta…",
+    "createTag": "Crear etiqueta «{tag}»",
+    "noTagsYet": "Todavía no hay etiquetas.",
+    "taggedMany": "«{tag}» agregada a {count, plural, one {# resaltado} other {# resaltados}}"
   },
   "addFiles": {
     "title": "Agregar archivos",

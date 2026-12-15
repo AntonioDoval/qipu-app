@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
-import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
+import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
 import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -19,7 +19,9 @@ import { foldText } from '@/lib/format';
 import { type NotePart } from '@/lib/noteFrom';
 import { useCitations } from '@/components/citation/CitationProvider';
 import { copyRich } from '@/lib/clipboard';
-import { tagLabel } from '@/lib/tags';
+import { tagLabel, toTagPath } from '@/lib/tags';
+import { Popover } from '@/components/ui/Popover';
+import { SearchPick } from '@/components/ui/SearchPick';
 import { AnnotationPopover } from './AnnotationPopover';
 import { FloatingPanel } from './FloatingPanel';
 import { annotationTop, commentAt, continueHighlight, fragmentsOf, locatorForPages, printedPage, type Point, type Rect } from './geometry';
@@ -524,6 +526,24 @@ export function Reader({ item }: { item: Item }) {
     }
   };
 
+  /** Several ticked highlights get one more tag (an existing one, or new from what was typed). */
+  const tagMany = async (ids: string[], typed: string, close: () => void) => {
+    const path = toTagPath(typed);
+    if (!path) return;
+    try {
+      for (const id of ids) {
+        const { own } = tagsOf(id);
+        if (own.some((p) => p.toLowerCase() === path.toLowerCase())) continue;
+        await lib.track(getData().setAnnotationTags(id, [...own, path]));
+      }
+      await lib.reloadTags();
+      close();
+      toast(t('taggedMany', { tag: tagLabel(path), count: ids.length }));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const copy = async (a: Annotation) => {
     const c = citations.cite(item, a.locator);
     const words = a.text ?? '';
@@ -635,14 +655,35 @@ export function Reader({ item }: { item: Item }) {
       {tab === 'annotations' && (
         <div className="flex flex-col gap-2">
           {ticked.size > 0 && (
-            <div className="flex items-center gap-2 rounded-md bg-soft px-2 py-1 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
               <button type="button" onClick={() => void newNote([...ticked])} title={t('noteOnTheseFull', { count: ticked.size })} className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline">
                 <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
               </button>
+              <Popover
+                button={() => (
+                  <>
+                    <TagIcon size={13} /> {t('tagMany')}
+                  </>
+                )}
+                buttonClassName="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline"
+                panelClassName="w-60"
+              >
+                {(close) => (
+                  <SearchPick
+                    options={lib.tags.map((tg) => ({ id: tg.path, label: tagLabel(tg.path) })).sort((x, y) => x.label.localeCompare(y.label))}
+                    placeholder={t('tagSearch')}
+                    createLabel={(x) => t('createTag', { tag: tagLabel(toTagPath(x) ?? x) })}
+                    emptyLabel={t('noTagsYet')}
+                    icon={<TagIcon size={13} />}
+                    onPick={(o) => void tagMany([...ticked], o.id, close)}
+                    onCreate={(x) => void tagMany([...ticked], x, close)}
+                  />
+                )}
+              </Popover>
               <button
                 type="button"
                 onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
-                className="ml-auto flex items-center gap-1 text-danger hover:underline"
+                className="ml-auto flex items-center gap-1 whitespace-nowrap text-danger hover:underline"
               >
                 <TrashIcon size={12} /> {t('deleteMany', { count: ticked.size })}
               </button>
