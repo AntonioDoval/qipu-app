@@ -1,7 +1,8 @@
 "use client";
 
-// What a click on an annotation opens: change color, tags,
-// make a note from it (or open the notes made from it), copy with citation, delete.
+// What a click on an annotation opens (in the text, or its ⋯ in the Annotations list): change
+// color, tags, make a note from it (or open the notes made from it), copy with citation, and a
+// bin in the top right corner to delete it.
 // For a comment, also its words (typed right here) and how it shows: text on the page or an icon.
 
 import { useState } from "react";
@@ -86,9 +87,18 @@ export function AnnotationPopover(props: {
         )}
         <button
           type="button"
+          onClick={props.onDelete}
+          aria-label={t("delete")}
+          title={t("delete")}
+          className="ml-auto rounded p-1 text-danger hover:bg-sand"
+        >
+          <TrashIcon size={14} />
+        </button>
+        <button
+          type="button"
           onClick={props.onClose}
           aria-label={t("close")}
-          className="ml-auto rounded p-0.5 text-stone hover:bg-sand hover:text-ink"
+          className="rounded p-1 text-stone hover:bg-sand hover:text-ink"
         >
           <X size={14} />
         </button>
@@ -204,13 +214,6 @@ export function AnnotationPopover(props: {
             <Copy size={13} /> {t("copy")}
           </button>
         )}
-        <button
-          type="button"
-          onClick={props.onDelete}
-          className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] text-danger hover:bg-sand"
-        >
-          <TrashIcon size={13} /> {t("delete")}
-        </button>
       </div>
     </FloatingPanel>
   );

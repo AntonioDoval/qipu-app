@@ -151,9 +151,9 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **PDF reader** based on pdf.js (only visible pages are drawn; selectable text). Zoom, fit width, printed page vs PDF page (click to set the numbering). Opened PDFs are kept in the browser's cache and cleared at sign-out. **Planned:** reopening a text returns to the page you were on.
 - **Text reader** for pasted texts and Google Docs: read-only, shown as a printed page, with word count and text size. **Planned:** highlighting pasted texts.
 - **Highlight:** select text → keys 1–5 or a color dot. **Continue** a highlight with another piece. **Shapes and pen** (square, circle, star, pen, eraser; stylus-ready), **Text** and **Comment** tools. ⌘Z undoes; every delete offers Undo.
-- **Clicking an annotation:** color · tags · **Make note** · **Copy with citation** · delete.
+- **Clicking an annotation** (or its ⋯ in the Annotations list): color · tags · **Make note** · **Copy with citation** · a bin to delete.
 - **Make note:** from one annotation, or several ticked in the Annotations tab. The new note starts with the text's citation (`@mauss1925`, read as "Mauss (1925)"), then each quote with its citation `[@mauss1925, p. 17]`; it keeps the annotations it was made from, and opens in the note editor.
-- **Right panel tabs:** **Info** (details, comment, tags, projects, links, notes on this text, + New note, Import annotations from the PDF) · **Annotations** (list in reading order, filter by color, search, tick several → note or delete) · **Search** (every match, grouped by page).
+- **Right panel tabs:** **Info** (details, comment, tags, projects, links, notes on this text, + New note, Import annotations from the PDF) · **Annotations** (list in reading order, filter by color, search, ⋯ on each for the same card as in the text, tick several → note or delete) · **Search** (every match, grouped by page).
 - **Download annotated PDF:** a copy with standard, editable PDF annotations in their exact colors (color names as subjects, comments as notes, the item comment as a sticky note on page 1). The original is never touched.
 - A reference without a PDF opens its details. A scanned PDF without text is marked: shapes and pen work, highlighting and search don't.
 

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
-import { Highlighter, ChevronDown, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
+import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TrashIcon, Type, X } from '@/components/ui/icons';
 import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -757,15 +757,23 @@ export function Reader({ item }: { item: Item }) {
                         </span>
                       </span>
                     </div>
-                    {/* Delete: × opens the two-step confirmation */}
+                    {/* ⋯ opens the same card as clicking the annotation in the text */}
                     <button
                       type="button"
-                      onClick={() => setAskDelete([a])}
-                      aria-label={t('deleteOne', { text: (a.text ?? '').slice(0, 40) })}
-                      title={t('delete')}
-                      className="absolute right-1 top-1 rounded p-0.5 text-stone opacity-0 hover:bg-sand hover:text-danger focus:opacity-100 group-hover/ann:opacity-100"
+                      // Its own card is open: keep the card's click-outside (also on document) from closing it first.
+                      onMouseDown={(e) => open?.id === a.id && e.nativeEvent.stopImmediatePropagation()}
+                      onClick={(e) => {
+                        if (open?.id === a.id) return closeOpen();
+                        const anchor = e.currentTarget.getBoundingClientRect();
+                        select(a);
+                        setOpen({ id: a.id, anchor });
+                      }}
+                      aria-label={t('annotationMenu', { text: (a.text ?? '').slice(0, 40) })}
+                      title={t('annotationMenuShort')}
+                      aria-expanded={open?.id === a.id}
+                      className="absolute right-1 top-1 rounded p-0.5 text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 group-hover/ann:opacity-100 aria-expanded:bg-sand aria-expanded:text-ink aria-expanded:opacity-100"
                     >
-                      <X size={13} />
+                      <MoreHorizontal size={15} />
                     </button>
                   </li>
                 );

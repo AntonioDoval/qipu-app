@@ -190,7 +190,7 @@ Tabs: **Info · Annotations · Search**.
 - **Info:** metadata, tags, projects, links/backlinks, and **Notes on this text**: every note that mentions the item with `[[…]]` (newest first), with **+ New note** (decided 2026-12-06).
 - **Info buttons** (decided 2026-12-15, every kind of item): Open, Edit details, Download (Export for notes), Import annotations from the PDF, Open in Drive, and a bin button that moves the item to the trash after asking twice (it replaced the *Move to trash* link at the bottom).
 - **Comment** (decided 2026-12-09): every source and bibliography item has one general comment, a section of Info (also in the Library's details panel and on the page of a reference without a PDF). Plain text, saved when you click away, searchable from the library search. It is stored as the reference's CSL `annote` field, so it travels in CSL-JSON and BibTeX (`annote`), appears in pasted texts' `.md` copy, and **Download annotated PDF** writes it as a sticky note (Text annotation) at the top left of page 1, which any PDF reader shows. The PDF in Drive is never changed.
-- **Annotations:** every highlight / shape / drawing / comment, filterable by color (and color name). Clicking one scrolls the page to it, and the reverse. Tick several → "Note from these".
+- **Annotations:** every highlight / shape / drawing / comment, filterable by color (and color name). Clicking one scrolls the page to it, and the reverse. Tick several → "Note from these" or delete them. **⋯ on hover** (decided 2026-12-15, replacing the ×) opens the same card as clicking the annotation in the text, next to it in the list: color, tags, Make note, copy with citation, continue, delete; ⋯ again closes it.
 - **Search:** search within this text; clicking a hit jumps to it and selects it, so 1–5 highlights it.
 
 ### Annotation (Paperpile-style, one highlighting mode)
@@ -200,7 +200,7 @@ Tabs: **Info · Annotations · Search**.
 - **Toolbar:** Select · Text · Comment · Square · Circle · Star · Pen · Eraser · 5 colors · edit colors.
 - **Comments are annotations** (decided 2026-12-06): click the page with **Text** (words shown on the page) or **Comment** (an icon; the words are read in the Annotations panel). Same thing underneath, switchable in the popover. Movable by dragging, recolor, tags, delete. An empty comment disappears when closed. Esc returns to Select. Pen must work with a stylus later (pointer events).
 - **Shapes and pen work on PDFs only**, not on pasted text.
-- **Clicking an annotation:** change color · tags · **Make note** · copy (with citation) · delete.
+- **Clicking an annotation:** change color · tags · **Make note** · copy (with citation) · delete. The delete is a bin in the card's top right corner, next to × (decided 2026-12-15), so the card stays small.
 - Cmd+Z undoes. Deleting a highlight asks once (see *Deleting asks twice*) and then shows an Undo message.
 - **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
 - **Annotations have only their own tags** (decided 2026-12-10; they no longer inherit their item's tags, see §7).
@@ -378,7 +378,7 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 ### Deleting asks twice (decided 2026-12-15)
 - **Every delete button asks twice**, in one dialog: the first step says what will go (the highlight's words, how many items…) and offers the red button; pressing it shows **Are you sure?** and a second red button (**Yes, move to the trash**, **Yes, delete**…), which is the only one that deletes. The second button stays inactive for half a second, so a double-click on the first one does not delete. Cancel or Esc closes it at either step.
 - It covers: the bin in the Info panel, **Move to trash** in the row ⋯ menu and the selection bar, **Empty trash**, a matrix comment that lost its cell, and (already before) tags, projects and **Clear all data**.
-- **Highlights ask once** (decided 2026-12-15): × in the Annotations list, Delete in the popover, or several ticked open the same dialog, showing the highlight's words, and its red **Delete** deletes. They are deleted often while reading, and each delete can be undone (Undo message, ⌘Z).
+- **Highlights ask once** (decided 2026-12-15): the bin in the annotation's card (from the text or ⋯ in the Annotations list), or several ticked, open the same dialog, showing the highlight's words, and its red **Delete** deletes. They are deleted often while reading, and each delete can be undone (Undo message, ⌘Z).
 - Not a delete button, so not asked: removing a tag from an item, a column or row from a matrix, a work from a citation (that edits the note's text, ⌘Z undoes it); the eraser tool; an empty comment disappearing when closed.
 
 ### Tooling and process
