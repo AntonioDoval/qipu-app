@@ -162,7 +162,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Formatting bar** and shortcuts: headings, bold, italic, lists, quote, #tag, [[link]].
 - Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it. Items can be dragged from the sidebar into a note.
 - **Collapsing** sections and list items (remembered per note in that browser). **Properties** under the title (id, dates, projects).
-- Right panel: **Info** (mentions, made from, details) and **Search** inside the note.
+- Right panel: **Info** (Export to Markdown, Word or Google Docs; Open in Drive; dates; tags; projects; what it cites, works and highlights; mentions) and **Search** inside the note.
 - **Citing with `@`** (§3.7): a picker for references, sources and highlights; citations shown in the style, with a card. **Export** to Word or Google Docs.
 - **Planned:** version history screen.
 

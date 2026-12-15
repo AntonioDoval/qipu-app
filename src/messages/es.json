@@ -285,11 +285,13 @@
     "canvas": "Lienzo"
   },
   "note": {
+    "exportMdHint": "El texto de la nota, como se guarda en Drive",
+    "exportMd": "Descargar como Markdown (.md)",
     "export": "Exportar",
     "exporting": "Exportando…",
-    "exportWord": "Word (.docx)",
+    "exportWord": "Descargar como Word (.docx)",
     "exportWordHint": "Las citas en tu estilo y la lista de referencias",
-    "exportDocs": "Google Docs",
+    "exportDocs": "Exportar a Google Docs",
     "exportDocsHint": "Un documento nuevo en Qipu/Exportaciones",
     "exportDocsDone": "Guardado como Google Doc en Qipu/Exportaciones",
     "exportOpen": "Abrir",
@@ -347,7 +349,6 @@
     "createTag": "Nueva etiqueta «{tag}»",
     "passageMissing": "Ese pasaje ya no existe (¿se borró la anotación?)",
     "mentions": "Menciona",
-    "madeFrom": "Hecha a partir de",
     "drawing": "Dibujo",
     "tabInfo": "Info",
     "tabSearch": "Buscar",

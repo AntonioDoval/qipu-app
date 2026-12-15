@@ -285,11 +285,13 @@
     "canvas": "Canvas"
   },
   "note": {
+    "exportMdHint": "The note's text, as kept in Drive",
+    "exportMd": "Download as Markdown (.md)",
     "export": "Export",
     "exporting": "Exporting…",
-    "exportWord": "Word (.docx)",
+    "exportWord": "Download as Word (.docx)",
     "exportWordHint": "Citations in your style and the reference list",
-    "exportDocs": "Google Docs",
+    "exportDocs": "Export to Google Docs",
     "exportDocsHint": "A new document in Qipu/Exports",
     "exportDocsDone": "Saved as a Google Doc in Qipu/Exports",
     "exportOpen": "Open",
@@ -347,7 +349,6 @@
     "createTag": "New tag “{tag}”",
     "passageMissing": "That passage no longer exists (was the annotation deleted?)",
     "mentions": "Mentions",
-    "madeFrom": "Made from",
     "drawing": "Drawing",
     "tabInfo": "Info",
     "tabSearch": "Search",

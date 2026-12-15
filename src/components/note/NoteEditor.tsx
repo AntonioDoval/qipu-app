@@ -33,7 +33,6 @@ import { citationEdit, citeMatches, citeOpen, quoteEdit } from './editor/cite';
 import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
 import { citeOptions, NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
-import { NoteExport } from './NoteExport';
 import { NoteProperties } from './NoteProperties';
 import { annotationColor } from '@/lib/pdfColors';
 
@@ -409,7 +408,8 @@ export function NoteEditor({ id }: { id: string }) {
           item={lib.itemById(id) ?? note}
           inTrash={false}
           showOpen={false}
-          afterTitle={<NoteConnections note={note} body={body} onOpenPassage={(annotationId) => void open({ kind: 'passage', annotationId })} />}
+          noteText={{ title, body }}
+          connections={<NoteConnections note={note} body={body} onOpenPassage={(annotationId) => void open({ kind: 'passage', annotationId })} />}
         />
       )}
 
@@ -508,7 +508,6 @@ export function NoteEditor({ id }: { id: string }) {
             ))}
           </span>
         ))}
-        <NoteExport title={title} body={() => body} />
         <p aria-live="polite" className={`ml-auto text-[12px] ${saveState === 'error' ? 'text-danger' : 'text-stone'}`}>
           {status}
         </p>
@@ -622,12 +621,19 @@ export function NoteEditor({ id }: { id: string }) {
   );
 }
 
-/** Right panel: the items and notes this note mentions, and the annotations it was made from. */
+/**
+ * Right panel: what the note cites (the works, then the highlights it quotes or was made from) and
+ * the other items and notes it mentions.
+ */
 function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: string; onOpenPassage: (annotationId: string) => void }) {
   const t = useTranslations('note');
   const lib = useLibrary();
   const { palette } = usePalette();
   const [fromIds, setFromIds] = useState<string[]>([]);
+  // The works the note cites ([@key]), then what else it links to.
+  const keys = citedKeys(body);
+  // Read again when the cited works change (citing a highlight links it to the note).
+  const keysSeen = keys.join(' ');
   useEffect(() => {
     let alive = true;
     getData()
@@ -637,10 +643,9 @@ function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: stri
     return () => {
       alive = false;
     };
-  }, [note.id]);
+  }, [note.id, keysSeen]);
 
-  // The works the note cites ([@key]), then what else it links to.
-  const cited = citedKeys(body)
+  const cited = keys
     .map((key) => lib.items.find((i) => !i.deletedAt && i.citekey === key))
     .filter((i): i is Item => !!i);
   const citedIds = new Set(cited.map((i) => i.id));
@@ -653,7 +658,7 @@ function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: stri
   if (!cited.length && !mentions.length && !sources.length) return null;
   return (
     <div className="flex flex-col gap-4">
-      {cited.length > 0 && (
+      {(cited.length > 0 || sources.length > 0) && (
         <section className="flex flex-col gap-1.5">
           <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('cited')}</h3>
           {cited.map((i) => (
@@ -663,6 +668,23 @@ function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: stri
               <span className="shrink-0 font-mono text-[10.5px] text-stone">@{i.citekey}</span>
             </Link>
           ))}
+          {sources.map((a) => {
+            const item = lib.itemById(a.itemId);
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => onOpenPassage(a.id)}
+                className="-mx-1 flex items-start gap-2 rounded-md p-1 text-left text-[12.5px] hover:bg-softer"
+              >
+                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: annotationColor(a, palette.map((p) => p.color)) }} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="line-clamp-2">{a.text || t('drawing')}</span>
+                  <span className="font-mono text-[10.5px] text-stone">{item ? citationFor(item, a.locator) : a.locator}</span>
+                </span>
+              </button>
+            );
+          })}
         </section>
       )}
       {mentions.length > 0 && (
@@ -674,28 +696,6 @@ function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: stri
               <span className="truncate">{i.title}</span>
             </Link>
           ))}
-        </section>
-      )}
-      {sources.length > 0 && (
-        <section className="flex flex-col gap-1.5">
-          <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('madeFrom')}</h3>
-          {sources.map((a) => {
-            const item = lib.itemById(a.itemId);
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => onOpenPassage(a.id)}
-                className="flex items-start gap-2 rounded-md p-1 text-left text-[12.5px] hover:bg-softer"
-              >
-                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: annotationColor(a, palette.map((p) => p.color)) }} />
-                <span className="flex min-w-0 flex-col">
-                  <span className="line-clamp-2">{a.text || t('drawing')}</span>
-                  <span className="font-mono text-[10.5px] text-stone">{item ? citationFor(item, a.locator) : a.locator}</span>
-                </span>
-              </button>
-            );
-          })}
         </section>
       )}
     </div>

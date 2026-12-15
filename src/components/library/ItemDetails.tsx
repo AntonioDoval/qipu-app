@@ -25,6 +25,8 @@ import { useItemActions } from './itemActions';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
+import { NoteExport } from '@/components/note/NoteExport';
+import { isMatrix } from '@/lib/matrix';
 
 const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
 
@@ -38,13 +40,16 @@ export function ItemDetails({
   item,
   inTrash,
   showOpen = true,
-  afterTitle,
+  noteText,
+  connections,
 }: {
   item: Item;
   inTrash: boolean;
   showOpen?: boolean;
-  /** Extra sections right below the title (a note's mentions and sources). */
-  afterTitle?: React.ReactNode;
+  /** A note's latest title and text in the editor (even before they are saved), for exporting it. */
+  noteText?: { title: string; body: string };
+  /** A note's sections after its projects: what it cites and mentions. */
+  connections?: React.ReactNode;
 }) {
   const t = useTranslations('details');
   const tLib = useTranslations('library');
@@ -145,6 +150,24 @@ export function ItemDetails({
 
   const restore = () => actions.restore(item);
 
+  const isNote = item.kind === 'note';
+  const buttonClass = 'flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
+  // When it was made and changed: right below the buttons for a note, at the end for other items.
+  const datesList = (
+    <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+      <dt className="font-mono text-[10px] text-sage">{t('created')}</dt>
+      <dd>{dates.full(item.createdAt)}</dd>
+      <dt className="font-mono text-[10px] text-sage">{t('modified')}</dt>
+      <dd>{dates.full(item.updatedAt)}</dd>
+      {inTrash && item.deletedAt && (
+        <>
+          <dt className="font-mono text-[10px] text-sage">{t('inTrash')}</dt>
+          <dd>{dates.full(item.deletedAt)}</dd>
+        </>
+      )}
+    </dl>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2">
@@ -177,12 +200,10 @@ export function ItemDetails({
                 <Pencil size={13} /> {tLib('editDetails')}
               </button>
             )}
-            {canDownload(item) && (
-              <DownloadButton
-                items={[item]}
-                align="right"
-                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40 aria-expanded:border-stone"
-              />
+            {isNote && !isMatrix(item) ? (
+              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={buttonClass} />
+            ) : (
+              canDownload(item) && <DownloadButton items={[item]} align="right" className={buttonClass} />
             )}
             {item.contentSource === 'drive_pdf' && item.drive && !inTrash && (
               <button
@@ -215,12 +236,21 @@ export function ItemDetails({
                 </span>
               )
             )}
+            <button
+              type="button"
+              onClick={() => void moveToTrash()}
+              title={tLib('moveToTrash')}
+              aria-label={tLib('moveToTrash')}
+              className="flex items-center rounded-md border border-dust bg-surface px-2 py-1 text-sage hover:border-danger hover:text-danger"
+            >
+              <TrashIcon size={14} />
+            </button>
           </div>
         )}
         {editing && <EditDetailsDialog item={item} onClose={() => setEditing(false)} />}
       </section>
 
-      {afterTitle}
+      {isNote && datesList}
 
       {rows.some(([, v]) => v) && (
         <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
@@ -324,6 +354,8 @@ export function ItemDetails({
         )}
       </Section>
 
+      {connections}
+
       {(notesOn.length > 0 || (item.kind !== 'note' && !inTrash)) && (
         <Section label={item.kind === 'note' ? t('mentionedIn') : t('notesOn')}>
           {item.kind !== 'note' && !inTrash && (
@@ -344,28 +376,7 @@ export function ItemDetails({
         </Section>
       )}
 
-      <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
-        <dt className="font-mono text-[10px] text-sage">{t('created')}</dt>
-        <dd>{dates.full(item.createdAt)}</dd>
-        <dt className="font-mono text-[10px] text-sage">{t('modified')}</dt>
-        <dd>{dates.full(item.updatedAt)}</dd>
-        {inTrash && item.deletedAt && (
-          <>
-            <dt className="font-mono text-[10px] text-sage">{t('inTrash')}</dt>
-            <dd>{dates.full(item.deletedAt)}</dd>
-          </>
-        )}
-      </dl>
-
-      {!inTrash && (
-        <button
-          type="button"
-          onClick={() => void moveToTrash()}
-          className="flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-[12.5px] text-danger hover:bg-softer"
-        >
-          <TrashIcon size={14} /> {tLib('moveToTrash')}
-        </button>
-      )}
+      {!isNote && datesList}
     </div>
   );
 }
