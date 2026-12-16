@@ -749,7 +749,8 @@
     "tagSearch": "Buscar o crear etiqueta…",
     "createTag": "Crear etiqueta «{tag}»",
     "noTagsYet": "Todavía no hay etiquetas.",
-    "taggedMany": "«{tag}» agregada a {count, plural, one {# resaltado} other {# resaltados}}"
+    "taggedMany": "«{tag}» agregada a {count, plural, one {# resaltado} other {# resaltados}}",
+    "tickHint": "Marcá anotaciones en la lista (la casilla a su izquierda) para hacer una nota, etiquetarlas o eliminarlas"
   },
   "addFiles": {
     "title": "Agregar archivos",

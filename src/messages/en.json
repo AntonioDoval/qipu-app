@@ -749,7 +749,8 @@
     "tagSearch": "Search or create a tag…",
     "createTag": "Create tag «{tag}»",
     "noTagsYet": "No tags yet.",
-    "taggedMany": "“{tag}” added to {count, plural, one {# highlight} other {# highlights}}"
+    "taggedMany": "“{tag}” added to {count, plural, one {# highlight} other {# highlights}}",
+    "tickHint": "Tick annotations in the list (the box on their left) to make a note, tag or delete them"
   },
   "addFiles": {
     "title": "Add files",

@@ -30,9 +30,14 @@ export function Popover(props: {
   align?: 'left' | 'right';
   placement?: 'below' | 'above';
   panelClassName?: string;
+  /** Greyed out: the button does nothing (and an open panel closes). */
+  disabled?: boolean;
+  /** Tooltip on the button. */
+  title?: string;
   children: React.ReactNode | ((close: () => void) => React.ReactNode);
 }) {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setOpen] = useState(false);
+  const open = isOpen && !props.disabled;
   const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -73,6 +78,8 @@ export function Popover(props: {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        disabled={props.disabled}
+        title={props.title}
         aria-expanded={open}
         aria-controls={id}
         aria-label={props.buttonLabel}

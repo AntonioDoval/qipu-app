@@ -642,6 +642,8 @@ export function Reader({ item }: { item: Item }) {
     </button>
   );
 
+  // A button on the bar over the list of annotations (grey until one is ticked).
+  const tickAction = 'flex items-center gap-1 whitespace-nowrap font-medium hover:underline disabled:cursor-default disabled:text-stone disabled:no-underline';
   const panel = (
     <div className="flex flex-col gap-4">
       <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
@@ -654,44 +656,8 @@ export function Reader({ item }: { item: Item }) {
 
       {tab === 'annotations' && (
         <div className="flex flex-col gap-2">
-          {ticked.size > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
-              <button type="button" onClick={() => void newNote([...ticked])} title={t('noteOnTheseFull', { count: ticked.size })} className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline">
-                <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
-              </button>
-              <Popover
-                button={() => (
-                  <>
-                    <TagIcon size={13} /> {t('tagMany')}
-                  </>
-                )}
-                buttonClassName="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline"
-                panelClassName="w-60"
-              >
-                {(close) => (
-                  <SearchPick
-                    options={lib.tags.map((tg) => ({ id: tg.path, label: tagLabel(tg.path) })).sort((x, y) => x.label.localeCompare(y.label))}
-                    placeholder={t('tagSearch')}
-                    createLabel={(x) => t('createTag', { tag: tagLabel(toTagPath(x) ?? x) })}
-                    emptyLabel={t('noTagsYet')}
-                    icon={<TagIcon size={13} />}
-                    onPick={(o) => void tagMany([...ticked], o.id, close)}
-                    onCreate={(x) => void tagMany([...ticked], x, close)}
-                  />
-                )}
-              </Popover>
-              <button
-                type="button"
-                onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
-                className="ml-auto flex items-center gap-1 whitespace-nowrap text-danger hover:underline"
-              >
-                <TrashIcon size={12} /> {t('deleteMany', { count: ticked.size })}
-              </button>
-              <button type="button" onClick={() => setTicked(new Set())} aria-label={t('clearTicks')} className="text-stone hover:text-ink">
-                <X size={13} />
-              </button>
-            </div>
-          )}
+          {/* Search, color filters and actions stay at the top while the list scrolls under them */}
+          <div className="sticky -top-5 z-10 -mx-1 -mt-2 flex flex-col gap-2 bg-paper px-1 pb-1 pt-2">
           <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
             <Search size={13} className="shrink-0 text-stone" />
             <input
@@ -725,6 +691,60 @@ export function Reader({ item }: { item: Item }) {
                 </button>
               );
             })}
+          </div>
+          {/* Actions on the ticked annotations: always here, greyed out until one is ticked */}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
+            <button
+              type="button"
+              disabled={!ticked.size}
+              onClick={() => void newNote([...ticked])}
+              title={ticked.size ? t('noteOnTheseFull', { count: ticked.size }) : t('tickHint')}
+              className={`${tickAction} text-accent`}
+            >
+              <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
+            </button>
+            <Popover
+              disabled={!ticked.size}
+              title={ticked.size ? undefined : t('tickHint')}
+              button={() => (
+                <>
+                  <TagIcon size={13} /> {t('tagMany')}
+                </>
+              )}
+              buttonClassName={`${tickAction} text-accent`}
+              panelClassName="w-60"
+            >
+              {(close) => (
+                <SearchPick
+                  options={lib.tags.map((tg) => ({ id: tg.path, label: tagLabel(tg.path) })).sort((x, y) => x.label.localeCompare(y.label))}
+                  placeholder={t('tagSearch')}
+                  createLabel={(x) => t('createTag', { tag: tagLabel(toTagPath(x) ?? x) })}
+                  emptyLabel={t('noTagsYet')}
+                  icon={<TagIcon size={13} />}
+                  onPick={(o) => void tagMany([...ticked], o.id, close)}
+                  onCreate={(x) => void tagMany([...ticked], x, close)}
+                />
+              )}
+            </Popover>
+            <button
+              type="button"
+              disabled={!ticked.size}
+              onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
+              title={ticked.size ? undefined : t('tickHint')}
+              className={`${tickAction} ml-auto text-danger`}
+            >
+              <TrashIcon size={12} /> {ticked.size ? t('deleteMany', { count: ticked.size }) : t('delete')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTicked(new Set())}
+              aria-label={t('clearTicks')}
+              title={t('clearTicks')}
+              className={`text-stone hover:text-ink ${ticked.size ? '' : 'invisible'}`}
+            >
+              <X size={13} />
+            </button>
+          </div>
           </div>
           {shown.length === 0 ? (
             <p className="text-[13px] italic text-sage">{!annotations.length ? t('noAnnotations') : annWords.length ? t('noneFound') : t('noneOfColor')}</p>
