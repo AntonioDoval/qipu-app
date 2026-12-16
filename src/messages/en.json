@@ -83,11 +83,12 @@
     },
     "syncNeedsAttention": "Sync needs your attention",
     "signedInWithGoogle": "Signed in with Google",
-    "themeHint": "System follows your computer’s light or dark mode, and changes when it does. Remembered on this device.",
+    "themeHint": "Remembered on this device.",
     "desktopTitle": "Qipu for your computer",
     "desktopText": "A desktop version of Qipu, with the same library, is on its way.",
     "desktopDownload": "Download the desktop version",
-    "desktopSoon": "Available soon"
+    "desktopSoon": "Available soon",
+    "themeHintSystem": "Follows your computer’s light or dark mode, and changes when it does (shown here: light on the left, dark on the right). Remembered on this device."
   },
   "citationStyles": {
     "apa": "APA 7",

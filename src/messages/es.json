@@ -83,11 +83,12 @@
     },
     "syncNeedsAttention": "La sincronización necesita tu atención",
     "signedInWithGoogle": "Sesión iniciada con Google",
-    "themeHint": "Sistema sigue el modo claro u oscuro de tu computadora, y cambia cuando ella cambia. Se recuerda en este dispositivo.",
+    "themeHint": "Se recuerda en este dispositivo.",
     "desktopTitle": "Qipu para tu computadora",
     "desktopText": "Se viene una versión de escritorio de Qipu, con la misma biblioteca.",
     "desktopDownload": "Descargar la versión de escritorio",
-    "desktopSoon": "Disponible pronto"
+    "desktopSoon": "Disponible pronto",
+    "themeHintSystem": "Sigue el modo claro u oscuro de tu computadora, y cambia cuando ella cambia (acá: claro a la izquierda, oscuro a la derecha). Se recuerda en este dispositivo."
   },
   "citationStyles": {
     "apa": "APA 7",

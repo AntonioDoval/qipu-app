@@ -9,11 +9,12 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Profile } from '@/data';
-import { DesktopIcon, Download, Loader2, LogOut, TrashIcon } from '@/components/ui/icons';
+import { DesktopIcon, Download, LaptopIcon, Loader2, LogOut, MoonIcon, SunIcon, TrashIcon, type QipuIcon } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toaster';
 import { MESSAGES, useLocaleSwitch } from '@/components/i18n/LocaleProvider';
 import { useThemeChoice } from '@/components/theme/useTheme';
+import { ThemePreview } from '@/components/theme/ThemePreview';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { DriveSyncPanel } from '@/components/backup/DriveSyncPanel';
@@ -22,7 +23,7 @@ import { isDriveConnected } from '@/lib/google/driveAuth';
 import { signOut } from '@/lib/auth';
 import { locales, type Locale } from '@/i18n/locales';
 import { useShortcutLabels } from '@/lib/shortcuts';
-import { THEMES } from '@/lib/theme';
+import { THEMES, type ThemeChoice } from '@/lib/theme';
 import { Avatar } from './Avatar';
 import { ClearDataDialog } from './ClearDataDialog';
 import { displayName } from './SettingsButton';
@@ -31,6 +32,7 @@ const SECTIONS = ['account', 'language', 'theme', 'sync', 'citations', 'shortcut
 type Section = (typeof SECTIONS)[number];
 
 const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English' };
+const THEME_ICONS: Record<ThemeChoice, QipuIcon> = { light: SunIcon, dark: MoonIcon, system: LaptopIcon };
 
 export function SettingsDialog({ profile, onClose }: { profile: Profile | null; onClose: () => void }) {
   const t = useTranslations('settings');
@@ -192,9 +194,14 @@ function ThemePanel() {
   const t = useTranslations('settings');
   const [theme, setTheme] = useThemeChoice();
   return (
-    <div className="flex flex-col gap-2">
-      <Segmented options={THEMES.map((th) => ({ key: th, label: t(`themes.${th}`) }))} value={theme} onChange={setTheme} />
-      <p className="text-[12.5px] text-sage">{t('themeHint')}</p>
+    <div className="flex flex-col gap-3">
+      <Segmented
+        options={THEMES.map((th) => ({ key: th, label: t(`themes.${th}`), icon: THEME_ICONS[th] }))}
+        value={theme}
+        onChange={setTheme}
+      />
+      <ThemePreview choice={theme} />
+      <p className="max-w-[22rem] text-[12.5px] text-sage">{t(theme === 'system' ? 'themeHintSystem' : 'themeHint')}</p>
     </div>
   );
 }
@@ -213,7 +220,7 @@ function ShortcutsPanel() {
 }
 
 /** A row of buttons, one pressed (language, theme). */
-function Segmented<K extends string>(props: { options: { key: K; label: string }[]; value: K; onChange: (key: K) => void }) {
+function Segmented<K extends string>(props: { options: { key: K; label: string; icon?: QipuIcon }[]; value: K; onChange: (key: K) => void }) {
   return (
     <div className="flex max-w-[22rem] gap-1 rounded-md bg-sand p-0.5">
       {props.options.map((o) => (
@@ -222,8 +229,9 @@ function Segmented<K extends string>(props: { options: { key: K; label: string }
           type="button"
           onClick={() => props.onChange(o.key)}
           aria-pressed={o.key === props.value}
-          className="flex-1 rounded px-2 py-1 text-[13px] text-sage aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1 text-[13px] text-sage aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
         >
+          {o.icon && <o.icon size={15} aria-hidden />}
           {o.label}
         </button>
       ))}

@@ -34,7 +34,8 @@ const config: Config = {
     // pasted texts, and PDF pages (made by pdf.js, so picked by their class), which stay white.
     plugin(({ addBase }) => {
       addBase({ ':root, [data-theme="light"], .qipu-pdf .pdfViewer .page': Object.fromEntries(tokens.map((t) => [cssVar(t), C[t]])) });
-      addBase({ ':root[data-theme="dark"]': Object.fromEntries(tokens.map((t) => [cssVar(t), C_DARK[t]])) });
+      // Any element marked data-theme="dark" too (the small preview in Settings → Theme).
+      addBase({ ':root[data-theme="dark"], [data-theme="dark"]': Object.fromEntries(tokens.map((t) => [cssVar(t), C_DARK[t]])) });
     }),
   ],
 };

@@ -8,14 +8,14 @@ import {
   IconAdjustmentsHorizontal, IconArchiveFilled, IconArrowDown, IconArrowLeft, IconArrowUp, IconAt,
   IconBlockquote, IconBold, IconBookFilled, IconBookmarkFilled, IconBrandGoogleDrive, IconCalendarTime,
   IconCheck, IconChevronDown, IconChevronRight, IconChevronUp, IconCircle, IconClipboardText, IconColumns3,
-  IconCopy, IconDeviceDesktop, IconDots, IconDownload, IconEraser, IconExternalLink, IconFileDescriptionFilled,
+  IconCopy, IconDeviceDesktop, IconDeviceLaptop, IconDots, IconDownload, IconEraser, IconExternalLink, IconFileDescriptionFilled,
   IconFileText, IconFileTextFilled, IconFingerprint, IconFolderFilled, IconFolderOpenFilled,
   IconFolderSymlink, IconH1, IconH2, IconH3, IconHash, IconHighlightFilled, IconInboxFilled, IconInfoCircle,
   IconItalic, IconLayoutDashboardFilled, IconLayoutSidebar, IconLayoutSidebarRight, IconLetterT,
   IconLibraryFilled, IconLink, IconList, IconListNumbers, IconLoader2, IconLogout, IconMessage2,
-  IconMessageFilled, IconMinus, IconPalette, IconPencil, IconPencilFilled, IconPhotoFilled, IconPlus,
+  IconMessageFilled, IconMinus, IconMoon, IconPalette, IconPencil, IconPencilFilled, IconPhotoFilled, IconPlus,
   IconPointer, IconPresentationFilled, IconQuoteFilled, IconRefresh, IconReportAnalyticsFilled, IconRotate,
-  IconSchoolFilled, IconScribble, IconSearch, IconSettingsFilled, IconSquare, IconStar, IconTableFilled,
+  IconSchoolFilled, IconScribble, IconSearch, IconSettingsFilled, IconSquare, IconStar, IconSun, IconTableFilled,
   IconTagFilled, IconTrashFilled, IconUpload, IconWorldFilled, IconX,
 } from '@tabler/icons-react';
 import type { Icon as TablerIcon } from '@tabler/icons-react';
@@ -115,6 +115,10 @@ export const Columns3 = outline(IconColumns3);
 export const Copy = outline(IconCopy);
 export const DesktopIcon = outline(IconDeviceDesktop);
 export const Download = outline(IconDownload);
+// theme switch: Light · Dark · System
+export const SunIcon = outline(IconSun);
+export const MoonIcon = outline(IconMoon);
+export const LaptopIcon = outline(IconDeviceLaptop);
 export const Eraser = outline(IconEraser);
 export const Fingerprint = outline(IconFingerprint);
 export const Folder: QipuIcon = IconFolderFilled;

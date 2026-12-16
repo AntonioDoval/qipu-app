@@ -73,7 +73,7 @@ Trash
 - **Settings window** (decided 2026-12-16, replaces the small Settings menu): the bottom of the sidebar shows the person's **Google profile picture** (their initials in a circle when there is none) and **first name**; clicking it opens Settings as a window over the page, with a **menu on the left** and the chosen **section on the right**. It **always opens on Account**. Escape, × or a click outside closes it; a dialog opened over it (Restore, Clear all data) closes first.
   - **Account:** picture, full name, Google email, "Signed in with Google", **Sign out**. Below, **Qipu for your computer**: "Download the desktop version", greyed out, marked **Available soon**.
   - **Language:** Español · English.
-  - **Theme:** Light · Dark · System (see *Dark theme* in §10).
+  - **Theme:** Light · Dark · System, each with an outline icon (sun · moon · laptop), and below them a **small drawing of Qipu** (top bar, sidebar, library rows with their kind colors, details panel) in the chosen theme, made with the real color tokens; for System, light on the left and dark on the right (decided 2026-12-16). See *Dark theme* in §10.
   - **Sync:** Google Drive and backups, shown right there (see *Settings → Sync* in §11), with **Testing → Clear all data** at the bottom. A red dot next to *Sync* in the menu when Drive needs attention (not connected, no folder, last sync failed).
   - **Citations:** the citation style, with its example.
   - **Keyboard shortcuts:** the list.
