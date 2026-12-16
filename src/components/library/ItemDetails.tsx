@@ -1,0 +1,434 @@
+'use client';
+
+// Right panel of the library: details of the selected item.
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { Highlighter, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
+import { getData, itemComment, storedFileUrl, type CslName, type Item } from '@/data';
+import { useDriveSync } from '@/components/backup/DriveSyncProvider';
+import { useToast } from '@/components/ui/Toaster';
+import { itemKeywords } from '@/lib/keywords';
+import { tagLabel, toTagPath } from '@/lib/tags';
+import { KindIcon } from '@/components/shell/KindIcon';
+import { useUploads } from '@/components/upload/UploadProvider';
+import { googleDocLink } from '@/lib/googleDocs';
+import { isProcessed } from '@/lib/pdf/process';
+import { useDates, useTypeLabel } from './labels';
+import { useLibrary } from './LibraryProvider';
+import { DownloadButton } from './DownloadButton';
+import { canDownload } from './useDownload';
+import { useLibraryUI } from './LibraryUIProvider';
+import { useItemActions } from './itemActions';
+import { ConfirmTrash } from './ConfirmTrash';
+import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
+import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
+import { useNewNote } from '@/components/note/useNewNote';
+import { NoteExport } from '@/components/note/NoteExport';
+import { isMatrix } from '@/lib/matrix';
+
+const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
+
+function cslDate(item: Item): string | null {
+  const parts = item.csl.issued?.['date-parts']?.[0];
+  if (!parts?.length) return null;
+  return parts.map((p, i) => (i === 0 ? String(p) : String(p).padStart(2, '0'))).join('-');
+}
+
+export function ItemDetails({
+  item,
+  inTrash,
+  showOpen = true,
+  noteText,
+  connections,
+}: {
+  item: Item;
+  inTrash: boolean;
+  showOpen?: boolean;
+  /** A note's latest title and text in the editor (even before they are saved), for exporting it. */
+  noteText?: { title: string; body: string };
+  /** A note's sections after its projects: what it cites and mentions. */
+  connections?: React.ReactNode;
+}) {
+  const t = useTranslations('details');
+  const tLib = useTranslations('library');
+  const tHighlights = useTranslations('pdfHighlights');
+  const typeLabel = useTypeLabel();
+  const dates = useDates();
+  const { facts, projects, reloadTags, track, notesAbout } = useLibrary();
+  const newNote = useNewNote();
+  const backup = useDriveSync();
+  const { toast } = useToast();
+  const tCommon = useTranslations('common');
+  const ui = useLibraryUI();
+  const router = useRouter();
+  const uploads = useUploads();
+  const actions = useItemActions();
+  const tagColor = useTagColor();
+  const keywords = itemKeywords(item);
+  const showKeyword = (k: string) => {
+    ui.setKeyword(k);
+    router.push('/library');
+  };
+  // Notes get their tags from their text (#tag), so only other items have a remove button.
+  const removeTag = async (path: string) => {
+    try {
+      await track(getData().setItemTags(item.id, tagPaths.filter((p) => p !== path)));
+      await reloadTags();
+      toast(t('tagRemoved', { tag: tagLabel(path) }), {
+        label: tCommon('undo'),
+        onClick: () => void track(getData().setItemTags(item.id, tagPaths)).then(reloadTags),
+      });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  // Turn a document keyword into one of the user's tags, on this item.
+  const promote = async (k: string) => {
+    const tag = toTagPath(k);
+    if (!tag || tagPaths.some((p) => p.toLowerCase() === tag.toLowerCase())) return;
+    try {
+      await track(getData().setItemTags(item.id, [...tagPaths, tag]));
+      await reloadTags();
+      toast(t('keywordPromoted', { tag: tagLabel(tag) }));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const [editing, setEditing] = useState(false);
+  const [askTrash, setAskTrash] = useState(false);
+  const needsProcessing = item.contentSource === 'drive_pdf' && !!item.drive && !isProcessed(item);
+  const busy = uploads.processing.has(item.id);
+
+  // File over app: the file behind this item in Drive (a note's Markdown copy, or the PDF).
+  // A note's or a pasted text's Markdown copy, or the PDF itself.
+  const copied = item.kind === 'note' || item.contentSource === 'pasted';
+  const fileId = copied ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' ? (item.drive?.fileId ?? null) : null;
+
+  const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
+  const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
+  // Notes about this item: every note that mentions it with [[…]].
+  const notesOn = notesAbout(item.id);
+  const csl = item.csl;
+  const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
+
+  const rows: [string, string | null | undefined][] =
+    item.kind === 'note'
+      ? []
+      : [
+          [t('citekey'), item.citekey],
+          [t('authors'), people.join('; ')],
+          [t('date'), cslDate(item)],
+          [t('journal'), csl['container-title']],
+          [t('volume'), csl.volume],
+          [t('pages'), csl.page],
+          [t('publisher'), csl.publisher],
+          [t('place'), csl['publisher-place']],
+          [t('archive'), csl.archive],
+          [t('reference'), csl.archive_location],
+          [t('doi'), csl.DOI],
+          [
+            t('content'),
+            item.contentSource === 'drive_pdf'
+              ? !isProcessed(item)
+                ? t('pdfNotProcessed')
+                : item.hasTextLayer === false
+                ? t('pdfNoText')
+                : t('pdfPages', { count: item.pageCount ?? 0 })
+              : item.contentSource === 'pasted'
+                ? googleDocLink(item)
+                  ? t('fromGoogleDoc')
+                  : t('pasted')
+                : t('noContent'),
+          ],
+        ];
+
+  const moveToTrash = async () => {
+    await actions.trash(item);
+    router.push('/library');
+  };
+
+  const restore = () => actions.restore(item);
+
+  const isNote = item.kind === 'note';
+  const buttonClass = 'flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
+  // When it was made and changed: right below the buttons for a note, at the end for other items.
+  const datesList = (
+    <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+      <dt className="font-mono text-[10px] text-sage">{t('created')}</dt>
+      <dd>{dates.full(item.createdAt)}</dd>
+      <dt className="font-mono text-[10px] text-sage">{t('modified')}</dt>
+      <dd>{dates.full(item.updatedAt)}</dd>
+      {inTrash && item.deletedAt && (
+        <>
+          <dt className="font-mono text-[10px] text-sage">{t('inTrash')}</dt>
+          <dd>{dates.full(item.deletedAt)}</dd>
+        </>
+      )}
+    </dl>
+  );
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-2">
+        <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-sage">
+          <KindIcon kind={item.kind} type={item.type} size={13} />
+          {typeLabel(item)}
+        </p>
+        <h2 className="font-display text-[17px] font-medium leading-snug text-balance">{item.title}</h2>
+        {inTrash ? (
+          <button
+            type="button"
+            onClick={() => void restore()}
+            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
+          >
+            <RotateCcw size={14} /> {tLib('restore')}
+          </button>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {showOpen && (
+              <Link href={`/item/${item.id}`} className="rounded-md bg-accent px-3 py-1 text-[12.5px] text-paper hover:opacity-90">
+                {tLib('open')}
+              </Link>
+            )}
+            {item.kind !== 'note' && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
+              >
+                <Pencil size={13} /> {tLib('editDetails')}
+              </button>
+            )}
+            {isNote && !isMatrix(item) ? (
+              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={buttonClass} />
+            ) : (
+              canDownload(item) && <DownloadButton items={[item]} align="right" className={buttonClass} />
+            )}
+            {item.contentSource === 'drive_pdf' && item.drive && !inTrash && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => uploads.importHighlights([item])}
+                title={tHighlights('intro')}
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40"
+              >
+                <Highlighter size={13} /> {tHighlights('importAction')}
+              </button>
+            )}
+            {fileId ? (
+              <a
+                href={storedFileUrl(fileId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t(item.kind === 'note' ? 'openNoteInDriveHint' : copied ? 'openTextInDriveHint' : 'openInDriveHint')}
+                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
+              >
+                <OpenExternalIcon size={13} /> {t('openInDrive')}
+              </a>
+            ) : (
+              copied && (
+                <span
+                  title={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')}
+                  className="flex cursor-default items-center gap-1.5 rounded-md border border-dust px-3 py-1 text-[12.5px] text-stone"
+                >
+                  <OpenExternalIcon size={13} /> {t('openInDrive')}
+                </span>
+              )
+            )}
+            <button
+              type="button"
+              onClick={() => setAskTrash(true)}
+              title={tLib('moveToTrash')}
+              aria-label={tLib('moveToTrash')}
+              className="flex items-center rounded-md border border-dust bg-surface px-2 py-1 text-danger hover:border-danger"
+            >
+              <TrashIcon size={14} />
+            </button>
+          </div>
+        )}
+        {editing && <EditDetailsDialog item={item} onClose={() => setEditing(false)} />}
+        {askTrash && <ConfirmTrash items={[item]} onConfirm={moveToTrash} onClose={() => setAskTrash(false)} />}
+      </section>
+
+      {isNote && datesList}
+
+      {rows.some(([, v]) => v) && (
+        <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+          {rows
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="pt-0.5 font-mono text-[10px] text-sage">{k}</dt>
+                <dd className="min-w-0 break-words">{v}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
+
+      {needsProcessing && !inTrash && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-paper p-3">
+          <p className="text-[12.5px] text-sage">{t('processHint')}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void uploads.process(item)}
+            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-60"
+          >
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <PdfIcon size={14} />}
+            {busy ? t('processing') : t('process')}
+          </button>
+        </div>
+      )}
+
+      {item.kind !== 'note' && (!inTrash || itemComment(item)) && (
+        <Section label={t('comment')}>
+          <CommentBox key={`${item.id}|${itemComment(item)}`} item={item} readOnly={inTrash} />
+        </Section>
+      )}
+
+      {item.kind === 'note' && item.body && showOpen && (
+        <p className="line-clamp-6 whitespace-pre-line text-[12.5px] text-sage">{item.body}</p>
+      )}
+
+      <Section label={t('tags')}>
+        {tagPaths.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {tagPaths.map((path) => (
+              <TagBadge
+                key={path}
+                path={path}
+                color={tagColor(path)}
+                size="md"
+                onClick={() => ui.setTag(path)}
+                onRemove={item.kind !== 'note' && !inTrash ? () => void removeTag(path) : undefined}
+                removeLabel={t('removeTag', { tag: tagLabel(path) })}
+              />
+            ))}
+          </div>
+        ) : (
+          <Empty>{t('noTags')}</Empty>
+        )}
+      </Section>
+
+      {keywords.length > 0 && (
+        <Section label={t('keywords')}>
+          <div className="flex flex-wrap gap-1">
+            {keywords.map((k) => (
+              <span key={k} className="group/kw inline-flex items-center rounded-full border border-dust text-[11.5px] text-sage">
+                <button type="button" onClick={() => showKeyword(k)} title={t('keywordFilter', { keyword: k })} className="px-2 py-px hover:text-ink">
+                  {k}
+                </button>
+                {item.kind !== 'note' && !inTrash && (
+                  <button
+                    type="button"
+                    onClick={() => void promote(k)}
+                    title={t('keywordToTag', { keyword: k })}
+                    aria-label={t('keywordToTag', { keyword: k })}
+                    className="-ml-1 hidden pr-1.5 text-stone hover:text-accent group-hover/kw:inline focus:inline"
+                  >
+                    <Plus size={11} />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section label={t('projects')}>
+        {itemProjects.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {itemProjects.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => ui.setProject(p.id)}
+                className="rounded-full bg-soft px-2 py-px text-[11.5px] text-accent hover:bg-softer"
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <Empty>{t('noProjects')}</Empty>
+        )}
+      </Section>
+
+      {connections}
+
+      {(notesOn.length > 0 || (item.kind !== 'note' && !inTrash)) && (
+        <Section label={item.kind === 'note' ? t('mentionedIn') : t('notesOn')}>
+          {item.kind !== 'note' && !inTrash && (
+            <button
+              type="button"
+              onClick={() => void newNote({ item })}
+              className="-ml-1 flex items-center gap-1.5 self-start rounded-md px-1 py-0.5 text-[12.5px] text-accent hover:bg-softer"
+            >
+              <Plus size={13} /> {t('newNoteOn')}
+            </button>
+          )}
+          {notesOn.map((n) => (
+            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
+              <KindIcon kind="note" size={13} />
+              <span className="truncate">{n.title}</span>
+            </Link>
+          ))}
+        </Section>
+      )}
+
+      {!isNote && datesList}
+    </div>
+  );
+}
+
+/**
+ * The item's general comment (sources and bibliography): plain text, saved when the box loses focus.
+ * Stored as the reference's "annote" field, so it travels in CSL-JSON and BibTeX exports.
+ */
+function CommentBox({ item, readOnly }: { item: Item; readOnly: boolean }) {
+  const t = useTranslations('details');
+  const { upsertItem } = useLibrary();
+  const { toast } = useToast();
+  const saved = itemComment(item);
+  const [text, setText] = useState(saved);
+  if (readOnly) return <p className="whitespace-pre-line text-[12.5px]">{saved}</p>;
+  const save = async () => {
+    const value = text.trim();
+    if (value === saved) return;
+    const csl = { ...item.csl };
+    if (value) csl.annote = value;
+    else delete csl.annote;
+    try {
+      upsertItem(await getData().updateItem(item.id, { csl }));
+    } catch (e) {
+      toast(t('commentError', { error: e instanceof Error ? e.message : String(e) }));
+    }
+  };
+  return (
+    <textarea
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => void save()}
+      rows={Math.min(10, Math.max(2, text.split('\n').length + 1))}
+      placeholder={t('commentPlaceholder')}
+      aria-label={t('comment')}
+      className="w-full resize-y rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[12.5px] leading-snug outline-none placeholder:text-stone focus:border-accent2"
+    />
+  );
+}
+
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{label}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="text-[12.5px] italic text-stone">{children}</p>;
+}

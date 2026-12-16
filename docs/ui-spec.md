@@ -1,0 +1,517 @@
+# Qipu — product & UI spec
+
+The detailed rules for every screen, with the date of each decision. First agreed in the design reviews of 2026-11-24 to 2026-11-26 and extended since; most of it is built.
+For the general picture (what Qipu is, how it is built, and what is **built**, **planned** or just an **idea**), read **`docs/overview.md`** first. Where the two differ, this spec wins.
+
+- `docs/design/mockup-v3.html`: the clickable mockup. **Partly outdated:** it still shows three tabs (Library · Reader · Notes). The agreed design (§2) has a single Library view instead. Colors, sidebar, library list, reader and note editor still apply.
+- `docs/design/mockup-v1.html` and `mockup-v2.html`: earlier mockups, kept for history.
+- Where a mockup disagrees with this document, this document wins.
+
+Scope for now: text items only (PDFs and pasted text). Images, video and audio come later.
+
+---
+
+## 1. Core model
+
+### Three kinds of item
+| Kind | ES | Types inside |
+|---|---|---|
+| **Bibliography** | Bibliografía | CSL types: book, chapter, article, thesis, report / working paper, conference paper |
+| **Sources** | Fuentes | interview, document, archival record, webpage, image… **plus user-defined types** |
+| **Notes** | Notas | note |
+
+- There is **no "fieldnote" type**. Existing field notes are uploaded or pasted as a Source. Notes written inside Qipu are Notes.
+- Each kind has a **general icon**, and **each type its own icon** (decided 2026-12-16), with the type in small grey text next to it. The list is in §10 *Icons and colors*.
+
+### One view at a time, one browser window (decided 2026-11-26)
+- **Library** is the home: one list of **everything** (Bibliography, Sources and Notes).
+- **Opening** an item or note replaces the library in the same place: the **reader** for Bibliography and Sources (PDF or pasted text), the **note editor** for notes.
+- **Back to the library** with one click: **← Library** in the top bar, the Qipu logo, or the browser's back button.
+- **The library keeps its state** when you come back: search, filters, sort, scroll position and selection.
+- **Reopening a text returns to the page you were on.**
+- Every item has its own URL (`/item/[uuid]`), so Cmd/Ctrl+click opens anything in a new browser tab. Together with the sidebar and Cmd+K, this replaces tabs for switching between texts.
+
+---
+
+## 2. Top bar (always visible)
+
+```
+In the library:   [◧]  Qipu                                                        [◨]
+Item open:        [◧]  Qipu   [← Back]     (▤ Article)  Mauss, 1925                [◨]
+First item open:  [◧]  Qipu   [← Library]  (▤ Article)  Mauss, 1925                [◨]
+```
+
+From left to right:
+1. **Left sidebar toggle** (⌃⌘S; Ctrl+Alt+S on Windows). Fixed position whether the sidebar is open or closed.
+2. **Qipu logo/name.** Always goes to the Library home: no filters, no search.
+3. Only while something is open: **← Back** as a clearly visible button (white, bordered), then a badge with the item's icon and type ("Article", "Book", "Interview", "Note"…; decided 2026-12-08), then the item's short name.
+   - Bibliography / Sources: `author, year`. The author is cut at 15 characters, with "…" **only if it was cut** (e.g. "Malinowski, 1922", "Municipalidad P…, 2019"). If there is no author, the title is used.
+   - Notes: the note's title, cut at 15 characters with "…" only if cut.
+   - **← Back** (decided 2026-12-15) returns to the item opened before this one. Qipu keeps the items opened one after another since you last left the library (a note → the paper it cites → another note → a source), and each ← Back goes one step further back; its tooltip names where it goes ("Back to “Mauss, 1925”"). On the first item it reads **← Library** and goes to the library as you left it. Opening an item adds a step (also one opened before); the browser's back and forward keep the record in step; going to the library clears it. Items moved to the trash since are skipped. The record lasts for the browser tab, through reloads.
+4. Far right: **right panel toggle** (⌃⌘I; Ctrl+Alt+I on Windows). Fixed position whether the panel is open or closed.
+
+- Panel shortcuts use letters (matched by physical key) so they work on any keyboard layout; ⌘\ and ⌘. were dropped because they are hard to type on a Latin American layout (decided 2026-11-27).
+- There are no tabs, and no Finder or Shortcuts buttons. **Cmd+K** is a keyboard shortcut only. The shortcut list lives in Settings.
+
+---
+
+## 3. Left sidebar (the same everywhere)
+
+```
+Library  12               (opens the whole library, no filters)
+▾ Projects            +
+   ▸ Thesis
+       ▾ Ch. 2 — The Huancayo feria
+           📕 The Articulated Peasant
+           🗃 Entrevista a Doña R.
+           ✎ Notes on the interview…
+▸ Tags
+Trash
+(●) Ana                   (your Google picture and first name: opens Settings)
+```
+
+- **Settings window** (decided 2026-12-16, replaces the small Settings menu): the bottom of the sidebar shows the person's **Google profile picture** (their initials in a circle when there is none) and **first name**; clicking it opens Settings as a window over the page, with a **menu on the left** and the chosen **section on the right**. It **always opens on Account**. Escape, × or a click outside closes it; a dialog opened over it (Restore, Clear all data) closes first.
+  - **Account:** picture, full name, Google email, "Signed in with Google", **Sign out**. Below, **Qipu for your computer**: "Download the desktop version", greyed out, marked **Available soon**.
+  - **Language:** Español · English.
+  - **Theme:** Light · Dark · System, each with an outline icon (sun · moon · laptop), and below them a **small drawing of Qipu** (top bar, sidebar, library rows with their kind colors, details panel) in the chosen theme, made with the real color tokens; for System, light on the left and dark on the right (decided 2026-12-16). See *Dark theme* in §10.
+  - **Sync:** Google Drive and backups, shown right there (see *Settings → Sync* in §11), with **Testing → Clear all data** at the bottom. A red dot next to *Sync* in the menu when Drive needs attention (not connected, no folder, last sync failed).
+  - **Citations:** the citation style, with its example.
+  - **Keyboard shortcuts:** the list.
+  - The menu has room for more sections later.
+
+- **No search box in the sidebar** (removed 2026-12-08: it duplicated the Library search, which also suggests tags and projects).
+- **Library** (decided 2026-12-08, replacing the old "All items" list): opens the Library with every filter, search and the Trash view cleared. The number of items and notes sits next to it. No dropdown.
+- **Projects:**
+  - **+** creates a project. Hover a project and press its **+** to create a subproject (max depth 20).
+  - **▸ / ▾** opens a project in place, showing its subprojects and its items and notes.
+  - **Clicking a project's name** shows the Library filtered to that project (shown as a removable badge in the Library search bar).
+- **Tags:** tree by path (`andes` → `ayni`). Clicking a tag shows the Library filtered to that tag. Tags have no +; they are created by typing them.
+- Items in the sidebar can be dragged into a note to insert a `[[link]]`.
+- The sidebar has **no filter button**. There is **no global "Working in" project mode**: projects filter the Library only.
+- Each section collapses. The open/closed state is remembered.
+
+---
+
+## 4. Library
+
+### Search bar (independent from the sidebar)
+- Typing filters by **title and author** instantly. **Enter** searches **everything**: annotations, notes, pasted texts and the text of PDFs, and lists every passage under each item (§7 A).
+- **Suggestions while typing** (decided 2026-12-08): tags and projects whose name matches show under the search bar (projects with their place, "Thesis / Ch. 2"). Choosing one (click, or ↑↓ and Enter) filters the library by it; Enter with nothing chosen searches the full text.
+- **Filter** button (decided 2026-12-08; redesigned 2026-12-09 and 2026-12-13). The panel opens toward the left (under the button's right edge), so it is never cut off. Two sections:
+  - **Sources · where to look** (the items; a matrix's rows):
+    - **Notes · Sources · Bibliography** as three equal buttons, each on or off on its own (all on by default). Under each, a small **types** dropdown ("All" / "3 of 7"). It opens a list of that kind's types in the library, with counts and **All · None**; all are ticked by default, and you tick one or several. Notes have a single type for now; the list is ready for note types.
+    - **Project** (with its subprojects), **With the tag**, **Without the tags**, **Years** from–to (items without a year are left out once a year is set).
+    - **Has**: **PDF** and **Annotations**, each **Any · With · Without**. "Without" finds what is still to complete, e.g. references without a PDF, or PDFs without annotations.
+  - **Passages · what to show** under each item (a matrix's cells), see §7 A.
+  - Tags and projects can also be chosen from the sidebar or the search suggestions. Every active filter shows as a removable badge ("Bibliography: 1 of 2 types", "Without PDF", "Years 1990–2010").
+- **+ Add** button (items) and **+ New note**; **Columns** picker.
+
+### List
+| Column | Details |
+|---|---|
+| Kind | Icon plus type in small grey text |
+| Title | |
+| Authors | "Malinowski" · "Alberti & Mayer" · "Mayer et al."; sorts by first author's surname. Empty for notes. |
+| Year | Empty for notes |
+| Created | Smart dates; **default sort: newest first** |
+| Modified | Smart dates |
+| Tags | |
+| Has | Number of annotations, number of notes, PDF |
+
+- **Smart dates:** "14:32" (today) → "Yesterday" → "Mon" → "12 Mar" (this year) → "12 Mar 2024". Full timestamp on hover. Dates follow the ES/EN setting.
+- Click a header to sort; click again to flip the order. A column picker shows/hides columns (remembered).
+- **Every badge is clickable:** tag → Library filtered by that tag; project → Library filtered by that project; item or note → opens it. In list rows, clicking a badge filters instead of selecting the row.
+- **Multi-select actions:** add tags, add to project, move to trash. **Add tag** and **Add to project** open a small search box over the existing ones, with **Create tag / project «…»** when nothing matches (decided 2026-12-08). For references (bibliography and sources; notes are left out):
+  - **Copy references** (built 2026-12-14): their entries in the chosen citation style, sorted the way the style sorts, ready to paste into a paper's reference list. Copied as plain text (one entry per line) and as HTML with italics and the style's hanging indent (Word, Google Docs). The message says how many were copied and how many the style leaves out of its reference list (e.g. interviews in APA, which are personal communications).
+  - export BibTeX / RIS
+- Right panel: details of the selected item.
+- **Empty library (first run):** a clear empty state: drop your first PDF, import from Paperpile / Zotero / BibTeX, or write a note.
+
+### Adding items (+ Add)
+**Menu (decided 2026-12-08, replaces 2026-12-03):** **Note** · **Source** ("Fieldnotes, interviews, documents…") · **Bibliography** ("Articles, books, chapters, theses…") · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others").
+- **Note** asks which type (decided 2026-12-10): **Text** (opens a new note in the note editor) · **Matrix** (opens a new matrix with its Filters panel) · **Canvas** (opens an empty canvas). See §7.
+- **Source** opens a window with three ways in: from this computer (drop PDFs or click to choose), from Google Drive, or **Paste text** (the usual details form, kind fixed to Source, plus the text; saved read-only as it was pasted and opened in the text reader; not editable later).
+- **Bibliography** opens the same window without Paste text.
+- The kind is already chosen, so the upload doesn't ask "Bibliography or Source?" again.
+- **Drop PDFs anywhere** on the screen: they are added, and Qipu asks "Bibliography or Source?" first.
+- **Google Docs become PDFs** (decided 2026-12-08): the Drive picker shows Docs next to PDFs. A picked Doc is converted by Drive into a PDF, stored in the Qipu folder and goes through the usual upload (details, processing). The original Doc is never touched. The item quietly keeps which Doc it came from (`metadata.googleDoc`), so picking the same Doc again says "Already in your library" (a converted PDF is never byte-identical, so the usual fingerprint check can't catch it). Keeping the link costs nothing and leaves room for an "Update from Docs" later. Images in a Doc stay in its PDF.
+- Built but hidden for now: the per-Doc choice **Source (linked, read-only Markdown) / Note / PDF** with Open in Docs / Update from Docs. The few Docs already added that way keep working.
+
+**Held (decided 2026-12-08):** Note → Google Docs (send a note to Docs as a new Doc, with the reference list at the end). Not built yet.
+
+| Option | Kind |
+|---|---|
+| Upload files (or drag & drop anywhere) | Bibliography or Source |
+| Add by DOI / ISBN / link | Bibliography |
+| Import a library (BibTeX/RIS + PDFs, e.g. from Paperpile), §5 | Bibliography |
+| Add reference by hand (no PDF) | **Bibliography only** |
+| Paste text (Source window) | Source |
+| Google Docs (from the Drive picker, as PDFs) | Bibliography or Source |
+
+New notes come from **+ New note** or Cmd+K.
+
+### Upload dialog
+- **Multiple files:** file list on the left, form for the selected file on the right. **Every file is set up individually.** Each shows complete / missing info and can be saved on its own. Optional "Copy settings from previous file" (it pre-fills only; nothing applies to all files at once).
+- **Per file:** Bibliography or Source · project(s) · tags.
+- **Bibliography:** details **detected automatically** (§5), shown for checking.
+- **Source:**
+  - type (default list, plus custom types the user adds)
+  - **source date** (when the interview took place, when the document was issued); partial dates allowed ("1987", "2019-03"); separate from the automatic creation date
+  - author / creator
+  - type-specific fields:
+    - Interview: **interviewee alias (alias only, never real names)**, interviewer, place, language, length
+    - Document / archival: issuing body, archive, catalogue reference
+    - Webpage: URL, date accessed
+
+---
+
+## 5. Import and automatic details (decided 2026-11-26)
+
+### Automatic details on every upload (runs in the browser)
+1. Look for a **DOI** in the first pages → fetch the full details from **CrossRef**.
+2. Look for an **ISBN** → fetch from OpenLibrary / Google Books.
+3. No identifier: **guess the title** (largest text on page 1) → search CrossRef → candidates with a confidence level.
+4. Fall back on the PDF's internal metadata and the file name.
+
+The result is always shown for checking before saving. Only bibliographic clues (DOI, ISBN, title) are sent to these services, and only for Bibliography; **Sources are never sent anywhere**. Scanned PDFs need OCR (later).
+
+### Library import (Paperpile first)
+1. Give Qipu a **BibTeX/RIS export** (clean metadata).
+2. Give Qipu the **PDFs**: pick them in Google Drive, or drag a folder from the computer.
+3. Qipu **matches references to files**, most reliable clue first: file path in the BibTeX entry (if present), DOI inside the PDF, file name ("Author Year - Title"), title on page 1.
+4. **Review screen before saving:** ✓ matched · ? unsure (choose among suggestions) · files without a reference (become items with automatic details) · references without a file (become references without PDF) · **duplicates** flagged (same DOI or identical file).
+5. Paperpile labels/folders become **tags or projects**, if the export carries them. A folder path "A/B/C" becomes subfolders when "A" or "A/B" is itself a folder in the export (Paperpile can leave out an in-between folder that holds no references); otherwise the "/" is part of the folder's name.
+- **Re-importing after Clear all data** (decided 2026-12-09): references found in the trash are restored (ticked by default) and get the export's tags and folders again, added to what they have.
+- **Find the export's PDFs in Drive** (decided 2026-12-09): when the export names each PDF's Drive file (Paperpile JSON), the PDFs step offers **Find the N PDFs from your export in Drive** first. Qipu cannot search the Drive itself (it only sees files you pick), so it opens Google's picker showing **only those PDFs**, as a list, 100 per window (a longer list may not fit in one); you click the first, Shift-click the last and press Select, and the next window opens. Every file is paired with its reference by its Drive id. It shows "N of M chosen"; files not selected or no longer in Drive are counted as missing, and the button then finds the rest. The files are copied into the Qipu folder; the originals are not touched.
+- **A reference with several PDFs** (Paperpile allows it): the first is its PDF; the others are listed under **Other PDFs of a reference**, left out unless ticked (then each comes in as a new item).
+- **Paperpile notes and stars** (decided 2026-12-09): a reference's Paperpile note becomes its **comment** (see *Comment* in §6, as plain text with lists kept); a starred reference gets the tag **starred**, colored mustard yellow unless the tag already has a color. Importing the same export again **fills in** the comment and tags of references already in Qipu (it never overwrites a comment with nothing).
+- **Two phases, faster** (decided 2026-12-09): first all references are saved and their PDFs copied into the Qipu folder, 4 at a time (copy and label in one request to Drive); the dialog then says it is done. Reading the PDFs' text (for search and automatic details) continues in the background, 3 at a time, with one progress row in the uploads panel; closing the dialog doesn't stop it, closing the tab does (unread PDFs can be read later with **Process N PDFs** in the batch bar).
+
+- **To decide when building:** copy the PDFs into `Drive/Qipu/` (recommended: Qipu's folder is self-contained) or link them where they are.
+- **To check when building:** what Paperpile's BibTeX export contains (file paths, labels). Use a small real export.
+- Highlights made inside Paperpile are not in the Drive PDFs. Annotations that **are** in the PDFs (made in Acrobat, Preview, Zotero…) come in with them: see *Annotations already in the PDF* in §6. The review step has **Bring in the annotations the PDFs already have** (on by default) with the color choice.
+
+---
+
+## 6. Reader
+
+### Right panel
+Tabs: **Info · Annotations · Search**.
+- **Info:** metadata, tags, projects, links/backlinks, and **Notes on this text**: every note that mentions the item with `[[…]]` (newest first), with **+ New note** (decided 2026-12-06).
+- **Info buttons** (decided 2026-12-15, every kind of item): Open, Edit details, Download (Export for notes), Import annotations from the PDF, Open in Drive, and a bin button that moves the item to the trash after asking twice (it replaced the *Move to trash* link at the bottom).
+- **Comment** (decided 2026-12-09): every source and bibliography item has one general comment, a section of Info (also in the Library's details panel and on the page of a reference without a PDF). Plain text, saved when you click away, searchable from the library search. It is stored as the reference's CSL `annote` field, so it travels in CSL-JSON and BibTeX (`annote`), appears in pasted texts' `.md` copy, and **Download annotated PDF** writes it as a sticky note (Text annotation) at the top left of page 1, which any PDF reader shows. The PDF in Drive is never changed.
+- **Annotations:** every highlight / shape / drawing / comment, filterable by color (and color name). Clicking one scrolls the page to it, and the reverse. Tick several → **Note** (one note from all of them; decided 2026-12-16, was "Note from these", shorter so the bar fits), **Tag** (decided 2026-12-15: the same search-or-create box as the library's selection bar; the tag is added to each ticked one that lacks it, and they stay ticked so another tag can follow) or delete them. These three sit in a bar **below the search box and the color filters**, always there and greyed out until something is ticked (a tooltip says to tick annotations). A checkbox at the start of the bar, with no text, ticks every annotation shown (after the search and color filter) or, when some are ticked, unticks them all; it shows a dash when only some are ticked. The panel's tabs (Info · Annotations · Search) always stay at the top while the panel scrolls, and in Annotations the search, color filters and bar stay with them (decided 2026-12-16). **⋯ on hover** (decided 2026-12-15, replacing the ×) opens the same card as clicking the annotation in the text, next to it in the list: color, tags, Make note, copy with citation, continue, delete; ⋯ again closes it.
+- **Search:** search within this text; clicking a hit jumps to it and selects it, so 1–5 highlights it.
+
+### Annotation (Paperpile-style, one highlighting mode)
+- **5 colors**, mapped to keys **1–5**. Each color is customizable and has an **optional name** (e.g. 1 = "Key argument", 3 = "Disagree"), which works as light thematic coding. Default colors (decided 2026-12-09): **yellow, red, blue, green, purple**, in that order. Migration 009 gives them to everyone who never changed theirs, and moves their annotations so they keep their look (green → 4, pink → purple 5, blue → 3, orange → red 2).
+- **Highlight:** select text, then press 1–5, or click a color dot next to the selection. **The dots are the main path on touch screens** (tablet later).
+- With nothing selected, 1–5 sets the active color for shapes and pen.
+- **Toolbar:** Select · Text · Comment · Square · Circle · Star · Pen · Eraser · 5 colors · edit colors.
+- **Comments are annotations** (decided 2026-12-06): click the page with **Text** (words shown on the page) or **Comment** (an icon; the words are read in the Annotations panel). Same thing underneath, switchable in the popover. Movable by dragging, recolor, tags, delete. An empty comment disappears when closed. Esc returns to Select. Pen must work with a stylus later (pointer events).
+- **Shapes and pen work on PDFs only**, not on pasted text.
+- **Clicking an annotation:** change color · tags · **Make note** · copy (with citation) · delete. The delete is a bin in the card's top right corner, next to × (decided 2026-12-15), so the card stays small.
+- Cmd+Z undoes. Deleting a highlight asks once (see *Deleting asks twice*) and then shows an Undo message.
+- **Every highlight is a quote:** text, automatic locator (page, or paragraph for pasted text; editable) and tags.
+- **Annotations have only their own tags** (decided 2026-12-10; they no longer inherit their item's tags, see §7).
+- **Make note from annotation** (decided 2026-12-06): from the popover or by ticking several in Annotations (**Note**). The note opens in the note editor; nothing is edited inside the reader. (No matrix from the reader, decided 2026-12-14; a canvas option may come with canvases; §7 B.)
+  - Title `Mauss 1925 p 17` (no punctuation); if taken, `Mauss 1925 p 17 (1)` (same rule as every note, decided 2026-12-08).
+  - Body starts with the item's citation `@mauss1925` (reads "Mauss (1925)"), then, in reading order: highlight → its text as a quote; shape → the PDF text inside the shape as a quote (or just the citation if none); pen → the citation only; comment → its words as a paragraph.
+  - Each part ends with its citation in Pandoc's form, `> quote [@mauss1925, p. 17]` (2026-12-15; before, a Qipu-only link `[Mauss 1925, p. 17](qipu:annotation/<id>)`, still read in older notes). The note keeps the annotations it was made from, so the citation's card opens that passage (§8, Citations in notes).
+- **New note from item** (Info tab): a note starting with the item's citation `@mauss1925`, opened in the note editor. (An item without a citekey gets `[[Item title]]`.)
+- Changing a palette color recolors all annotations that use it (they store the color slot, not the hex value).
+
+### Citation style (decided 2026-12-02; built 2026-12-14)
+- One **citation style** chosen in **Settings → Citations**, with an example citation in that style under the menu. Built in: **APA 7** (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard (Cite Them Right), AAA. **Other style (.csl file)…** uploads any independent CSL style (e.g. from the Zotero style repository); it then appears as "My style: <title>" and stays available after choosing another. A dependent style (one that only points to its "parent") is refused with a message asking for the parent.
+- Formatted with citeproc-js and the CSL style files, in the **app language** (Spanish or English terms: "p.", "y"/"and", "párr."). Styles and locales ship with the app (`public/csl/`); the uploaded style is stored in the profile.
+- Used in **Copy with citation** (the reader; plain text, plus HTML with italics for Word and Docs) and in how **Make note**'s citations read (`> quote [@mauss1925, p. 81]`). Also **Copy references** in the library's selection bar (§ Library), and citations in notes (§8).
+- A citation is the style's in-text citation without its outer parentheses; note styles (Chicago notes) give their short note ("Mauss, «Essai sur le don», 81"). Locators "p. 81", "pp. 8–9", "¶4" are passed to the style as page / paragraph; any other locator is added as written.
+- Note titles, matrix rows and lists inside Qipu keep the simple author–year label ("Mauss 1925, p. 81"), which is also used while the style loads.
+- Credits for citeproc-js (CPAL 1.0) and the CSL styles (CC BY-SA 3.0) under the menu and on the privacy page.
+- Page to cite: the first page set by the user for that PDF, else the PDF's own page labels, else the pages in the details ("17-32" → PDF page 1 = p. 17; one extra page = cover sheet), else the PDF page.
+
+### Download
+- **"Download annotated PDF"** writes standard, **editable** PDF annotations (Highlight, Square, Circle, Polygon for star, Ink for pen, FreeText for text comments, Text (sticky note) for icon comments) with the exact colors. Each color name goes in the annotation subject. Notes become comments attached to their highlight. Annotations brought in from the PDF **replace their originals** in the download (with their pop-ups and replies), so nothing appears twice; one deleted in Qipu stays in the file as it was.
+
+### Annotations already in the PDF (decided 2026-12-09)
+Highlights, notes and drawings made in other apps become Qipu annotations. The PDF is never changed.
+- **When:** while a PDF is read (upload, import, **Process**). After an upload, its row in the uploads panel says "N annotations in the PDF · **Choose colors and import**". The import dialog asks before importing (review step). For PDFs already in the library: **Import annotations from the PDF** (Info panel) and **Import annotations (N PDFs)** (batch bar), which read the PDFs in the background (only the annotations when their text was already read).
+- **What becomes what:** Highlight, Underline, StrikeOut, Squiggly → highlight (its exact areas; the words under it, found in the page text; page and printed page label). A note on a highlight (and replies to it) → a **comment icon** just right of the highlight. FreeText → comment shown as text. Text (sticky note) → comment icon. Square, Circle, Ink → rectangle, circle, pen. Stamps, lines, polygons… are left out and counted ("N others are not brought in"); links, form fields and pop-ups are not counted.
+- **Colors, chosen on each upload or import:** *Adjust to Qipu's colors* (each takes the Qipu color chosen) or *Keep their original colors* (each is drawn in its exact color but counts as the Qipu color chosen, for filters, names and matrices; picking another color in Qipu drops the original one). Every color family of the PDFs (yellow, orange, red, pink, green, blue, purple, other) goes to one of the five Qipu colors: a row of the five swatches per family, starting on the nearest; "other" (grey, brown…) can be *The closest*. After an upload only the families found are listed, with counts and their real colors.
+- **No duplicates:** each annotation remembers which PDF annotation it came from (`pdf_ref`); importing again only adds new ones (also when one was deleted in Qipu). Annotations Qipu wrote itself (an annotated download, named `qipu-<id>`) are skipped while that Qipu annotation exists.
+- The original file in Drive is **never modified**.
+- **Download button** (decided 2026-12-09) in the library's selection bar and in the Info panel (library and reader): each item's own file. A PDF as it is in Drive, or, choosing **With annotations**, a copy with its annotations and comment written in (as above); a note or a pasted text as its Markdown file, the same as its copy in Drive. The choice is offered only when a PDF among them has annotations or a comment. One item downloads as its file; several as one `.zip` (`Qipu_YYYY-MM-DD.zip`, files stored as they are, names kept with accents). References without a file are left out, and the message says how many.
+
+### Other
+- **Text reader** (decided 2026-12-08): pasted-text sources and Google Docs open **read-only, as a printed page** on the sand-colored desk, like a PDF, so they are never mistaken for notes; the page stays white in the dark theme too (decided 2026-12-16). The page header shows the type, title, authors and date; the text is the Markdown shown formatted (headings, quotes, lists, tables, links; line breaks kept). Toolbar: word count, text size (remembered on this device), and for Docs: which version it shows, **Open in Docs**, **Update from Docs**. The right panel is Info. Highlighting pasted text comes later. (Their `.md` copy in Drive is described under *Files and your data*.)
+- A Bibliography reference without a PDF opens its details with an "Attach PDF" drop area.
+- Scanned PDFs without a text layer are marked "no text layer": shapes and pen work, highlighting and search don't.
+
+### Build order
+All built: 1. highlights + keys + notes · 2. shapes + pen · 3. annotated PDF export · 4. import annotations from already-annotated PDFs (2026-12-09).
+
+---
+
+## 7. Analysis: annotations, matrices and canvases (decided 2026-12-10, replaces 2026-11-26)
+
+For academic writing: everything about a theme in one place. Matrices and canvases are **notes** (types of the Note kind, next to text notes), so they live, filter and sync like notes.
+
+**No tag inheritance** (decided 2026-12-10, replaces 2026-11-26): an annotation has only the tags given to it. Which sources to look in is asked separately, by the sources' own tags (below). The database view `annotation_tags_effective` stays but is no longer used.
+
+### A. Search: one search for items, annotations and text (decided 2026-12-13, replaces Annotations mode)
+- There is one library search, no Items | Annotations switch. **Enter** searches annotations, notes, pasted texts and PDF text. Each matching item lists its **passages** underneath: **annotations first** (color bar, page, their own tags), then **plain text** (grey bar, `p. 12 …las ⟦deudas⟧ del…`, or "text" for notes and pasted texts). The first three show; **+ N more** shows the rest (and **Show less**). An item also appears when only its title, authors, citekey, keywords or comment match.
+- Clicking a passage opens it: an annotation in the reader at that annotation; a PDF passage in the reader at that page with the word found and selected (`?q=word&p=12`); a pasted text with the word marked (`?q=word`).
+- A text passage already inside a shown annotation on the same page is not repeated.
+- **Search words** (same rules everywhere, including a matrix's search columns): **whole words**, accents and capitals ignored.
+  - `deuda fiar`: both words · `deuda fiar; deber`: a **semicolon** separates alternatives · `"todos deben"`: the exact phrase · `deud*`: words that start with *deud* · `-banco` (or `-"una frase"`): leave out passages with it.
+  - The browser matches annotations, notes and pasted texts; the database matches PDF pages (`search_pages`, migration 011) with the same query, built by the app (`toTsQuery`) so typed text can't break it.
+- **PDF text in large libraries** (decided 2026-12-13, migrations 012–013): the search runs in two steps. First the database lists every PDF with the words and its first three matching pages (fast: ownership is checked once per PDF, not per page); the list shows at once, with **Loading passages from N pages…** under each PDF. Then the passages come in small batches (60 pages per request, three requests at a time), so no request comes near the database's time limit; a batch that fails leaves its pages as other pages. The remaining matches show as **Also on N other pages of the PDF**, which opens the reader's own search. With source filters on, only the items that pass them are searched, and changing those filters searches again. If a search fails, the reason shows under the message.
+- **Passages · what to show** (the Filter panel's second section; a matrix's cells):
+  - **Only in annotations** (also a checkbox next to the count while searching).
+  - **Annotation tags**, several as **any of them** or **all at once** (where codes overlap); a tag includes its child tags. **Without the tags**. **Colors**. **Types** (highlight, comment, shape).
+  - Any passage filter shows annotations only. With a passage filter and no words, the list shows every annotation that passes, under its source (what Annotations mode did).
+- **Create matrix from this search** and **Add as a matrix column** sit in the search row while a search or passage filter is on. The source filters become the rows. The words and passage filters become the first column; without words, several annotation tags (any of them) become a column each; with nothing at all, the four tags most used in these sources. The cells show text too when the search did (words and no passage filter); otherwise annotations only.
+- Ticking annotations to make a note from them (old Annotations mode) is gone from the library for now; notes from annotations are made in the reader.
+
+### B. Create from annotations
+From the reader's popover or the reader's Annotations panel:
+- **Make note** (§6, *Make note from annotation*).
+- **Canvas** (to decide when canvases are built): one card per annotation.
+- **No matrix from the reader** (dropped 2026-12-14): everything in the reader comes from one PDF, so it would be a one-row matrix. Matrices start from a library search, as a column added to a matrix, or empty from **+ Add → Note → Matrix** (C below).
+
+### C. Matrices (a type of note; dynamic)
+Reworked 2026-12-13 (step B): every column is a search, and the panel is the library's Filters.
+- **A title**, like every note (same uniqueness rule).
+- **Rows:** one per source or bibliography item that passes the matrix's **source filters**, the same as the library's (kinds and their types, project, with the tag, without the tags, years, has PDF / annotations), plus sources **added** or **taken out** by hand. Rows with nothing in them still show (absence is data), saying **No matches in this item**; **Hide empty rows** removes them. Rows can be sorted.
+- **Columns:** each is a **search**: words (rules in A) and the passage filters (annotation tags, any or all of them; without the tags; colors; types), with an optional name shown as its heading (else its words, else its tags). A "tag column" is just a search with that tag. Clicking a heading opens its search to change it, move it (← →) or remove it; **+ column** at the right of the headings adds one (showing how many annotations it finds), or one of the tags used in these sources' annotations, with counts. Also from the library (**Add as a matrix column**).
+- **Cells show** (one switch for the whole matrix, at the top of the Filters panel): **Annotations only** or **Annotations + text**. With text, a column with words also finds them in the text of the sources (PDF pages from the database, pasted texts and Google Docs here), after their annotations, leaving out text already inside a shown annotation; a column with any passage filter keeps to annotations. The first three passages show, then **+ N more**. Each opens the reader at that place (an annotation by its id, text at its page with the word selected). An annotation can be in several cells.
+- **Cell comments:** hidden by default; **+ comment** shows on hover; a **Show comments** switch for the whole matrix. A comment whose row or column disappears goes to **Comments without a cell** (never lost).
+- **Right panel:** tabs **Filters** (cells show; the source filters; added by hand; taken out, with **Put back**) and **Info**.
+- **Dynamic:** tag a new annotation and it appears. **Freeze** (a static, editable snapshot) is designed for but not offered yet.
+- **Files:** shown in Qipu as a table; saved as one **`.md`** in `Drive/Qipu/Notes/` (file over app): YAML properties with `qipu-id`, `qipu-type: matrix`, the row settings, `cells` (annotations / annotations and text), `columns` (their keys, `#search-…`) and `searches:` (each with its name, words, tags, tags needed when several, without-tags, colors and hidden types), and `updated`; then a Markdown table (source as "Mayer 2002" above its `[[link]]`; annotations as "text" (p. N); text passages as …words with the **found words** in bold… (p. N); several separated by `<br>`; comments in italics; a `#word` or `[[…]]` inside a passage is escaped, so it never becomes a tag or link of the matrix). Rows added or taken out by hand are written as their Qipu ids. Written by Qipu, made fresh from the library each time (edits made to the file in Drive don't come back, as for notes); text passages of PDFs come from what the matrix fetched while open, so until a matrix with text is opened in a session, its copy keeps the table last saved. **Download** offers the same **.md** or a **CSV** (UTF-8, one cell per source and column, several passages on separate lines inside the cell, comments in [brackets]).
+- **Matrices made before 2026-12-13** are converted when opened: tag columns become searches with that tag; commas in words become `;`; the old cell filters go into every column (their colors when the column had none, types added, words combined with the column's); only the first source tag is kept.
+- **Built:** a matrix is a note of type `matrix` (migration 010 allows `matrix` and `canvas` as note types); its settings live in the note's metadata (`version: 2`) and its text is the table, kept current while it is open. Taking a row out with its × adds it to *Taken out* (or just unadds it when it was only added by hand). A hidden comment shows as a small speech bubble in its cell.
+
+```yaml
+rows:
+  kinds: ["source"]
+  hidden-types: ["source:document"]
+  project: "Tesis"
+  tag: "feria"
+  without-tags: []
+  added: []
+  excluded: []
+cells: annotations and text
+columns: ["#search-1a2b3c4d"]
+searches:
+  "#search-1a2b3c4d":
+    name: "Deuda"
+    text: "deuda; fiar"
+    tags: []
+    without-tags: []
+    colors: []
+    hidden-types: []
+```
+
+### D. Canvases (a type of note)
+- A board of **cards** joined by **arrows** (optional label and color): text card (Markdown) · item card (bibliography, source or note) · annotation card (text + citation, link back) · matrix card · web link · **group** (a labelled frame).
+- Double-click empty space for a text card; drag items and annotations in from a side search (the Library search). Items placed on a canvas show it in their Info ("On canvas …").
+- **Files:** saved as **`.canvas`** ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses) in `Drive/Qipu/Notes/`; item and matrix cards point to their files in the Qipu folder, so Obsidian opens them too. Qipu keeps the working copy in its database, as for notes.
+- Not in the first version: freehand drawing, images.
+
+### E. Build order
+1. Tag inheritance off + Annotations mode in the Library search. **Replaced 2026-12-13** by the single search (A).
+2. Matrices (from a search, from annotations, empty), cell comments, `.md` copy, CSV download; **+ Add → Note** asks Text · Matrix · Canvas. **Done 2026-12-10** (creating a matrix from the reader was dropped 2026-12-14, see B).
+3. **Search and matrices rework (decided 2026-12-13).**
+   - **Step A, search: built 2026-12-13** (A above; migration 011).
+   - **Step B, matrices: built 2026-12-13** (C above): columns become searches (a tag column is a search with that tag); the right panel becomes **Filters** like the library's (Sources only, plus one matrix-wide switch **Annotations only · Annotations + text**); the Setup tab and cell filters go; cells get text passages too, annotations first, with **+ N more**; an empty row says **No matches in this item**; old matrices are converted on opening.
+4. Canvases.
+Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§11), charts.
+
+---
+
+## 8. Notes editor
+
+- Notes are listed in the Library (switch **Notes**, or **All**); **+ New note** creates one.
+- **One read & write mode** (live preview, like current Obsidian; decided 2026-12-06): Markdown symbols hide except on the line being edited; headings, quotes, lists, links and tags look finished.
+- **Formatting bar** in the same place and shape as the reader's annotation bar: H1 · H2 · H3 · bold · italic · bullet list · numbered list · quote · #tag · [[link]] · @ cite.
+- **Shortcuts** (⌘ on Mac, Ctrl elsewhere): headings ⌘⌥1/2/3 · bold ⌘B · italic ⌘I · bullet list ⌘⇧8 · numbered list ⌘⇧7 · quote ⌘⇧. · link ⌘K · tag ⌘⇧E (⌘⇧T is taken by the browser) · new note anywhere ⌘⌥N.
+- **Lists and quotes continue on Enter.** Enter on an **empty list item** leaves the list (on a sub-item, goes back to the outer list), also on the second item, and leaves a **blank line** after the list, so what is typed next is a new paragraph (decided 2026-12-16). Without it, Markdown reads the next line as part of the last item (`- dos\nUn párrafo.` is one item), and so do Pandoc, Obsidian and the Word / Google Docs export.
+- **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`), shown as colored badges; clicking one filters the Library.
+- Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags or **notes** (`[[ ]]` links notes only, since 2026-12-15; references and sources are cited with `@`), or create a new one. Typing `@` (or the bar's @ button) opens the citation picker (below). Clicking a link to a missing note creates it.
+- **Collapsing** (like Obsidian; decided 2026-12-08): an arrow left of each heading hides its section (up to the next heading of the same or a higher level); an arrow by a list item hides its sub-items. Arrows show while the pointer is over the note; a collapsed part shows as `…` (click to open). Keys: ⌘⌥[ / ⌘⌥] (Ctrl+Shift+[ / ] elsewhere). What is collapsed is remembered per note, in that browser only.
+- **Properties** under the title (like Obsidian; decided 2026-12-08): the same fields as the header of the note's Markdown file (`qipu-id`, `created`, `updated`, `projects` when any), read-only; projects are clickable. Collapsed by default; open it with its arrow (the choice is remembered in this browser).
+- **Autosave**, with the save status at the right end of the formatting bar.
+- **Titles** wrap onto as many lines as they need. **Two notes never share a title** (case and accents ignored, as for `[[links]]`; decided 2026-12-08): a new note whose title is taken gets `(1)`, `(2)`…; renaming to a taken title shows a warning and, on leaving the title, adds `(1)`.
+- Right panel with two tabs, styled like the reader's: **Info** (decided 2026-12-15): the title; **Export**, **Open in Drive** and a bin button (move to trash) in one row; *Created* and *Modified* right below; then *Tags*, *Projects*, *Cited* (the works the note cites with their keys, then the highlights it quotes or was made from, each with its colour, words and place; clicking one opens it in the text), *Mentions* (its other links) and *Notes that mention it*. And **Search** (inside this note, ignoring case and accents; results grouped by heading, matches marked in the text, Enter / Shift+Enter to move).
+
+### Citations in notes (decided 2026-12-15)
+Mockup: `docs/design/mockup-citations.html`.
+- **Two kinds of link, never mixed.** `[[Title]]` links a note to another **note** (Obsidian style). **`@`** points to a **reference or source**, in Pandoc's citation form, so the same `.md` file works in Pandoc, Quarto, Zettlr and Obsidian's citation plugins:
+  - `[@mauss1925, p. 81]` → (Mauss, 1925, p. 81)
+  - `[see @mauss1925; @malinowski1922, ch. 3]` → several works in one citation
+  - `[-@mauss1925, p. 81]` → (1925, p. 81), without the author
+  - `@mauss1925 [p. 81]` → Mauss (1925, p. 81), the author in the sentence
+  - `[@mauss1925]{.full}` → the **full reference**, as in a reference list, a course programme or a syllabus: "Mauss, M. (1925). Essai sur le don. *L'Année sociologique*, 1, 30–186." (decided 2026-12-16). The `{.full}` mark is Qipu's; Pandoc and the other apps read it as an ordinary citation (short), so nothing breaks there. Text written around the key goes around the reference (`[Leer: @mauss1925, pp. 30–60]{.full}`). Numeric styles leave out the number ("[1]").
+- **Built (2026-12-15):** sources have citekeys (§10, Data model); a citation counts as a link from the note to what it cites (it shows in *Mentions* and the item's notes); when an item's citekey changes (new author or year), every `@old` in the notes that cite it becomes `@new`; a restored backup's notes follow any key that changed. Citations inside code, `[[…]]`, web addresses and e-mail addresses are ignored.
+- **`@` picker (built 2026-12-15):** typing `@` (after a space, `(`, `[`, `;` or `-`; not inside an e-mail address) searches, in two groups:
+  - **References and sources** with a citekey, by citekey, author, year or title (every typed word must match). **Enter** inserts `[@key]`; **Shift+Enter** inserts the full reference, `[@key]{.full}`, on its own (decided 2026-12-16). The picker's footer says so.
+  - **Your highlights**, by their words, or the author plus words (`@mauss hau`), once three letters are typed; the matching part is shown, with its colour and "Mauss 1925, p. 158". **Enter** inserts the quote with its citation: on an empty line a block quote `> text [@key, p. 158]` and a new paragraph; inside a sentence an inline quote `“text” [@key, p. 158]`. **Shift+Enter** inserts the citation only, `[@key, p. 158]`. Either way the note keeps the link to the highlight (as Make note does).
+  - Right after another citation (`[@a] @`), the new one joins it: `[@a; @b]`. Inside brackets being typed (`[see @`), only `@key` goes in.
+  - The search may have spaces; the picker closes when the words match nothing, or after a finished key (`@mauss1925 dice que…`). Escape closes it. Hovering chooses only when the mouse moves.
+- **Finished look (built 2026-12-15):** in the editor a citation reads in the chosen style, "(Mauss, 1925, p. 81)", "Mauss (1925, p. 81)", "(Malinowski, 1922; Mauss, 1925)", and shows its Markdown only while the cursor is on it or next to it. All the works a note cites are given to the style together, so two by the same author and year read 1925a and 1925b. A key that matches no reference or source shows as written, in red. Note styles (Chicago notes) show their short note.
+- **Citation card (built 2026-12-15):** clicking a citation opens a card. For each work: its full reference in the style, its **page** (or other place: "¶4", "cap. 2"), **Open the text here** (the highlight this note quotes at that place, else any highlight there, else the PDF at that printed page), **Details** (the item in the Library) and **Remove** (that work only; the citation goes when it has none left). For a citation of one work, **How it reads**: the three forms as they look in the style ((Mauss, 1925) · Mauss (1925) · (1925)) and **Full reference**. At the bottom, the Markdown it writes. Changes from the card keep the cursor where it was.
+- **Right panel:** **Cited** lists the works the note cites (with their keys) and the highlights it quotes, above **Mentions** (its other links).
+- **`[[` offers notes only, and Make note writes citations** (built 2026-12-15). Converting old notes with `[[Reference]]` or `qipu:annotation` links: dropped (2026-12-15; there were none to convert). Old `[[Reference]]` links still work.
+- **Files in Drive (built 2026-12-15):** `library.json` and one `@key.md` per annotated or cited work, kept up to date with the rest of the sync (see §10, *Files and your data*). Pandoc, Zotero and Obsidian's citation plugins read `library.json`; in Obsidian, `[[@mauss1925]]` opens the work's file.
+- **Export (built 2026-12-15):** **Export** in the note's Info panel (in place of Download) offers **Download as Markdown (.md)** (the same file as its copy in Drive), **Download as Word (.docx)** and **Export to Google Docs** (a new Doc in `Drive/Qipu/Exportaciones/`, `Exports/` in English; a message says where it is, with **Open**). Each export makes a new file; Qipu never changes a Doc it exported. The document has:
+  - the note's title (Word's *Title* style), then its text with headings, bold, italics, lists, quotes, tables, links to the web and code kept, all in Word's own styles (Times New Roman 12, black), so a template or a journal's style can restyle it;
+  - citations in the chosen style. In-text styles: "(Mauss, 1925, p. 81)", "Mauss (1925, p. 81)". Note styles (Chicago notes): a real **footnote** per citation, in full the first time a work is cited and short after (the style decides about *ibid.*); for `@key [p. 81]` the author stays in the sentence, in full the first time and by surname after;
+  - a citation in full as the style's full reference, in the text (never a footnote, also in note styles);
+  - **References** (*Referencias*) at the end: the works cited, sorted and formatted by the style, with its hanging indent. Works cited in full are in it too (decided 2026-12-16);
+  - `[[links to notes]]` as the note's title (or the shown text of `[[Title|text]]`) in *italics*; `#tags` as plain words (`#Tesis_grado` → "Tesis grado");
+  - a citation whose key matches nothing, written as it is (`[@nadie2000]`), so nothing is lost silently.
+
+---
+
+## 9. Build plan
+
+The first plan (agreed 2026-11-26) is done: database and data layer, library, upload with automatic details, Paperpile import, reader with highlights, shapes, pen and export, notes, then search and matrices (§7). The current roadmap lives in **`docs/overview.md` §5**. Each step is still tried on staging before the next.
+
+---
+
+## 10. Foundations (agreed in the review of 2026-11-25)
+
+### Icons and colors (decided 2026-12-08; icons changed 2026-12-16)
+- **One icon family (Tabler), in two styles** (decided 2026-12-16, replaces Lucide): **filled** for things and places (kinds and types of item, Library, projects, trash, tags, settings, the empty-library inbox) and **outline**, at one line weight, for actions and controls (buttons, arrows, menus, the reader's and the editor's tools). Two exceptions: **highlights** are filled (the library's annotations mark, the reader's Annotations list, the import buttons), and **Google Drive** and **PDF** are outline (Drive's logo; a page with lines). All in `src/components/ui/icons.tsx`: screens import icons only from there, so changing an icon or the family is a one-file change.
+- **A general icon per kind, and an icon per type** (decided 2026-12-16, replaces "one icon per kind" of 2026-12-09), everywhere an item is shown (library, top bar, details, links, menus). The general icon is used for the kind buttons (filters, Add, upload) and for types without their own icon: bibliography types that only come in through imports (newspaper article, web page, film…) and the source types the person adds.
+
+  | Kind (color) | General | Types |
+  |---|---|---|
+  | **Bibliography** (blue) | page with lines | book = open book · chapter = bookmark · journal article = page with lines (same as general) · thesis = graduation cap · report = clipboard with chart · conference paper = presentation board |
+  | **Sources** (green) | quote marks | interview = speech bubble · document = page with text · archival = archive box · web page = globe · image = photo |
+  | **Notes** (grape) | pencil | text note = pencil (same as general) · matrix = table · canvas = dashboard tiles |
+
+- **Library** = a stack of pages; **projects** = folders (open when expanded); **trash** = bin; **tags** = tag.
+- **Kind colors, readable with colour blindness** (decided 2026-12-16, replaces blue, green and violet of 2026-12-08): Bibliography **lighter blue** `#3d7fd6`, Source **leaf green** `#467d26`, Note **dark grape** `#682a7d` (tokens `kindBibliography`, `kindSource`, `kindNote`). The three differ in **lightness** as well as hue (light, medium, dark), so they stay apart for red–green colour blindness (the common kinds) and blue–yellow; the old blue and violet looked the same to red–green colour-blind readers. Each is readable as an icon on paper, white and a selected row (at least 3:1), and the green, also used for small text, reaches 4.5:1. Color is never the only signal: every type also has its own icon and its name.
+- The dark theme's kind colors follow the same idea the other way round (notes the lightest, a pale lilac): bibliography `#5a8be0`, source `#8abb55`, note `#e3cbf5`.
+- **Dark theme** (built 2026-12-16): **Settings → Theme** with three choices: **Light · Dark · System**. **System is the default**: it follows the computer's light or dark mode and changes live when the computer switches.
+  - The choice is **remembered on each device** (in the browser, like the reader's text size), not in the account; "System" depends on each computer anyway.
+  - It is set **before the page is painted** (a small script in the page's head), so Qipu never flashes light before going dark, or the other way round.
+  - **PDF pages and pasted-text pages stay white** (decided 2026-12-16), so a page looks like the file, highlight colours stay true, and every source reads the same; what Qipu draws on a PDF page (comments, marks) keeps its light colours. The desk around the pages, the panels and everything else go dark.
+  - The browser's own controls (scrollbars, checkboxes, menus) follow Qipu's theme, not the computer's.
+  - How it works: every color token has a light value (`C`) and a dark value (`C_DARK`) in `tokens.ts`, written as CSS variables for `<html data-theme="light">` and `<html data-theme="dark">`; anything marked `data-theme="light"` (the pasted-text page) and PDF pages keep the light values. Colors are used through the Tailwind classes (`bg-paper`, `text-ink`…), which also work see-through (`bg-scrim/30`, the veil behind dialogs).
+
+### Deleting asks twice (decided 2026-12-15)
+- **Every delete button asks twice**, in one dialog: the first step says what will go (the highlight's words, how many items…) and offers the red button; pressing it shows **Are you sure?** and a second red button (**Yes, move to the trash**, **Yes, delete**…), which is the only one that deletes. The second button stays inactive for half a second, so a double-click on the first one does not delete. Cancel or Esc closes it at either step.
+- It covers: the bin in the Info panel, **Move to trash** in the row ⋯ menu and the selection bar, **Empty trash**, a matrix comment that lost its cell, and (already before) tags, projects and **Clear all data**.
+- **Highlights ask once** (decided 2026-12-15): the bin in the annotation's card (from the text or ⋯ in the Annotations list), or several ticked, open the same dialog, showing the highlight's words, and its red **Delete** deletes. They are deleted often while reading, and each delete can be undone (Undo message, ⌘Z).
+- Not a delete button, so not asked: removing a tag from an item, a column or row from a matrix, a work from a citation (that edits the note's text, ⌘Z undoes it); the eraser tool; an empty comment disappearing when closed.
+
+### Tooling and process
+- Next.js 16 (not 14 as the old handoff said). Upgrade to the versions Next 16 expects (React 19, ESLint 9 flat config). Remove `legacy-peer-deps`. Rename `middleware.ts` → `proxy.ts`.
+- Every push runs a GitHub check: type-check, lint, build, and all migrations on a throwaway Postgres.
+- **Staging database: postponed (decided 2026-11-25).** The free plan's two projects are in use, so for now `develop` and `main` share the one Qipu project, which holds no real data. Every migration is tested on a fresh database by the GitHub check and reviewed before it is applied. **Must-do before real use:** a separate staging database (Supabase Pro, or local Supabase), with `develop` pointed at it.
+- Migrations through the Supabase CLI; never edit a migration that has been applied anywhere.
+- TypeScript database types are **generated** from the database, not written by hand.
+- One source for design tokens (`tokens.ts` → CSS variables). No hardcoded colors. Every UI string goes through the ES/EN message files.
+- A `CLAUDE.md` in the repo with the working rules, so every session follows them.
+
+### Security and access
+- Login callback only redirects to same-site paths (fix the open redirect).
+- Row-level security checks **both sides** of every join table (item_tags, quote/annotation tags, item_links).
+- **Google app stays in testing mode for now (decided 2026-11-27):** the Drive key expires every 7 days and Settings offers **Connect**. Publishing the app (privacy policy page on production, branding) is a must-do before real use.
+- **Google login only.** Remove email/password. Request Drive access with offline access so Qipu keeps a refresh token (stored securely) and Drive keeps working after the first hour.
+
+### Data model
+- **References in CSL-JSON** (the format citation styles use), stored in JSONB, with types aligned to CSL. Authors with family/given names. Citations rendered with citeproc and CSL styles. BibTeX/RIS import/export through the same format.
+- **Citekeys:** every Bibliography item and every Source gets a stable key `surnameyear` (lowercase, no accents), with a letter when duplicated: `malinowski1922`, `malinowski1922b`. A source uses its first author, alias or organisation (`donar2026` for "Doña R."), else its title's first word, plus the year (`nd` without one). Sources got keys on 2026-12-15 (migration 015; existing ones were given keys, oldest first, without changing their "modified" date). Notes cite with them (§8, Citations in notes).
+- `items.kind` is a real column (`bib` / `source` / `note`). Source types are free text (user-defined); Bibliography types stay a fixed CSL list.
+- Source date with precision (year / month / day), next to `year`.
+- **Links stored by ID.** Notes show `[[Title]]`; when anything is renamed, Qipu rewrites the `[[...]]` text in every note that links to it. Suggestions disambiguate duplicate titles (author, year).
+- **Tags stored as full paths** (`andes/ayni`), plus a small table for colors. Renaming or merging a tag rewrites it in note text too.
+- **Annotations** replace quotes: type (highlight / square / circle / star / ink), color slot (1–5), tags, locator, and two anchors:
+  - position: page + rectangles or path in **PDF coordinates** (not screen pixels)
+  - text quote: exact text + a few words before and after (W3C Web Annotation style)
+- **Tag inheritance** in the database: view `annotation_tags_effective` = a highlight's own tags plus its item's tags (marked `inherited`). Not used from 2026-12-10 (§7).
+- Note ↔ annotation link table (a note can attach to several highlights); `anchor_item_id` for whole-text notes.
+- **PDF text stored per page** in its own table (avoids the Postgres search-index size limit for long books; search can report the page). Text is extracted in the browser at upload.
+- Per-user palette (5 slots: hex + name) and custom source types.
+- Migration plan: migration 002 was never applied, so it is **rewritten as one clean 002** containing everything above.
+
+### Public pages (decided 2026-12-08)
+- **Homepage** (`/`, before signing in; redesigned 2026-12-16): serious but attractive, for the social sciences and humanities. From top to bottom:
+  - **Header:** only "Hecho en Argentina" with a small drawn flag (always in Spanish), plus the es / en switch. The name is not repeated there.
+  - **Hero:** "Qipu" very large, the slogan "Atando ideas." / "Tying ideas." below it, one line on what Qipu is, "Continue with Google" (Google's official button style and colours) and a disabled "Desktop version · Soon" button, plus the testing-stage note. Beside it, a tilted, shiny animation that loops on its own through the library, reading, notes, matrices and files (no buttons; it pauses off screen). This is the only moving part of the page.
+  - **The whole process, on one thread:** the khipu drawing, with the steps Save · Read · Annotate · Analyse · Write as titles only. Colourful cords (tag colours, never the item-kind colours) are tied once when the drawing comes into view.
+  - **Item types:** Bibliography and Sources ("…and more!"), Notes, and Canvas (soon).
+  - **Who it's for:** students, teachers, researchers, journalists; one line each.
+  - **Showcases:** small static mockups of the library, reader, notes, matrix and Drive files, drawn in code and always in light mode, each with a short text.
+  - **Works with the tools you already use:** Zotero · Mendeley, Paperpile, Google Drive, Google Docs, Microsoft Word, Obsidian, PDF readers, CSL styles; one honest line each, and a trademark note.
+  - **Desktop version:** Windows and Mac downloads, disabled, "Soon".
+  - **Why "Qipu"?** (the khipu) and the footer with Privacy and Contact.
+  - Language follows the browser until the person chooses one. Works at phone width; with reduced motion everything shows its finished state.
+- **Privacy** (`/privacy`, public): plain-language policy naming the person responsible (Antonio Doval Borthagaray, antoniodovalb@gmail.com), what is kept and where, the Drive permission (`drive.file`), Google's Limited Use statement, no ads/analytics/tracking/AI training, lookups only for Bibliography (sources are never sent anywhere), cookies, and how to remove access or delete everything. Needed to publish the Google app.
+
+### Files and your data
+**Principle: file over app** (adopted 2026-12-08). Everything you make in Qipu should also exist as an open file you own, readable without Qipu: PDFs in your Drive (never altered), notes as Markdown files, annotations writable into the PDF, the library as CSL-JSON / BibTeX. The database is where Qipu works; the files are what you keep.
+
+- PDFs live in your Google Drive, in `Qipu/`.
+- **Notes are copied as Markdown files** to `Drive/Qipu/Notas/` (`Notes/` in English; either name is recognised) (decided 2026-12-08), a few seconds after you stop typing, and Qipu catches up on any missing or outdated copy each time it opens. File name = note title (`Mauss 1925 p 17.md`; titles are unique). Renaming a note renames its file.
+  - The file is the note's text exactly, after a minimal header (Obsidian reads it as properties): `qipu-id`, `created` and `updated` (date and time to the minute, in your time zone), and `projects` only when the note is in a project. Tags are not repeated (they are `#tags` in the text); the passages a note was made from are already in the text as citations with links.
+- **Pasted texts are copied as Markdown files too** (decided 2026-12-08), in the Qipu folder itself, next to the PDFs, named like a PDF would be (`Diario de campo, feria dominical (marzo 2026)_2026.md`, `Mayer_2002.md`). They stay **read-only library items** in Qipu (not notes): the file is a copy for you to keep and open elsewhere. Changing the details renames the file.
+  - The file is the text exactly, after a header with what is not in the text: `qipu-id`, `title`, `type` (as you see it, e.g. "Entrevista"), `authors` and `date` when set, `created`, `updated`, `tags` and `projects` when it has any, and `google-doc` (the Doc's address) for a source linked to a Google Doc.
+- **Reference files** (built 2026-12-15): every reference or source with a citekey that has highlights or comments with words, a general comment, or notes citing it gets **`@citekey.md`** (`@mauss1925.md`) in `Drive/Qipu/Referencias/` (`References/` in English; either name is recognised). Once made, a file is kept up to date even if those go away. It holds:
+  - a header (Obsidian properties): `qipu-id`, `citekey`, `title`, `type` (as you see it), `authors`, `date`, `container` (journal or book), `doi`, `url`, `tags` and `projects`, each only when set;
+  - `# Title`, then the reference in your citation style (none when the style leaves the work out, as APA does with personal communications);
+  - `## Comment` (the general comment), when there is one;
+  - `## Highlights`: in reading order (page, then place in the text), each highlight as a `> quote` and each comment as plain text, followed by "— p. 81 · colour name · #tags" (the colour's own name, or "Color 2"; tags written as in notes, `#Tesis_grado`);
+  - `## Notes that cite it`: `[[Note title]]` for each, so they open in Obsidian.
+  Headings follow the app's language. Changing the citekey renames the file; changing the style rewrites them all. A work moved to Qipu's trash has its file moved to `Papelera/`, unchanged.
+- **`library.json`** (built 2026-12-15), in the Qipu folder: every reference and source not in the trash as CSL-JSON, with the citekey as `id`, kept up to date. It is what Pandoc (`--bibliography library.json`), Zotero and Obsidian's citation plugins read, so a note's `[@mauss1925, p. 81]` can be formatted outside Qipu.
+  - Copies of notes, pasted texts, references and the library carry a hidden Drive mark (`qipu: note` / `text` / `reference` / `library` and the item's id), so Qipu finds them wherever they are moved inside Drive.
+- **One trash folder in Drive** (decided 2026-12-08): `Qipu/Papelera/` (`Trash/` in English), in the Qipu folder itself. An item moved to Qipu's Trash has its file moved there (a note's or pasted text's `.md`, an item's PDF and its plain-text `.txt` copy) and back when restored; a PDF or `.txt` goes back to the folder it came from (the Qipu folder if that one is gone or out of reach). Qipu never deletes these files. (Note copies that were in the old `Notas/Papelera/` move over on their own; the old empty folder is left for you to delete.)
+- **Settings → Sync → Testing → Clear all data** (decided 2026-12-09, moved under Sync 2026-12-16; only for this testing stage; to be hidden further before publishing): deletes every project and tag and moves every item to the trash. Asked twice: first a summary (how many items, projects and tags), then typing **BORRAR** / **CLEAR**. Files in Drive are not touched; items can be restored from the trash or removed for good with Empty trash. Notes keep their text, written #tags included.
+- **Settings → Sync** (decided 2026-12-08; shown in the Settings window itself since 2026-12-16, no separate Sync window): **Google Drive**: the Qipu folder's name, **Open in Drive**, **Change folder**, last sync, the number of files (PDFs, pasted texts, notes, reference files and `library.json`, not counting the trash), and **Sync now**; Connect / Choose folder in its place when something blocks it. Below, **Backups**: the last backup, **Back up now** and **Restore…** (see *Library backups*). At the bottom, **Testing → Clear all data**.
+  - **Open in Drive** in the right panel's Info (decided 2026-12-08): for items with a PDF, the PDF; for notes and pasted texts, their `.md` file (greyed out, with an explanation, until the first copy). A reference without a PDF has none.
+  - Qipu finds its copies by marks it leaves on them in Drive (note ID and a fingerprint of the text), so moving a file elsewhere in Drive does not break it, and only missing or outdated copies are written. A note deleted for good leaves its file in Drive.
+  - One way for now: the database stays the working copy. Editing the files and bringing changes back (two-way sync) comes later; the `qipu-id` makes it possible.
+- **Every file knows its item** (decided 2026-12-08): each PDF and plain-text `.txt` copy carries an invisible Drive label with its item's ID (`qipu: pdf` / `qipu: plaintext`), like the `.md` copies. Files from before get it on the next sync. So:
+  - **One `.txt` per item, always:** processing a PDF again overwrites its copy (the one the item remembers, or else the one labelled with it); a new one is made only when there is none.
+  - **The same PDF is not added twice:** when adding files (upload or import), a PDF identical to one already in the library (same MD5 fingerprint, which Drive keeps for every file) is not added. Qipu says where it is: **Open it**, or **Restore it** if it is in the Trash, or **Add anyway**.
+  - **Importing again what is in the Trash restores it** instead of making a second item (`mayer2002b`): such references are listed under "Already in the library" as "in the Trash", ticked to restore.
+  - Later: a **Check files** pass in Settings → Sync (leftover files, items missing their file, likely duplicates), with merging duplicates (always asking) and moving leftovers to `Papelera`.
+- **Library backups** (decided 2026-12-14): everything that lives only in the database is saved as open files in **`Drive/Qipu/Backup/`** (the same name in every language), one subfolder per backup named by date and time (`2026-12-14 18.30`), with three files:
+  - `qipu.json`: the whole library (items with their details, the trash included; annotations with their tags; tags and colors; projects; which items are in which tag and project; links; which annotations each note was made from; your source types and palette). Not in it: the PDFs (they stay in Drive), the text read from them (read again with **Process**), deleted annotations, note history and recently opened.
+  - `library.json` (CSL-JSON) and `library.bib` (BibTeX): the references, for Zotero, Paperpile, Pandoc or LaTeX.
+  - **When:** once a day, the first time Qipu opens (about 15 seconds after the library loads), and with **Back up now** in Settings → Sync.
+  - **The newest 14 are kept;** older ones go to **Drive's own trash** (Google keeps them 30 days), as agreed.
+- **Restore** (decided 2026-12-14): Settings → Sync → **Restore…** lists the backups in Drive (newest first, each with Open in Drive), or takes a `qipu.json` from this computer. Qipu first shows what would come back (references, sources, notes, annotations, tags, projects) and how many things are already in the library. Restoring **only adds what is missing**; nothing already in the library changes. Things come back with their own ids, so tags, projects, links and notes find them again; where the library has the same thing under another id (a tag with the same name, the same PDF added again), the backup's links point to it. A citekey that is taken gets a new letter, and a note title that is taken gets "(1)". Restored PDFs come back unprocessed: **Process** reads their text again. An item still in Qipu's trash counts as there (restore it from the trash). The same `qipu.json` is how a library will move to the desktop version.
+- **Note version history** with restore.
+- Two tabs editing the same note: detect it and warn instead of overwriting.
+- Trash keeps items until you empty it (nothing is purged on its own yet; later, perhaps after 30 days). Qipu never deletes a Drive file unless you explicitly ask.
+- **Empty trash** (decided 2026-12-08): a button in the Trash view, greyed out when it is empty. It asks twice (see *Deleting asks twice*), saying how many items go. The items leave Qipu for good, with their annotations, tags, links and places in projects. Their files (PDF, `.txt` and `.md` copies) go to **Google Drive's own trash**, where Google keeps them 30 days, so they can still be recovered from Drive; a file still used by an item outside the trash stays. While it works, the dialog shows how many files have gone to Drive's trash ("34 of 210"); several files are moved at once, a file already deleted in Drive counts as done, and a request that hangs is given up after 30 seconds. If Drive is not connected, nothing is removed and Qipu says to connect it first. Files Drive refuses to move stay in `Papelera`, and Qipu says how many.
+- The Trash view has **Open the Trash folder in Drive** and **Empty trash** at the top right (the first greyed out until that folder exists), in place of a link back to the library (decided 2026-12-08).
+
+---
+
+## 11. Future directions (not built now, but designed for)
+
+### Desktop app, offline, with local files
+Not a separate project, as long as the code follows four rules from the start:
+1. Screens never call Supabase or Drive directly. They go through one data layer ("save note", "load annotations", "store file"). Today it uses Supabase + Drive; later a second version uses a local database + a local folder.
+2. App logic runs in the browser, not on the server. Server code only for small jobs (e.g. refreshing Google access). The desktop wrapper (Electron or Tauri, to decide; the decisions so far are in `docs/overview.md` §5) runs browser code.
+3. IDs are generated by Qipu; notes stay plain Markdown files (a local folder works like an Obsidian vault). Search goes through the data layer too.
+4. PDF display, highlighting and export happen in the browser.
+
+### Quote library (noted 2026-12-06)
+Quotes (highlighted text) are a key raw material. Later: search every quote to insert it into a note (with citation and link back), and a quote library to build matrices and qualitative-analysis tables or charts. Section 7 is the first step.
+
+### Graph view (noted 2026-12-10)
+A node-network view of the library, like Obsidian's graph: items and notes as nodes (tags and projects optionally), joined by `[[links]]`, shared tags, projects and "made from this annotation". The same filters as the Library, plus visibility options (show tags, orphans, depth around one item; color by kind or project; size by number of annotations).
+
+### Browser extension (Paperpile-style capture)
+- Reads the standard citation tags in academic pages (title, authors, DOI, PDF link), shows a preview, saves to Qipu with the PDF. Can also save a page as a Source (text + URL + date accessed).
+- Uses the same way in as the + Add dialog, CSL-JSON and citekeys.
+- With the desktop app it would talk to a small local connection inside Qipu.
+- **Licensing:** do not copy Zotero's site translators (AGPL; using them would require Qipu's code to be public under AGPL). Start with our own reader of the standard tags. Decide later whether to go open source.

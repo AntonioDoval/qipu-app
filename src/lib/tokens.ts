@@ -1,5 +1,6 @@
-// Qipu design tokens — single source of truth for all colors
-// Never hardcode colors in components. Always import from here.
+// Qipu design tokens — single source of truth for all colors.
+// Never hardcode colors in components: use Tailwind classes (bg-paper, text-ink, border-dust…),
+// which are generated from these values, or import C for inline styles.
 
 export const C = {
   paper:   '#faf8f4',
@@ -13,6 +14,106 @@ export const C = {
   accent2: '#6b7d99',
   soft:    '#e6ebf3',
   softer:  '#eef2f8',
+  surface: '#ffffff',
+  danger:  '#a4462f',
+  // the veil that dims the page behind a dialog (used see-through: bg-scrim/30)
+  scrim:   '#1a1a1a',
+  // one color per kind of item (decided 2026-12-16): lighter blue, leaf green, dark grape.
+  // They differ in lightness as well as hue, so they stay apart with colour blindness
+  // (red–green and blue–yellow). Each reads as an icon on paper, white and a selected row
+  // (≥ 3:1); the green, also used for small text, reaches 4.5:1 on paper.
+  kindBibliography: '#3d7fd6',
+  kindSource:       '#467d26',
+  kindNote:         '#682a7d',
+  // search matches in the reader: all of them, and the current one
+  searchHit:        '#b9d4f2',
+  searchCurrent:    '#5b93d6',
 } as const;
 
 export type ColorToken = keyof typeof C;
+
+/**
+ * Dark theme (switched on 2026-12-16: Settings → Theme, see src/lib/theme.ts): the same tokens with
+ * dark values, written as CSS variables under :root[data-theme="dark"]. Inline styles that read C
+ * directly do not follow the theme: use the Tailwind classes or the CSS variables. PDF pages and
+ * pasted-text pages stay light in the dark theme (decided 2026-12-16): they keep the light values.
+ */
+export const C_DARK: Record<ColorToken, string> = {
+  paper:   '#1d1c1a',
+  cream:   '#262420',
+  sand:    '#2e2b26',
+  dust:    '#45403a',
+  stone:   '#857b6c',
+  sage:    '#a99f8e',
+  ink:     '#ece7dd',
+  accent:  '#8fa6cf',
+  accent2: '#7d93b8',
+  soft:    '#283244',
+  softer:  '#232a36',
+  surface: '#24221f',
+  danger:  '#e07a5f',
+  scrim:   '#000000',
+  // same idea on dark: notes become the lightest (pale lilac) instead of the darkest
+  kindBibliography: '#5a8be0',
+  kindSource:       '#8abb55',
+  kindNote:         '#e3cbf5',
+  searchHit:        '#2d4a6b',
+  searchCurrent:    '#4f86c6',
+};
+
+/** Default highlight colors (keys 1–5): yellow, red, blue, green, purple. Same as the database default (migration 009). */
+export const HIGHLIGHT_DEFAULTS = ['#F0E442', '#E5484D', '#56B4E9', '#009E73', '#8E6BD8'] as const;
+
+/**
+ * Color families of highlights made in other apps, with a typical color of each (the swatch shown
+ * when choosing which Qipu color they become). "other" is grey, brown, black, white…
+ */
+export const PDF_COLOR_FAMILIES = {
+  yellow: '#FFE135',
+  orange: '#FF9F1C',
+  red: '#E5383B',
+  pink: '#F06EAA',
+  green: '#5BC85B',
+  blue: '#3F9BF0',
+  purple: '#9B5DE5',
+  other: '#9A9A9A',
+} as const;
+
+/** Colors offered for tags (badge backgrounds). Text on them is black or white, whichever reads better. */
+export const TAG_COLORS = [
+  { key: 'mustard', hex: '#d9b545' },
+  { key: 'sand', hex: '#e3cfa4' },
+  { key: 'terracotta', hex: '#b5523b' },
+  { key: 'rose', hex: '#d68f97' },
+  { key: 'plum', hex: '#8a5a7a' },
+  { key: 'lavender', hex: '#a993c7' },
+  { key: 'navy', hex: '#4a5b78' },
+  { key: 'sky', hex: '#8fb6d6' },
+  { key: 'teal', hex: '#2f7470' },
+  { key: 'moss', hex: '#7f9a5a' },
+  { key: 'mint', hex: '#a8d1b4' },
+  { key: 'graphite', hex: '#55524c' },
+] as const;
+
+/**
+ * Google's "Sign in with Google" button, as Google's branding guidelines ask (the homepage).
+ * Not Qipu's palette: Google's own colours, kept here so no file hardcodes them.
+ * `logo` are the four colours of the G; `light` / `dark` the button for each theme.
+ */
+export const GOOGLE_BUTTON = {
+  logo: { blue: '#4285F4', green: '#34A853', yellow: '#FBBC05', red: '#EA4335' },
+  light: { fill: '#FFFFFF', stroke: '#747775', text: '#1F1F1F' },
+  dark: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },
+} as const;
+
+/** The Argentine flag ("Hecho en Argentina", next to the name on the public pages). */
+export const ARGENTINA_FLAG = { celeste: '#74ACDF', white: '#FFFFFF', sun: '#F6B40E', sunEdge: '#85340A' } as const;
+
+/** CSS variable name for a token: paper → --paper, kindNote → --kind-note. */
+export const cssVar = (token: ColorToken) => `--${token.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;
+
+/**
+ * Exported documents (Word, Google Docs): plain black text, as academic writing expects, so the
+ * person's own template or journal style takes over. Hex without "#", as Word wants it.
+ */
+export const DOCUMENT_COLORS = { text: '000000', link: '1F4E79', rule: '999999' } as const;

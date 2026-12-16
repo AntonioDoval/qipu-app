@@ -1,27 +1,38 @@
 import type { Metadata } from 'next';
-import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages } from 'next-intl/server';
+import { Fraunces, JetBrains_Mono, Lora } from 'next/font/google';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { LocaleProvider } from '@/components/i18n/LocaleProvider';
+import { ToastProvider } from '@/components/ui/Toaster';
+import { ThemeSync } from '@/components/theme/useTheme';
+import { THEME_SCRIPT } from '@/lib/theme';
+import type { Locale } from '@/i18n/locales';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: 'Qipu',
-  description: 'Espacio de trabajo para investigación cualitativa',
-};
+// Fonts are downloaded at build time and served with the app (no request to Google per visit).
+const display = Fraunces({ subsets: ['latin', 'latin-ext'], variable: '--font-display', display: 'swap' });
+const body = Lora({ subsets: ['latin', 'latin-ext'], variable: '--font-body', display: 'swap', style: ['normal', 'italic'] });
+const mono = JetBrains_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font-mono', display: 'swap' });
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const locale = await getLocale();
-  const messages = await getMessages();
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('app');
+  return { title: 'Qipu', description: t('description') };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = (await getLocale()) as Locale;
 
   return (
-    <html lang={locale}>
+    // suppressHydrationWarning: THEME_SCRIPT sets data-theme on <html> before React starts.
+    <html lang={locale} className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Light or dark before the first paint (see src/lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
-        <NextIntlClientProvider messages={messages}>
-          {children}
-        </NextIntlClientProvider>
+        <ThemeSync />
+        <LocaleProvider initialLocale={locale}>
+          <ToastProvider>{children}</ToastProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

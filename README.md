@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Qipu
 
-## Getting Started
+**One place for the whole academic reading and writing process:** discover literature, save it, read and annotate it together with your own fieldwork sources, take notes, and write.
 
-First, run the development server:
+Qipu brings together a reference manager, a PDF reader with highlights, and linked Markdown notes, in Spanish and English. Your work lives in open files you own: PDFs stay in your Google Drive and are never altered, notes are Markdown files, and the library is backed up as CSL-JSON and BibTeX.
+
+Status: early testing (staging only). Sign-in is limited to invited test users while the Google app is in testing mode.
+
+## Documents
+- **[docs/overview.md](docs/overview.md)**: start here. What Qipu is, every part of the app, how it is built, and what is built, planned or an idea.
+- [docs/ui-spec.md](docs/ui-spec.md): the detailed rules for every screen, with the date of each decision.
+- [docs/setup-migrations.md](docs/setup-migrations.md): how database changes are applied.
+- [CLAUDE.md](CLAUDE.md): the working rules for this project.
+
+## Running it locally
+Needs Node 22 (`.nvmrc`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run preview:sample   # the app with a sample library in memory, no accounts needed
+npm run check            # lint, typecheck, tests and build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The real app needs a Supabase project and Google OAuth credentials (see `.env.example`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Credits
+Citations are formatted with [citeproc-js](https://github.com/Juris-M/citeproc-js) (CPAL 1.0) and styles from the [Citation Style Language](https://citationstyles.org/) project (CC BY-SA 3.0).

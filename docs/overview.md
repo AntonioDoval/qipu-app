@@ -1,0 +1,335 @@
+# Qipu — Overview
+
+> **What this document is.** The general explanation of Qipu: what it is, how it is organized, what each part of the app does, how it is built, and what is planned. It is written so that someone who has not seen the code (a tester, a collaborator, a new Claude session) can understand the whole app and discuss it.
+>
+> **Kept up to date:** every change that adds, changes or removes a feature updates this document in the same commit (rule in `CLAUDE.md`). Last full review: **2026-12-15**.
+>
+> **Status marks:** **Built** = in the app on `develop` (staging). **Planned** = decided and designed, not built yet. **Idea** = noted for later, not designed yet.
+>
+> **Other documents:**
+> - `docs/ui-spec.md`: the detailed rules for every screen, with the date of each decision. Where this overview and the spec differ, the spec wins.
+> - `CLAUDE.md`: the working rules.
+> - `docs/setup-migrations.md`: how database changes are applied.
+> - Code: repository `AntonioDoval/qipu-app`, branch `develop`.
+
+---
+
+## 1. What Qipu is
+
+**Qipu is one place for the whole academic reading and writing process:** discover literature → save it → read it → read and work with your own sources (fieldnotes, interviews, documents) → take notes → write papers.
+
+- **For whom:** researchers in the social sciences and humanities. The first user is an anthropology PhD student with a library of about 550 references from Paperpile, PDFs in Google Drive, and fieldwork material.
+- **What it brings together:** a reference manager (like Paperpile or Zotero), a PDF reader with highlights, and a space of linked notes (like Obsidian). A highlight from an interview and one from a book can end up in the same note or matrix, each with its citation, filtered by the same theme.
+- **Name:** the Andean *khipu* (quipu), knotted cords used to record information.
+- **Languages:** Spanish and English throughout (every interface text lives in two message files).
+- **Who owns the work:** the person does. Their files live in their own Google Drive, in a folder they choose, as open files other apps can read. Qipu never deletes a file of theirs unless they explicitly ask.
+
+---
+
+## 2. Principles
+
+These run through everything, and any future version (such as the desktop one) keeps them:
+
+1. **File over app** (adopted 2026-12-08). Everything made in Qipu also exists as an open file the person owns: PDFs stay in their Drive and are never altered; notes are plain Markdown files; annotations can be written into the PDF as standard annotations; the library is backed up as CSL-JSON and BibTeX. The database is where Qipu works; the files are what you keep.
+2. **One data layer.** Screens never talk to the database or to Google Drive directly. Everything goes through one TypeScript contract (`QipuData`, in `src/data/repository.ts`). Today it has two versions: **Supabase + Drive** (the real one) and **in memory** (a sample library for development and tests). A desktop version would be a third.
+3. **The app runs in the browser.** Reading PDFs, extracting text, highlighting, exporting annotated PDFs, importing libraries, looking up details, formatting citations: all in the browser. The server only does small jobs that need secrets (renewing Google access).
+4. **Qipu makes the IDs (UUIDs).** Links between things are stored by ID, never by name, so renaming never breaks them.
+5. **Standard formats:** references in **CSL-JSON** (what citation styles read), **BibTeX** in and out, **standard PDF annotations**, **Markdown** notes, citation styles as **CSL** files.
+6. **Privacy:** **sources** (fieldwork material) are **never** sent to any outside service. Only for Bibliography are bibliographic clues (DOI, ISBN, title) sent to public services to fill in details. Interviews use **aliases**, never real names. No ads, analytics or tracking.
+7. **Colors, icons and texts in one place:** every color comes from `src/lib/tokens.ts`; every icon from `src/components/ui/icons.tsx`; every interface text from `src/messages/es.json` and `en.json`.
+8. **Small, reversible steps:** a trash, **Undo** on almost everything, and every delete button asks twice (what will go, then *Are you sure?*): items to the trash, Empty trash, matrix comments, tags, projects. Highlights ask once, since they are deleted often and can be undone.
+
+---
+
+## 3. The building blocks
+
+### 3.1 Items — **Built**
+Everything in Qipu is an **item**, of one of three **kinds**:
+
+| Kind | What it is | Types |
+|---|---|---|
+| **Bibliography** | Published literature: articles, books, chapters, theses, reports… | Fixed CSL types (`article-journal`, `book`, `chapter`, `thesis`, `report`, `paper-conference`…) |
+| **Source** | Your own research material: fieldnotes, interviews, archival documents, web pages, images | Built-in types (`interview`, `document`, `archival`, `webpage`, `image`) plus types you create ("Price list") |
+| **Note** | Your own writing | **Text** note (Markdown), **Matrix**, **Canvas** (planned) |
+
+- Bibliography and sources can have a **PDF** (in Drive), a **pasted text** (read-only), or nothing (a reference without a file).
+- Every item has its details in **CSL-JSON**: authors as `{family, given}` or `{literal}` (organizations, aliases), a date with its precision (year, month or day), container title, publisher, volume, pages, DOI, ISBN, URL, abstract, keywords… Sources use the same format, plus their own fields (interviewee alias, interviewer, place, language, length, date accessed).
+- **Citekey:** a stable short key for each Bibliography item and Source, `surnameyear` in lowercase without accents (`malinowski1922`, an interview with "Doña R." `donar2026`), with a letter when taken (`malinowski1922b`). Recalculated when the author or year changes; notes that cite the old key are rewritten.
+- **Comment:** each source and bibliography item has one general comment (plain text), stored as CSL's `annote` field, so it travels in CSL-JSON and BibTeX and is written into annotated PDFs.
+
+### 3.2 Tags (your layer) — **Built**
+- Hierarchical paths: `andes/ayni`. Parents exist implicitly.
+- Stored without spaces (`#tag` in a note ends at the first space): a space is stored as `_` and shown as a space.
+- A **color** per tag (12-color palette), with black or white text for contrast; child tags take their parent's color unless they have their own.
+- In **notes**, tags come from the text (`#tag`); other items are tagged by hand.
+- Rename, move, recolor, delete (double confirmation). Renaming rewrites the notes that use it.
+- **Annotations have only their own tags** (since 2026-12-10). They no longer inherit their item's tags; which sources to look in is filtered separately, by the sources' own tags.
+
+### 3.3 Keywords (the document's layer) — **Built**
+- They belong to the **document**, not to you: from the import (`keywords`), from CrossRef, or from the PDF's properties. Stored in `csl.keyword`.
+- Not shown as tags: small in the details panel, searchable, filterable, and **turned into a tag** with one click.
+- **Idea:** automatic keywords (distinctive terms of each PDF compared with the library, computed locally).
+
+### 3.4 Projects — **Built**
+- A tree of folders (project → subprojects). An item can be in several projects.
+- Create, rename, move, delete (only the project: its items stay, its subprojects move up).
+
+### 3.5 Annotations — **Built**
+Everything marked on a text:
+- **Kinds:** highlight, square, circle, star, pen (ink), and **comment** (your words on the page, shown as text or as an icon).
+- **Color slots 1–5**, not fixed colors: changing a slot's color recolors everything in it. Each slot can have a **name** ("1 = Key argument"), which works as light thematic coding. Defaults: yellow, red, blue, green, purple.
+- **Two anchors:** the position in **PDF points** (not screen pixels), and the quoted text W3C-style (`exact`, `prefix`, `suffix`).
+- **Continued highlights:** one highlight can have several pieces, even on different pages; the text is joined with "(…)" and the locator becomes "pp. 30–31".
+- **Locator** ("p. 17"): the **printed** page, not the PDF page. In order: the numbering you set for that PDF → the PDF's own page labels → the page range in the details ("17-32" → PDF page 1 = p. 17) → the PDF page number. For pasted texts, the paragraph ("¶4").
+- Annotations already inside a PDF (made in Acrobat, Preview, Zotero…) can be **brought in** as Qipu annotations, with a color choice.
+- A note can be **made from** one or several annotations; the link is kept.
+
+### 3.6 Notes — **Built**
+- **Text notes:** Markdown with `#tags`, `[[links]]` to other notes and citations `[@mauss1925, p. 81]` of references and sources (§3.7). Links and citations are stored by ID; renaming something rewrites `[[...]]` in every note that links to it, and a new citekey rewrites `@key`.
+- **Two notes never share a title** (case and accents ignored): a taken title gets "(1)", "(2)"…
+- Autosave, a warning when another tab changed the same note, and a version history kept in the database (**Planned:** a screen to see and restore versions).
+- **Matrices** and **canvases** are also notes (types of the Note kind): see §4.6 and §4.7.
+
+### 3.7 Citations — **Built**
+- **One citation style**, chosen in Settings: APA 7 (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard, AAA, or **any CSL style file** you upload. Formatted by citeproc-js with the CSL style files, in the app's language.
+- Used for **Copy with citation** (reader), the quotes in **Make note**, and **Copy references** (a reference list from the library).
+- Inside Qipu's own lists (note titles, matrix rows) the simple label "Mauss 1925, p. 81" is used.
+- **Citing while writing (decided and built 2026-12-15):** a note cites references and sources with `@`, in Pandoc's standard form `[@mauss1925, p. 81]`, so the `.md` file works in Pandoc, Quarto, Zettlr and Obsidian. `[[ ]]` stays for links between notes. Full design in the spec (§8, Citations in notes); mockup `docs/design/mockup-citations.html`.
+  - **Built:** sources have citekeys; a citation counts as a link (Mentions, the item's notes); a changed citekey is rewritten in the notes that cite it. **Type `@`** in a note (or the @ button) to search references, sources *and your highlights* (by author, title, citekey or the highlight's words): Enter inserts the citation, or for a highlight the quote with its citation (a block quote on an empty line); Shift+Enter the citation only; a citation next to another joins it (`[@a; @b]`).
+  - **Built:** in the editor citations read in the chosen style, "(Mauss, 1925, p. 81)" or "Mauss (1925, p. 81)" (1925a / 1925b when needed); clicking one opens a card with the full reference, the page, the form, Open the text here (at the quoted highlight or the page), Details and Remove. The right panel lists the works **cited** in the note.
+  - **Built:** `[[ ]]` offers notes only; Make note and New note from item write citations.
+  - **Built (2026-12-16):** a citation can show the **full reference**, as in a reference list or a syllabus: `[@mauss1925]{.full}` (Shift+Enter in the `@` picker, or *Full reference* in the citation card). Other apps read it as an ordinary citation. Exports put the full reference in the text, and the work also goes in References.
+  - **Built:** in Drive, `library.json` (CSL-JSON, for Pandoc, Zotero and Obsidian) and a `Referencias/@key.md` file per annotated or cited reference or source (its details, the reference in the style, the comment, the highlights with page, colour and tags, the notes citing it).
+  - **Built:** **Export** a note to **Word** or **Google Docs**: citations in the style (real footnotes for note styles), the reference list of the works cited, links to notes as their titles in italics, tags as plain words. Google Docs go to `Qipu/Exportaciones/`.
+
+### 3.8 Your files in Google Drive — **Built**
+The Qipu folder (name and place chosen the first time) holds:
+- the **PDFs**, renamed `Surname_Year.pdf` (`Alberti-Mayer_1974.pdf`, `Mayer_2002b.pdf`; sources `Title_Year.pdf`), never altered;
+- `textoplano/` (`plaintext/`): a **plain-text copy** of each PDF, with "— p. N —" marks;
+- `Notas/` (`Notes/`): every note as a **Markdown file** (title as file name, a small header with `qipu-id`, dates and projects); matrices as Markdown tables;
+- pasted texts as **Markdown files**, next to the PDFs;
+- `Referencias/` (`References/`): one `@citekey.md` per reference or source with highlights, a comment or citing notes (details, the reference in the style, comment, highlights, notes);
+- `library.json`: the whole library as **CSL-JSON** (citekeys as ids), for Pandoc, Zotero and Obsidian;
+- `Exportaciones/` (`Exports/`): notes exported as **Google Docs**;
+- `Papelera/` (`Trash/`): files of items in Qipu's trash;
+- `Backup/`: daily **library backups** (§4.8).
+
+Every file carries an invisible Drive label with its item's ID, so Qipu finds it wherever it is moved inside Drive, never keeps two `.txt` copies of one item, and notices when the same PDF is added twice.
+
+---
+
+## 4. The app, part by part
+
+### 4.1 The frame — **Built**
+- **One view at a time:** the Library is home; opening an item replaces it in the same place (reader for bibliography and sources, editor for notes). **← Library**, the logo or the browser's back button return, and the library keeps its search, filters, sort, scroll and selection. Every item has its own address (`/item/<id>`), so it can open in a new browser tab.
+- **Top bar:** left panel toggle, logo (always the library home), and while something is open **← Back** (to the item opened before, step by step; **← Library** on the first one), the item's type and short name; right panel toggle at the far right. Shortcuts ⌃⌘S / ⌃⌘I (Ctrl+Alt+S / I on Windows), by physical key so they work on Latin American keyboards.
+- **Left sidebar:** **Library** (with the count), **Projects** (tree with their items), **Tags** (colored badges, tree), **Trash**, and at the bottom your **Google picture and first name**, which open Settings.
+- **Right panel:** the details of what is selected, or the reader's and editor's tabs.
+- **Icons** (changed 2026-12-16): one family, Tabler. **Filled** for things and places, each kind of item in its color (lighter blue, leaf green, dark grape: chosen so they stay apart with colour blindness) with a general icon and **an icon per type** (book, chapter, article, thesis, report, conference paper; interview, document, archival, web page, image; text note, matrix, canvas); **outline** for buttons and tools, except highlights, which are filled. The full list is in the spec (§10).
+- **Settings** (a window since 2026-12-16; menu on the left, section on the right; always opens on Account): **Account** (picture, name, email, sign out; *Download the desktop version*, available soon) · **Language** · **Theme** (Light · Dark · System, with a small preview of the app) · **Sync** (Google Drive, backups, and *Testing → Clear all data*, only for this testing stage) · **Citations** · **Keyboard shortcuts**.
+- **Dark theme** (built 2026-12-16): Settings → Theme, **Light · Dark · System** (the default; follows the computer and changes live when it switches). Remembered on each device (in the browser), set before the page appears so it never flashes the wrong theme. PDF pages and pasted-text pages stay white, like paper; everything around them goes dark.
+- **Planned:** Cmd+K to jump to any item.
+
+### 4.2 Library — **Built**
+- **One list of everything** (bibliography, sources, notes). Columns you choose: kind and type, title, authors, year, created, modified, tags, "has" (annotations, notes, PDF read or not). Smart dates ("14:32", "Yesterday", "12 Mar"). Click a header to sort. Row density adjustable. Every badge is clickable (tag or project → filter; item → open).
+- **Search:** typing filters by title and author at once, with suggestions of matching tags and projects. **Enter** searches **everything**: annotations, notes, pasted texts and the **text of every PDF page**. Each item then lists its **passages** below it (annotations first, then text, "+ N more"); clicking one opens the reader right there with the word marked. Search words: whole words, accents and capitals ignored; `;` for alternatives, `"exact phrase"`, `deud*`, `-leave out`.
+- **Filter panel:** *Sources · where to look* (kinds and their types, project, with the tag, without the tags, years, has PDF / annotations: any · with · without) and *Passages · what to show* (only annotations, annotation tags, colors, types). Every active filter shows as a removable badge.
+- **Create matrix from this search** / **Add as a matrix column** while searching.
+- **Selection** (checkboxes, Shift for ranges): tag, add to project, import annotations from the PDFs, process PDFs, **Copy references** (in the citation style, with italics and hanging indent for Word and Docs), **Download** (files, or PDFs with their annotations written in; several as a .zip), **Export BibTeX**, trash / restore.
+- **Row menu ⋯:** edit details, open, process, trash.
+- **Details panel:** details, comment, content (PDF with N pages / scanned / not read yet), tags, keywords, projects, notes on this text, Open in Drive, dates.
+- **Trash:** restore, **Empty trash** (files go to Drive's own trash, recoverable there for 30 days), Open the Trash folder in Drive.
+- **Planned:** export RIS. A clearer first-run empty state.
+
+### 4.3 Adding to the library — **Built**
+- **+ Add** menu: **Note** (asks Text · Matrix · Canvas) · **Source** · **Bibliography** · **Library** (import).
+- **Source / Bibliography:** from this computer (drop or choose PDFs), from Google Drive (PDFs, and **Google Docs**, which Drive converts into PDFs), or, for sources, **Paste text** (kept read-only, opened in the text reader). PDFs can also be **dropped anywhere** on the screen.
+- **On every upload:** the PDF goes to Drive, the item is created, and the PDF is **read** in the browser: the text of each page (for search), whether it is scanned, DOIs / ISBNs / a likely title, its internal details and any annotations already in it. A plain-text copy is saved in Drive.
+- **Automatic details, Bibliography only:** DOI → CrossRef; ISBN → OpenLibrary, then Google Books; otherwise a title search in CrossRef; the PDF's own details always offered too. A form per file to check them; saving sets the citekey and renames the file in Drive.
+- **The same PDF twice** is caught (Drive's fingerprint): Qipu offers to open it, restore it from the trash, or add it anyway.
+- **Import a library:** **Paperpile JSON** (recommended: folders, tags, keywords, notes, stars, date added, and each PDF's Drive ID) or **BibTeX** from any manager (Qipu's own reader; no Zotero code). PDFs picked in Drive (copied without downloading) or from a computer folder. Matching reference ↔ PDF from the safest clue: Drive ID → file path → Paperpile-style file name → DOI or title inside the PDF. A **review** before saving (matched, unsure, references without PDF, PDFs without reference, already in the library). Folders become **projects**, labels become **tags**, Paperpile notes become comments, starred references get the tag **starred**. References are saved first; reading the PDFs continues in the background.
+- **Planned:** add a reference by DOI / ISBN / link, or by hand. **Idea:** OCR for scanned PDFs.
+
+### 4.4 Reader — **Built**
+- **PDF reader** based on pdf.js (only visible pages are drawn; selectable text). Zoom, fit width, printed page vs PDF page (click to set the numbering). Opened PDFs are kept in the browser's cache and cleared at sign-out. **Planned:** reopening a text returns to the page you were on.
+- **Text reader** for pasted texts and Google Docs: read-only, shown as a printed page, with word count and text size. **Planned:** highlighting pasted texts.
+- **Highlight:** select text → keys 1–5 or a color dot. **Continue** a highlight with another piece. **Shapes and pen** (square, circle, star, pen, eraser; stylus-ready), **Text** and **Comment** tools. ⌘Z undoes; every delete offers Undo.
+- **Clicking an annotation** (or its ⋯ in the Annotations list): color · tags · **Make note** · **Copy with citation** · a bin to delete.
+- **Make note:** from one annotation, or several ticked in the Annotations tab. The new note starts with the text's citation (`@mauss1925`, read as "Mauss (1925)"), then each quote with its citation `[@mauss1925, p. 17]`; it keeps the annotations it was made from, and opens in the note editor.
+- **Right panel tabs:** **Info** (details, comment, tags, projects, links, notes on this text, + New note, Import annotations from the PDF) · **Annotations** (list in reading order, filter by color, search, ⋯ on each for the same card as in the text, tick several → note, tag or delete, or tick all with one box, from a bar under the search and color filters that is always there; the tabs, search, filters and bar stay on top while the list scrolls) · **Search** (every match, grouped by page).
+- **Download annotated PDF:** a copy with standard, editable PDF annotations in their exact colors (color names as subjects, comments as notes, the item comment as a sticky note on page 1). The original is never touched.
+- A reference without a PDF opens its details. A scanned PDF without text is marked: shapes and pen work, highlighting and search don't.
+
+### 4.5 Note editor — **Built**
+- **One read-and-write mode** (live preview, like Obsidian): Markdown symbols hide except on the line being edited.
+- **Formatting bar** and shortcuts: headings, bold, italic, lists, quote, #tag, [[link]].
+- **Lists:** Enter starts the next item; Enter on an empty item leaves the list (or goes back to the outer list) and leaves a blank line, so the next text is a new paragraph in the Markdown file and in exports, not part of the last item (2026-12-16).
+- Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it. Items can be dragged from the sidebar into a note.
+- **Collapsing** sections and list items (remembered per note in that browser). **Properties** under the title (id, dates, projects).
+- Right panel: **Info** (Export to Markdown, Word or Google Docs; Open in Drive; dates; tags; projects; what it cites, works and highlights; mentions) and **Search** inside the note.
+- **Citing with `@`** (§3.7): a picker for references, sources and highlights; citations shown in the style, with a card. **Export** to Word or Google Docs.
+- **Planned:** version history screen.
+
+### 4.6 Matrices — **Built**
+A matrix is a note shown as a table, for qualitative analysis: everything about a theme, source by source.
+- **Rows:** the sources that pass the matrix's source filters (the same as the library's), plus sources added or taken out by hand. Empty rows stay visible ("No matches in this item": absence is data) unless hidden.
+- **Columns:** each is a **search** (words and/or annotation tags, colors, types), with an optional name.
+- **Cells:** the annotations (and, if chosen, text passages) that match, each opening the reader at its place; **cell comments**.
+- **Dynamic:** tag a new annotation and it appears.
+- Saved in Drive as a Markdown table with its settings; **Download** as `.md` or CSV.
+- Made from a library search, as a column added from the library, or empty from + Add → Note → Matrix.
+- **Planned:** freezing a matrix as an editable snapshot.
+
+### 4.7 Canvases — **Planned**
+A board of **cards** joined by **arrows**: text cards, item cards, annotation cards (quote + citation), matrix cards, web links, groups. Saved as **`.canvas`** files ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses). Shown in the + Add menu but not available yet.
+
+### 4.8 Sync, backups and restore — **Built**
+- **Sync** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. Notes', pasted texts' and references' Markdown files and `library.json` are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
+- **Library backups:** once a day (the first time Qipu opens) and with **Back up now**, a folder `Drive/Qipu/Backup/<date time>/` with `qipu.json` (the whole library: items, annotations, tags, projects, links…), `library.json` (CSL-JSON) and `library.bib` (BibTeX). The newest 14 are kept; older ones go to Drive's trash.
+- **Restore:** from a backup in Drive or a `qipu.json` on the computer. Qipu first shows what would come back; restoring **only adds what is missing** and never changes what is in the library.
+- **Idea:** a **Check files** pass (leftover files, items missing their file, duplicates). Two-way sync (editing the Markdown files elsewhere and bringing changes back).
+
+### 4.9 Public pages — **Built**
+- **Home** (`/`, redesigned 2026-12-16): the name and the slogan *Atando ideas / Tying ideas*, Continue with Google and a *Desktop version (soon)* placeholder, a looping animation of the app beside it, the khipu drawing of the process (save · read · annotate · analyse · write), the item types, who it is for (students, teachers, researchers, journalists), static mockups of the library, reader, notes, matrix and Drive files, the tools it works with (Zotero, Paperpile, Drive, Docs, Word, Obsidian, PDF readers, CSL), the desktop placeholder, the origin of the name, Privacy and Contact. "Hecho en Argentina" with the flag sits in the header.
+- **Privacy** (`/privacy`): plain-language policy (what is kept and where, the Drive permission, no ads or tracking, how to delete everything) and credits for citeproc-js and the CSL styles.
+
+---
+
+## 5. Roadmap
+
+**Now / next (the writing side):**
+1. ~~Citing while writing and exporting a note~~ (§3.7), done 2026-12-15.
+2. **Canvases** (§4.7).
+
+**Before real research data goes in (must-do):**
+- A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
+- **Publish the Google app** (today in testing mode: the Drive key expires every 7 days and only test users can sign in). Needs the privacy page on production, a home page and branding details.
+
+**Desktop version — Planned (decided December 2026):**
+- **Desktop *or* online**, not both at once: no two-way sync between them for now. A library moves from one to the other with a backup (`qipu.json`).
+- Works with **local files** and a local database, offline, with no Google Drive needed. **Windows is needed**; Mac too. Only for the developer and tester friends at first (no Apple developer account yet).
+- Not a separate project: the same browser code inside a desktop wrapper (Electron is the current lean; the spec once mentioned Tauri), with a third version of the data layer (local database + local folder). Rough estimate: 4–7 weeks of sessions. Comes after the core is finished.
+
+**Ideas for later:**
+- **Quote library:** every quote, searchable, to insert into notes and build analysis tables or charts (partly done through search and matrices).
+- **Graph view:** items and notes as a network of links, tags, projects and "made from".
+- **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators).
+- OCR, automatic keywords, tablet version (the highlight color dots are the touch path), images / audio / video items.
+
+---
+
+## 6. How it is built
+
+### 6.1 Stack
+- **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind 3** (colors from `tokens.ts` as CSS variables, light and dark), **next-intl** (ES/EN, switched in the browser).
+- **Supabase:** Postgres + sign-in + REST API (PostgREST) + database functions; **row-level security** on every table.
+- **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
+- **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations).
+- **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production.
+- **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `pdfjs-dist`, `react`, `react-dom`.
+
+### 6.2 Folders (the important ones)
+```
+src/
+  app/                    pages: / (home), /privacy, /library, /item/[id], /auth/callback, /api/google/token
+  proxy.ts                route protection (session)
+  data/                   THE DATA LAYER
+    repository.ts         the QipuData contract (every operation)
+    types.ts              domain types (Item, Annotation, Tag, Project, CslData…)
+    supabase.ts           Supabase + Drive version
+    memory.ts, sample.ts  in-memory version + sample library
+    drive.ts              Drive API calls
+    derive.ts             year / authors / citekey (same rules as the database)
+    pageSearch.ts         PDF text search in two steps
+  lib/
+    pdf/                  read text, process, find DOI/ISBN, read and write PDF annotations, file cache
+    import/               BibTeX reader, Paperpile JSON, matching, the import run
+    export/               BibTeX writer, CSL-JSON; a note as a document (noteDocument.ts) and as Word (noteDocx.ts, with the docx library)
+    lookup/               CrossRef / OpenLibrary / Google Books
+    citations.ts          citation engine (citeproc); citationStyles.ts lists the styles
+    libraryBackup.ts      backup files and the restore plan
+    matrix.ts, searchWords.ts, searchResults.ts, notes.ts, pandocCite.ts, noteFrom.ts, tags.ts, keywords.ts, tokens.ts…
+    google/, server/      Drive access token, picker; token encryption and Google OAuth (server only)
+  components/
+    shell/                top bar, sidebar, settings
+    library/              list, search, filters, details, selection bar
+    upload/, import/, details/, googleDocs/   adding items
+    reader/, textReader/  PDF reader and text reader
+    note/, matrix/        note editor, matrices
+    backup/, citation/    sync, backups and restore; citation style
+    tags/, ui/, public/, i18n/
+  messages/es.json, en.json   every interface text
+public/csl/               bundled citation styles and locales (CC BY-SA)
+supabase/migrations/      database changes, 001–015
+supabase/tests/           SQL tests for the migrations
+docs/                     this overview, the spec, setup notes, mockups
+```
+
+### 6.3 The data contract (`QipuData`)
+The boundary every screen respects (screens get it with `getData()`; in sample mode, `npm run preview:sample`, it is the in-memory version). Its operations, grouped:
+- **Profile:** profile, palette, source types, citation style (and the uploaded style).
+- **Files:** create the Qipu folder, store / read / rename / label files, plain-text copies, Markdown copies of notes and pasted texts, the trash folder, backups, Google Docs.
+- **Items:** list, get, create, update (with a revision check; a new citekey rewrites `@key` in citing notes), rename (rewrites `[[links]]`), trash, restore, empty trash, clear the library, free citekey.
+- **Notes:** save (syncs tags and links from the text), versions.
+- **Tags, projects, links:** list, set, add, rename, recolor, delete.
+- **Annotations:** list, create, import from a PDF, update, delete, restore, tags, notes made from them.
+- **Text and search:** save page texts, find pages, page passages, search.
+- **Backups:** library snapshot, restore records.
+- **Recently opened.**
+
+### 6.4 Database (Postgres in Supabase)
+- **Tables:** `profiles` (language, palette, source types, Drive folder, citation style), `items`, `item_pages` (text per page, with a search index), `tags`, `item_tags`, `projects` (tree; a trigger prevents cycles), `item_projects`, `item_links`, `annotations`, `annotation_tags`, `note_annotations`, `note_versions`, `item_activity` (recently opened), `private.google_credentials` (the encrypted Google key; only the server reads it).
+- **Logic in the database:** derived fields from the CSL (year, date precision, authors text, sort key) and the citekey on creation; `updated_at` and `revision` on every change; note versions; a language-neutral, accent-free text search configuration; `search_pages` and `page_passages` for PDF text search in two steps.
+- **Security:** row-level security on every table; join tables check ownership of **both** sides; permissions granted explicitly (`authenticated` for the app, `service_role` for the server, nothing for `anon`).
+- **Migrations:** 001 initial (superseded) · 002 core model · 003 permissions · 004 Google credentials · 005 Drive folder · 006 keywords in search · 007 comment annotations · 008 faster deletes · 009 PDF highlights and new default colors · 010 matrices and canvases as notes · 011–013 PDF text search (each passage, then faster, then in two steps) · 014 citation style.
+
+### 6.5 Outside services
+| Part | Depends on today | For |
+|---|---|---|
+| Sign-in | Google OAuth through Supabase Auth | who you are |
+| Database | Supabase (Postgres + RLS + PostgREST) | all data |
+| Files | Google Drive API (`drive.file`) + Google Picker | PDFs, copies, backups |
+| Lasting Drive access | server route `/api/google/token` + key `QIPU_TOKEN_KEY` (AES-256-GCM) | renewing the Google key |
+| Hosting | Netlify | serving the app |
+| Bibliographic details (optional) | CrossRef, OpenLibrary, Google Books | filling in Bibliography details |
+| Everything else | nothing (runs in the browser) | reading, highlighting, exports, import, citations |
+
+### 6.6 How changes are made
+- Work happens on the `develop` branch (staging); `main` (production) is only updated when the developer explicitly says so. Releases are marked with tags (first: v0.1-mvp).
+- Before every commit: `npm run check` (lint + typecheck + tests + build).
+- Every push runs a **GitHub check**: lint, typecheck, tests, build; every migration on a fresh database plus its SQL tests; the data layer against a real Postgres + PostgREST.
+- **Database changes** are new migration files, shown to the developer, then applied from GitHub with a button (Actions → Apply database migrations: Preview, then Apply). See `docs/setup-migrations.md`.
+
+---
+
+## 7. Key flows, step by step
+
+**Open a PDF and highlight:** click the title → read the file (browser cache or Drive) → pdf.js shows it → select text → Qipu computes the rectangles of each line in PDF points, the text, the words before and after, and the printed page → key 1–5 → the annotation is saved. Drawing converts PDF points to page percentages, so it never depends on the zoom.
+
+**Process a PDF:** read the text of every page, check whether it has text at all, look for DOIs / ISBNs, guess the title (largest text on page 1), read the PDF's own details and annotations → save the page texts → save the plain-text copy in Drive → update the item (pages, scanned or not, what was found, the PDF's keywords).
+
+**Save an item's details:** rename it if the title changed (rewrites links in notes) → a new citekey if author or year changed → rename the PDF and its `.txt` copy in Drive → save.
+
+**Import from Paperpile:** read the JSON → choose the PDFs → match → review → save every reference (with its original date added) → tags and projects → copy or upload each PDF named `Author_Year` → read the PDFs in the background.
+
+**Search everything:** Enter → the browser matches annotations, notes and pasted texts; the database lists every PDF with the words and its first matching pages → the list shows at once → passages for those pages arrive in small batches.
+
+**Make a note from annotations:** tick annotations → the note gets `[[the text's title]]`, then each quote with its citation in the chosen style, linked to the passage → it opens in the editor → its Markdown copy is written to Drive a few seconds later.
+
+**Daily backup:** about 15 seconds after the library loads, if there is no backup from today → take a snapshot of the library → write the three files to a new folder in `Backup/` → move backups beyond the newest 14 to Drive's trash.
+
+---
+
+## 8. Quick glossary
+- **Item:** anything in the library (bibliography, source or note).
+- **CSL-JSON:** the standard format for bibliographic details, which citation styles read.
+- **CSL style:** a file that describes a citation style (APA, Chicago…); thousands exist.
+- **Citekey:** a reference's short, stable key (`mayer2002b`).
+- **Process:** read a PDF's text, to search it and find its identifiers.
+- **Printed page / locator:** the page number you cite ("p. 17"), not the PDF's page number.
+- **Color slot:** one of the five highlight colors (1–5), with an optional name.
+- **Keyword:** a term from the document itself (a quiet layer, not a tag).
+- **Passage:** an annotation or a piece of text that matches a search.
+- **Matrix:** a note shown as a table: sources in rows, searches in columns.
+- **Data layer:** the `QipuData` contract, the only door between the screens and storage.
+- **Staging / production:** the test site (`develop`) and the real site (`main`).
