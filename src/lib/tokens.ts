@@ -16,10 +16,13 @@ export const C = {
   softer:  '#eef2f8',
   surface: '#ffffff',
   danger:  '#a4462f',
-  // one color per kind of item: blue, green, violet (readable on paper and on white)
-  kindBibliography: '#2f5fa8',
-  kindSource:       '#2f7d4e',
-  kindNote:         '#7444b8',
+  // one color per kind of item (decided 2026-12-16): lighter blue, leaf green, dark grape.
+  // They differ in lightness as well as hue, so they stay apart with colour blindness
+  // (red–green and blue–yellow). Each reads as an icon on paper, white and a selected row
+  // (≥ 3:1); the green, also used for small text, reaches 4.5:1 on paper.
+  kindBibliography: '#3d7fd6',
+  kindSource:       '#467d26',
+  kindNote:         '#682a7d',
   // search matches in the reader: all of them, and the current one
   searchHit:        '#b9d4f2',
   searchCurrent:    '#5b93d6',
@@ -47,9 +50,10 @@ export const C_DARK: Record<ColorToken, string> = {
   softer:  '#232a36',
   surface: '#24221f',
   danger:  '#e07a5f',
-  kindBibliography: '#7ea6e6',
-  kindSource:       '#6cc08d',
-  kindNote:         '#b48ae6',
+  // same idea on dark: notes become the lightest (pale lilac) instead of the darkest
+  kindBibliography: '#5a8be0',
+  kindSource:       '#8abb55',
+  kindNote:         '#e3cbf5',
   searchHit:        '#2d4a6b',
   searchCurrent:    '#4f86c6',
 };

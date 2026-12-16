@@ -380,10 +380,11 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
   |---|---|---|
   | **Bibliography** (blue) | page with lines | book = open book · chapter = bookmark · journal article = page with lines (same as general) · thesis = graduation cap · report = clipboard with chart · conference paper = presentation board |
   | **Sources** (green) | quote marks | interview = speech bubble · document = page with text · archival = archive box · web page = globe · image = photo |
-  | **Notes** (violet) | pencil | text note = pencil (same as general) · matrix = table · canvas = dashboard tiles |
+  | **Notes** (grape) | pencil | text note = pencil (same as general) · matrix = table · canvas = dashboard tiles |
 
 - **Library** = a stack of pages; **projects** = folders (open when expanded); **trash** = bin; **tags** = tag.
-- **Kind colors, a little stronger:** Bibliography blue, Source green, Note violet (tokens `kindBibliography`, `kindSource`, `kindNote`).
+- **Kind colors, readable with colour blindness** (decided 2026-12-16, replaces blue, green and violet of 2026-12-08): Bibliography **lighter blue** `#3d7fd6`, Source **leaf green** `#467d26`, Note **dark grape** `#682a7d` (tokens `kindBibliography`, `kindSource`, `kindNote`). The three differ in **lightness** as well as hue (light, medium, dark), so they stay apart for red–green colour blindness (the common kinds) and blue–yellow; the old blue and violet looked the same to red–green colour-blind readers. Each is readable as an icon on paper, white and a selected row (at least 3:1), and the green, also used for small text, reaches 4.5:1. Color is never the only signal: every type also has its own icon and its name.
+- The dark theme's kind colors follow the same idea the other way round (notes the lightest, a pale lilac).
 - **Dark theme prepared, not on:** every color token also has a dark value (`C_DARK` in `tokens.ts`), written as CSS variables under `:root[data-theme="dark"]`. Turning it on later = setting that attribute (and a switch in Settings).
 
 ### Deleting asks twice (decided 2026-12-15)
