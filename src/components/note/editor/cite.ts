@@ -107,6 +107,16 @@ export function citationEdit(at: { from: number; to: number; line: string; lineS
 }
 
 /**
+ * Insert a work's full reference where "@query" was typed: "[@key]{.full}", on its own (it never
+ * joins a citation before it). Inside brackets being written, only "@key" goes in, as for any citation.
+ */
+export function fullCitationEdit(at: { from: number; to: number; line: string; lineStart: number }, key: string): Edit {
+  if (at.line.lastIndexOf('[') > at.line.lastIndexOf(']')) return citationEdit(at, key, null);
+  const insert = `[${citeItem(key, null)}]{.full}`;
+  return { from: at.from, to: at.to, insert, cursor: at.from + insert.length };
+}
+
+/**
  * Insert a highlight as a quote with its citation. At the start of an empty line: a block quote
  * ("> text [@key, p. 81]") and a new paragraph after it; inside a sentence: “text” [@key, p. 81].
  */

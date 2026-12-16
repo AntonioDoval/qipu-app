@@ -4,6 +4,8 @@
 //   [see @mauss1925; @malinowski1922, ch. 3]   several works in one citation
 //   [-@mauss1925, p. 81]           without the author: (1925, p. 81)
 //   @mauss1925 [p. 81]             in the sentence: Mauss (1925, p. 81)
+//   [@mauss1925]{.full}            the full reference, as in a reference list or a syllabus
+//                                  (Qipu's mark; Pandoc reads it as an ordinary citation)
 // The key is an item's citekey. Links between notes use [[Title]] instead (see notes.ts).
 
 export interface CiteItem {
@@ -22,8 +24,8 @@ export interface CiteCluster {
   /** The whole citation in the Markdown: from "[" (or "@") to the closing "]" (or the key's end). */
   from: number;
   to: number;
-  /** paren: [@key]; narrative: @key in the running text. */
-  mode: 'paren' | 'narrative';
+  /** paren: [@key]; narrative: @key in the running text; full: [@key]{.full}, the whole reference. */
+  mode: 'paren' | 'narrative' | 'full';
   items: CiteItem[];
 }
 
@@ -36,6 +38,8 @@ const BRACKET_ITEM = new RegExp(`^([\\s\\S]*?)(-?)@(${KEY})([\\s\\S]*)$`, 'u');
 const NARRATIVE = new RegExp(`(?<![\\p{L}\\p{N}_@.\\-])@(${KEY})(?: \\[([^\\[\\]\\n@]*)\\])?`, 'gu');
 // A bracketed group with no brackets inside, on one line.
 const BRACKETS = /\[([^[\]\n]*)\]/g;
+/** Written right after a citation's "]" to show it as the full reference. */
+export const FULL_MARK = '{.full}';
 
 /** True for a string that can be a citekey. */
 export function isCitekey(key: string): boolean {
@@ -97,9 +101,10 @@ export function parseCitations(markdown: string): CiteCluster[] {
       offset += piece.length + 1;
     }
     if (!ok) continue;
-    clusters.push({ from, to, mode: 'paren', items });
-
-    taken.push([from, to]);
+    const full = markdown.startsWith(FULL_MARK, to);
+    const end = full ? to + FULL_MARK.length : to;
+    clusters.push({ from, to: end, mode: full ? 'full' : 'paren', items });
+    taken.push([from, end]);
   }
 
   for (const m of text.matchAll(NARRATIVE)) {
@@ -132,7 +137,7 @@ export function formatCitation(cluster: Pick<CiteCluster, 'mode' | 'items'>): st
   const parts = cluster.items.map(
     (i) => `${i.prefix ? `${i.prefix} ` : ''}${i.suppressAuthor ? '-' : ''}@${i.key}${i.suffix ? `, ${i.suffix}` : ''}`,
   );
-  return `[${parts.join('; ')}]`;
+  return `[${parts.join('; ')}]${cluster.mode === 'full' ? FULL_MARK : ''}`;
 }
 
 /** After a citekey change: every "@old" citation becomes "@new"; the rest of the text is untouched. */

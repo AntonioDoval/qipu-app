@@ -53,9 +53,12 @@ export interface Citer {
   document(items: CiteItem[], clusters: CitationCluster[]): DocumentCitation[];
 }
 
-/** One citation in a note: one or more works, in parentheses or with the author in the sentence. */
+/**
+ * One citation in a note: one or more works, in parentheses, with the author in the sentence, or
+ * in full (each work's reference-list entry, as in a bibliography or a syllabus).
+ */
 export interface CitationCluster {
-  mode: 'paren' | 'narrative';
+  mode: 'paren' | 'narrative' | 'full';
   parts: { id: string; locator: string | null; prefix?: string; suppressAuthor?: boolean }[];
 }
 
@@ -131,6 +134,22 @@ export function flattenEntry(html: string): string {
 }
 
 /**
+ * A reference-list entry to read inside the text: on one line, without the number numeric styles
+ * put in front ("[1]").
+ */
+export function inlineEntry(html: string): string {
+  return flattenEntry(html.replace(/<div class="csl-left-margin">[\s\S]*?<\/div>/g, '')).replace(/<br>/g, ' ');
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** HTML as a Citation, as it is (no trimming of a final period). */
+function asCitation(html: string): Citation | null {
+  const clean = html.trim();
+  return htmlToText(clean) ? { text: htmlToText(clean), markdown: htmlToMarkdown(clean), html: clean } : null;
+}
+
+/**
  * An engine for one style and language. `locales` holds the CSL locale files by language
  * ("es-ES", "en-US"); citeproc always needs en-US as its fallback.
  */
@@ -158,6 +177,29 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
       ...extra,
     };
   };
+  /** The reference-list entry of each work registered now, by id (empty when the style has no list). */
+  const entriesById = (): Map<string, string> => {
+    const out = engine.makeBibliography();
+    const map = new Map<string, string>();
+    if (!out) return map;
+    const ids = (out[0].entry_ids as string[][] | undefined) ?? [];
+    out[1].forEach((html, n) => {
+      const id = ids[n]?.[0];
+      if (id) map.set(id, inlineEntry(html));
+    });
+    return map;
+  };
+  /** A citation shown in full: each work's entry, with what was written before and after the key. */
+  const fullCitation = (c: CitationCluster, entries: Map<string, string>): Citation | null => {
+    const parts = c.parts.map((p) => {
+      const entry = entries.get(p.id);
+      if (!entry) return null;
+      const before = p.prefix?.trim() ? `${escapeHtml(p.prefix.trim())} ` : '';
+      const after = p.locator?.trim() ? ` ${escapeHtml(p.locator.trim())}` : '';
+      return before + entry + after;
+    });
+    return parts.every((x) => x) ? asCitation(parts.join('; ')) : null;
+  };
   const result = (html: string): Citation | null => {
     // A note style's short note without its final period, as in `cite`.
     const clean = noteStyle ? html.trim().replace(/\.$/, '') : html.trim();
@@ -174,9 +216,11 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
       } catch {
         return clusters.map(() => null);
       }
+      let entries: Map<string, string> | null = null;
       return clusters.map((c) => {
         try {
           if (!c.parts.length || c.parts.some((p) => !items.has(p.id))) return null;
+          if (c.mode === 'full') return fullCitation(c, (entries ??= entriesById()));
           if (c.mode === 'narrative' && c.parts.length === 1) {
             // The author in the sentence, the rest in parentheses: "Mauss (1925, p. 81)".
             const part = c.parts[0];
@@ -192,15 +236,25 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
     },
     document(list, clusters) {
       if (!noteStyle) return this.clusters(list, clusters).map((text) => ({ text, note: null }));
-      const full = (html: string): Citation | null => (htmlToText(html) ? { text: htmlToText(html), markdown: htmlToMarkdown(html), html: html.trim() } : null);
       const known = clusters.map((c) => c.parts.length > 0 && c.parts.every((p) => list.some((i) => i.id === p.id)));
       let notes: (Citation | null)[] = clusters.map(() => null);
+      // Citations in full stay in the text, with no footnote.
+      let fulls: (Citation | null)[] = clusters.map(() => null);
       try {
         for (const i of list) items.set(i.id, cslItem(i, i.id));
+        if (clusters.some((c) => c.mode === 'full')) {
+          engine.updateItems(list.map((i) => i.id));
+          const entries = entriesById();
+          fulls = clusters.map((c, n) => (c.mode === 'full' && known[n] ? fullCitation(c, entries) : null));
+        }
+      } catch {
+        // Shown as written rather than fail the whole export.
+      }
+      try {
         // One footnote per citation, in order: citeproc decides first, subsequent and ibid.
         const citations = clusters
           .map((c, n) => ({ c, n }))
-          .filter(({ n }) => known[n])
+          .filter(({ c, n }) => known[n] && c.mode !== 'full')
           .map(({ c, n }, at) => ({
             citationID: `c${n}`,
             citationItems: c.parts.map((p) => {
@@ -211,13 +265,14 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
             properties: { noteIndex: at + 1 },
           }));
         const out = new Map(engine.rebuildProcessorState(citations, 'html').map(([id, , html]) => [id, html]));
-        notes = clusters.map((_, n) => full(out.get(`c${n}`) ?? ''));
+        notes = clusters.map((_, n) => asCitation(out.get(`c${n}`) ?? ''));
       } catch {
         // Leave them out rather than fail the whole export.
       }
       // The author named in the sentence: in full the first time the work is cited, the surname after.
       const seen = new Set<string>();
       return clusters.map((c, n) => {
+        if (c.mode === 'full') return { text: fulls[n], note: null };
         let text: Citation | null = null;
         const first = known[n] && !seen.has(c.parts[0].id);
         if (known[n]) for (const p of c.parts) seen.add(p.id);

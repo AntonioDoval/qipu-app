@@ -2,7 +2,8 @@
 
 // The card a citation opens in a note (spec §8, Citations in notes): for each work cited, its full
 // reference, the page (or other place) and how it reads ("(Mauss, 1925)", "Mauss (1925)",
-// "(1925)"), with Open at page, Details and Remove. Changes are written back as Pandoc Markdown.
+// "(1925)", or the full reference), with Open at page, Details and Remove. Changes are written back
+// as Pandoc Markdown.
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -13,15 +14,21 @@ import { FloatingPanel } from '@/components/reader/FloatingPanel';
 import type { Item } from '@/data';
 import { formatCitation, type CiteCluster, type CiteItem } from '@/lib/pandocCite';
 
-type Form = 'paren' | 'narrative' | 'noAuthor';
+type Form = 'paren' | 'narrative' | 'noAuthor' | 'full';
 
 const formOf = (cluster: CiteCluster): Form =>
-  cluster.mode === 'narrative' ? 'narrative' : cluster.items.length === 1 && cluster.items[0].suppressAuthor ? 'noAuthor' : 'paren';
+  cluster.mode === 'full'
+    ? 'full'
+    : cluster.mode === 'narrative'
+      ? 'narrative'
+      : cluster.items.length === 1 && cluster.items[0].suppressAuthor
+        ? 'noAuthor'
+        : 'paren';
 
 /** The cluster with one form for its (single) work. */
 function withForm(cluster: CiteCluster, form: Form): Pick<CiteCluster, 'mode' | 'items'> {
   const items = cluster.items.map((i) => ({ ...i, suppressAuthor: form === 'noAuthor' }));
-  return { mode: form === 'narrative' ? 'narrative' : 'paren', items };
+  return { mode: form === 'narrative' ? 'narrative' : form === 'full' ? 'full' : 'paren', items };
 }
 
 export function CitationCard(props: {
@@ -59,18 +66,21 @@ export function CitationCard(props: {
   };
   const remove = (n: number) => {
     const rest = cluster.items.filter((_, i) => i !== n);
-    props.onReplace(rest.length ? formatCitation({ mode: rest.length > 1 ? 'paren' : cluster.mode, items: rest }) : '');
+    // A narrative citation of several works reads in parentheses; a full one stays full.
+    const mode = cluster.mode === 'narrative' && rest.length > 1 ? 'paren' : cluster.mode;
+    props.onReplace(rest.length ? formatCitation({ mode, items: rest }) : '');
     props.onClose();
   };
 
   // The forms, as they read in the style (only for a citation of one work).
   const single = cluster.items.length === 1 && items[0];
   const current = formOf(cluster);
-  const forms: Form[] = ['paren', 'narrative', 'noAuthor'];
+  // The three short forms read as an example; the full reference (already shown above) by its name.
+  const forms: Form[] = ['paren', 'narrative', 'noAuthor', 'full'];
   const examples = single
     ? citations.clusters(
         [items[0]!],
-        forms.map((f) => ({
+        forms.slice(0, 3).map((f) => ({
           mode: f === 'narrative' ? 'narrative' : 'paren',
           parts: [{ id: items[0]!.id, locator: places[0].trim() || null, suppressAuthor: f === 'noAuthor' }],
         })),

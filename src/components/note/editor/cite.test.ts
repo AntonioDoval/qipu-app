@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Annotation, Item } from '@/data';
-import { citationEdit, citeMatches, citeOpen, quoteEdit, snippet } from './cite';
+import { citationEdit, citeMatches, citeOpen, fullCitationEdit, quoteEdit, snippet } from './cite';
 
 const item = (id: string, over: Partial<Item>): Item =>
   ({
@@ -87,6 +87,22 @@ describe('citationEdit', () => {
   it('inside brackets being typed, writes only @key', () => {
     expect(citationEdit(at('Ver [see ', '@ma'), 'mauss1925', 'p. 3').insert).toBe('@mauss1925, p. 3');
     expect(citationEdit(at('Ver [-', '@ma'), 'mauss1925', null).insert).toBe('@mauss1925');
+  });
+});
+
+describe('fullCitationEdit', () => {
+  const at = (text: string, typed: string) => {
+    const from = text.length;
+    return { from, to: from + typed.length, line: text, lineStart: 0 };
+  };
+
+  it('writes the full reference on its own, never joined to a citation before it', () => {
+    expect(fullCitationEdit(at('- ', '@mau'), 'mauss1925').insert).toBe('[@mauss1925]{.full}');
+    expect(fullCitationEdit(at('Ver [@boas1911] ', '@mau'), 'mauss1925').insert).toBe('[@mauss1925]{.full}');
+  });
+
+  it('inside brackets being written, only the key goes in', () => {
+    expect(fullCitationEdit(at('[see ', '@mau'), 'mauss1925').insert).toBe('@mauss1925');
   });
 });
 

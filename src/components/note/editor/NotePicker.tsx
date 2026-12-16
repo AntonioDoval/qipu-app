@@ -2,7 +2,8 @@
 
 // The small panel that opens while typing [[, @ or # (or with ⌘K / ⌘⇧E or the bar's buttons):
 // it searches notes to link, references and highlights to cite, or tags, as you type; arrows
-// choose, Enter inserts (for a highlight: the quote with its citation; Shift+Enter: the citation only).
+// choose, Enter inserts (for a highlight: the quote with its citation; Shift+Enter: the citation only;
+// for a reference: Shift+Enter writes its full reference).
 
 import { useTranslations } from 'next-intl';
 import { Plus } from '@/components/ui/icons';

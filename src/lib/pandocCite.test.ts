@@ -51,6 +51,18 @@ describe('parseCitations', () => {
     expect(keys('[nota al margen]')).toEqual([]);
   });
 
+  it('reads a citation shown in full: [@key]{.full}', () => {
+    const md = '- [@mauss1925]{.full}\n- [@malinowski1922, cap. 3]{.full} y [@boas1911]';
+    const list = parseCitations(md);
+    expect(keys(md)).toEqual(['full:mauss1925', 'full:malinowski1922', 'paren:boas1911']);
+    expect(md.slice(list[0].from, list[0].to)).toBe('[@mauss1925]{.full}');
+    expect(list[1].items[0].suffix).toBe('cap. 3');
+    expect(formatCitation(list[0])).toBe('[@mauss1925]{.full}');
+    expect(formatCitation(list[1])).toBe('[@malinowski1922, cap. 3]{.full}');
+    // A key change keeps the mark.
+    expect(renameCitekey(md, 'mauss1925', 'mauss1925a')).toContain('[@mauss1925a]{.full}');
+  });
+
   it('accepts keys with accents, as Pandoc does', () => {
     expect(citedKeys('[@doña2026]')).toEqual(['doña2026']);
   });

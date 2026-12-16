@@ -29,7 +29,7 @@ import { citedKeys, parseCitations, type CiteCluster, type CiteItem } from '@/li
 import { findMatches } from '@/lib/textSearch';
 import { CitationCard } from './CitationCard';
 import { citationPreview } from './editor/citationPreview';
-import { citationEdit, citeMatches, citeOpen, quoteEdit } from './editor/cite';
+import { citationEdit, citeMatches, citeOpen, fullCitationEdit, quoteEdit } from './editor/cite';
 import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
 import { citeOptions, NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
@@ -294,9 +294,12 @@ export function NoteEditor({ id }: { id: string }) {
       const lineStart = body.lastIndexOf('\n', from - 1) + 1;
       const at = { from, to, line: body.slice(lineStart, from), lineStart };
       const key = o.item.citekey!;
+      // A reference: Enter cites it, Shift+Enter writes its full reference.
       const edit =
         o.kind === 'ref'
-          ? citationEdit(at, key, null)
+          ? citationOnly
+            ? fullCitationEdit(at, key)
+            : citationEdit(at, key, null)
           : citationOnly
             ? citationEdit(at, key, o.annotation.locator)
             : quoteEdit(at, o.annotation.text ?? '', key, o.annotation.locator);

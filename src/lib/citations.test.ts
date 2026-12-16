@@ -126,6 +126,17 @@ describe('citations', () => {
     expect(c?.text).toContain('min. 12');
   });
 
+  it('shows a citation in full as its reference-list entry, with what was written around the key', () => {
+    const [one, two] = citer('apa').clusters([mauss, alberti], [
+      { mode: 'full', parts: [{ id: 'm', locator: 'pp. 30–60' }] },
+      { mode: 'full', parts: [{ id: 'a', locator: null, prefix: 'Leer:' }] },
+    ]);
+    expect(one?.text).toBe('Mauss, M. (1925). Essai sur le don. L’Année sociologique. pp. 30–60');
+    expect(one?.markdown).toBe('Mauss, M. (1925). Essai sur le don. *L’Année sociologique*. pp. 30–60');
+    expect(two?.text).toBe('Leer: Alberti, G., & Mayer, E. (1974). Reciprocidad e intercambio en los Andes peruanos. IEP.');
+    expect(citer('apa').clusters([mauss], [{ mode: 'full', parts: [{ id: 'nobody', locator: null }] }])).toEqual([null]);
+  });
+
   it('note styles give their short note', () => {
     const [c] = citer('chicago-notes-bibliography').clusters([mauss], [{ mode: 'paren', parts: [{ id: 'm', locator: 'p. 81' }] }]);
     expect(c?.text).toBe('Mauss, «Essai sur le don», 81');
@@ -162,6 +173,25 @@ describe('citations of a whole document (export)', () => {
     const once = citer('chicago-notes-bibliography', 'en-US').document([mauss], [{ mode: 'narrative', parts: [{ id: 'm', locator: null }] }]);
     expect(once[0].text?.text).toBe('Marcel Mauss');
     expect(out[0].text).toBeNull();
+  });
+
+  it('a citation in full is the reference-list entry, in the text and never a footnote', () => {
+    const apa = citer('apa').document([mauss, alberti], [
+      { mode: 'full', parts: [{ id: 'a', locator: null }] },
+      { mode: 'paren', parts: [{ id: 'm', locator: 'p. 81' }] },
+    ]);
+    expect(apa[0]).toEqual({
+      text: expect.objectContaining({ text: 'Alberti, G., & Mayer, E. (1974). Reciprocidad e intercambio en los Andes peruanos. IEP.' }),
+      note: null,
+    });
+    const chicago = citer('chicago-notes-bibliography', 'en-US').document([mauss, alberti], [
+      { mode: 'full', parts: [{ id: 'm', locator: null }] },
+      { mode: 'paren', parts: [{ id: 'm', locator: 'p. 81' }] },
+    ]);
+    expect(chicago[0].note).toBeNull();
+    expect(chicago[0].text?.text).toBe('Mauss, Marcel. “Essai sur le don.” L’Année sociologique, 1925.');
+    // The first footnote is still the first time the work is cited in a note: in full.
+    expect(chicago[1].note?.text).toMatch(/^Marcel Mauss, “Essai sur le don,”/);
   });
 
   it('gives each reference-list entry and the hanging indent', () => {
