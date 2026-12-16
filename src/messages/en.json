@@ -40,6 +40,9 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
+    "theme": "Theme",
+    "themes": { "light": "Light", "dark": "Dark", "system": "System" },
+    "themeSystemHint": "Follows your computer’s light or dark mode",
     "signOut": "Sign out",
     "shortcuts": "Keyboard shortcuts",
     "shortcutSidebar": "Sidebar",

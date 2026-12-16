@@ -626,7 +626,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       {pasting && <PasteTextDialog onClose={() => setPasting(false)} />}
 
       {dropping && !adding && !review?.open && (
-        <div className="pointer-events-none fixed inset-0 z-[85] flex items-center justify-center bg-ink/20 p-6">
+        <div className="pointer-events-none fixed inset-0 z-[85] flex items-center justify-center bg-scrim/20 p-6">
           <p className="rounded-xl border-2 border-dashed border-accent2 bg-paper px-8 py-6 text-[15px] shadow-xl">{t('dropAnywhere')}</p>
         </div>
       )}

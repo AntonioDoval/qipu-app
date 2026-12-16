@@ -150,10 +150,11 @@ export function TextReader({ item }: { item: Item }) {
         )}
       </div>
 
-      {/* The page */}
+      {/* The page: white in the dark theme too, like a PDF page (decided 2026-12-16) */}
       <div className="min-h-[60vh] flex-1 overflow-y-auto bg-sand px-3 py-6 sm:px-6 sm:py-8">
         <article
           ref={page}
+          data-theme="light"
           className="mx-auto w-full max-w-[44em] bg-surface px-[clamp(1.25rem,6vw,4.5em)] py-[clamp(1.5rem,6vw,4em)] font-body leading-[1.7] text-ink shadow-md"
           style={{ fontSize: `${16 * zoom}px` }}
         >

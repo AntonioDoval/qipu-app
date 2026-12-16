@@ -154,9 +154,12 @@ code, kbd, samp, pre {
 .qipu-comment:hover { outline: 1.5px solid color-mix(in srgb, var(--accent2) 60%, transparent); outline-offset: 1px; }
 .qipu-comment-selected { outline: 2px solid var(--accent2); outline-offset: 1px; }
 
-/* Qipu is light only. pdf.js's stylesheet sets ':root { color-scheme: light dark }', which turned
-   native checkboxes dark on computers in dark mode once a PDF had been opened. */
-html:root { color-scheme: only light; }
+/* The browser's own controls (scrollbars, checkboxes, menus) follow Qipu's theme, not the computer's.
+   "html:root" outweighs pdf.js's ':root { color-scheme: light dark }'. The pages that stay light
+   in the dark theme (data-theme="light", PDF pages) keep light controls. */
+html:root { color-scheme: light; }
+html:root[data-theme="dark"] { color-scheme: dark; }
+[data-theme="light"], .qipu-pdf .pdfViewer .page { color-scheme: light; }
 
 /* While dragging a panel's edge: no text selection anywhere, resize cursor everywhere. */
 body.qipu-resizing { cursor: col-resize; user-select: none; }

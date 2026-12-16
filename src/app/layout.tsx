@@ -3,6 +3,8 @@ import { Fraunces, JetBrains_Mono, Lora } from 'next/font/google';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { LocaleProvider } from '@/components/i18n/LocaleProvider';
 import { ToastProvider } from '@/components/ui/Toaster';
+import { ThemeSync } from '@/components/theme/useTheme';
+import { THEME_SCRIPT } from '@/lib/theme';
 import type { Locale } from '@/i18n/locales';
 import './globals.css';
 
@@ -20,8 +22,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = (await getLocale()) as Locale;
 
   return (
-    <html lang={locale} className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    // suppressHydrationWarning: THEME_SCRIPT sets data-theme on <html> before React starts.
+    <html lang={locale} className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Light or dark before the first paint (see src/lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
+        <ThemeSync />
         <LocaleProvider initialLocale={locale}>
           <ToastProvider>{children}</ToastProvider>
         </LocaleProvider>

@@ -40,6 +40,9 @@
   "settings": {
     "title": "Configuración",
     "language": "Idioma",
+    "theme": "Tema",
+    "themes": { "light": "Claro", "dark": "Oscuro", "system": "Sistema" },
+    "themeSystemHint": "Sigue el modo claro u oscuro de tu computadora",
     "signOut": "Cerrar sesión",
     "shortcuts": "Atajos de teclado",
     "shortcutSidebar": "Barra lateral",

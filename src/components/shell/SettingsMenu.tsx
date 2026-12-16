@@ -1,6 +1,6 @@
 'use client';
 
-// Settings, opened from the bottom of the sidebar: language, Sync (Google Drive, with a short status;
+// Settings, opened from the bottom of the sidebar: language, theme (light · dark · system), Sync (Google Drive, with a short status;
 // it opens the Sync window), citation style, keyboard shortcuts, sign out, and (for the testing stage) Clear all data.
 
 import { useEffect, useRef, useState } from 'react';
@@ -19,6 +19,8 @@ import { DriveSyncDialog } from '@/components/backup/DriveSyncDialog';
 import { CitationStyleSetting } from '@/components/citation/CitationStyleSetting';
 import { ClearDataDialog } from './ClearDataDialog';
 import { timeAgo } from '@/lib/format';
+import { THEMES } from '@/lib/theme';
+import { useThemeChoice } from '@/components/theme/useTheme';
 
 const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English' };
 
@@ -26,6 +28,7 @@ export function SettingsMenu() {
   const t = useTranslations('settings');
   const tSide = useTranslations('sidebar');
   const { locale, setLocale } = useLocaleSwitch();
+  const [theme, setTheme] = useThemeChoice();
   const { toast } = useToast();
   const keys = useShortcutLabels();
   const router = useRouter();
@@ -123,6 +126,22 @@ export function SettingsMenu() {
                 className="flex-1 rounded px-2 py-1 text-[13px] text-sage aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
               >
                 {LANGUAGE_NAMES[l]}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('theme')}</p>
+          <div className="mb-3 flex gap-1 rounded-md bg-sand p-0.5">
+            {THEMES.map((th) => (
+              <button
+                key={th}
+                type="button"
+                onClick={() => setTheme(th)}
+                aria-pressed={th === theme}
+                title={th === 'system' ? t('themeSystemHint') : undefined}
+                className="flex-1 rounded px-2 py-1 text-[13px] text-sage aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm"
+              >
+                {t(`themes.${th}`)}
               </button>
             ))}
           </div>

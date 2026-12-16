@@ -27,7 +27,7 @@ export function Modal(props: {
 
   return (
     <div
-      className={`fixed inset-0 ${props.layer ?? 'z-[90]'} flex items-start justify-center overflow-y-auto bg-ink/30 px-4 pb-6 pt-[8vh]`}
+      className={`fixed inset-0 ${props.layer ?? 'z-[90]'} flex items-start justify-center overflow-y-auto bg-scrim/30 px-4 pb-6 pt-[8vh]`}
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`flex max-h-[86vh] w-full flex-col ${props.width ?? 'max-w-[480px]'} rounded-xl border border-dust bg-paper shadow-2xl`}>

@@ -8,9 +8,10 @@ const config: Config = {
   content: ['./src/components/**/*.{ts,tsx}', './src/app/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      // bg-paper, text-ink, border-dust, text-kind-note…: all read the CSS variables below
+      // bg-paper, text-ink, border-dust, text-kind-note…: all read the CSS variables below.
+      // Written with color-mix so see-through classes work too (bg-scrim/30, text-ink/70).
       colors: Object.fromEntries(
-        tokens.map((t) => [cssVar(t).slice(2), `var(${cssVar(t)})`]),
+        tokens.map((t) => [cssVar(t).slice(2), `color-mix(in srgb, var(${cssVar(t)}) calc(<alpha-value> * 100%), transparent)`]),
       ),
       keyframes: {
         'toast-in': {
@@ -28,9 +29,11 @@ const config: Config = {
   },
   plugins: [
     // Writes every token as a CSS variable on :root, so tokens.ts stays the only place with hex values.
+    // Light: <html data-theme="light"> (or none). Dark: <html data-theme="dark"> (src/lib/theme.ts).
+    // Inside the dark theme, anything marked data-theme="light" keeps the light colors: the pages of
+    // pasted texts, and PDF pages (made by pdf.js, so picked by their class), which stay white.
     plugin(({ addBase }) => {
-      addBase({ ':root': Object.fromEntries(tokens.map((t) => [cssVar(t), C[t]])) });
-      // Dark theme (not switched on yet): <html data-theme="dark">.
+      addBase({ ':root, [data-theme="light"], .qipu-pdf .pdfViewer .page': Object.fromEntries(tokens.map((t) => [cssVar(t), C[t]])) });
       addBase({ ':root[data-theme="dark"]': Object.fromEntries(tokens.map((t) => [cssVar(t), C_DARK[t]])) });
     }),
   ],

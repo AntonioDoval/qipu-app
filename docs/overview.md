@@ -126,8 +126,9 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Left sidebar:** **Library** (with the count), **Projects** (tree with their items), **Tags** (colored badges, tree), **Trash**, **Settings**.
 - **Right panel:** the details of what is selected, or the reader's and editor's tabs.
 - **Icons** (changed 2026-12-16): one family, Tabler. **Filled** for things and places, each kind of item in its color (lighter blue, leaf green, dark grape: chosen so they stay apart with colour blindness) with a general icon and **an icon per type** (book, chapter, article, thesis, report, conference paper; interview, document, archival, web page, image; text note, matrix, canvas); **outline** for buttons and tools, except highlights, which are filled. The full list is in the spec (§10).
-- **Settings:** language · **Sync** (Google Drive status, opens the Sync window) · **Citation style** · keyboard shortcuts · **Testing → Clear all data** (only for this testing stage) · sign out.
-- **Planned:** Cmd+K to jump to any item. **Idea:** dark theme (the colors are already prepared for it).
+- **Settings:** language · **Theme** (Light · Dark · System) · **Sync** (Google Drive status, opens the Sync window) · **Citation style** · keyboard shortcuts · **Testing → Clear all data** (only for this testing stage) · sign out.
+- **Dark theme** (built 2026-12-16): Settings → Theme, **Light · Dark · System** (the default; follows the computer and changes live when it switches). Remembered on each device (in the browser), set before the page appears so it never flashes the wrong theme. PDF pages and pasted-text pages stay white, like paper; everything around them goes dark.
+- **Planned:** Cmd+K to jump to any item.
 
 ### 4.2 Library — **Built**
 - **One list of everything** (bibliography, sources, notes). Columns you choose: kind and type, title, authors, year, created, modified, tags, "has" (annotations, notes, PDF read or not). Smart dates ("14:32", "Yesterday", "12 Mar"). Click a header to sort. Row density adjustable. Every badge is clickable (tag or project → filter; item → open).
@@ -220,7 +221,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 ## 6. How it is built
 
 ### 6.1 Stack
-- **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind 3** (colors from `tokens.ts` as CSS variables), **next-intl** (ES/EN, switched in the browser).
+- **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind 3** (colors from `tokens.ts` as CSS variables, light and dark), **next-intl** (ES/EN, switched in the browser).
 - **Supabase:** Postgres + sign-in + REST API (PostgREST) + database functions; **row-level security** on every table.
 - **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
 - **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations).

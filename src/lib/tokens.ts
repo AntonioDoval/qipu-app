@@ -16,6 +16,8 @@ export const C = {
   softer:  '#eef2f8',
   surface: '#ffffff',
   danger:  '#a4462f',
+  // the veil that dims the page behind a dialog (used see-through: bg-scrim/30)
+  scrim:   '#1a1a1a',
   // one color per kind of item (decided 2026-12-16): lighter blue, leaf green, dark grape.
   // They differ in lightness as well as hue, so they stay apart with colour blindness
   // (red–green and blue–yellow). Each reads as an icon on paper, white and a selected row
@@ -31,10 +33,10 @@ export const C = {
 export type ColorToken = keyof typeof C;
 
 /**
- * Dark theme, prepared but not switched on yet: the same tokens with dark values. They are written
- * as CSS variables under :root[data-theme="dark"], so turning it on later only means setting that
- * attribute (and removing "color-scheme: only light" in globals.css). Inline styles that read C
- * directly do not follow the theme: prefer the Tailwind classes.
+ * Dark theme (switched on 2026-12-16: Settings → Theme, see src/lib/theme.ts): the same tokens with
+ * dark values, written as CSS variables under :root[data-theme="dark"]. Inline styles that read C
+ * directly do not follow the theme: use the Tailwind classes or the CSS variables. PDF pages and
+ * pasted-text pages stay light in the dark theme (decided 2026-12-16): they keep the light values.
  */
 export const C_DARK: Record<ColorToken, string> = {
   paper:   '#1d1c1a',
@@ -50,6 +52,7 @@ export const C_DARK: Record<ColorToken, string> = {
   softer:  '#232a36',
   surface: '#24221f',
   danger:  '#e07a5f',
+  scrim:   '#000000',
   // same idea on dark: notes become the lightest (pale lilac) instead of the darkest
   kindBibliography: '#5a8be0',
   kindSource:       '#8abb55',

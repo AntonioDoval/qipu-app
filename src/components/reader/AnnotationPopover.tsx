@@ -76,7 +76,7 @@ export function AnnotationPopover(props: {
             aria-pressed={a.color === i + 1}
             title={`${i + 1}${p.name ? ` · ${p.name}` : ""}`}
             aria-label={t("colorN", { n: i + 1 })}
-            className="h-5 w-5 rounded-full border border-dust aria-pressed:ring-2 aria-pressed:ring-accent2 aria-pressed:ring-offset-1"
+            className="h-5 w-5 rounded-full border border-ink/20 aria-pressed:ring-2 aria-pressed:ring-accent2 aria-pressed:ring-offset-1 aria-pressed:ring-offset-surface"
             style={{ background: p.color }}
           />
         ))}

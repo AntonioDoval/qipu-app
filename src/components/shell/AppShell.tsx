@@ -29,7 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-hidden
                 tabIndex={-1}
                 onClick={toggleSidebar}
-                className="fixed inset-0 top-12 z-30 bg-ink/20"
+                className="fixed inset-0 top-12 z-30 bg-scrim/20"
               />
             )}
             <aside

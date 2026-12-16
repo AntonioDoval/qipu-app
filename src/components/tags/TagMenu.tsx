@@ -112,7 +112,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
                   aria-label={c.key}
                   aria-pressed={props.color?.toLowerCase() === c.hex}
                   title={c.key}
-                  className="h-5 w-5 rounded-full border border-dust aria-pressed:ring-2 aria-pressed:ring-accent2 aria-pressed:ring-offset-1"
+                  className="h-5 w-5 rounded-full border border-ink/20 aria-pressed:ring-2 aria-pressed:ring-accent2 aria-pressed:ring-offset-1 aria-pressed:ring-offset-surface"
                   style={{ background: c.hex }}
                 />
               ))}
