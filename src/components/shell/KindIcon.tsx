@@ -2,8 +2,8 @@ import type { ItemKind } from '@/data';
 import { ITEM_ICONS, KIND_COLORS, iconKey } from '@/components/ui/icons';
 
 /**
- * One icon per kind of item (Bibliography, Sources, Notes), in its color. With the item's type,
- * bibliography that is not a book (an article, a chapter…) shows a page instead of a book.
+ * The icon of an item, in its kind's color: its type's own icon, or its kind's general icon
+ * for a type without one (see icons.tsx).
  */
 export function KindIcon({ kind, type, size = 15, className = '' }: { kind: ItemKind; type?: string; size?: number; className?: string }) {
   const Icon = ITEM_ICONS[iconKey(kind, type)];

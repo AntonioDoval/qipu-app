@@ -1,111 +1,158 @@
-// Qipu's icons: one family (Lucide), one line weight, and one place to change them.
-// Screens import icons from here, never from 'lucide-react'. To change an icon everywhere, change
-// it here: the kinds of item (KIND), the app's places (Library, Trash…), and the plain UI glyphs.
-// Colors come from tokens.ts (text-kind-note…), never from here.
+// Qipu's icons, all in one place. Screens import icons from here, never from an icon library.
+// One family, Tabler (decided 2026-12-16), in two styles: FILLED for things and places (kinds and
+// types of item, Library, projects, trash, tags, settings) and OUTLINE, at one line weight, for
+// actions and controls (buttons, arrows, reader and editor tools). To change an icon everywhere,
+// change it here. Colors come from tokens.ts (text-kind-note…), never from here.
 
-import * as L from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import {
+  IconAdjustmentsHorizontal, IconArchiveFilled, IconArrowDown, IconArrowLeft, IconArrowUp, IconAt,
+  IconBlockquote, IconBold, IconBookFilled, IconBookmarkFilled, IconBrandGoogleDrive, IconCalendarTime,
+  IconCheck, IconChevronDown, IconChevronRight, IconChevronUp, IconCircle, IconClipboardText, IconColumns3,
+  IconCopy, IconDots, IconDownload, IconEraser, IconExternalLink, IconFileDescriptionFilled,
+  IconFileText, IconFileTextFilled, IconFingerprint, IconFolderFilled, IconFolderOpenFilled,
+  IconFolderSymlink, IconH1, IconH2, IconH3, IconHash, IconHighlightFilled, IconInboxFilled, IconInfoCircle,
+  IconItalic, IconLayoutDashboardFilled, IconLayoutSidebar, IconLayoutSidebarRight, IconLetterT,
+  IconLibraryFilled, IconLink, IconList, IconListNumbers, IconLoader2, IconLogout, IconMessage2,
+  IconMessageFilled, IconMinus, IconPalette, IconPencil, IconPencilFilled, IconPhotoFilled, IconPlus,
+  IconPointer, IconPresentationFilled, IconQuoteFilled, IconRefresh, IconReportAnalyticsFilled, IconRotate,
+  IconSchoolFilled, IconScribble, IconSearch, IconSettingsFilled, IconSquare, IconStar, IconTableFilled,
+  IconTagFilled, IconTrashFilled, IconUpload, IconWorldFilled, IconX,
+} from '@tabler/icons-react';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import type { ItemKind } from '@/data/types';
 
-/** Line weight of every icon. */
+/** Line weight of every outline icon (a screen may pass strokeWidth to change it). */
 export const ICON_STROKE = 1.7;
 
-function styled(Icon: LucideIcon): LucideIcon {
-  const Styled = (props: React.ComponentProps<LucideIcon>) => <Icon strokeWidth={ICON_STROKE} {...props} />;
-  Styled.displayName = Icon.displayName;
-  return Styled as unknown as LucideIcon;
+/** Any Qipu icon: takes size, className, strokeWidth (outline only) and the usual SVG props. */
+export type QipuIcon = TablerIcon;
+/** An icon of a kind or type of item (filled). */
+export type ItemIcon = QipuIcon;
+
+/** An outline icon at Qipu's line weight. */
+function outline(Icon: TablerIcon): QipuIcon {
+  const Outline = (props: React.ComponentProps<TablerIcon>) => <Icon stroke={ICON_STROKE} {...props} />;
+  Outline.displayName = Icon.displayName;
+  return Outline as unknown as QipuIcon;
 }
 
-// ── Kinds of item, and the app's places ──────────────────────────────────────
-export const NoteIcon = styled(L.PenLine);
-export const SourceIcon = styled(L.NotebookPen);
-/** Bibliography: a page with a folded corner, for books and articles alike (decided 2026-12-09). */
-export const BibliographyIcon = styled(L.File);
-/** An open book: kept for books, unused while BOOK_TYPES below is empty. */
-export const BookIcon = styled(L.BookOpen);
-export const LibraryIcon = styled(L.LibraryBig);
-export const TrashIcon = styled(L.Trash2);
-export const ProjectIcon = styled(L.Folder);
-export const ProjectOpenIcon = styled(L.FolderOpen);
-export const TagIcon = styled(L.Tag);
-export const DriveIcon = styled(L.HardDrive);
-export const OpenExternalIcon = styled(L.ExternalLink);
-/** A PDF file (the library's "Has" column, attach and import). */
-export const PdfIcon = styled(L.FileText);
+// ── Kinds of item: one general icon each (kind filters, upload, and types without their own icon) ──
+export const BibliographyIcon: ItemIcon = IconFileTextFilled;
+export const SourceIcon: ItemIcon = IconQuoteFilled;
+export const NoteIcon: ItemIcon = IconPencilFilled;
+
+// ── Types of item: one icon each ─────────────────────────────────────────────
+export const BookIcon: ItemIcon = IconBookFilled;
 /** A matrix: a note of type matrix (§7C). */
-export const MatrixIcon = styled(L.Table2);
+export const MatrixIcon: ItemIcon = IconTableFilled;
 /** A canvas: a note of type canvas (§7D, coming later). */
-export const CanvasIcon = styled(L.LayoutDashboard);
+export const CanvasIcon: ItemIcon = IconLayoutDashboardFilled;
 
-/** One icon per kind of item. */
-export const KIND_ICONS: Record<ItemKind, LucideIcon> = { bibliography: BibliographyIcon, source: SourceIcon, note: NoteIcon };
 /**
- * Bibliography types shown as an open book instead of a page. Empty for now (decided 2026-12-09):
- * every bibliography item is a page. Put 'book' back in to show books as a book again.
+ * The icon of each type. A type that is not here (an imported bibliography type, a source type the
+ * person added) shows its kind's general icon. Bibliography types are CSL names; a text note is 'note'.
  */
-const BOOK_TYPES = new Set<string>();
-/** Which icon an item gets: its kind's, the book for the types in BOOK_TYPES, or a matrix's or canvas's. */
-export function iconKey(kind: ItemKind, type?: string): ItemKind | 'book' | 'matrix' | 'canvas' {
-  if (kind === 'note' && (type === 'matrix' || type === 'canvas')) return type;
-  return kind === 'bibliography' && type && BOOK_TYPES.has(type) ? 'book' : kind;
+const TYPE_ICONS: Record<ItemKind, Record<string, ItemIcon>> = {
+  bibliography: {
+    book: BookIcon,
+    chapter: IconBookmarkFilled,
+    'article-journal': IconFileTextFilled,
+    thesis: IconSchoolFilled,
+    report: IconReportAnalyticsFilled,
+    'paper-conference': IconPresentationFilled,
+  },
+  source: {
+    interview: IconMessageFilled,
+    document: IconFileDescriptionFilled,
+    archival: IconArchiveFilled,
+    webpage: IconWorldFilled,
+    image: IconPhotoFilled,
+  },
+  note: { note: NoteIcon, matrix: MatrixIcon, canvas: CanvasIcon },
+};
+
+/** One general icon per kind of item. */
+export const KIND_ICONS: Record<ItemKind, ItemIcon> = { bibliography: BibliographyIcon, source: SourceIcon, note: NoteIcon };
+/** Which icon an item gets: "kind/type" when its type has its own icon, otherwise its kind. */
+export function iconKey(kind: ItemKind, type?: string): string {
+  return type && TYPE_ICONS[kind][type] ? `${kind}/${type}` : kind;
 }
-export const ITEM_ICONS: Record<ReturnType<typeof iconKey>, LucideIcon> = { ...KIND_ICONS, book: BookIcon, matrix: MatrixIcon, canvas: CanvasIcon };
+/** Every item icon, by iconKey. */
+export const ITEM_ICONS: Record<string, ItemIcon> = {
+  ...KIND_ICONS,
+  ...Object.fromEntries(
+    (Object.keys(TYPE_ICONS) as ItemKind[]).flatMap((kind) => Object.entries(TYPE_ICONS[kind]).map(([type, icon]) => [`${kind}/${type}`, icon])),
+  ),
+};
 /** Their colors (Tailwind classes generated from tokens.ts). */
 export const KIND_COLORS: Record<ItemKind, string> = { bibliography: 'text-kind-bibliography', source: 'text-kind-source', note: 'text-kind-note' };
 
-// ── Plain UI glyphs ──────────────────────────────────────────────────────────
-export const ArrowDown = styled(L.ArrowDown);
-export const ArrowLeft = styled(L.ArrowLeft);
-export const ArrowUp = styled(L.ArrowUp);
-export const Bold = styled(L.Bold);
-export const CalendarClock = styled(L.CalendarClock);
-export const Check = styled(L.Check);
-export const ChevronDown = styled(L.ChevronDown);
-export const ChevronRight = styled(L.ChevronRight);
-export const ChevronUp = styled(L.ChevronUp);
-export const Circle = styled(L.Circle);
-export const ClipboardPaste = styled(L.ClipboardPaste);
-export const Columns3 = styled(L.Columns3);
-export const Copy = styled(L.Copy);
-export const Download = styled(L.Download);
-export const Eraser = styled(L.Eraser);
-export const Fingerprint = styled(L.Fingerprint);
-export const Folder = styled(L.Folder);
-export const FolderClosed = styled(L.FolderClosed);
-export const FolderInput = styled(L.FolderInput);
-export const FolderOpen = styled(L.FolderOpen);
-export const Hash = styled(L.Hash);
-export const Heading1 = styled(L.Heading1);
-export const Heading2 = styled(L.Heading2);
-export const Heading3 = styled(L.Heading3);
-export const Highlighter = styled(L.Highlighter);
-export const Inbox = styled(L.Inbox);
-export const Italic = styled(L.Italic);
-export const Link2 = styled(L.Link2);
-export const List = styled(L.List);
-export const ListOrdered = styled(L.ListOrdered);
-export const Loader2 = styled(L.Loader2);
-export const LogOut = styled(L.LogOut);
-export const MessageSquare = styled(L.MessageSquare);
-export const Minus = styled(L.Minus);
-export const MoreHorizontal = styled(L.MoreHorizontal);
-export const MousePointer2 = styled(L.MousePointer2);
-export const Palette = styled(L.Palette);
-export const PanelLeft = styled(L.PanelLeft);
-export const PanelRight = styled(L.PanelRight);
-export const Pencil = styled(L.Pencil);
-export const PenTool = styled(L.PenTool);
-export const Plus = styled(L.Plus);
-export const RefreshCw = styled(L.RefreshCw);
-export const RotateCcw = styled(L.RotateCcw);
-export const Search = styled(L.Search);
-export const Settings = styled(L.Settings);
-export const SlidersHorizontal = styled(L.SlidersHorizontal);
-export const Square = styled(L.Square);
-export const Star = styled(L.Star);
-export const TextQuote = styled(L.TextQuote);
-export const AtSign = styled(L.AtSign);
-export const Info = styled(L.Info);
-export const Type = styled(L.Type);
-export const Upload = styled(L.Upload);
-export const X = styled(L.X);
+// ── The app's places (filled) ────────────────────────────────────────────────────
+export const LibraryIcon: QipuIcon = IconLibraryFilled;
+export const TrashIcon: QipuIcon = IconTrashFilled;
+export const ProjectIcon: QipuIcon = IconFolderFilled;
+export const ProjectOpenIcon: QipuIcon = IconFolderOpenFilled;
+export const TagIcon: QipuIcon = IconTagFilled;
+/** Google Drive (outline: Tabler has no filled Drive). */
+export const DriveIcon = outline(IconBrandGoogleDrive);
+export const OpenExternalIcon = outline(IconExternalLink);
+/** A PDF file (the library's "Has" column, attach and import). */
+export const PdfIcon = outline(IconFileText);
+
+// ── Plain UI glyphs: outline, except folders, inbox, settings (places) and highlights ─────
+export const ArrowDown = outline(IconArrowDown);
+export const ArrowLeft = outline(IconArrowLeft);
+export const ArrowUp = outline(IconArrowUp);
+export const Bold = outline(IconBold);
+export const CalendarClock = outline(IconCalendarTime);
+export const Check = outline(IconCheck);
+export const ChevronDown = outline(IconChevronDown);
+export const ChevronRight = outline(IconChevronRight);
+export const ChevronUp = outline(IconChevronUp);
+export const Circle = outline(IconCircle);
+export const ClipboardPaste = outline(IconClipboardText);
+export const Columns3 = outline(IconColumns3);
+export const Copy = outline(IconCopy);
+export const Download = outline(IconDownload);
+export const Eraser = outline(IconEraser);
+export const Fingerprint = outline(IconFingerprint);
+export const Folder: QipuIcon = IconFolderFilled;
+export const FolderClosed: QipuIcon = IconFolderFilled;
+export const FolderInput = outline(IconFolderSymlink);
+export const FolderOpen: QipuIcon = IconFolderOpenFilled;
+export const Hash = outline(IconHash);
+export const Heading1 = outline(IconH1);
+export const Heading2 = outline(IconH2);
+export const Heading3 = outline(IconH3);
+/** Highlights (reader tool, the library's annotations mark, import): filled, decided 2026-12-16. */
+export const Highlighter: QipuIcon = IconHighlightFilled;
+export const Inbox: QipuIcon = IconInboxFilled;
+export const Italic = outline(IconItalic);
+export const Link2 = outline(IconLink);
+export const List = outline(IconList);
+export const ListOrdered = outline(IconListNumbers);
+export const Loader2 = outline(IconLoader2);
+export const LogOut = outline(IconLogout);
+export const MessageSquare = outline(IconMessage2);
+export const Minus = outline(IconMinus);
+export const MoreHorizontal = outline(IconDots);
+export const MousePointer2 = outline(IconPointer);
+export const Palette = outline(IconPalette);
+export const PanelLeft = outline(IconLayoutSidebar);
+export const PanelRight = outline(IconLayoutSidebarRight);
+export const Pencil = outline(IconPencil);
+export const PenTool = outline(IconScribble);
+export const Plus = outline(IconPlus);
+export const RefreshCw = outline(IconRefresh);
+export const RotateCcw = outline(IconRotate);
+export const Search = outline(IconSearch);
+export const Settings: QipuIcon = IconSettingsFilled;
+export const SlidersHorizontal = outline(IconAdjustmentsHorizontal);
+export const Square = outline(IconSquare);
+export const Star = outline(IconStar);
+export const TextQuote = outline(IconBlockquote);
+export const AtSign = outline(IconAt);
+export const Info = outline(IconInfoCircle);
+export const Type = outline(IconLetterT);
+export const Upload = outline(IconUpload);
+export const X = outline(IconX);

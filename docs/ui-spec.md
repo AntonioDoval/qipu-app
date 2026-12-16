@@ -21,7 +21,7 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 | **Notes** | Notas | note |
 
 - There is **no "fieldnote" type**. Existing field notes are uploaded or pasted as a Source. Notes written inside Qipu are Notes.
-- Each kind is shown with **one icon** (3 icons), with the type in small grey text next to it.
+- Each kind has a **general icon**, and **each type its own icon** (decided 2026-12-16), with the type in small grey text next to it. The list is in §10 *Icons and colors*.
 
 ### One view at a time, one browser window (decided 2026-11-26)
 - **Library** is the home: one list of **everything** (Bibliography, Sources and Notes).
@@ -372,9 +372,17 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 
 ## 10. Foundations (agreed in the review of 2026-11-25)
 
-### Icons and colors (decided 2026-12-08)
-- **One icon family (Lucide), one line weight**, all in `src/components/ui/icons.tsx`: screens import icons only from there, so changing an icon or the family is a one-file change.
-- **One icon per kind, everywhere** (library, menus, upload, panels): **Note** = pencil, **Source** = notebook with pen, **Bibliography** = a **page with a folded corner**, for books and articles alike (decided 2026-12-09; books may get the open book again later). **Library** = shelf of books.
+### Icons and colors (decided 2026-12-08; icons changed 2026-12-16)
+- **One icon family (Tabler), in two styles** (decided 2026-12-16, replaces Lucide): **filled** for things and places (kinds and types of item, Library, projects, trash, tags, settings, the empty-library inbox) and **outline**, at one line weight, for actions and controls (buttons, arrows, menus, the reader's and the editor's tools). Two exceptions: **highlights** are filled (the library's annotations mark, the reader's Annotations list, the import buttons), and **Google Drive** and **PDF** are outline (Drive's logo; a page with lines). All in `src/components/ui/icons.tsx`: screens import icons only from there, so changing an icon or the family is a one-file change.
+- **A general icon per kind, and an icon per type** (decided 2026-12-16, replaces "one icon per kind" of 2026-12-09), everywhere an item is shown (library, top bar, details, links, menus). The general icon is used for the kind buttons (filters, Add, upload) and for types without their own icon: bibliography types that only come in through imports (newspaper article, web page, film…) and the source types the person adds.
+
+  | Kind (color) | General | Types |
+  |---|---|---|
+  | **Bibliography** (blue) | page with lines | book = open book · chapter = bookmark · journal article = page with lines (same as general) · thesis = graduation cap · report = clipboard with chart · conference paper = presentation board |
+  | **Sources** (green) | quote marks | interview = speech bubble · document = page with text · archival = archive box · web page = globe · image = photo |
+  | **Notes** (violet) | pencil | text note = pencil (same as general) · matrix = table · canvas = dashboard tiles |
+
+- **Library** = a stack of pages; **projects** = folders (open when expanded); **trash** = bin; **tags** = tag.
 - **Kind colors, a little stronger:** Bibliography blue, Source green, Note violet (tokens `kindBibliography`, `kindSource`, `kindNote`).
 - **Dark theme prepared, not on:** every color token also has a dark value (`C_DARK` in `tokens.ts`), written as CSS variables under `:root[data-theme="dark"]`. Turning it on later = setting that attribute (and a switch in Settings).
 

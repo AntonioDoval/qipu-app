@@ -36,7 +36,7 @@ These run through everything, and any future version (such as the desktop one) k
 4. **Qipu makes the IDs (UUIDs).** Links between things are stored by ID, never by name, so renaming never breaks them.
 5. **Standard formats:** references in **CSL-JSON** (what citation styles read), **BibTeX** in and out, **standard PDF annotations**, **Markdown** notes, citation styles as **CSL** files.
 6. **Privacy:** **sources** (fieldwork material) are **never** sent to any outside service. Only for Bibliography are bibliographic clues (DOI, ISBN, title) sent to public services to fill in details. Interviews use **aliases**, never real names. No ads, analytics or tracking.
-7. **Colors and texts in one place:** every color comes from `src/lib/tokens.ts`; every interface text from `src/messages/es.json` and `en.json`.
+7. **Colors, icons and texts in one place:** every color comes from `src/lib/tokens.ts`; every icon from `src/components/ui/icons.tsx`; every interface text from `src/messages/es.json` and `en.json`.
 8. **Small, reversible steps:** a trash, **Undo** on almost everything, and every delete button asks twice (what will go, then *Are you sure?*): items to the trash, Empty trash, matrix comments, tags, projects. Highlights ask once, since they are deleted often and can be undone.
 
 ---
@@ -125,6 +125,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Top bar:** left panel toggle, logo (always the library home), and while something is open **← Back** (to the item opened before, step by step; **← Library** on the first one), the item's type and short name; right panel toggle at the far right. Shortcuts ⌃⌘S / ⌃⌘I (Ctrl+Alt+S / I on Windows), by physical key so they work on Latin American keyboards.
 - **Left sidebar:** **Library** (with the count), **Projects** (tree with their items), **Tags** (colored badges, tree), **Trash**, **Settings**.
 - **Right panel:** the details of what is selected, or the reader's and editor's tabs.
+- **Icons** (changed 2026-12-16): one family, Tabler. **Filled** for things and places, each kind of item in its color with a general icon and **an icon per type** (book, chapter, article, thesis, report, conference paper; interview, document, archival, web page, image; text note, matrix, canvas); **outline** for buttons and tools, except highlights, which are filled. The full list is in the spec (§10).
 - **Settings:** language · **Sync** (Google Drive status, opens the Sync window) · **Citation style** · keyboard shortcuts · **Testing → Clear all data** (only for this testing stage) · sign out.
 - **Planned:** Cmd+K to jump to any item. **Idea:** dark theme (the colors are already prepared for it).
 
@@ -224,7 +225,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 - **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
 - **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations).
 - **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production.
-- **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `citeproc`, `lucide-react`, `next`, `next-intl`, `pdf-lib`, `pdfjs-dist`, `react`, `react-dom`.
+- **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `pdfjs-dist`, `react`, `react-dom`.
 
 ### 6.2 Folders (the important ones)
 ```
