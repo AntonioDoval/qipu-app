@@ -440,7 +440,17 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 - Migration plan: migration 002 was never applied, so it is **rewritten as one clean 002** containing everything above.
 
 ### Public pages (decided 2026-12-08)
-- **Homepage** (`/`, before signing in): short, plain, academic and minimalist. Name, one line on what Qipu is, "Continue with Google", four short blocks (Library · Reading · Notes · Your files), the origin of the name (the khipu), and a footer with Privacy and Contact. Language follows the browser until the person chooses one (es / en switch at the top).
+- **Homepage** (`/`, before signing in; redesigned 2026-12-16): serious but attractive, for the social sciences and humanities. From top to bottom:
+  - **Header:** only "Hecho en Argentina" with a small drawn flag (always in Spanish), plus the es / en switch. The name is not repeated there.
+  - **Hero:** "Qipu" very large, the slogan "Atando ideas." / "Tying ideas." below it, one line on what Qipu is, "Continue with Google" (Google's official button style and colours) and a disabled "Desktop version · Soon" button, plus the testing-stage note. Beside it, a tilted, shiny animation that loops on its own through the library, reading, notes, matrices and files (no buttons; it pauses off screen). This is the only moving part of the page.
+  - **The whole process, on one thread:** the khipu drawing, with the steps Save · Read · Annotate · Analyse · Write as titles only. Colourful cords (tag colours, never the item-kind colours) are tied once when the drawing comes into view.
+  - **Item types:** Bibliography and Sources ("…and more!"), Notes, and Canvas (soon).
+  - **Who it's for:** students, teachers, researchers, journalists; one line each.
+  - **Showcases:** small static mockups of the library, reader, notes, matrix and Drive files, drawn in code and always in light mode, each with a short text.
+  - **Works with the tools you already use:** Zotero · Mendeley, Paperpile, Google Drive, Google Docs, Microsoft Word, Obsidian, PDF readers, CSL styles; one honest line each, and a trademark note.
+  - **Desktop version:** Windows and Mac downloads, disabled, "Soon".
+  - **Why "Qipu"?** (the khipu) and the footer with Privacy and Contact.
+  - Language follows the browser until the person chooses one. Works at phone width; with reduced motion everything shows its finished state.
 - **Privacy** (`/privacy`, public): plain-language policy naming the person responsible (Antonio Doval Borthagaray, antoniodovalb@gmail.com), what is kept and where, the Drive permission (`drive.file`), Google's Limited Use statement, no ads/analytics/tracking/AI training, lookups only for Bibliography (sources are never sent anywhere), cookies, and how to remove access or delete everything. Needed to publish the Google app.
 
 ### Files and your data

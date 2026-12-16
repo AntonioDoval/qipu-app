@@ -95,6 +95,20 @@ export const TAG_COLORS = [
   { key: 'graphite', hex: '#55524c' },
 ] as const;
 
+/**
+ * Google's "Sign in with Google" button, as Google's branding guidelines ask (the homepage).
+ * Not Qipu's palette: Google's own colours, kept here so no file hardcodes them.
+ * `logo` are the four colours of the G; `light` / `dark` the button for each theme.
+ */
+export const GOOGLE_BUTTON = {
+  logo: { blue: '#4285F4', green: '#34A853', yellow: '#FBBC05', red: '#EA4335' },
+  light: { fill: '#FFFFFF', stroke: '#747775', text: '#1F1F1F' },
+  dark: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },
+} as const;
+
+/** The Argentine flag ("Hecho en Argentina", next to the name on the public pages). */
+export const ARGENTINA_FLAG = { celeste: '#74ACDF', white: '#FFFFFF', sun: '#F6B40E', sunEdge: '#85340A' } as const;
+
 /** CSS variable name for a token: paper → --paper, kindNote → --kind-note. */
 export const cssVar = (token: ColorToken) => `--${token.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;
 

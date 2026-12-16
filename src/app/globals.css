@@ -218,3 +218,83 @@ body.qipu-resizing * { cursor: col-resize !important; }
 .qipu-md .cm-cite:hover { background: var(--softer); border-radius: 3px; }
 .qipu-md .cm-cite-raw { color: var(--accent); font-family: var(--font-mono), monospace; font-size: 0.86em; }
 .qipu-md .cm-cite-missing { color: var(--danger); text-decoration: underline wavy color-mix(in srgb, var(--danger) 50%, transparent); }
+
+/* ─── Homepage (src/components/public/home) ───────────────────────────── */
+/* Google's button: its own colours (GOOGLE_BUTTON in tokens.ts), light or dark with the theme. */
+.qh-google {
+  background: var(--g-fill);
+  border-color: var(--g-stroke);
+  color: var(--g-text);
+}
+:root[data-theme="dark"] .qh-google {
+  background: var(--g-fill-dark);
+  border-color: var(--g-stroke-dark);
+  color: var(--g-text-dark);
+}
+
+/* The demos' motion: only in the top window (.qh-hero); the demos further down stay still
+   (decided 2026-12-16). Still, every demo shows its finished state: the search typed, other rows
+   faded, the highlight made, the citations and files in place. The top window runs a 6 s loop
+   (--qh-dur) and pauses while it is off screen (data-inview). */
+.qh-dim { opacity: 0.35; }
+.qh-sweep { background-repeat: no-repeat; background-size: 100% 100%; }
+.qh-draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.qh-sway { transform-box: view-box; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .qh-hero .qh-type  { animation: qh-type var(--qh-dur, 9s) steps(8, end) infinite; }
+  .qh-hero .qh-dim   { animation: qh-dim var(--qh-dur, 9s) ease infinite; }
+  .qh-hero .qh-sweep { animation: qh-sweep var(--qh-dur, 9s) ease-in-out infinite; }
+  .qh-hero .qh-in-1  { animation: qh-in-1 var(--qh-dur, 9s) ease infinite; }
+  .qh-hero .qh-in-2  { animation: qh-in-2 var(--qh-dur, 9s) ease infinite; }
+  .qh-hero .qh-in-3  { animation: qh-in-3 var(--qh-dur, 9s) ease infinite; }
+  .qh-hero .qh-caret { animation: qh-caret 1.1s steps(1) infinite; }
+  .qh-hero .qh-demo:not([data-inview]),
+  .qh-hero .qh-demo:not([data-inview]) * { animation-play-state: paused !important; }
+
+  /* The top window: floats, shines, glows, and each screen slides in with its name. */
+  .qh-float   { animation: qh-float 7s ease-in-out infinite; }
+  .qh-scene   { animation: qh-scene 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .qh-caption { animation: qh-fade 0.7s ease both; }
+  .qh-shine   { animation: qh-shine 6s ease-in-out infinite; }
+  .qh-glow    { animation: qh-glow 9s ease-in-out infinite alternate; }
+  .qh-glow-2  { animation-delay: -3s; }
+  .qh-glow-3  { animation-delay: -6s; }
+
+  /* The khipu ties itself the first time it comes on screen (delays are set in Khipu.tsx):
+     heading fades in, cords draw, knots pop on, each cord sways as it settles, words fade in. */
+  .qh-khipu:not([data-inview]) :is(.qh-fade, .qh-knot, .qh-rise) { opacity: 0; }
+  .qh-khipu:not([data-inview]) .qh-draw { stroke-dashoffset: 1; opacity: 0; }
+  .qh-khipu[data-inview] .qh-fade { animation: qh-fade 0.9s ease both; }
+  .qh-khipu[data-inview] .qh-draw { animation-name: qh-draw; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); animation-fill-mode: both; }
+  .qh-khipu[data-inview] .qh-knot { animation: qh-knot 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; transform-box: fill-box; transform-origin: center; }
+  .qh-khipu[data-inview] .qh-sway { animation: qh-sway 1.8s ease-in-out both; }
+  .qh-khipu[data-inview] .qh-rise { animation: qh-rise 0.8s ease both; }
+}
+
+/* The top window is tilted a few degrees, in 3D (also without motion: it doesn't move). */
+.qh-tilt {
+  transform: perspective(1600px) rotateY(-9deg) rotateX(5deg) rotate(-2deg);
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.18));
+}
+@media (max-width: 640px) {
+  .qh-tilt { transform: perspective(1200px) rotateY(-6deg) rotateX(4deg) rotate(-1.5deg); }
+}
+
+@keyframes qh-type  { 0%, 8% { clip-path: inset(0 100% 0 0); } 26%, 90% { clip-path: inset(0 0 0 0); } 95%, 100% { clip-path: inset(0 100% 0 0); } }
+@keyframes qh-dim   { 0%, 27% { opacity: 1; } 33%, 90% { opacity: 0.35; } 95%, 100% { opacity: 1; } }
+@keyframes qh-sweep { 0%, 12% { background-size: 0% 100%; } 30%, 90% { background-size: 100% 100%; } 95%, 100% { background-size: 0% 100%; } }
+@keyframes qh-in-1  { 0%, 14% { opacity: 0; transform: translateY(3px); } 20%, 90% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
+@keyframes qh-in-2  { 0%, 32% { opacity: 0; transform: translateY(3px); } 38%, 90% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
+@keyframes qh-in-3  { 0%, 48% { opacity: 0; transform: translateY(3px); } 54%, 90% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
+@keyframes qh-caret { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes qh-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes qh-scene { from { opacity: 0; transform: translateX(18px) scale(0.98); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes qh-shine { 0%, 55% { transform: translateX(0) skewX(-18deg); } 85%, 100% { transform: translateX(560%) skewX(-18deg); } }
+@keyframes qh-glow  { from { transform: translate(0, 0) scale(1); } to { transform: translate(8%, -6%) scale(1.15); } }
+@keyframes qh-fade  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qh-rise  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes qh-draw  { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes qh-knot  { 0% { opacity: 0; transform: scale(0) rotate(-40deg); } 60% { opacity: 1; transform: scale(1.35) rotate(8deg); } 80% { transform: scale(0.9) rotate(-3deg); } 100% { opacity: 1; transform: none; } }
+@keyframes qh-sway  { 0% { transform: rotate(0); } 25% { transform: rotate(1.6deg); } 55% { transform: rotate(-1deg); } 80% { transform: rotate(0.4deg); } 100% { transform: rotate(0); } }

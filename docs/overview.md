@@ -190,7 +190,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 - **Idea:** a **Check files** pass (leftover files, items missing their file, duplicates). Two-way sync (editing the Markdown files elsewhere and bringing changes back).
 
 ### 4.9 Public pages — **Built**
-- **Home** (`/`): what Qipu is, Continue with Google, the origin of the name, Privacy and Contact.
+- **Home** (`/`, redesigned 2026-12-16): the name and the slogan *Atando ideas / Tying ideas*, Continue with Google and a *Desktop version (soon)* placeholder, a looping animation of the app beside it, the khipu drawing of the process (save · read · annotate · analyse · write), the item types, who it is for (students, teachers, researchers, journalists), static mockups of the library, reader, notes, matrix and Drive files, the tools it works with (Zotero, Paperpile, Drive, Docs, Word, Obsidian, PDF readers, CSL), the desktop placeholder, the origin of the name, Privacy and Contact. "Hecho en Argentina" with the flag sits in the header.
 - **Privacy** (`/privacy`): plain-language policy (what is kept and where, the Drive permission, no ads or tracking, how to delete everything) and credits for citeproc-js and the CSL styles.
 
 ---
