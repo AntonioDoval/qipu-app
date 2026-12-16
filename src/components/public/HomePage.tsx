@@ -2,39 +2,26 @@
 
 // The homepage, seen before signing in (redesigned 2026-12-16): the name big, "Atando ideas", what
 // Qipu is, Continue with Google, and a shiny tilted window going through Qipu's screens on its own;
-// then the process as a khipu that ties itself, every type of item, who it is for, a still picture
-// of each screen, the tools it works with, the desktop version (coming), and the origin of the name. Only the top window and the
-// khipu move (decided 2026-12-16).
+// then the process as a khipu that ties itself, a "canvas" of sample items tied by citations, links,
+// highlights and tags, a still picture of each screen, the tools it works with, the desktop version
+// (coming), and the origin of the name. The top window and the canvas move on their own; the khipu
+// ties itself once when it comes on screen; the rest stays still (decided 2026-12-16).
 // Sign in with Google only (decided 2026-11-25): Qipu keeps PDFs in the user's Google Drive.
 // Google also reads this page when the app is published: it must say what Qipu does and link to
 // the privacy policy (the footer does).
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { DesktopIcon, ITEM_ICONS, KIND_COLORS, KIND_ICONS } from '@/components/ui/icons';
-import type { ItemKind } from '@/data/types';
+import { DesktopIcon } from '@/components/ui/icons';
 import { signInWithGoogle } from '@/lib/google/driveAuth';
 import { PublicFrame } from './PublicFrame';
 import { GoogleButton } from './home/GoogleButton';
 import { HeroShowcase } from './home/HeroShowcase';
 import { Khipu } from './home/Khipu';
 import { DEMO_COMPONENTS, DEMOS } from './home/Demos';
+import { Network, NetworkLegend } from './home/Network';
 
 const STEPS = ['save', 'read', 'annotate', 'analyse', 'write'] as const;
-
-const KINDS: { kind: ItemKind; types: string[]; soon?: string[]; more?: boolean }[] = [
-  { kind: 'bibliography', types: ['book', 'chapter', 'article-journal', 'thesis', 'report', 'paper-conference'], more: true },
-  { kind: 'source', types: ['interview', 'document', 'archival', 'webpage', 'image'], more: true },
-  { kind: 'note', types: ['note', 'matrix'], soon: ['canvas'] },
-];
-
-/** Who Qipu is for, each with the icon of the kind of work they do most (always neutral colour). */
-const AUDIENCES = [
-  { key: 'students', icon: 'bibliography/thesis' },
-  { key: 'teachers', icon: 'bibliography/paper-conference' },
-  { key: 'researchers', icon: 'source/archival' },
-  { key: 'journalists', icon: 'source/interview' },
-] as const;
 
 /** The tools Qipu works with, as it does today (docs/overview.md): names, not logos. */
 const TOOLS = ['zotero', 'paperpile', 'drive', 'docs', 'word', 'obsidian', 'pdf', 'csl'] as const;
@@ -58,8 +45,6 @@ function SoonBadge({ children }: { children: React.ReactNode }) {
 export function HomePage({ failed }: { failed?: boolean }) {
   const t = useTranslations('home');
   const tAuth = useTranslations('auth');
-  const tTypes = useTranslations('types');
-  const tKinds = useTranslations('kinds');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(failed ? tAuth('authError') : null);
 
@@ -122,63 +107,18 @@ export function HomePage({ failed }: { failed?: boolean }) {
         />
       </section>
 
-      {/* ── Every type of item ───────────────────────────────────────────── */}
-      <section aria-label={t('typesLabel')} className="border-t border-sand py-14 md:py-20">
-        <div className="grid gap-4 md:grid-cols-3">
-          {KINDS.map(({ kind, types, soon, more }) => {
-            const KindIcon = KIND_ICONS[kind];
-            return (
-              <div key={kind} className="flex flex-col gap-4 rounded-xl border border-sand bg-surface p-6">
-                <div className="flex flex-col gap-1.5">
-                  <span className="flex items-center gap-2">
-                    <KindIcon size={18} className={KIND_COLORS[kind]} />
-                    <span className="font-display text-[20px] font-medium">{tKinds(kind)}</span>
-                  </span>
-                  <span className="text-[13.5px] leading-relaxed text-sage">{t(`kinds.${kind}`)}</span>
-                </div>
-                <ul className="flex flex-col gap-2 border-t border-sand pt-4 text-[14px]">
-                  {types.map((type) => {
-                    const Icon = ITEM_ICONS[`${kind}/${type}`];
-                    return (
-                      <li key={type} className="flex items-center gap-2.5">
-                        <Icon size={15} className={KIND_COLORS[kind]} aria-hidden="true" />
-                        {tTypes(type)}
-                      </li>
-                    );
-                  })}
-                  {soon?.map((type) => {
-                    const Icon = ITEM_ICONS[`${kind}/${type}`];
-                    return (
-                      <li key={type} className="flex items-center gap-2.5 text-stone">
-                        <Icon size={15} aria-hidden="true" />
-                        {tTypes(type)}
-                        <SoonBadge>{t('soon')}</SoonBadge>
-                      </li>
-                    );
-                  })}
-                  {more && <li className="pl-[25px] text-[14px] italic text-sage">{t('andMore')}</li>}
-                </ul>
-              </div>
-            );
-          })}
+      {/* ── Everything tied together: a still "canvas" of sample items ───── */}
+      <section aria-labelledby="qh-net" className="border-t border-sand py-14 md:py-20">
+        <div className="mx-auto flex max-w-[640px] flex-col gap-3 text-center">
+          <h2 id="qh-net" className="font-display text-[30px] font-medium leading-tight tracking-tight md:text-[38px]">
+            {t('net.title')}
+          </h2>
+          <p className="text-[15.5px] leading-relaxed text-sage">{t('net.lead')}</p>
         </div>
-      </section>
-
-      {/* ── Who it's for ───────────────────────────────────────────────── */}
-      <section aria-labelledby="qh-for" className="border-t border-sand py-14 md:py-20">
-        <SectionHead id="qh-for" title={t('for.title')} lead={t('for.lead')} />
-        <ul className="mt-9 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-          {AUDIENCES.map(({ key, icon }) => {
-            const Icon = ITEM_ICONS[icon];
-            return (
-              <li key={key} className="flex flex-col gap-2 border-t border-dust pt-4">
-                <Icon size={20} className="text-sage" aria-hidden="true" />
-                <span className="font-display text-[20px] font-medium leading-tight">{t(`for.${key}Title`)}</span>
-                <span className="text-[14.5px] leading-relaxed text-sage">{t(`for.${key}Text`)}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <Network className="mt-10 md:mt-12" />
+        <div className="mt-8">
+          <NetworkLegend />
+        </div>
       </section>
 
       {/* ── Each part of the app, with a small picture of it ────────────── */}

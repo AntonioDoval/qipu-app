@@ -801,24 +801,64 @@
       "analyse": "Analizá",
       "write": "Escribí"
     },
-    "kinds": {
-      "bibliography": "Lo publicado, con sus datos completos y su clave de cita.",
-      "source": "Tu propio material de investigación. Nunca se envía a ningún servicio externo.",
-      "note": "Tu propia escritura, en archivos que podés abrir con cualquier programa."
-    },
-    "typesLabel": "Qué podés guardar y crear",
-    "andMore": "…¡y más!",
-    "for": {
-      "title": "Para quién es",
-      "lead": "Para cualquiera que lea mucho, tome notas y escriba citando.",
-      "studentsTitle": "Estudiantes",
-      "studentsText": "Tu tesis o tesina, de la primera lectura al último capítulo: bibliografía, fichas y citas en un solo lugar.",
-      "teachersTitle": "Docentes",
-      "teachersText": "Programas y bibliografías de cursada, lecturas anotadas y notas de clase que podés retomar cada año.",
-      "researchersTitle": "Investigadoras e investigadores",
-      "researchersText": "Literatura y material propio juntos: entrevistas, notas de campo y documentos de archivo, analizados por tema.",
-      "journalistsTitle": "Periodistas",
-      "journalistsText": "Documentos, entrevistas y fuentes en orden, cada cita atada a su página. Tus fuentes nunca se envían a servicios externos."
+    "net": {
+      "title": "Cada idea, atada a su fuente",
+      "lead": "Citas, enlaces, resaltados y etiquetas lo atan todo.",
+      "label": "Una biblioteca de ejemplo que no termina: notas enlazadas entre sí en un hilo; arriba, libros y artículos que esas notas citan; abajo, entrevistas, notas de campo, fotos y documentos de archivo cuyos pasajes resaltados llegan a las notas o comparten etiquetas.",
+      "quote": "Cocinar también es trabajo.",
+      "tagPot": "olla",
+      "tagGift": "reciprocidad",
+      "legend": {
+        "cite": "Cita",
+        "link": "Enlace",
+        "highlight": "Resaltado",
+        "tag": "Etiqueta"
+      },
+      "arendt": {
+        "title": "The Human Condition"
+      },
+      "geertz": {
+        "title": "Thick Description"
+      },
+      "federici": {
+        "title": "Caliban and the Witch"
+      },
+      "bourdieu": {
+        "title": "La distinction"
+      },
+      "mauss": {
+        "title": "Essai sur le don"
+      },
+      "note": {
+        "title": "Trabajo, labor y tiempo"
+      },
+      "interview": {
+        "title": "Entrevista a M."
+      },
+      "chapter": {
+        "title": "Capítulo 2: el comedor"
+      },
+      "matrix": {
+        "title": "Tiempo de trabajo"
+      },
+      "gift": {
+        "title": "Don y reciprocidad"
+      },
+      "fieldnotes": {
+        "title": "Notas de campo"
+      },
+      "photo": {
+        "title": "La olla del sábado"
+      },
+      "archive": {
+        "title": "Acta de la cooperativa, 1987"
+      },
+      "web": {
+        "title": "Blog del comedor"
+      },
+      "interviewL": {
+        "title": "Entrevista a L."
+      }
     },
     "show": {
       "libraryEyebrow": "Biblioteca",

@@ -801,24 +801,64 @@
       "analyse": "Analyse",
       "write": "Write"
     },
-    "kinds": {
-      "bibliography": "Published work, with its full details and its citekey.",
-      "source": "Your own research material. Never sent to any outside service.",
-      "note": "Your own writing, in files any program can open."
-    },
-    "typesLabel": "What you can save and create",
-    "andMore": "…and more!",
-    "for": {
-      "title": "Who it's for",
-      "lead": "For anyone who reads a lot, takes notes and writes with citations.",
-      "studentsTitle": "Students",
-      "studentsText": "Your thesis or dissertation, from the first reading to the last chapter: literature, notes and citations in one place.",
-      "teachersTitle": "Teachers",
-      "teachersText": "Syllabi and reading lists, annotated readings and lecture notes you can come back to every year.",
-      "researchersTitle": "Researchers",
-      "researchersText": "Literature and your own material together: interviews, fieldnotes and archival documents, analysed by theme.",
-      "journalistsTitle": "Journalists",
-      "journalistsText": "Documents, interviews and sources in order, each quote tied to its page. Your sources are never sent to outside services."
+    "net": {
+      "title": "Every idea, tied to its source",
+      "lead": "Citations, links, highlights and tags tie it all together.",
+      "label": "An example library that never ends: notes linked to each other in a thread; above, the books and articles they cite; below, interviews, fieldnotes, photos and archival records whose highlighted passages reach the notes or share tags.",
+      "quote": "Cooking is work too.",
+      "tagPot": "soup-pot",
+      "tagGift": "reciprocity",
+      "legend": {
+        "cite": "Citation",
+        "link": "Link",
+        "highlight": "Highlight",
+        "tag": "Tag"
+      },
+      "arendt": {
+        "title": "The Human Condition"
+      },
+      "geertz": {
+        "title": "Thick Description"
+      },
+      "federici": {
+        "title": "Caliban and the Witch"
+      },
+      "bourdieu": {
+        "title": "La distinction"
+      },
+      "mauss": {
+        "title": "Essai sur le don"
+      },
+      "note": {
+        "title": "Work, labour and time"
+      },
+      "interview": {
+        "title": "Interview with M."
+      },
+      "chapter": {
+        "title": "Chapter 2: the soup kitchen"
+      },
+      "matrix": {
+        "title": "Working time"
+      },
+      "gift": {
+        "title": "Gift and reciprocity"
+      },
+      "fieldnotes": {
+        "title": "Fieldnotes"
+      },
+      "photo": {
+        "title": "Saturday's soup pot"
+      },
+      "archive": {
+        "title": "Cooperative minutes, 1987"
+      },
+      "web": {
+        "title": "Soup kitchen blog"
+      },
+      "interviewL": {
+        "title": "Interview with L."
+      }
     },
     "show": {
       "libraryEyebrow": "Library",

@@ -261,6 +261,11 @@ body.qipu-resizing * { cursor: col-resize !important; }
   .qh-glow-2  { animation-delay: -3s; }
   .qh-glow-3  { animation-delay: -6s; }
 
+  /* The canvas of tied items (Network.tsx) slides sideways without end, one tile per minute, and
+     only while it is on screen. */
+  .qh-stream { animation: qh-stream 60s linear infinite; }
+  .qh-net:not([data-inview]) .qh-stream { animation-play-state: paused; }
+
   /* The khipu ties itself the first time it comes on screen (delays are set in Khipu.tsx):
      heading fades in, cords draw, knots pop on, each cord sways as it settles, words fade in. */
   .qh-khipu:not([data-inview]) :is(.qh-fade, .qh-knot, .qh-rise) { opacity: 0; }
@@ -297,4 +302,5 @@ body.qipu-resizing * { cursor: col-resize !important; }
 @keyframes qh-rise  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes qh-draw  { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
 @keyframes qh-knot  { 0% { opacity: 0; transform: scale(0) rotate(-40deg); } 60% { opacity: 1; transform: scale(1.35) rotate(8deg); } 80% { transform: scale(0.9) rotate(-3deg); } 100% { opacity: 1; transform: none; } }
+@keyframes qh-stream { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--qh-tile))); } }
 @keyframes qh-sway  { 0% { transform: rotate(0); } 25% { transform: rotate(1.6deg); } 55% { transform: rotate(-1deg); } 80% { transform: rotate(0.4deg); } 100% { transform: rotate(0); } }
