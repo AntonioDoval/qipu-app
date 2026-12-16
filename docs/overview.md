@@ -161,6 +161,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 ### 4.5 Note editor — **Built**
 - **One read-and-write mode** (live preview, like Obsidian): Markdown symbols hide except on the line being edited.
 - **Formatting bar** and shortcuts: headings, bold, italic, lists, quote, #tag, [[link]].
+- **Lists:** Enter starts the next item; Enter on an empty item leaves the list (or goes back to the outer list) and leaves a blank line, so the next text is a new paragraph in the Markdown file and in exports, not part of the last item (2026-12-16).
 - Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it. Items can be dragged from the sidebar into a note.
 - **Collapsing** sections and list items (remembered per note in that browser). **Properties** under the title (id, dates, projects).
 - Right panel: **Info** (Export to Markdown, Word or Google Docs; Open in Drive; dates; tags; projects; what it cites, works and highlights; mentions) and **Search** inside the note.

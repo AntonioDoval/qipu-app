@@ -1,7 +1,8 @@
 // Formatting for the note editor: the bar's buttons and their keyboard shortcuts both use these.
 // Everything writes plain Markdown.
 
-import type { ChangeSpec, EditorState } from '@codemirror/state';
+import { insertNewlineContinueMarkupCommand } from '@codemirror/lang-markdown';
+import { EditorSelection, type ChangeSpec, type EditorState, type StateCommand, type Transaction } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
 
 /** The lines touched by the main selection. */
@@ -98,6 +99,47 @@ export function startTag(view: EditorView): boolean {
   return true;
 }
 
+// Enter on an empty list item always leaves the list (or goes back to the outer list), also on the
+// second item, where CodeMirror would otherwise turn the list into a spaced-out one.
+const continueMarkup = insertNewlineContinueMarkupCommand({ nonTightLists: false });
+/** A list item with nothing in it yet ("- ", "2. ", "- [ ] "), maybe inside a quote. */
+const EMPTY_ITEM = /^[\s>]*([-*+]|\d+[.)])( \[[ xX]\])?\s*$/;
+
+/**
+ * Enter in Markdown: continues lists and quotes, like CodeMirror's own command. When Enter on an
+ * empty item leaves the list, it also leaves a blank line after the list, so what is typed next
+ * is a new paragraph. Without it, Markdown (Pandoc, Obsidian, the Word export) reads the next line
+ * as part of the last item ("- dos\nUn párrafo." is one item, "dos Un párrafo.").
+ */
+export const insertNewlineInMarkdown: StateCommand = ({ state, dispatch }) => {
+  let tr = null as Transaction | null;
+  if (!continueMarkup({ state, dispatch: (t) => (tr = t) }) || !tr) return false;
+  const after = tr.state;
+  const line = after.doc.lineAt(after.selection.main.head);
+  const leftList =
+    state.selection.ranges.length === 1 &&
+    EMPTY_ITEM.test(state.doc.lineAt(state.selection.main.head).text) &&
+    /^[\s>]*$/.test(line.text) && // no marker left: out of every list
+    line.number > 1 &&
+    /[^\s>]/.test(after.doc.line(line.number - 1).text); // and no blank line above yet
+  if (!leftList) {
+    dispatch(tr);
+    return true;
+  }
+  // The blank line keeps the quote's ">" when the list was inside a quote.
+  const insert = line.text.trimEnd() + after.lineBreak;
+  const blank = after.changes({ from: line.from, insert });
+  dispatch(
+    state.update({
+      changes: tr.changes.compose(blank),
+      selection: EditorSelection.cursor(after.selection.main.head + insert.length),
+      scrollIntoView: true,
+      userEvent: 'input',
+    }),
+  );
+  return true;
+};
+
 /** Shortcuts, as in Google Docs where it has one (Mod = ⌘ on Mac, Ctrl elsewhere). */
 export const formatKeymap: KeyBinding[] = [
   { key: 'Mod-b', run: (v) => toggleWrap(v, '**') },
@@ -110,6 +152,7 @@ export const formatKeymap: KeyBinding[] = [
   { key: 'Mod-Shift-.', run: (v) => toggleLines(v, 'quote') },
   { key: 'Mod-k', run: startLink },
   { key: 'Mod-Shift-e', run: startTag },
+  { key: 'Enter', run: insertNewlineInMarkdown },
 ];
 
 /** What the cursor is typing right now: a [[link]], an @citation or a #tag (the picker follows it). */
