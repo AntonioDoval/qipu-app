@@ -20,7 +20,7 @@ import { tagAndParents } from '@/lib/tags';
 import { annotationFiltersOn, type LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 import { KindIcon } from './KindIcon';
-import { SettingsMenu } from './SettingsMenu';
+import { SettingsButton } from './SettingsButton';
 import { useShell } from './ShellProvider';
 
 type Section = 'projects' | 'tags';
@@ -230,7 +230,7 @@ export function Sidebar() {
         </button>
       </div>
       <div className="border-t border-dust p-2">
-        <SettingsMenu />
+        <SettingsButton />
       </div>
     </nav>
   );

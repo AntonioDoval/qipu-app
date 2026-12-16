@@ -39,22 +39,15 @@
   },
   "settings": {
     "title": "Settings",
-    "language": "Language",
-    "theme": "Theme",
-    "themes": { "light": "Light", "dark": "Dark", "system": "System" },
-    "themeSystemHint": "Follows your computer’s light or dark mode",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
     "signOut": "Sign out",
-    "shortcuts": "Keyboard shortcuts",
     "shortcutSidebar": "Sidebar",
     "shortcutPanel": "Right panel",
     "languageChanged": "Now in English",
-    "sync": "Sync",
-    "syncNoFolder": "choose a folder",
-    "syncNoDrive": "not connected",
-    "syncFailed": "last sync failed",
-    "driveLink": "Google Drive",
-    "syncRunning": "syncing…",
-    "syncedAgo": "synced {ago}",
     "testing": "Testing",
     "clearAll": "Clear all data…",
     "clearTitle": "Clear all data?",
@@ -78,7 +71,23 @@
       "dependent": "That style only points to another one (its “parent”). Upload the parent style instead.",
       "tooLong": "That file is too large for a citation style."
     },
-    "citationCredit": "Citations made with <citeproc>citeproc-js</citeproc> and <csl>CSL</csl> styles (CC BY-SA)."
+    "citationCredit": "Citations made with <citeproc>citeproc-js</citeproc> and <csl>CSL</csl> styles (CC BY-SA).",
+    "open": "Open settings",
+    "sections": {
+      "account": "Account",
+      "language": "Language",
+      "theme": "Theme",
+      "sync": "Sync",
+      "citations": "Citations",
+      "shortcuts": "Keyboard shortcuts"
+    },
+    "syncNeedsAttention": "Sync needs your attention",
+    "signedInWithGoogle": "Signed in with Google",
+    "themeHint": "System follows your computer’s light or dark mode, and changes when it does. Remembered on this device.",
+    "desktopTitle": "Qipu for your computer",
+    "desktopText": "A desktop version of Qipu, with the same library, is on its way.",
+    "desktopDownload": "Download the desktop version",
+    "desktopSoon": "Available soon"
   },
   "citationStyles": {
     "apa": "APA 7",
@@ -853,7 +862,6 @@
     "untitled": "Untitled"
   },
   "sync": {
-    "title": "Sync with Google Drive",
     "openFolder": "Open in Drive",
     "changeFolder": "Change folder",
     "noDrive": "Drive is not connected. Connect it to keep your files there.",
@@ -867,14 +875,14 @@
     "syncNow": "Sync now",
     "connect": "Connect Drive",
     "chooseFolder": "Choose folder",
-    "close": "Close",
     "backupTitle": "Backups",
     "backupHint": "Once a day Qipu saves your whole library to the Backup folder: references, annotations, tags, projects and notes. The newest 14 are kept; older ones go to Drive’s trash.",
     "lastBackup": "Last backup",
     "backingUp": "Saving…",
     "backupNow": "Back up now",
     "restore": "Restore…",
-    "backupFailed": "The last backup failed: {message}"
+    "backupFailed": "The last backup failed: {message}",
+    "drive": "Google Drive"
   },
   "textReader": {
     "panel": "Text panel",

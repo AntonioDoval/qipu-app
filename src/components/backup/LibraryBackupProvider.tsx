@@ -3,7 +3,7 @@
 // Library backups (file over app): once a day, the first time Qipu opens, the whole library goes to
 // Drive/Qipu/Backup/<date and time>/ as qipu.json, library.json (CSL-JSON) and library.bib.
 // The newest 14 are kept; older ones go to Drive's own trash (Google keeps them 30 days).
-// "Back up now" in the Sync window makes one at any time. See lib/libraryBackup.ts.
+// "Back up now" in Settings → Sync makes one at any time. See lib/libraryBackup.ts.
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { getData, StorageNotSetUpError, type BackupFolder } from '@/data';

@@ -8,7 +8,7 @@ import {
   IconAdjustmentsHorizontal, IconArchiveFilled, IconArrowDown, IconArrowLeft, IconArrowUp, IconAt,
   IconBlockquote, IconBold, IconBookFilled, IconBookmarkFilled, IconBrandGoogleDrive, IconCalendarTime,
   IconCheck, IconChevronDown, IconChevronRight, IconChevronUp, IconCircle, IconClipboardText, IconColumns3,
-  IconCopy, IconDots, IconDownload, IconEraser, IconExternalLink, IconFileDescriptionFilled,
+  IconCopy, IconDeviceDesktop, IconDots, IconDownload, IconEraser, IconExternalLink, IconFileDescriptionFilled,
   IconFileText, IconFileTextFilled, IconFingerprint, IconFolderFilled, IconFolderOpenFilled,
   IconFolderSymlink, IconH1, IconH2, IconH3, IconHash, IconHighlightFilled, IconInboxFilled, IconInfoCircle,
   IconItalic, IconLayoutDashboardFilled, IconLayoutSidebar, IconLayoutSidebarRight, IconLetterT,
@@ -113,6 +113,7 @@ export const Circle = outline(IconCircle);
 export const ClipboardPaste = outline(IconClipboardText);
 export const Columns3 = outline(IconColumns3);
 export const Copy = outline(IconCopy);
+export const DesktopIcon = outline(IconDeviceDesktop);
 export const Download = outline(IconDownload);
 export const Eraser = outline(IconEraser);
 export const Fingerprint = outline(IconFingerprint);

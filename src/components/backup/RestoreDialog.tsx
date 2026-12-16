@@ -20,7 +20,7 @@ type Step =
   | { at: 'restoring'; done: number; total: number }
   | { at: 'done'; plan: RestorePlan };
 
-/** `onBack`: cancel, back to the Sync window. `onClose`: close everything (after restoring). */
+/** `onBack`: cancel, back to Settings → Sync. `onClose`: close everything (after restoring). */
 export function RestoreDialog({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
   const t = useTranslations('restore');
   const locale = useLocale();
