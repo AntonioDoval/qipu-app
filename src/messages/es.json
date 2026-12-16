@@ -692,7 +692,7 @@
     "next": "Siguiente",
     "searchHint": "Escribí al menos 2 letras. Clic en un resultado (o Enter / Mayús+Enter) para ir y seleccionarlo: apretá 1–5 o elegí un color para resaltarlo.",
     "noteOnThese": "Nota",
-    "clearTicks": "Desmarcar",
+    "clearTicks": "Desmarcar todas",
     "tick": "Marcar «{text}…»",
     "note": "Hacer nota",
     "pageLabel": "Página {page}",
@@ -750,7 +750,8 @@
     "createTag": "Crear etiqueta «{tag}»",
     "noTagsYet": "Todavía no hay etiquetas.",
     "taggedMany": "«{tag}» agregada a {count, plural, one {# resaltado} other {# resaltados}}",
-    "tickHint": "Marcá anotaciones en la lista (la casilla a su izquierda) para hacer una nota, etiquetarlas o eliminarlas"
+    "tickHint": "Marcá anotaciones en la lista (la casilla a su izquierda) para hacer una nota, etiquetarlas o eliminarlas",
+    "tickAll": "Marcar todas"
   },
   "addFiles": {
     "title": "Agregar archivos",

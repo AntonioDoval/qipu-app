@@ -692,7 +692,7 @@
     "next": "Next",
     "searchHint": "Type at least 2 letters. Click a result (or Enter / Shift+Enter) to go there and select it: press 1–5 or pick a color to highlight it.",
     "noteOnThese": "Note",
-    "clearTicks": "Untick",
+    "clearTicks": "Untick all",
     "tick": "Tick “{text}…”",
     "note": "Make note",
     "pageLabel": "Page {page}",
@@ -750,7 +750,8 @@
     "createTag": "Create tag «{tag}»",
     "noTagsYet": "No tags yet.",
     "taggedMany": "“{tag}” added to {count, plural, one {# highlight} other {# highlights}}",
-    "tickHint": "Tick annotations in the list (the box on their left) to make a note, tag or delete them"
+    "tickHint": "Tick annotations in the list (the box on their left) to make a note, tag or delete them",
+    "tickAll": "Tick all"
   },
   "addFiles": {
     "title": "Add files",

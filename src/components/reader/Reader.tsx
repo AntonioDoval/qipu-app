@@ -646,106 +646,114 @@ export function Reader({ item }: { item: Item }) {
   const tickAction = 'flex items-center gap-1 whitespace-nowrap font-medium hover:underline disabled:cursor-default disabled:text-stone disabled:no-underline';
   const panel = (
     <div className="flex flex-col gap-4">
-      <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
-        {tabButton('info', t('tabInfo'))}
-        {tabButton('annotations', t('tabAnnotations'), annotations.length)}
-        {tabButton('search', t('tabSearch'))}
+      {/* Tabs (and, in Annotations, search, color filters and actions) stay at the top while the panel scrolls */}
+      <div className="sticky -top-5 z-10 -mx-1 -mb-1 -mt-5 flex flex-col gap-2 bg-paper px-1 pb-1 pt-5">
+        <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
+          {tabButton('info', t('tabInfo'))}
+          {tabButton('annotations', t('tabAnnotations'), annotations.length)}
+          {tabButton('search', t('tabSearch'))}
+        </div>
+        {tab === 'annotations' && (
+          <div className="mt-2 flex flex-col gap-2">
+            <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
+              <Search size={13} className="shrink-0 text-stone" />
+              <input
+                value={annQuery}
+                onChange={(e) => setAnnQuery(e.target.value)}
+                placeholder={t('annotationsSearch')}
+                className="min-w-0 flex-1 bg-transparent py-1 text-[12.5px] outline-none placeholder:text-stone"
+              />
+              {annQuery && (
+                <button type="button" onClick={() => setAnnQuery('')} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {palette.map((p, i) => {
+                const slot = (i + 1) as ColorSlot;
+                const n = annotations.filter((a) => a.color === slot).length;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={filter === slot}
+                    onClick={() => setFilter(filter === slot ? null : slot)}
+                    title={p.name ?? t('colorN', { n: i + 1 })}
+                    className="flex items-center gap-1 rounded-full border border-dust px-1.5 py-0.5 text-[11.5px] text-sage aria-pressed:border-accent2 aria-pressed:text-ink"
+                  >
+                    <span className="h-3 w-3 rounded-full" style={{ background: p.color }} />
+                    {p.name ? <span className="max-w-[80px] truncate">{p.name}</span> : null}
+                    <span className="font-mono">{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* Actions on the ticked annotations: always here, greyed out until one is ticked */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
+              {/* Tick all the annotations shown (after search and color filter), or untick everything */}
+              <input
+                type="checkbox"
+                checked={shown.length > 0 && shown.every((a) => ticked.has(a.id))}
+                ref={(el) => {
+                  if (el) el.indeterminate = ticked.size > 0 && !shown.every((a) => ticked.has(a.id));
+                }}
+                disabled={!shown.length}
+                onChange={() => setTicked(ticked.size ? new Set() : new Set(shown.map((a) => a.id)))}
+                aria-label={ticked.size ? t('clearTicks') : t('tickAll')}
+                title={ticked.size ? t('clearTicks') : t('tickAll')}
+                className="accent-accent"
+              />
+              <button
+                type="button"
+                disabled={!ticked.size}
+                onClick={() => void newNote([...ticked])}
+                title={ticked.size ? t('noteOnTheseFull', { count: ticked.size }) : t('tickHint')}
+                className={`${tickAction} text-accent`}
+              >
+                <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
+              </button>
+              <Popover
+                disabled={!ticked.size}
+                title={ticked.size ? undefined : t('tickHint')}
+                button={() => (
+                  <>
+                    <TagIcon size={13} /> {t('tagMany')}
+                  </>
+                )}
+                buttonClassName={`${tickAction} text-accent`}
+                panelClassName="w-60"
+              >
+                {(close) => (
+                  <SearchPick
+                    options={lib.tags.map((tg) => ({ id: tg.path, label: tagLabel(tg.path) })).sort((x, y) => x.label.localeCompare(y.label))}
+                    placeholder={t('tagSearch')}
+                    createLabel={(x) => t('createTag', { tag: tagLabel(toTagPath(x) ?? x) })}
+                    emptyLabel={t('noTagsYet')}
+                    icon={<TagIcon size={13} />}
+                    onPick={(o) => void tagMany([...ticked], o.id, close)}
+                    onCreate={(x) => void tagMany([...ticked], x, close)}
+                  />
+                )}
+              </Popover>
+              <button
+                type="button"
+                disabled={!ticked.size}
+                onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
+                title={ticked.size ? undefined : t('tickHint')}
+                className={`${tickAction} ml-auto text-danger`}
+              >
+                <TrashIcon size={12} /> {ticked.size ? t('deleteMany', { count: ticked.size }) : t('delete')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {tab === 'info' && <ItemDetails item={item} inTrash={false} showOpen={false} />}
 
       {tab === 'annotations' && (
         <div className="flex flex-col gap-2">
-          {/* Search, color filters and actions stay at the top while the list scrolls under them */}
-          <div className="sticky -top-5 z-10 -mx-1 -mt-2 flex flex-col gap-2 bg-paper px-1 pb-1 pt-2">
-          <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
-            <Search size={13} className="shrink-0 text-stone" />
-            <input
-              value={annQuery}
-              onChange={(e) => setAnnQuery(e.target.value)}
-              placeholder={t('annotationsSearch')}
-              className="min-w-0 flex-1 bg-transparent py-1 text-[12.5px] outline-none placeholder:text-stone"
-            />
-            {annQuery && (
-              <button type="button" onClick={() => setAnnQuery('')} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
-                <X size={13} />
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {palette.map((p, i) => {
-              const slot = (i + 1) as ColorSlot;
-              const n = annotations.filter((a) => a.color === slot).length;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  aria-pressed={filter === slot}
-                  onClick={() => setFilter(filter === slot ? null : slot)}
-                  title={p.name ?? t('colorN', { n: i + 1 })}
-                  className="flex items-center gap-1 rounded-full border border-dust px-1.5 py-0.5 text-[11.5px] text-sage aria-pressed:border-accent2 aria-pressed:text-ink"
-                >
-                  <span className="h-3 w-3 rounded-full" style={{ background: p.color }} />
-                  {p.name ? <span className="max-w-[80px] truncate">{p.name}</span> : null}
-                  <span className="font-mono">{n}</span>
-                </button>
-              );
-            })}
-          </div>
-          {/* Actions on the ticked annotations: always here, greyed out until one is ticked */}
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
-            <button
-              type="button"
-              disabled={!ticked.size}
-              onClick={() => void newNote([...ticked])}
-              title={ticked.size ? t('noteOnTheseFull', { count: ticked.size }) : t('tickHint')}
-              className={`${tickAction} text-accent`}
-            >
-              <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
-            </button>
-            <Popover
-              disabled={!ticked.size}
-              title={ticked.size ? undefined : t('tickHint')}
-              button={() => (
-                <>
-                  <TagIcon size={13} /> {t('tagMany')}
-                </>
-              )}
-              buttonClassName={`${tickAction} text-accent`}
-              panelClassName="w-60"
-            >
-              {(close) => (
-                <SearchPick
-                  options={lib.tags.map((tg) => ({ id: tg.path, label: tagLabel(tg.path) })).sort((x, y) => x.label.localeCompare(y.label))}
-                  placeholder={t('tagSearch')}
-                  createLabel={(x) => t('createTag', { tag: tagLabel(toTagPath(x) ?? x) })}
-                  emptyLabel={t('noTagsYet')}
-                  icon={<TagIcon size={13} />}
-                  onPick={(o) => void tagMany([...ticked], o.id, close)}
-                  onCreate={(x) => void tagMany([...ticked], x, close)}
-                />
-              )}
-            </Popover>
-            <button
-              type="button"
-              disabled={!ticked.size}
-              onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
-              title={ticked.size ? undefined : t('tickHint')}
-              className={`${tickAction} ml-auto text-danger`}
-            >
-              <TrashIcon size={12} /> {ticked.size ? t('deleteMany', { count: ticked.size }) : t('delete')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTicked(new Set())}
-              aria-label={t('clearTicks')}
-              title={t('clearTicks')}
-              className={`text-stone hover:text-ink ${ticked.size ? '' : 'invisible'}`}
-            >
-              <X size={13} />
-            </button>
-          </div>
-          </div>
           {shown.length === 0 ? (
             <p className="text-[13px] italic text-sage">{!annotations.length ? t('noAnnotations') : annWords.length ? t('noneFound') : t('noneOfColor')}</p>
           ) : (
