@@ -691,7 +691,7 @@
     "previous": "Previous",
     "next": "Next",
     "searchHint": "Type at least 2 letters. Click a result (or Enter / Shift+Enter) to go there and select it: press 1–5 or pick a color to highlight it.",
-    "noteOnThese": "Note from these ({count})",
+    "noteOnThese": "Note",
     "clearTicks": "Untick",
     "tick": "Tick “{text}…”",
     "note": "Make note",

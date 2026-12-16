@@ -103,7 +103,7 @@ export function Reader({ item }: { item: Item }) {
   const annotationTags = lib.annotationTags;
   const undo = useRef<UndoStep[]>([]);
   // Notes made from annotations: which annotations each note came from,
-  // and annotations ticked in the list for "Note from these".
+  // and annotations ticked in the list for the batch "Note".
   const [noteLinks, setNoteLinks] = useState<Map<string, string[]>>(new Map());
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   /** Two-click delete in the Annotations list: the id waiting for "Delete?" (or 'batch'). */

@@ -691,7 +691,7 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "searchHint": "Escribí al menos 2 letras. Clic en un resultado (o Enter / Mayús+Enter) para ir y seleccionarlo: apretá 1–5 o elegí un color para resaltarlo.",
-    "noteOnThese": "Nota de estas ({count})",
+    "noteOnThese": "Nota",
     "clearTicks": "Desmarcar",
     "tick": "Marcar «{text}…»",
     "note": "Hacer nota",
