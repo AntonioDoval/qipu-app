@@ -1,0 +1,138 @@
+# User guide
+
+Qipu is one place for the whole work of reading and writing research: save literature, read it and highlight it, work with your own material (fieldnotes, interviews, documents), take notes, and write. This guide explains how each part works and suggests good ways to use it.
+
+> Qipu comes in two versions. The **online version** works in the browser and keeps your files in your Google Drive. The **desktop version** (coming soon) works on your computer, offline, and keeps your files in a folder on it. Everything in this guide works the same in both, except where it says otherwise.
+
+## The idea: your files are your own
+
+Everything you make in Qipu also exists as an ordinary, open file that you own and can open with other programs, even without Qipu:
+
+- your **PDFs** stay as they are, never altered;
+- your **notes** are plain **Markdown** files (`.md`), which any text editor, Obsidian, Zettlr or Pandoc can open;
+- your **highlights** can be written into a copy of the PDF as standard annotations, which Acrobat, Preview or Zotero can read;
+- your **library** is saved as **CSL-JSON** and **BibTeX**, the formats every reference manager understands.
+
+Qipu is one way to work on those files. If you stop using it one day, your work stays with you.
+
+## Getting started
+
+1. **Sign in.** Online, with your Google account. The desktop version will need no account.
+2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
+3. **Bring in what you already have.** With **+ Add → Library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs.
+4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen.
+
+## Three kinds of things
+
+Everything in your library is an **item**, of one of three kinds, each with its own color:
+
+- **Bibliography:** published literature (articles, books, chapters, theses, reports…). Qipu fills in its details (authors, year, journal…) from public catalogues.
+- **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages. You can create your own types (for example "Price list"). **Sources are never sent to any outside service.**
+- **Notes:** your own writing: text notes, and **matrices** (tables for analysis).
+
+## Your library
+
+- **The list** shows everything together. Choose the columns, click a column title to sort, and click any tag, project or item badge to filter by it or open it.
+- **Select** items with their boxes (Shift selects a range) to tag them, add them to a project, copy their references, download them or move them to the trash, all at once.
+- **The right panel** shows the details of what is selected: its information, comment, tags, keywords, projects and the notes that use it.
+- **The ⋯ menu** of each row edits its details, opens it or moves it to the trash.
+- **The trash** keeps what you delete until you empty it, and you can restore anything from it. Emptying it moves the files to your Drive's own trash, where they stay 30 days.
+
+## Adding literature and sources
+
+- **+ Add → Bibliography** or **Source:** choose PDFs from your computer or from Google Drive (Google Docs too). For a source you can also **paste a text**.
+- When a PDF arrives, Qipu **reads it** in your browser or computer: the text of every page (so you can search it), and any DOI or ISBN in it.
+- **For bibliography only,** Qipu looks up the details from that DOI, ISBN or title and shows you a form to check them before saving. Check them: citations and file names are built from them.
+- Files are renamed `Surname_Year.pdf` in your folder.
+- If you add **the same PDF twice**, Qipu notices and offers to open the one you already have.
+
+## Reading and highlighting
+
+- **Highlight:** select text and press a key from **1 to 5** (or click a color dot). Each number is a color.
+- **Name your colors** ("1 = key argument", "2 = disagreement"…) from *Edit colors*: they become a light way of coding what you read. Changing a color changes every highlight that uses it.
+- **Continue a highlight** on another line or page: it becomes one quote, joined with "(…)".
+- **Shapes and pen** (square, circle, star, freehand) and **comments** on the page are in the toolbar. **⌘Z** (Ctrl+Z) undoes.
+- **Click a highlight** to change its color, tag it, copy it with its citation, make a note from it or delete it.
+- **Page numbers:** citations use the **printed** page ("p. 17"), not the PDF's page number. If they don’t match, click the page number in the reader and say which printed page the PDF starts on.
+- **Highlights made elsewhere** (Acrobat, Preview, Zotero…) can be brought in from the *Info* tab.
+- **Download annotated PDF** gives you a copy with all your highlights as standard PDF annotations. The original is never touched.
+
+## Notes
+
+- A note is **Markdown** that reads as formatted text: the symbols hide except on the line you are writing.
+- Type `#` to add a **tag** (`#andes/ayni`) and `[[` to **link** to another note. Renaming a note updates every link to it.
+- **Make a note from highlights:** tick them in the *Annotations* tab (or click one) and choose *Make note*: each quote arrives with its citation, linked to its place in the text.
+- **Export** a note to **Word** or **Google Docs** (with citations and reference list), or download its Markdown.
+
+## Citing while you write
+
+- Type `@` in a note (or use the @ button) and search by author, title or key. **Enter** inserts the citation; for a highlight, it inserts the quote with its citation. **Shift+Enter** inserts only the citation.
+- Citations are written in Pandoc's standard form, `[@mauss1925, p. 81]`, so your `.md` files also work in Pandoc, Quarto, Zettlr and Obsidian. In Qipu they read in your style: "(Mauss, 1925, p. 81)".
+- Click a citation to see the full reference, change the page or open the text at that place.
+- Choose your **citation style** in *Settings → Citations*: APA, Chicago, MLA, Harvard, AAA, or any other style as a `.csl` file.
+
+## Matrices
+
+A matrix shows a theme across your sources: **one row per source** and **one column per search** (words, highlight tags or colors). Each cell holds the matching highlights, each opening the text at its place. It updates by itself: tag a new highlight and it appears. Empty cells stay visible, because absence is also data.
+
+Make one from a library search (*Create matrix from this search*) or from **+ Add → Note → Matrix**.
+
+## Organizing: tags, projects and keywords
+
+- **Projects** are what you are working on (a thesis chapter, an article, a course). They are folders that can hold subprojects, and an item can be in several projects at once.
+- **Tags** are what things are about (themes, concepts, places, people). They can be nested with `/` (`andes/ayni`), each has a color, and highlights have their own tags too.
+- **Keywords** belong to the document itself (from the publisher or the PDF), not to you. They are searchable, and one click turns a keyword into a tag.
+
+**Drag and drop** (with a mouse or trackpad): drag a tag onto items in the list to tag them; drag items onto a tag or project in the left panel; drag a project or tag onto another to put it inside; drag items to the trash. Hold **⌥ Option** (Alt) while dropping into a project to *move* items out of the project you are looking at. Every drop can be undone.
+
+## Searching
+
+- **Typing** in the search box filters by title and author as you type.
+- **Enter** searches **everything**: highlights, notes, pasted texts and the full text of every PDF. Each result shows its passages; click one to open the text right there.
+- Accents and capitals don't matter. Use `"exact phrase"`, `deud*` for any ending, `;` between alternatives, and `-word` to leave a word out.
+- The **filters** narrow where to look (kinds, projects, tags, years) and what to show (only highlights, of some colors or tags).
+
+## Where your files live
+
+Online, in your Google Drive folder (desktop: in a folder on your computer):
+
+- the **PDFs**, renamed `Surname_Year.pdf`;
+- `Notes/`: every note as a Markdown file;
+- `References/`: a Markdown file per reference or source with its highlights and comments;
+- `plaintext/`: the text of each PDF;
+- `library.json`: the whole library as CSL-JSON;
+- `Backup/`: daily backups;
+- `Exports/` and `Trash/`.
+
+Online, you can move files to other folders inside Drive: Qipu finds them by an invisible label. Delete things from Qipu's trash, not directly in Drive.
+
+## Backups and moving your library
+
+- Every day, the first time you open Qipu, it saves a **backup** in `Backup/`: the whole library (`qipu.json`), plus `library.json` and `library.bib`. The newest 14 are kept. You can also choose *Back up now* in *Settings → Sync*.
+- **Restore** brings back what is missing from a backup, without changing anything that is already there.
+- A backup is also how you will **move a library** between the online and the desktop version.
+
+## Keyboard shortcuts
+
+- **1–5:** highlight the selected text with that color.
+- **⌘Z** (Ctrl+Z): undo in the reader.
+- **⌃⌘S** (Ctrl+Alt+S): show or hide the left panel.
+- **⌃⌘I** (Ctrl+Alt+I): show or hide the right panel.
+- **Enter** in the search box: search everything.
+- **Escape:** close a window or menu.
+
+## Good practices
+
+- **Projects for what you are doing, tags for what it is about.** A text can serve several chapters; it is still about the same things.
+- **Keep few tags, and nest them.** Agree with yourself on a form (singular, lowercase, one language) so the same idea doesn't end up under three names.
+- **Give your colors a meaning and keep it** across every text you read. Write the meaning as the color's name.
+- **Check the details when you add a reference.** The author and year make its key, its file name and every citation of it.
+- **Set the printed page** when a PDF's numbering doesn't match, before you start highlighting, so every quote cites the right page.
+- **Use aliases in interviews and fieldnotes**, never real names. Sources stay private, but your notes and exports may travel.
+- **Cite as you write** with `@`: your notes then export to Word or Google Docs with their reference list already made.
+- **One idea per note, linked with `[[ ]]`**: small notes are easier to find, reuse and recombine than long ones.
+- **Make a backup before big changes** (an import, a restore, a big reorganization).
+
+## Help and suggestions
+
+Found a problem, or have an idea? Write to us from *Settings → Help and suggestions*. Name and email are optional.

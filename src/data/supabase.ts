@@ -45,6 +45,7 @@ import {
   ConflictError,
   DataError,
   StorageNotSetUpError,
+  WrongPasswordError,
   NOTE_FOLDER_NAMES,
   EXPORT_FOLDER_NAMES,
   REFERENCE_FOLDER_NAMES,
@@ -124,6 +125,11 @@ async function fetchAll<T>(
 }
 
 // Values Qipu stores as JSON are never null (newer generated types say so for NOT NULL columns).
+/** The SQL state migration 016 raises for a wrong /admin password. */
+const WRONG_PASSWORD = '28P01';
+/** An optional text field: trimmed, and null when empty. */
+const optionalText = (value?: string) => value?.trim() || null;
+
 const asJson = (value: unknown) => value as NonNullable<Json>;
 const now = () => new Date().toISOString();
 // Postgres text cannot contain the NUL character, which PDF text extraction sometimes produces.
@@ -1363,6 +1369,27 @@ export function createSupabaseData(
         .limit(limit);
       check(error, 'load recent items');
       return (data ?? []).map((r) => ({ itemId: r.item_id, openedAt: r.opened_at }));
+    },
+
+    // ── Comments and suggestions ─────────────────────────────────────────────
+    async sendFeedback(draft) {
+      const { error } = await client
+        .from('feedback')
+        .insert({ message: draft.message.trim(), name: optionalText(draft.name), email: optionalText(draft.email) });
+      check(error, 'send the message');
+    },
+
+    async listFeedback(password) {
+      const { data, error } = await client.rpc('feedback_for_admin', { p_password: password });
+      if (error?.code === WRONG_PASSWORD) throw new WrongPasswordError();
+      check(error, 'load the messages');
+      return (data ?? []).map((r) => ({ id: r.id, createdAt: r.created_at, message: r.message, name: r.name, email: r.email }));
+    },
+
+    async deleteFeedback(password, id) {
+      const { error } = await client.rpc('delete_feedback_for_admin', { p_password: password, p_id: id });
+      if (error?.code === WRONG_PASSWORD) throw new WrongPasswordError();
+      check(error, 'delete the message');
     },
   };
 

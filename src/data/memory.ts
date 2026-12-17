@@ -17,6 +17,8 @@ import {
   ConflictError,
   DataError,
   StorageNotSetUpError,
+  WrongPasswordError,
+  type Feedback,
   type MarkdownCopy,
   type Annotation,
   type AnnotationDraft,
@@ -54,6 +56,11 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     citationStyle: 'apa',
   };
   let customStyle: string | null = null;
+  let feedback: Feedback[] = [];
+  // Sample mode has no admin password: any non-empty one opens /admin.
+  const checkPassword = (password: string) => {
+    if (!password) throw new WrongPasswordError();
+  };
   const files = new Map<string, Blob>();
   // Markdown copies of notes and pasted texts (the sample's stand-in for Drive), with their text.
   const noteFiles = new Map<string, MarkdownCopy & { content: string }>();
@@ -684,6 +691,21 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async listRecent(limit = 12) {
       const list: RecentItem[] = [...activity.entries()].map(([itemId, openedAt]) => ({ itemId, openedAt }));
       return list.sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, limit);
+    },
+
+    async sendFeedback(draft) {
+      const message = draft.message.trim();
+      if (!message) throw new DataError('Could not send the message: it is empty');
+      const entry: Feedback = { id: newId(), createdAt: new Date().toISOString(), message, name: draft.name?.trim() || null, email: draft.email?.trim() || null };
+      feedback = [entry, ...feedback];
+    },
+    async listFeedback(password) {
+      checkPassword(password);
+      return later(feedback);
+    },
+    async deleteFeedback(password, id) {
+      checkPassword(password);
+      feedback = feedback.filter((f) => f.id !== id);
     },
   };
 

@@ -3,7 +3,8 @@
 // The Settings window (decided 2026-12-16), opened from the person's name at the bottom of the
 // sidebar: a menu on the left, the chosen section on the right. Sections: Account (with sign out and
 // the desktop version, available soon), Language, Theme, Sync (Google Drive, backups and, for the
-// testing stage, Clear all data), Citations and Shortcuts. It always opens on Account.
+// testing stage, Clear all data), Citations, Shortcuts, and Help and suggestions (the user guide and
+// a form to send a comment). It always opens on Account.
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -26,9 +27,10 @@ import { useShortcutLabels } from '@/lib/shortcuts';
 import { THEMES, type ThemeChoice } from '@/lib/theme';
 import { Avatar } from './Avatar';
 import { ClearDataDialog } from './ClearDataDialog';
+import { HelpPanel } from './HelpPanel';
 import { displayName } from './SettingsButton';
 
-const SECTIONS = ['account', 'language', 'theme', 'sync', 'citations', 'shortcuts'] as const;
+const SECTIONS = ['account', 'language', 'theme', 'sync', 'citations', 'shortcuts', 'help'] as const;
 type Section = (typeof SECTIONS)[number];
 
 const THEME_ICONS: Record<ThemeChoice, QipuIcon> = { light: SunIcon, dark: MoonIcon, system: LaptopIcon };
@@ -110,6 +112,7 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
               </div>
             )}
             {section === 'shortcuts' && <ShortcutsPanel />}
+            {section === 'help' && <HelpPanel />}
           </div>
         </div>
       </Modal>

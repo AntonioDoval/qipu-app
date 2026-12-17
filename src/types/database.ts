@@ -108,6 +108,31 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          message: string
+          name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          message: string
+          name?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          message?: string
+          name?: string | null
+        }
+        Relationships: []
+      }
       item_activity: {
         Row: {
           item_id: string
@@ -565,6 +590,20 @@ export type Database = {
       }
     }
     Functions: {
+      delete_feedback_for_admin: {
+        Args: { p_id: string; p_password: string }
+        Returns: undefined
+      }
+      feedback_for_admin: {
+        Args: { p_password: string }
+        Returns: {
+          created_at: string
+          email: string | null
+          id: string
+          message: string
+          name: string | null
+        }[]
+      }
       forget_google_credentials: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -613,6 +652,7 @@ export type Database = {
           page_count: number
         }[]
       }
+      set_admin_password: { Args: { p_password: string }; Returns: undefined }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent: { Args: { "": string }; Returns: string }

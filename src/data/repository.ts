@@ -28,6 +28,8 @@ import type {
   Profile,
   Project,
   RecentItem,
+  Feedback,
+  FeedbackDraft,
   PageHit,
   PagePassage,
   Tag,
@@ -254,4 +256,12 @@ export interface QipuData {
   // ── Recently opened ───────────────────────────────────────────────────────
   markOpened(itemId: string): Promise<void>;
   listRecent(limit?: number): Promise<RecentItem[]>;
+
+  // ── Comments and suggestions (migration 016) ──────────────────────────────
+  /** Send a message to the developer. Only what is given is kept (not who sent it). */
+  sendFeedback(draft: FeedbackDraft): Promise<void>;
+  /** Every message, newest first, for the /admin page. Throws WrongPasswordError. */
+  listFeedback(password: string): Promise<Feedback[]>;
+  /** Delete one message (the /admin page). Throws WrongPasswordError. */
+  deleteFeedback(password: string, id: string): Promise<void>;
 }

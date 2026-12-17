@@ -2,7 +2,7 @@ import { parseSearch } from '@/lib/searchWords';
 import { describe, expect, it } from 'vitest';
 import { backupFiles, parseBackup, restorePlan } from '@/lib/libraryBackup';
 import { createMemoryData } from './memory';
-import { ConflictError, StorageNotSetUpError } from './types';
+import { ConflictError, StorageNotSetUpError, WrongPasswordError } from './types';
 
 // The in-memory data layer follows the same contract as the Supabase one.
 describe('memory data layer', () => {
@@ -149,5 +149,18 @@ describe('memory data layer', () => {
 
     await data.trashBackup(folder.folderId);
     expect(await data.listBackups()).toEqual([]);
+  });
+
+  it('keeps comments and suggestions for the admin page', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.sendFeedback({ message: '  First  ', name: '  ', email: 'x@example.com' });
+    await data.sendFeedback({ message: 'Second' });
+    await expect(data.sendFeedback({ message: '   ' })).rejects.toThrow();
+    await expect(data.listFeedback('')).rejects.toBeInstanceOf(WrongPasswordError);
+    const list = await data.listFeedback('any');
+    expect(list.map((f) => f.message)).toEqual(['Second', 'First']);
+    expect(list[1]).toMatchObject({ name: null, email: 'x@example.com' });
+    await data.deleteFeedback('any', list[0].id);
+    expect((await data.listFeedback('any')).map((f) => f.message)).toEqual(['First']);
   });
 });

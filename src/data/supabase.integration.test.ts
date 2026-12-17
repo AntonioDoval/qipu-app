@@ -11,7 +11,7 @@ import type { QipuSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/database';
 import type { QipuData } from './repository';
 import { createSupabaseData } from './supabase';
-import { ConflictError, type Annotation, type Item, type LibrarySnapshot } from './types';
+import { ConflictError, WrongPasswordError, type Annotation, type Item, type LibrarySnapshot } from './types';
 import { emptySnapshot, nothingToRestore, restorePlan } from '@/lib/libraryBackup';
 
 const URL_ = process.env.QIPU_PGRST_URL;
@@ -197,6 +197,13 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     expect((await a.getProfile()).citationStyle).toBe('modern-language-association');
     expect(await a.getCustomStyle()).toContain('<style');
     await expect(a.setCitationStyle('Not a style!')).rejects.toThrow();
+  });
+
+  it('sends a comment, which only the admin password reads', async () => {
+    await a.sendFeedback({ message: '  Love the reader  ', name: ' ', email: 'a@example.com' });
+    // no password is set in the test database, so every password is wrong
+    await expect(a.listFeedback('anything-at-all')).rejects.toBeInstanceOf(WrongPasswordError);
+    await expect(b.deleteFeedback('anything-at-all', crypto.randomUUID())).rejects.toBeInstanceOf(WrongPasswordError);
   });
 
   it('user B sees and reaches nothing of user A', async () => {
