@@ -785,7 +785,9 @@
     "inTesting": "in testing",
     "privacy": "Privacy",
     "contact": "Contact",
-    "madeIn": "Hecho en Argentina"
+    "madeIn": "Hecho en Argentina",
+    "themeToDark": "Switch to dark theme",
+    "themeToLight": "Switch to light theme"
   },
   "home": {
     "title": "Tying ideas.",
@@ -1317,5 +1319,18 @@
       "tooNew": "That backup comes from a newer Qipu. Reload the page and try again.",
       "other": "Could not restore: {message}"
     }
+  },
+  "drag": {
+    "items": "{count, plural, one {# item} other {# items}}",
+    "movedToProject": "{count, plural, one {# item moved} other {# items moved}} to “{project}”",
+    "alreadyTagged": "{count, plural, one {It already has} other {They already have}} “{tag}”",
+    "alreadyInProject": "{count, plural, one {It is already} other {They are already}} in “{project}”",
+    "projectInside": "“{name}” is now inside “{parent}”",
+    "projectTop": "“{name}” is now a top-level project",
+    "projectIntoItself": "A project can’t go inside itself or its own subprojects",
+    "tooDeep": "That would nest projects more than 20 levels deep",
+    "tagRenamed": "“{from}” is now “{to}”",
+    "tagIntoItself": "A tag can’t go inside itself",
+    "restoredItems": "{count, plural, one {# item restored} other {# items restored}}"
   }
 }

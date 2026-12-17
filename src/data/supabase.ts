@@ -6,7 +6,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 import type { QipuSupabaseClient } from '@/lib/supabase/client';
 import type { Database, Json } from '@/types/database';
 import { foldText } from '@/lib/format';
-import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
+import { parseNoteLinks, parseNoteTags, removeTrailingTag, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { citedKeys, renameCitekey } from '@/lib/pandocCite';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
@@ -965,6 +965,25 @@ export function createSupabaseData(
       }
     },
 
+    async removeTagFromItems(itemIds, path) {
+      const tag = (await api.listTags()).find((t) => t.path.toLowerCase() === path.toLowerCase());
+      for (const part of chunks(itemIds)) {
+        const { data, error } = await client.from('items').select(ITEM_COLUMNS).in('id', part);
+        check(error, 'load items');
+        const rows = data ?? [];
+        // Notes: take off the "#path" line that adding the tag wrote at the end (saving re-reads their tags).
+        for (const note of rows.filter((r) => r.kind === 'note').map(toItem)) {
+          const body = removeTrailingTag(note.body ?? '', path);
+          if (body !== (note.body ?? '')) await api.saveNote(note.id, { title: note.title, body }, note.revision);
+        }
+        const others = rows.filter((r) => r.kind !== 'note').map((r) => r.id);
+        if (tag && others.length) {
+          const res = await client.from('item_tags').delete().eq('tag_id', tag.id).in('item_id', others);
+          check(res.error, 'remove the tag');
+        }
+      }
+    },
+
     async renameTag(oldPath, newPath) {
       const target = normalizeTagPath(newPath);
       if (!target) throw new DataError(`"${newPath}" is not a valid tag (no spaces, no #, levels separated by /).`);
@@ -1091,6 +1110,13 @@ export function createSupabaseData(
           .from('item_projects')
           .upsert(part.map((item_id) => ({ item_id, project_id: projectId })), { onConflict: 'item_id,project_id', ignoreDuplicates: true });
         check(res.error, 'add to the project');
+      }
+    },
+
+    async removeItemsFromProject(itemIds, projectId) {
+      for (const part of chunks(itemIds)) {
+        const res = await client.from('item_projects').delete().eq('project_id', projectId).in('item_id', part);
+        check(res.error, 'remove from the project');
       }
     },
 

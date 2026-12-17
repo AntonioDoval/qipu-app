@@ -171,6 +171,11 @@ export interface QipuData {
   setItemTags(itemId: string, paths: string[]): Promise<void>;
   /** Add one tag to several items (multi-select). Notes get "#path" appended to their text. */
   addTagToItems(itemIds: string[], path: string): Promise<void>;
+  /**
+   * Take one tag off several items (to undo a drop or addTagToItems). Notes lose the "#path" that
+   * ends their text, as addTagToItems wrote it; a #path written elsewhere in a note stays.
+   */
+  removeTagFromItems(itemIds: string[], path: string): Promise<void>;
   /** Rename a tag and everything under it, also inside note text. */
   renameTag(oldPath: string, newPath: string): Promise<void>;
   setTagColor(tagId: string, color: string | null): Promise<void>;
@@ -191,6 +196,8 @@ export interface QipuData {
   listItemProjects(): Promise<ItemProject[]>;
   setItemProjects(itemId: string, projectIds: string[]): Promise<void>;
   addItemsToProject(itemIds: string[], projectId: string): Promise<void>;
+  /** Take items out of a project (they stay in the library and in their other projects). */
+  removeItemsFromProject(itemIds: string[], projectId: string): Promise<void>;
 
   // ── Links between items ───────────────────────────────────────────────────
   listLinks(): Promise<ItemLink[]>;

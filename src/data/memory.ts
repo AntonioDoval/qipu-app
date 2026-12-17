@@ -5,7 +5,7 @@
 import { foldText } from '@/lib/format';
 import { passagesOf } from '@/lib/searchWords';
 import { HIGHLIGHT_DEFAULTS } from '@/lib/tokens';
-import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
+import { parseNoteLinks, parseNoteTags, removeTrailingTag, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { citedKeys, renameCitekey } from '@/lib/pandocCite';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
@@ -487,6 +487,17 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
         }
       }
     },
+    async removeTagFromItems(itemIds, path) {
+      const tag = tags.find((t) => t.path.toLowerCase() === path.toLowerCase());
+      const ids = new Set(itemIds);
+      for (const id of itemIds) {
+        const item = get(id);
+        if (item?.kind !== 'note' || !item.body) continue;
+        const body = removeTrailingTag(item.body, path);
+        if (body !== item.body) syncNote(touch(item, { body }));
+      }
+      if (tag) itemTags = itemTags.filter((r) => !(r.tagId === tag.id && ids.has(r.itemId) && get(r.itemId)?.kind !== 'note'));
+    },
     async renameTag(oldPath, newPath) {
       const target = normalizeTagPath(newPath);
       if (!target) throw new DataError(`"${newPath}" is not a valid tag.`);
@@ -547,6 +558,11 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       for (const itemId of itemIds) {
         if (!itemProjects.some((r) => r.itemId === itemId && r.projectId === projectId)) itemProjects = [...itemProjects, { itemId, projectId }];
       }
+    },
+
+    async removeItemsFromProject(itemIds, projectId) {
+      const ids = new Set(itemIds);
+      itemProjects = itemProjects.filter((r) => !(r.projectId === projectId && ids.has(r.itemId)));
     },
 
     listLinks: () => later(links),

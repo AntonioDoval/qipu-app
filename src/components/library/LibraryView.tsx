@@ -2,11 +2,34 @@
 
 // The library: search bar, kind switch, filters, columns, the sortable list, and details on the right.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowLeft, ArrowUp, BibliographyIcon, CanvasIcon, Columns3, Highlighter, Inbox, LibraryIcon, Loader2, MatrixIcon, NoteIcon, OpenExternalIcon, PdfIcon, Plus, ProjectIcon, Search, SlidersHorizontal, SourceIcon, TagIcon, TrashIcon, X } from '@/components/ui/icons';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  BibliographyIcon,
+  CanvasIcon,
+  Columns3,
+  Highlighter,
+  Inbox,
+  LibraryIcon,
+  Loader2,
+  MatrixIcon,
+  NoteIcon,
+  OpenExternalIcon,
+  PdfIcon,
+  Plus,
+  ProjectIcon,
+  Search,
+  SlidersHorizontal,
+  SourceIcon,
+  TagIcon,
+  TrashIcon,
+  X,
+} from '@/components/ui/icons';
 import { Loading } from '@/components/ui/Loading';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -32,6 +55,8 @@ import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
 import { ConfirmTrash } from './ConfirmTrash';
+import { startDrag, useDropTarget, type DragPayload } from '@/components/dnd/drag';
+import { useDropActions } from '@/components/dnd/useDropActions';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { ImportDialog } from '@/components/import/ImportDialog';
@@ -98,10 +123,18 @@ export function LibraryView() {
   // Checked rows (batch actions). Only rows still visible count as selected.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [lastChecked, setLastChecked] = useState<string | null>(null);
+  // Drag and drop (2026-12-17): a row drags itself, or every checked row when it is one of them;
+  // a tag dropped on a row tags it, or every checked row when it is one of them (all light up).
+  const drops = useDropActions();
+  const tDrag = useTranslations('drag');
+  const [tagOver, setTagOver] = useState<string | null>(null);
+  const markTagOver = useCallback((id: string, on: boolean) => setTagOver((cur) => (on ? id : cur === id ? null : cur)), []);
 
   const newNote = async () => {
     try {
-      const note = await lib.track(getData().createItem({ kind: 'note', type: 'note', title: freeTitle(t('untitledNote'), noteTitles(lib.items)), body: '' }));
+      const note = await lib.track(
+        getData().createItem({ kind: 'note', type: 'note', title: freeTitle(t('untitledNote'), noteTitles(lib.items)), body: '' }),
+      );
       lib.upsertItem(note);
       router.push(`/item/${note.id}`);
     } catch (e) {
@@ -119,7 +152,14 @@ export function LibraryView() {
     return sortItems(filterItems(lib.items, query, lib.facts), query.sort);
   }, [ui.trash, ui.trashItems, lib.items, lib.facts, query]);
   // The first word (or phrase) searched, for the reader's own search.
-  const readerWord = useMemo(() => parseSearch(query.fullText ?? '').flat().find((term) => !term.negate)?.words.join(' ') ?? '', [query.fullText]);
+  const readerWord = useMemo(
+    () =>
+      parseSearch(query.fullText ?? '')
+        .flat()
+        .find((term) => !term.negate)
+        ?.words.join(' ') ?? '',
+    [query.fullText],
+  );
   const results = useMemo<Map<string, ItemResult> | null>(() => {
     if (ui.trash) return null;
     return searchResults({
@@ -138,6 +178,8 @@ export function LibraryView() {
   const passageCount = useMemo(() => (results ? [...results.values()].reduce((n, r) => n + r.passages.length, 0) : 0), [results]);
 
   const checkedItems = visible.filter((i) => checked.has(i.id));
+  // What a drag from this row (or a tag dropped on it) covers: every checked row when it is one of them.
+  const group = (id: string) => (checked.has(id) ? checkedItems.map((i) => i.id) : [id]);
   const allChecked = visible.length > 0 && checkedItems.length === visible.length;
   /** Check or uncheck a row; with Shift, the whole range from the last one clicked. */
   const toggleCheck = (id: string, range: boolean) => {
@@ -157,8 +199,7 @@ export function LibraryView() {
   };
   const toggleAll = () => setChecked(allChecked ? new Set() : new Set(visible.map((i) => i.id)));
 
-  const selected =
-    (ui.trash ? ui.trashItems.find((i) => i.id === ui.selectedId) : lib.itemById(ui.selectedId ?? '')) ?? null;
+  const selected = (ui.trash ? ui.trashItems.find((i) => i.id === ui.selectedId) : lib.itemById(ui.selectedId ?? '')) ?? null;
 
   // Come back to the same scroll position after opening an item.
   const scroller = useRef<HTMLDivElement>(null);
@@ -168,10 +209,7 @@ export function LibraryView() {
   }, [savedScroll]);
 
   const project = lib.projects.find((p) => p.id === query.projectId);
-  const tagOptions = useMemo(
-    () => [...new Set([...lib.facts.tagPathsByItem.values()].flat())].sort(),
-    [lib.facts.tagPathsByItem],
-  );
+  const tagOptions = useMemo(() => [...new Set([...lib.facts.tagPathsByItem.values()].flat())].sort(), [lib.facts.tagPathsByItem]);
   const hasSet = Object.entries(query.has) as [keyof typeof query.has, 'yes' | 'no'][];
   const kindTypes = useKindTypes();
   // Kinds whose types are narrowed (some ticked off), with how many of their types are shown.
@@ -316,62 +354,68 @@ export function LibraryView() {
       {!ui.trash && (
         <div className="flex flex-wrap items-center gap-2 border-b border-sand px-5 py-1.5 md:px-6">
           <div className="relative flex min-w-0 flex-[1_1_260px]">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
-            <Search size={14} className="shrink-0 text-sage" />
-            <input
-              value={query.text}
-              onChange={(e) => {
-                ui.setText(e.target.value);
-                setSuggestOpen(true);
-                setSuggestIndex(-1);
-              }}
-              onFocus={() => setSuggestOpen(true)}
-              onBlur={() => setSuggestOpen(false)}
-              role="combobox"
-              aria-expanded={showSuggestions}
-              aria-controls="qipu-search-suggestions"
-              aria-activedescendant={showSuggestions && suggestIndex >= 0 ? `qipu-suggestion-${suggestIndex}` : undefined}
-              onKeyDown={onSearchKey}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchPlaceholder')}
-              title={t('searchSyntax')}
-              className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
-            />
-            {query.text && (
-              <button type="button" onClick={ui.clearFullText} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
-                <X size={14} />
-              </button>
+            <label className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
+              <Search size={14} className="shrink-0 text-sage" />
+              <input
+                value={query.text}
+                onChange={(e) => {
+                  ui.setText(e.target.value);
+                  setSuggestOpen(true);
+                  setSuggestIndex(-1);
+                }}
+                onFocus={() => setSuggestOpen(true)}
+                onBlur={() => setSuggestOpen(false)}
+                role="combobox"
+                aria-expanded={showSuggestions}
+                aria-controls="qipu-search-suggestions"
+                aria-activedescendant={showSuggestions && suggestIndex >= 0 ? `qipu-suggestion-${suggestIndex}` : undefined}
+                onKeyDown={onSearchKey}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchPlaceholder')}
+                title={t('searchSyntax')}
+                className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
+              />
+              {query.text && (
+                <button type="button" onClick={ui.clearFullText} aria-label={t('clearSearch')} className="text-stone hover:text-ink">
+                  <X size={14} />
+                </button>
+              )}
+            </label>
+            {showSuggestions && (
+              <ul
+                id="qipu-search-suggestions"
+                role="listbox"
+                aria-label={t('suggestions')}
+                className="absolute left-0 right-0 top-full z-40 mt-1 flex flex-col rounded-md border border-dust bg-surface p-1 shadow-lg"
+              >
+                {suggestions.map((sg, i) => (
+                  <li
+                    key={sg.kind === 'tag' ? `t-${sg.path}` : `p-${sg.id}`}
+                    id={`qipu-suggestion-${i}`}
+                    role="option"
+                    aria-selected={i === suggestIndex}
+                    // mousedown: before the search box loses focus and closes the list
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      pickSuggestion(sg);
+                    }}
+                    onMouseEnter={() => setSuggestIndex(i)}
+                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] aria-selected:bg-softer"
+                  >
+                    {sg.kind === 'tag' ? (
+                      <TagIcon size={13} className="shrink-0 text-sage" />
+                    ) : (
+                      <ProjectIcon size={13} className="shrink-0 text-sage" />
+                    )}
+                    <span className="truncate">{sg.label}</span>
+                    <span className="ml-auto shrink-0 font-mono text-[10.5px] uppercase tracking-wider text-stone">
+                      {t(sg.kind === 'tag' ? 'suggestTag' : 'suggestProject')}
+                    </span>
+                  </li>
+                ))}
+                <li className="px-2 pb-0.5 pt-1 text-[11.5px] text-stone">{t('suggestHint')}</li>
+              </ul>
             )}
-          </label>
-          {showSuggestions && (
-            <ul
-              id="qipu-search-suggestions"
-              role="listbox"
-              aria-label={t('suggestions')}
-              className="absolute left-0 right-0 top-full z-40 mt-1 flex flex-col rounded-md border border-dust bg-surface p-1 shadow-lg"
-            >
-              {suggestions.map((sg, i) => (
-                <li
-                  key={sg.kind === 'tag' ? `t-${sg.path}` : `p-${sg.id}`}
-                  id={`qipu-suggestion-${i}`}
-                  role="option"
-                  aria-selected={i === suggestIndex}
-                  // mousedown: before the search box loses focus and closes the list
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    pickSuggestion(sg);
-                  }}
-                  onMouseEnter={() => setSuggestIndex(i)}
-                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] aria-selected:bg-softer"
-                >
-                  {sg.kind === 'tag' ? <TagIcon size={13} className="shrink-0 text-sage" /> : <ProjectIcon size={13} className="shrink-0 text-sage" />}
-                  <span className="truncate">{sg.label}</span>
-                  <span className="ml-auto shrink-0 font-mono text-[10.5px] uppercase tracking-wider text-stone">{t(sg.kind === 'tag' ? 'suggestTag' : 'suggestProject')}</span>
-                </li>
-              ))}
-              <li className="px-2 pb-0.5 pt-1 text-[11.5px] text-stone">{t('suggestHint')}</li>
-            </ul>
-          )}
           </div>
 
           <Popover
@@ -436,7 +480,9 @@ export function LibraryView() {
       {!ui.trash && (activeFilters || query.fullText) && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
           {query.hiddenKinds.map((k) => (
-            <Badge key={k} onRemove={() => ui.toggleKind(k)}>{t('kindHidden', { kind: tKinds(k) })}</Badge>
+            <Badge key={k} onRemove={() => ui.toggleKind(k)}>
+              {t('kindHidden', { kind: tKinds(k) })}
+            </Badge>
           ))}
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
           {query.tag && <Badge onRemove={() => ui.setTag(null)}>{`#${tagLabel(query.tag)}`}</Badge>}
@@ -474,7 +520,9 @@ export function LibraryView() {
               {tF('notAnnotationTagBadge', { tag: tagLabel(p) })}
             </Badge>
           ))}
-          {query.colors.length > 0 && <Badge onRemove={() => ui.patch({ colors: [] })}>{t('colorsBadge', { count: query.colors.length })}</Badge>}
+          {query.colors.length > 0 && (
+            <Badge onRemove={() => ui.patch({ colors: [] })}>{t('colorsBadge', { count: query.colors.length })}</Badge>
+          )}
           {query.hiddenAnnotationGroups.map((g) => (
             <Badge key={g} onRemove={() => ui.toggleAnnotationGroup(g)}>
               {t('groupHidden', { group: tA(`group_${g}`) })}
@@ -489,7 +537,12 @@ export function LibraryView() {
           <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
             {query.fullText && !ui.trash && (
               <label className="flex items-center gap-1.5 whitespace-nowrap text-[12.5px] text-sage" title={tF('onlyAnnotationsHint')}>
-                <input type="checkbox" checked={query.onlyAnnotations} onChange={(e) => ui.patch({ onlyAnnotations: e.target.checked })} className="accent-accent" />
+                <input
+                  type="checkbox"
+                  checked={query.onlyAnnotations}
+                  onChange={(e) => ui.patch({ onlyAnnotations: e.target.checked })}
+                  className="accent-accent"
+                />
                 {tF('onlyAnnotations')}
               </label>
             )}
@@ -549,11 +602,7 @@ export function LibraryView() {
       )}
 
       {/* The list */}
-      <div
-        ref={scroller}
-        onScroll={(e) => ui.rememberScroll(e.currentTarget.scrollTop)}
-        className="qipu-list min-h-0 flex-1 overflow-auto"
-      >
+      <div ref={scroller} onScroll={(e) => ui.rememberScroll(e.currentTarget.scrollTop)} className="qipu-list min-h-0 flex-1 overflow-auto">
         {lib.status === 'loading' && <Loading />}
 
         {lib.status === 'error' && (
@@ -608,13 +657,13 @@ export function LibraryView() {
         )}
 
         {lib.status === 'ready' && visible.length > 0 && (
-          <table
-            className="w-full table-fixed border-collapse"
-            style={{ fontSize: rows.size, ['--row-pad' as string]: `${rows.pad}px` }}
-          >
+          <table className="w-full table-fixed border-collapse" style={{ fontSize: rows.size, ['--row-pad' as string]: `${rows.pad}px` }}>
             <thead>
               <tr>
-                <th scope="col" className="sticky top-0 z-10 w-[40px] border-b border-dust bg-paper py-1 pl-5 text-left md:w-[44px] md:pl-6">
+                <th
+                  scope="col"
+                  className="sticky top-0 z-10 w-[40px] border-b border-dust bg-paper py-1 pl-5 text-left md:w-[44px] md:pl-6"
+                >
                   <input
                     type="checkbox"
                     checked={allChecked}
@@ -668,6 +717,15 @@ export function LibraryView() {
                   onSelect={() => ui.select(item.id)}
                   checked={checked.has(item.id)}
                   onCheck={(range) => toggleCheck(item.id, range)}
+                  onDragStart={(e) => {
+                    const ids = group(item.id);
+                    const label = ids.length === 1 ? item.title : tDrag('items', { count: ids.length });
+                    startDrag(e, { kind: 'items', ids, projectId: ui.trash ? null : (query.projectId ?? null), trash: ui.trash }, label);
+                  }}
+                  acceptTag={!ui.trash}
+                  onTagDrop={(path) => void drops.tagItems(path, group(item.id))}
+                  onTagOver={markTagOver}
+                  tagLit={tagOver !== null && (tagOver === item.id || (checked.has(tagOver) && checked.has(item.id)))}
                   onOpen={() => !ui.trash && router.push(`/item/${item.id}`)}
                   trash={ui.trash}
                   typeLabel={typeLabel(item)}
@@ -708,15 +766,38 @@ export function LibraryView() {
 function NoteChoice({ onText, onMatrix }: { onText: () => void; onMatrix: () => void }) {
   const t = useTranslations('library');
   const [asking, setAsking] = useState(false);
-  if (!asking) return <MenuItem icon={<NoteIcon size={15} className="text-kind-note" />} label={t('addNote')} hint={`${t('noteText')} · ${t('noteMatrix')} · ${t('noteCanvas')}`} onClick={() => setAsking(true)} />;
+  if (!asking)
+    return (
+      <MenuItem
+        icon={<NoteIcon size={15} className="text-kind-note" />}
+        label={t('addNote')}
+        hint={`${t('noteText')} · ${t('noteMatrix')} · ${t('noteCanvas')}`}
+        onClick={() => setAsking(true)}
+      />
+    );
   return (
     <div className="flex flex-col rounded-md bg-cream pb-1">
-      <button type="button" onClick={() => setAsking(false)} className="flex items-center gap-1 px-2.5 pb-1 pt-2 text-[11.5px] text-sage hover:text-ink">
+      <button
+        type="button"
+        onClick={() => setAsking(false)}
+        className="flex items-center gap-1 px-2.5 pb-1 pt-2 text-[11.5px] text-sage hover:text-ink"
+      >
         <ArrowLeft size={12} /> {t('noteBack')}
       </button>
       <MenuItem icon={<NoteIcon size={15} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={onText} />
-      <MenuItem icon={<MatrixIcon size={15} className="text-kind-note" />} label={t('noteMatrix')} hint={t('noteMatrixHint')} onClick={onMatrix} />
-      <MenuItem icon={<CanvasIcon size={15} className="text-stone" />} label={t('noteCanvas')} hint={t('noteCanvasHint')} disabled onClick={() => undefined} />
+      <MenuItem
+        icon={<MatrixIcon size={15} className="text-kind-note" />}
+        label={t('noteMatrix')}
+        hint={t('noteMatrixHint')}
+        onClick={onMatrix}
+      />
+      <MenuItem
+        icon={<CanvasIcon size={15} className="text-stone" />}
+        label={t('noteCanvas')}
+        hint={t('noteCanvasHint')}
+        disabled
+        onClick={() => undefined}
+      />
     </div>
   );
 }
@@ -758,6 +839,13 @@ function Row(props: {
   checked: boolean;
   /** range: Shift was held (select everything since the last checked row). */
   onCheck: (range: boolean) => void;
+  onDragStart: (e: React.DragEvent) => void;
+  /** Tags can be dropped on the row (not in the trash). */
+  acceptTag: boolean;
+  onTagDrop: (path: string) => void;
+  onTagOver: (id: string, on: boolean) => void;
+  /** Lit up: a tag held over it (or over another checked row, when this one is checked) would tag it. */
+  tagLit: boolean;
   onOpen: () => void;
   trash: boolean;
   typeLabel: string;
@@ -822,16 +910,24 @@ function Row(props: {
     ),
     year: (
       <td key="year" className={`qipu-col-year ${cell} ${small} font-mono text-[0.85em] leading-snug text-sage`}>
-        {item.kind === 'note' ? '' : item.year ?? ''}
+        {item.kind === 'note' ? '' : (item.year ?? '')}
       </td>
     ),
     created: (
-      <td key="created" className={`qipu-col-created ${cell} ${small} truncate font-mono text-[0.85em] leading-snug text-sage`} title={props.fullDate(item.createdAt)}>
+      <td
+        key="created"
+        className={`qipu-col-created ${cell} ${small} truncate font-mono text-[0.85em] leading-snug text-sage`}
+        title={props.fullDate(item.createdAt)}
+      >
         {props.smartDate(item.createdAt)}
       </td>
     ),
     modified: (
-      <td key="modified" className={`qipu-col-modified ${cell} ${small} truncate font-mono text-[0.85em] leading-snug text-sage`} title={props.fullDate(item.updatedAt)}>
+      <td
+        key="modified"
+        className={`qipu-col-modified ${cell} ${small} truncate font-mono text-[0.85em] leading-snug text-sage`}
+        title={props.fullDate(item.updatedAt)}
+      >
         {props.smartDate(item.updatedAt)}
       </td>
     ),
@@ -892,8 +988,23 @@ function Row(props: {
     ),
   };
 
+  const { onTagOver } = props;
+  const drop = useDropTarget({
+    accept: (p: DragPayload) => props.acceptTag && p.kind === 'tag',
+    onDrop: (p) => p.kind === 'tag' && props.onTagDrop(p.path),
+  });
+  useEffect(() => onTagOver(item.id, drop.over), [drop.over, item.id, onTagOver]);
+  const { onDragEnter, onDragOver, onDragLeave, onDrop } = drop.props;
+
   return (
     <tr
+      draggable
+      onDragStart={props.onDragStart}
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      data-drop-over={props.tagLit || undefined}
       onClick={(e) => {
         // Cmd/Ctrl-click or Shift-click checks rows, like in a file manager.
         if (e.metaKey || e.ctrlKey || e.shiftKey) {
@@ -904,7 +1015,7 @@ function Row(props: {
       onDoubleClick={props.onOpen}
       aria-selected={props.selected}
       data-checked={props.checked || undefined}
-      className="qipu-row cursor-default hover:bg-softer aria-selected:bg-soft data-[checked]:bg-softer"
+      className="qipu-row cursor-default hover:bg-softer aria-selected:bg-soft data-[checked]:bg-softer data-[drop-over]:bg-soft data-[drop-over]:shadow-[inset_3px_0_0_var(--accent)]"
     >
       <td className="w-[40px] border-b border-sand py-[var(--row-pad)] pl-5 align-top md:pl-6" onClick={(e) => e.stopPropagation()}>
         <input
@@ -995,7 +1106,9 @@ function EmptyTrashButton({ count }: { count: number }) {
           {working && (
             <p role="status" className="flex items-center gap-2 text-[13px] text-sage">
               <Loader2 size={14} className="animate-spin" />
-              {progress && progress.total ? t('emptyTrashProgress', { done: progress.done, total: progress.total }) : t('emptyTrashWorking')}
+              {progress && progress.total
+                ? t('emptyTrashProgress', { done: progress.done, total: progress.total })
+                : t('emptyTrashWorking')}
             </p>
           )}
         </ConfirmDelete>
@@ -1003,4 +1116,3 @@ function EmptyTrashButton({ count }: { count: number }) {
     </>
   );
 }
-
