@@ -5,18 +5,86 @@
 // change it here. Colors come from tokens.ts (text-kind-note…), never from here.
 
 import {
-  IconAdjustmentsHorizontal, IconArchiveFilled, IconArrowDown, IconArrowLeft, IconArrowUp, IconAt,
-  IconBlockquote, IconBold, IconBookFilled, IconBookmarkFilled, IconBrandGoogleDrive, IconCalendarTime,
-  IconCheck, IconChevronDown, IconChevronRight, IconChevronUp, IconCircle, IconClipboardText, IconColumns3,
-  IconCopy, IconDeviceDesktop, IconDeviceLaptop, IconDots, IconDownload, IconEraser, IconExternalLink, IconFileDescriptionFilled,
-  IconFileText, IconFileTextFilled, IconFingerprint, IconFolderFilled, IconFolderOpenFilled,
-  IconFolderSymlink, IconH1, IconH2, IconH3, IconHash, IconHighlightFilled, IconInboxFilled, IconInfoCircle,
-  IconItalic, IconLayoutDashboardFilled, IconLayoutSidebar, IconLayoutSidebarRight, IconLetterT,
-  IconLibraryFilled, IconLink, IconList, IconListNumbers, IconLoader2, IconLogout, IconMessage2,
-  IconMessageFilled, IconMinus, IconMoon, IconPalette, IconPencil, IconPencilFilled, IconPhotoFilled, IconPlus,
-  IconPointer, IconPresentationFilled, IconQuoteFilled, IconRefresh, IconReportAnalyticsFilled, IconRotate,
-  IconSchoolFilled, IconScribble, IconSearch, IconSettingsFilled, IconSquare, IconStar, IconSun, IconTableFilled,
-  IconTagFilled, IconTrashFilled, IconUpload, IconWorldFilled, IconX,
+  IconAdjustmentsHorizontal,
+  IconArchiveFilled,
+  IconArrowDown,
+  IconArrowLeft,
+  IconArrowUp,
+  IconAt,
+  IconBlockquote,
+  IconBold,
+  IconBookFilled,
+  IconBookmarkFilled,
+  IconBrandGoogleDrive,
+  IconCalendarTime,
+  IconCheck,
+  IconChevronDown,
+  IconChevronRight,
+  IconChevronUp,
+  IconCircle,
+  IconClipboardText,
+  IconColumns3,
+  IconCopy,
+  IconDeviceDesktop,
+  IconDeviceLaptop,
+  IconDots,
+  IconDownload,
+  IconEraser,
+  IconExternalLink,
+  IconFileDescriptionFilled,
+  IconFileText,
+  IconFileTextFilled,
+  IconFingerprint,
+  IconFolderFilled,
+  IconFolderOpenFilled,
+  IconFolderSymlink,
+  IconH1,
+  IconH2,
+  IconH3,
+  IconHash,
+  IconHighlightFilled,
+  IconInboxFilled,
+  IconInfoCircle,
+  IconItalic,
+  IconLayoutDashboardFilled,
+  IconLayoutSidebar,
+  IconLayoutSidebarRight,
+  IconLetterT,
+  IconLibraryFilled,
+  IconLink,
+  IconList,
+  IconListNumbers,
+  IconLoader2,
+  IconLogout,
+  IconMessage2,
+  IconMessageFilled,
+  IconMinus,
+  IconMoon,
+  IconPalette,
+  IconPencil,
+  IconPencilFilled,
+  IconPhotoFilled,
+  IconPlus,
+  IconPointer,
+  IconPresentationFilled,
+  IconQuoteFilled,
+  IconRefresh,
+  IconReportAnalyticsFilled,
+  IconRotate,
+  IconSchoolFilled,
+  IconScribble,
+  IconSearch,
+  IconSettingsFilled,
+  IconSquare,
+  IconStar,
+  IconSun,
+  IconTableFilled,
+  IconTagFilled,
+  IconTrashFilled,
+  IconUpload,
+  IconWorld,
+  IconWorldFilled,
+  IconX,
 } from '@tabler/icons-react';
 import type { Icon as TablerIcon } from '@tabler/icons-react';
 import type { ItemKind } from '@/data/types';
@@ -81,11 +149,17 @@ export function iconKey(kind: ItemKind, type?: string): string {
 export const ITEM_ICONS: Record<string, ItemIcon> = {
   ...KIND_ICONS,
   ...Object.fromEntries(
-    (Object.keys(TYPE_ICONS) as ItemKind[]).flatMap((kind) => Object.entries(TYPE_ICONS[kind]).map(([type, icon]) => [`${kind}/${type}`, icon])),
+    (Object.keys(TYPE_ICONS) as ItemKind[]).flatMap((kind) =>
+      Object.entries(TYPE_ICONS[kind]).map(([type, icon]) => [`${kind}/${type}`, icon]),
+    ),
   ),
 };
 /** Their colors (Tailwind classes generated from tokens.ts). */
-export const KIND_COLORS: Record<ItemKind, string> = { bibliography: 'text-kind-bibliography', source: 'text-kind-source', note: 'text-kind-note' };
+export const KIND_COLORS: Record<ItemKind, string> = {
+  bibliography: 'text-kind-bibliography',
+  source: 'text-kind-source',
+  note: 'text-kind-note',
+};
 
 // ── The app's places (filled) ────────────────────────────────────────────────────
 export const LibraryIcon: QipuIcon = IconLibraryFilled;
@@ -133,6 +207,7 @@ export const Heading3 = outline(IconH3);
 export const Highlighter: QipuIcon = IconHighlightFilled;
 export const Inbox: QipuIcon = IconInboxFilled;
 export const Italic = outline(IconItalic);
+export const LanguageIcon = outline(IconWorld);
 export const Link2 = outline(IconLink);
 export const List = outline(IconList);
 export const ListOrdered = outline(IconListNumbers);

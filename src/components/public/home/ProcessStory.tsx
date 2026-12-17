@@ -1,17 +1,18 @@
 'use client';
 
 // The homepage's process, told while scrolling (2026-12-17; it replaces the khipu drawing and the
-// five separate showcases). Down the left hangs a khipu turned on its side: a wiggly main rope with
-// many cords hanging from it to the right, in tag colours (never the kinds' colours) and natural
-// cotton tones, of different lengths, with knots, the way khipus record numbers. Each step's cord
-// is longer, reaches the step's name and carries as many knots as the step's number.
-// As the page scrolls, the rope is dyed down to the middle of the screen and every cord it passes
-// draws itself in its colour; the step in the middle is the current one (the others dim), and on
-// the right a still picture of that part of Qipu stays in place and changes with the step (from md
-// up). On phones each picture sits under its step. Nothing moves on its own.
+// five separate showcases). At the far left of the page hangs a khipu turned on its side: a wiggly,
+// twisted main rope with many cords hanging from it to the right, curving as they hang, each in its
+// own colour (tag colours, never the kinds' colours, and natural cotton tones), of different
+// lengths, some with knots. They stop well short of the text; only each step's cord reaches the
+// step's name, with as many knots as the step's number. The khipu is drawn pale; as the page
+// scrolls, the rope is dyed down to the middle of the screen and every cord it passes draws itself
+// in its colour, its knots popping on. The step in the middle is the current one (the others dim),
+// and on the right a still picture of that part of Qipu stays in place and changes with the step
+// (from md up). On phones each picture sits under its step. Nothing moves on its own.
 //
-// The khipu is drawn to the list's measured height, so it only appears once the page is in the
-// browser (it is decorative).
+// The khipu is drawn to the list's measured size and place, so it only appears once the page is in
+// the browser (it is decorative).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -61,7 +62,7 @@ function seeded(seed: number) {
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
-/** Where the main rope is at height y: it wanders a little from side to side. */
+/** Where the main rope is at height y: it wanders from side to side. */
 const ropeX = (y: number) => r1(22 + 9 * Math.sin(y / 110) + 4 * Math.sin(y / 37 + 1.3));
 
 type Cord = { y: number; d: string; color: string; width: number; knots: { x: number; y: number }[]; step?: number };
@@ -83,16 +84,17 @@ function cord(y: number, length: number, sag: number, at: number[]): Pick<Cord, 
   return { d: `M${p[0]} C${p[1]} ${p[2]} ${p[3]}`, knots: at.map(point) };
 }
 
-/** The whole khipu for a list `height` tall, whose text starts `gutter` from the left, with the steps' names at `marks`. */
+/** The whole khipu for a list `height` tall, whose text starts `gutter` from the page's edge, with the steps' names at `marks`. */
 function makeKhipu(height: number, gutter: number, marks: number[]): { rope: string; cords: Cord[] } {
   const rand = seeded(7);
   const rope: string[] = [];
   for (let y = 0; y <= height; y += 6) rope.push(`${ropeX(y)} ${y}`);
   const cords: Cord[] = [];
-  const room = gutter - 36;
+  // The other cords stop well short of the text.
+  const room = gutter - 22 - Math.max(40, gutter * 0.3);
   for (let y = 14; y < height - 6; y += 11 + rand() * 9) {
     if (marks.some((m) => Math.abs(m - y) < 16) || rand() < 0.12) continue;
-    const length = room * (0.3 + rand() * 0.6);
+    const length = room * (0.35 + rand() * 0.65);
     const knots = Math.floor(rand() * 4);
     const start = 0.4 + rand() * 0.2;
     cords.push({
@@ -108,13 +110,14 @@ function makeKhipu(height: number, gutter: number, marks: number[]): { rope: str
     });
   }
   marks.forEach((m, i) => {
+    const length = gutter - ropeX(m) - 16;
     cords.push({
       y: m,
       ...cord(
         m,
-        gutter - 26,
+        length,
         6,
-        Array.from({ length: i + 1 }, (_, k) => 0.55 + k * 0.08),
+        Array.from({ length: i + 1 }, (_, k) => 0.8 - (i - k) * (7 / length)),
       ),
       color: STEPS[i].color,
       width: 3.4,
@@ -124,8 +127,20 @@ function makeKhipu(height: number, gutter: number, marks: number[]): { rope: str
   return { rope: `M${rope.join(' L')}`, cords };
 }
 
-/** The khipu, drawn in full but pale; the rope is dyed down to `reach`, and the cords above it draw in colour. */
-function Khipu({ height, gutter, marks, reach }: { height: number; gutter: number; marks: number[]; reach: number }) {
+/** The khipu: the rope, dyed down to `reach`, and the cords above `reach`, drawn in their colours. */
+function Khipu({
+  height,
+  offset,
+  gutter,
+  marks,
+  reach,
+}: {
+  height: number;
+  offset: number;
+  gutter: number;
+  marks: number[];
+  reach: number;
+}) {
   const { rope, cords } = useMemo(() => makeKhipu(height, gutter, marks), [height, gutter, marks]);
   return (
     <svg
@@ -133,7 +148,8 @@ function Khipu({ height, gutter, marks, reach }: { height: number; gutter: numbe
       width={gutter}
       height={height}
       viewBox={`0 0 ${gutter} ${height}`}
-      className="absolute left-0 top-0 overflow-visible"
+      className="absolute top-0 overflow-visible"
+      style={{ left: -offset }}
     >
       {cords.map((c, i) => (
         <path key={`g${i}`} d={c.d} fill="none" strokeWidth={c.width} strokeLinecap="round" className="stroke-dust/45" />
@@ -189,10 +205,12 @@ function Khipu({ height, gutter, marks, reach }: { height: number; gutter: numbe
   );
 }
 
+type Size = { height: number; offset: number; gutter: number; marks: number[] };
+
 export function ProcessStory() {
   const t = useTranslations('home');
   const [active, setActive] = useState(0);
-  const [size, setSize] = useState<{ height: number; gutter: number; marks: number[] } | null>(null);
+  const [size, setSize] = useState<Size | null>(null);
   const [reach, setReach] = useState(0);
   const steps = useRef<(HTMLLIElement | null)[]>([]);
   const heads = useRef<(HTMLDivElement | null)[]>([]);
@@ -209,17 +227,21 @@ export function ProcessStory() {
       { rootMargin: '-45% 0px -45% 0px' },
     );
     steps.current.forEach((el) => el && io.observe(el));
-    // The khipu is drawn to the list's size, and to where the steps' names are.
-    const ro = new ResizeObserver(() => {
+    // The khipu is drawn from the page's left edge to the steps' names, as tall as the list.
+    const measure = () => {
       const box = l.getBoundingClientRect();
-      const tops = heads.current.map((h) => (h ? Math.round(h.getBoundingClientRect().top - box.top + 7) : 0));
+      const offset = Math.round(box.left);
+      const marks = heads.current.map((h) => (h ? Math.round(h.getBoundingClientRect().top - box.top + 7) : 0));
       const first = heads.current[0];
-      const gutter = first ? Math.round(first.getBoundingClientRect().left - box.left) : 150;
+      const gutter = offset + (first ? Math.round(first.getBoundingClientRect().left - box.left) : 140);
       const height = Math.round(box.height);
       setSize((s) =>
-        s && s.height === height && s.gutter === gutter && s.marks.join() === tops.join() ? s : { height, gutter, marks: tops },
+        s && s.height === height && s.offset === offset && s.gutter === gutter && s.marks.join() === marks.join()
+          ? s
+          : { height, offset, gutter, marks },
       );
-    });
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(l);
     // How far down the list the middle of the screen is (in steps of 8 px, to redraw less often).
     let frame = 0;
@@ -227,22 +249,26 @@ export function ProcessStory() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => setReach(Math.round((window.innerHeight / 2 - l.getBoundingClientRect().top) / 8) * 8));
     };
+    const resize = () => {
+      measure();
+      update();
+    };
     update();
     window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
+    window.addEventListener('resize', resize);
     return () => {
       io.disconnect();
       ro.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', resize);
     };
   }, []);
 
   return (
     <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 md:mt-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
       <ol ref={list} className="relative">
-        {size && <Khipu height={size.height} gutter={size.gutter} marks={size.marks} reach={reach} />}
+        {size && <Khipu {...size} reach={reach} />}
         {STEPS.map((s, i) => {
           const Demo = DEMO_COMPONENTS[s.demo];
           return (
@@ -252,21 +278,21 @@ export function ProcessStory() {
               ref={(el) => {
                 steps.current[i] = el;
               }}
-              className="relative py-10 pl-[84px] md:flex md:min-h-[72vh] md:flex-col md:justify-center md:py-0 md:pl-[150px]"
+              className="relative py-10 pl-[84px] md:flex md:min-h-[72vh] md:flex-col md:justify-center md:py-0 md:pl-[140px] xl:pl-[80px]"
             >
               <div
                 ref={(el) => {
                   heads.current[i] = el;
                 }}
-                className={`flex flex-col gap-3 transition-opacity duration-300 ${i === active ? '' : 'md:opacity-40'}`}
+                className={`flex max-w-[520px] flex-col gap-3 transition-opacity duration-300 lg:gap-4 ${i === active ? '' : 'md:opacity-40'}`}
               >
-                <p className="font-mono text-[11px] uppercase tracking-wider text-stone">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-stone lg:text-[12.5px]">
                   {String(i + 1).padStart(2, '0')} · {t(`steps.${s.key}`)}
                 </p>
-                <h3 className="font-display text-[28px] font-medium leading-tight tracking-tight md:text-[34px]">
+                <h3 className="font-display text-[28px] font-medium leading-tight tracking-tight md:text-[34px] lg:text-[42px]">
                   {t(`show.${s.demo}Title`)}
                 </h3>
-                <p className="text-[15.5px] leading-relaxed text-sage">{t(`show.${s.demo}Text`)}</p>
+                <p className="text-[15.5px] leading-relaxed text-sage lg:text-[18px]">{t(`show.${s.demo}Text`)}</p>
               </div>
               <div className="mt-8 w-full max-w-[460px] md:hidden">
                 <Demo />

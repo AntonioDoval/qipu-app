@@ -1,48 +1,98 @@
 'use client';
 
 // The frame of the pages seen before signing in (homepage, privacy): name with "Hecho en Argentina",
-// language, footer. The homepage shows its name big in the page itself, so its header keeps only
-// "Hecho en Argentina" (hideName, decided 2026-12-16); the privacy page keeps the name as a way home.
+// language, footer. The header stays at the top while the page scrolls (2026-12-17), so the
+// language can be changed anywhere. The homepage shows its name big in the page itself, so its
+// header shows the name only once that big name has scrolled away (showName); the privacy page
+// always shows it, as a way home. The language is chosen from a globe button's menu, which lists
+// each language in its own words (more languages will come).
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { locales } from '@/i18n/locales';
+import { LOCALE_NAMES, locales } from '@/i18n/locales';
 import { useLocaleSwitch } from '@/components/i18n/LocaleProvider';
+import { Popover } from '@/components/ui/Popover';
+import { Check, ChevronDown, LanguageIcon } from '@/components/ui/icons';
 import { OPERATOR } from './operator';
 import { MadeInArgentina } from './home/MadeInArgentina';
 
-export function PublicFrame({ children, hideName }: { children: React.ReactNode; hideName?: boolean }) {
+function LanguageMenu() {
   const t = useTranslations('public');
   const { locale, setLocale } = useLocaleSwitch();
-
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-paper text-ink">
-      <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-4 px-6 py-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {!hideName && (
-            <Link href="/" className="font-display text-[22px] font-semibold tracking-tight">
-              Qipu
-            </Link>
-          )}
-          <MadeInArgentina />
-        </div>
-        <nav aria-label={t('language')} className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider">
-          {locales.map((l, i) => (
-            <span key={l} className="flex items-center gap-1">
-              {i > 0 && <span className="text-dust">/</span>}
+    <Popover
+      align="right"
+      buttonLabel={`${t('language')}: ${LOCALE_NAMES[locale]}`}
+      title={t('language')}
+      buttonClassName="flex h-9 items-center gap-1 rounded-full px-2.5 text-stone hover:bg-sand/60 hover:text-ink aria-expanded:bg-sand/60 aria-expanded:text-ink"
+      panelClassName="w-44 !p-1.5"
+      button={() => (
+        <>
+          <LanguageIcon size={19} aria-hidden="true" />
+          <ChevronDown size={13} aria-hidden="true" />
+        </>
+      )}
+    >
+      {(close) => (
+        <ul aria-label={t('language')} className="flex flex-col">
+          {locales.map((l) => (
+            <li key={l}>
               <button
                 type="button"
                 lang={l}
-                onClick={() => setLocale(l)}
                 aria-pressed={locale === l}
-                className="rounded px-1 py-0.5 text-stone hover:text-ink aria-pressed:text-ink"
+                onClick={() => {
+                  setLocale(l);
+                  close();
+                }}
+                className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left text-[14px] text-ink hover:bg-sand/60"
               >
-                {l}
+                {LOCALE_NAMES[l]}
+                {locale === l && <Check size={16} aria-hidden="true" className="text-sage" />}
               </button>
-            </span>
+            </li>
           ))}
-        </nav>
-      </header>
+        </ul>
+      )}
+    </Popover>
+  );
+}
+
+export function PublicFrame({ children, showName = true }: { children: React.ReactNode; showName?: boolean }) {
+  const t = useTranslations('public');
+  const [scrolled, setScrolled] = useState(false);
+
+  // Once the page has moved, the header gets a line under it, to sit apart from what scrolls below.
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 4);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+
+  return (
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-paper text-ink">
+      <div
+        className={`sticky top-0 z-40 border-b bg-paper/90 backdrop-blur transition-colors duration-300 ${scrolled ? 'border-sand' : 'border-transparent'}`}
+      >
+        <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-4 px-6 py-3.5">
+          <div className="flex items-center">
+            <Link
+              href="/"
+              aria-hidden={!showName}
+              tabIndex={showName ? undefined : -1}
+              className={`overflow-hidden whitespace-nowrap font-display text-[22px] font-semibold tracking-tight transition-[max-width,opacity,margin] duration-300 ease-out motion-reduce:transition-none ${
+                showName ? 'mr-3 max-w-[90px] opacity-100' : 'mr-0 max-w-0 opacity-0'
+              }`}
+            >
+              Qipu
+            </Link>
+            <MadeInArgentina />
+          </div>
+          <LanguageMenu />
+        </header>
+      </div>
 
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-6">{children}</main>
 

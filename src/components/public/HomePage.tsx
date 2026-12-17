@@ -10,7 +10,7 @@
 // Google also reads this page when the app is published: it must say what Qipu does and link to
 // the privacy policy (the footer does).
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { DesktopIcon } from '@/components/ui/icons';
 import { signInWithGoogle } from '@/lib/google/driveAuth';
@@ -44,6 +44,18 @@ export function HomePage({ failed }: { failed?: boolean }) {
   const tAuth = useTranslations('auth');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(failed ? tAuth('authError') : null);
+  // The header shows the name once the big one has gone up under it.
+  const bigName = useRef<HTMLHeadingElement>(null);
+  const [nameGone, setNameGone] = useState(false);
+  useEffect(() => {
+    const el = bigName.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setNameGone(!e.isIntersecting && e.boundingClientRect.top < 0), {
+      rootMargin: '-64px 0px 0px 0px',
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const signIn = async () => {
     setLoading(true);
@@ -57,12 +69,17 @@ export function HomePage({ failed }: { failed?: boolean }) {
   };
 
   return (
-    <PublicFrame hideName>
+    <PublicFrame showName={nameGone}>
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 pb-16 pt-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-12 md:pb-24 md:pt-10">
+      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 pb-16 pt-6 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-12 md:pb-24 md:pt-10">
         <div className="flex flex-col gap-5">
           <div>
-            <h1 className="font-display text-[96px] font-semibold leading-[0.95] tracking-tight sm:text-[128px] md:text-[150px]">Qipu</h1>
+            <h1
+              ref={bigName}
+              className="font-display text-[96px] font-semibold leading-[0.95] tracking-tight sm:text-[128px] md:text-[150px]"
+            >
+              Qipu
+            </h1>
             <p className="mt-5 font-display text-[30px] sm:mt-7 font-medium leading-tight tracking-tight sm:text-[38px]">{t('title')}</p>
           </div>
           <p className="max-w-[520px] text-[17px] leading-relaxed text-sage">{t('lead')}</p>
