@@ -155,7 +155,8 @@ export function ItemDetails({
   const restore = () => actions.restore(item);
 
   const isNote = item.kind === 'note';
-  const buttonClass = 'flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
+  // Icon-only buttons (Edit details, Download / Export): their name shows on hover.
+  const iconClass = 'flex items-center rounded-md border border-dust bg-surface p-1.5 hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
   // When it was made and changed: right below the buttons for a note, at the end for other items.
   const datesList = (
     <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
@@ -199,15 +200,17 @@ export function ItemDetails({
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
+                aria-label={tLib('editDetails')}
+                title={tLib('editDetails')}
+                className={iconClass}
               >
-                <Pencil size={13} /> {tLib('editDetails')}
+                <Pencil size={14} />
               </button>
             )}
             {isNote && !isMatrix(item) && !isCanvas(item) ? (
-              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={buttonClass} />
+              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={iconClass} />
             ) : (
-              canDownload(item) && <DownloadButton items={[item]} align="right" className={buttonClass} />
+              canDownload(item) && <DownloadButton items={[item]} align="right" className={iconClass} />
             )}
             {fileId ? (
               <a

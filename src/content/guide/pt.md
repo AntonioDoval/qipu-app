@@ -34,7 +34,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 
 - **A lista** mostra tudo junto. Escolha as colunas, clique no título de uma coluna para ordenar e clique em qualquer tag, projeto ou item para filtrar por ele ou abri-lo.
 - **Selecione** itens com as caixinhas (Shift seleciona um intervalo; a caixinha de cima seleciona todos). A barra acima da lista age sobre todos de uma vez; os botões são ícones, e o nome aparece quando você passa o ponteiro por cima: **Tag**, **Adicionar a um projeto**, **Exportar** (copiar as referências, baixar os arquivos, com ou sem anotações, ou um arquivo BibTeX) e **Excluir** (vão para a lixeira, depois de perguntar duas vezes). Enquanto nada está selecionado, a barra continua ali, em cinza.
-- **O painel direito** mostra os detalhes do que está selecionado: informações, comentário, tags, palavras-chave, projetos e as notas que o usam.
+- **O painel direito** mostra os detalhes do que está selecionado: informações, comentário, tags, palavras-chave, projetos e as notas que o usam. Abaixo do título, pequenos botões com ícone editam os detalhes e baixam o item (exportam, se for uma nota); passe o ponteiro por cima para ver o nome.
 - **O menu ⋯** de cada linha edita os detalhes, abre o item ou o manda para a lixeira.
 - **A lixeira** guarda o que você exclui até você esvaziá-la, e dali você pode restaurar qualquer coisa. Ao esvaziá-la, os arquivos vão para a lixeira do seu Drive, onde ficam 30 dias.
 
