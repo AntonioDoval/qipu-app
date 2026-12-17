@@ -25,4 +25,4 @@ npm run check            # lint, typecheck, tests and build
 The real app needs a Supabase project and Google OAuth credentials (see `.env.example`).
 
 ## Credits
-Citations are formatted with [citeproc-js](https://github.com/Juris-M/citeproc-js) (CPAL 1.0) and styles and locales from the [Citation Style Language](https://citationstyles.org/) project (CC BY-SA 3.0). Icons from [Tabler Icons](https://tabler.io/icons) (MIT).
+Citations are formatted with [citeproc-js](https://github.com/Juris-M/citeproc-js) (CPAL 1.0) and styles and locales from the [Citation Style Language](https://citationstyles.org/) project (CC BY-SA 3.0). Icons from [Tabler Icons](https://tabler.io/icons) (MIT). PDFs made from pasted texts use the [EB Garamond](https://github.com/octaviopardo/EBGaramond12) font (SIL Open Font License, `public/fonts/eb-garamond/OFL.txt`).
