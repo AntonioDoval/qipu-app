@@ -20,7 +20,7 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 1. **Sign in.** Online, with your Google account. The desktop version will need no account.
 2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
 3. **Bring in what you already have.** With **+ Add → Library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs.
-4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen.
+4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen. While your library is still empty, it shows these three ways to start right in the middle: **Add PDFs**, **Import a library** and **Write a note**.
 
 ## Three kinds of things
 

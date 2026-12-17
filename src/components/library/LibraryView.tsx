@@ -636,11 +636,33 @@ export function LibraryView() {
           </p>
         )}
 
+        {/* First run (spec §1, Empty library): nothing in the library at all, not a search that found nothing. */}
         {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
-          <div className="mx-auto mt-16 flex max-w-md flex-col items-center gap-3 px-6 text-center">
+          <div className="mx-auto mt-14 flex w-full max-w-[640px] flex-col items-center gap-3 px-6 pb-10 text-center">
             <Inbox size={36} className="text-stone" />
-            <h2 className="font-display text-[19px] font-medium">{t('emptyTitle')}</h2>
+            <h2 className="font-display text-[21px] font-medium">{t('emptyTitle')}</h2>
             <p className="text-[14px] text-sage">{t('emptyBody')}</p>
+            <div className="mt-4 grid w-full gap-2.5 sm:grid-cols-3">
+              <FirstStep
+                icon={<BibliographyIcon size={20} className="text-kind-bibliography" />}
+                label={t('emptyAddPdfs')}
+                hint={t('emptyAddPdfsHint')}
+                onClick={() => uploads.addFiles('bibliography')}
+              />
+              <FirstStep
+                icon={<LibraryIcon size={20} className="text-kind-bibliography" />}
+                label={t('emptyImport')}
+                hint={t('emptyImportHint')}
+                onClick={() => setImporting(true)}
+              />
+              <FirstStep
+                icon={<NoteIcon size={20} className="text-kind-note" />}
+                label={t('emptyNote')}
+                hint={t('emptyNoteHint')}
+                onClick={() => void newNote()}
+              />
+            </div>
+            <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>
           </div>
         )}
 
@@ -804,6 +826,21 @@ function NoteChoice({ onText, onMatrix, onCanvas }: { onText: () => void; onMatr
         onClick={onCanvas}
       />
     </div>
+  );
+}
+
+/** One of the first-run screen's three ways to start. */
+function FirstStep(props: { icon: React.ReactNode; label: string; hint: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      className="flex flex-col items-start gap-2 rounded-lg border border-sand bg-surface px-4 py-3.5 text-left transition-colors hover:border-dust hover:bg-softer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent2"
+    >
+      {props.icon}
+      <span className="text-[14px] font-medium text-ink">{props.label}</span>
+      <span className="text-[12px] leading-snug text-sage">{props.hint}</span>
+    </button>
   );
 }
 

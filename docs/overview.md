@@ -142,7 +142,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Row menu ⋯:** edit details, open, process, trash.
 - **Details panel:** details, comment, content (PDF with N pages / scanned / not read yet), tags, keywords, projects, notes on this text, Open in Drive, dates.
 - **Trash:** restore, **Empty trash** (files go to Drive's own trash, recoverable there for 30 days), Open the Trash folder in Drive.
-- **Planned:** export RIS. A clearer first-run empty state.
+- **First run:** while the library is empty, three ways to start: Add PDFs, Import a library, Write a note (built 2026-12-17).
 
 ### 4.3 Adding to the library — **Built**
 - **+ Add** menu: **Note** (asks Text · Matrix · Canvas) · **Source** · **Bibliography** · **Library** (import).
