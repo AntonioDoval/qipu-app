@@ -2,7 +2,7 @@
 
 // The cards of a canvas (spec §7D):
 // - text: Markdown written on the board, in a card or as free text (no card around it);
-// - item: a reference, source or note from the library (icon, type, year and title, in its kind's color);
+// - item: a reference, source or note from the library (icon, type, title, author and year, in its kind's color);
 // - highlight: a highlight as it is now (its color, whole quote and place);
 // - group: a labelled frame; dragging it moves the cards inside it (Board.tsx);
 // - link: a web address, opened in a new tab;
@@ -183,8 +183,8 @@ const kindTint = (kind: Item['kind']): React.CSSProperties => ({
 });
 
 /**
- * A reference, source or note on the board, as short as can be: its icon, type and year, and its
- * title. Tinted in its kind's color; its size follows its title (it is not resized or colored).
+ * A reference, source or note on the board, as short as can be: its icon and type, its title, and
+ * its author and year. Tinted in its kind's color; its size follows its title (it is not resized or colored).
  */
 export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
   const t = useTranslations('canvas');
@@ -193,6 +193,8 @@ export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
   const itemId = cardItemId(data.card);
   const item = itemId ? itemById(itemId) : undefined;
   const gone = !item || !!item.deletedAt;
+  // "Mayer 2002"; a note: its year, if it has one.
+  const byline = item ? itemByline(item) || (item.year ? String(item.year) : '') : '';
   return (
     <>
       <CardFrame selected={!!selected} resizable={false} toolbar={<CardTools id={id} colorable={false} />} />
@@ -207,9 +209,10 @@ export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
           <>
             <p className="flex items-center gap-1.5 text-[11.5px] text-sage">
               <KindIcon kind={item.kind} type={item.type} size={14} />
-              <span className="truncate">{[typeLabel(item), item.year].filter(Boolean).join(' · ')}</span>
+              <span className="truncate">{typeLabel(item)}</span>
             </p>
             <p className="text-[13.5px] font-medium leading-snug">{item.title}</p>
+            {byline && <p className="truncate text-[12px] text-sage">{byline}</p>}
           </>
         )}
       </div>
@@ -294,6 +297,7 @@ export function GroupCard({ id, data, selected }: NodeProps<CardNode>) {
       <CardFrame
         selected={!!selected}
         showToolbar={!editing}
+        toolbarInside
         minWidth={120}
         minHeight={80}
         toolbar={

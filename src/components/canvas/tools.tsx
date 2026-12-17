@@ -32,6 +32,8 @@ export function CardFrame(props: {
   showToolbar?: boolean;
   /** Item and highlight cards keep their size. */
   resizable?: boolean;
+  /** A group's toolbar goes inside its frame, top right: above it, it would often be off the board. */
+  toolbarInside?: boolean;
   minWidth?: number;
   minHeight?: number;
 }) {
@@ -44,7 +46,16 @@ export function CardFrame(props: {
         lineClassName="qipu-canvas-resize-line"
         handleClassName="qipu-canvas-resize-handle"
       />
-      <NodeToolbar isVisible={props.selected && props.showToolbar !== false} position={Position.Top} className={toolbarClass}>
+      {/* Above everything: React Flow layers it just above its card, so a group's (which lies
+          behind the cards) would be under them. */}
+      <NodeToolbar
+        isVisible={props.selected && props.showToolbar !== false}
+        position={Position.Top}
+        align={props.toolbarInside ? 'end' : 'center'}
+        offset={props.toolbarInside ? -36 : 10}
+        className={`${toolbarClass} ${props.toolbarInside ? '-translate-x-1.5' : ''}`}
+        style={{ zIndex: 1000 }}
+      >
         {props.toolbar}
       </NodeToolbar>
       <Sides />
