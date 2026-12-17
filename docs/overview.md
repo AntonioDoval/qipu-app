@@ -154,7 +154,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Planned:** add a reference by DOI / ISBN / link, or by hand. **Idea:** OCR for scanned PDFs.
 
 ### 4.4 Reader — **Built**
-- **PDF reader** based on pdf.js (only visible pages are drawn; selectable text). Zoom, fit width, printed page vs PDF page (click to set the numbering). Opened PDFs are kept in the browser's cache and cleared at sign-out. **Planned:** reopening a text returns to the page you were on.
+- **PDF reader** based on pdf.js (only visible pages are drawn; selectable text). Zoom, fit width, printed page vs PDF page (click to set the numbering). Opened PDFs are kept in the browser's cache and cleared at sign-out. **Reopening a text returns to where you were** (built 2026-12-17): the PDF's page, or how far down a pasted text or Google Doc was scrolled, remembered per item in this browser (the last 300 texts); a link that points somewhere (a highlight, a searched word, a citation's page) wins.
 - **Text reader** for pasted texts and Google Docs: read-only, shown as a printed page, with word count and text size. **Planned:** highlighting pasted texts.
 - **Highlight:** select text → keys 1–5 or a color dot. **Continue** a highlight with another piece. **Shapes and pen** (square, circle, star, pen, eraser; stylus-ready), **Text** and **Comment** tools. ⌘Z undoes; every delete offers Undo.
 - **Clicking an annotation** (or its ⋯ in the Annotations list): color · tags · **Make note** · **Copy with citation** · a bin to delete.

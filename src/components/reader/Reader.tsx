@@ -30,6 +30,7 @@ import { exportAnnotations, noteAsComment } from './annotationExport';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
 import { usePalette } from './usePalette';
 import { annotationColor } from '@/lib/pdfColors';
+import { linkPointsSomewhere, loadReadingPlace, saveReadingPlace } from '@/lib/readingPlace';
 
 type Tab = 'info' | 'annotations' | 'search';
 
@@ -99,6 +100,8 @@ export function Reader({ item }: { item: Item }) {
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   /** Opened from a library search (?q=<word>&p=<page>): the page whose match to select once found. */
   const jumpTo = useRef<number | null>(null);
+  /** True once the reader has gone to the remembered page (or the one a link asked for). */
+  const placeRestored = useRef(false);
   const [hitIndex, setHitIndex] = useState(-1);
   const [searching, setSearching] = useState<{ done: number; total: number } | null>(null);
   const annotationTags = lib.annotationTags;
@@ -1047,8 +1050,19 @@ export function Reader({ item }: { item: Item }) {
                 const index = printed >= 0 ? printed + 1 : at;
                 setTimeout(() => pdf.current?.scrollToPage(index), 50);
               }
+              // Otherwise, back to the page the person was on the last time, on this device.
+              const last = linkPointsSomewhere(window.location.search) ? null : loadReadingPlace(item.id);
+              setTimeout(() => {
+                if (last && Number.isInteger(last) && last > 1 && last <= info.pages) pdf.current?.scrollToPage(last);
+                placeRestored.current = true;
+              }, 50);
             }}
-            onPage={setPage}
+            onPage={(info) => {
+              setPage(info);
+              // Remembered only once the reader has opened where it should, so the first page
+              // shown while loading doesn't replace the remembered one.
+              if (placeRestored.current) saveReadingPlace(item.id, info.page);
+            }}
             onSelection={(list, anchor) => setPending(list && anchor ? { list, anchor } : null)}
             onAnnotationClick={(id, anchor) => {
               if (open && open.id !== id) dropIfEmpty(open.id);

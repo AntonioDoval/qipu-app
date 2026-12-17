@@ -56,6 +56,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 - **Clique em um destaque** (ou no seu **⋯** na aba *Anotações*) para mudar a cor, adicionar tags, copiá-lo com a citação, criar uma nota a partir dele ou excluí-lo.
 - **Vários destaques de uma vez:** marque-os na aba *Anotações* (a caixinha no início da barra marca todos os que aparecem, depois da busca e do filtro de cor) e use a barra que fica abaixo dos filtros de cor: **Nota**, **Tag** ou **Excluir**. Excluir destaques pergunta uma só vez.
 - **Números de página:** as citações usam a página **impressa** ("p. 17"), não o número de página do PDF. Se não coincidirem, clique no número da página no leitor e diga em que página impressa o PDF começa.
+- **Onde você parou:** ao reabrir um PDF, você volta para a página em que estava, e num texto colado ou Google Doc, para onde tinha rolado. Isso fica guardado em cada computador ou navegador separadamente (na versão online, limpar os dados do navegador apaga). Se você abre um destaque, um resultado de busca ou uma citação, vai para esse lugar.
 - **O painel da direita** abre em *Info* (sempre a primeira aba, aqui e em notas, matrizes e quadros); ao lado ficam *Anotações* e *Buscar*.
 - **Destaques feitos em outros lugares** (Acrobat, Pré-Visualização, Zotero…) são encontrados quando você adiciona o PDF: o Qipu diz quantos há e deixa você escolher as cores antes de trazê-los. O PDF em si nunca muda.
 - **Baixar o PDF anotado** dá a você uma cópia com todos os seus destaques como anotações de PDF padrão. O original nunca é tocado.

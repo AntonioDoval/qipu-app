@@ -56,6 +56,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Click a highlight** (or its **⋯** in the *Annotations* tab) to change its color, tag it, copy it with its citation, make a note from it or delete it.
 - **Several highlights at once:** tick them in the *Annotations* tab (the box at the start of the bar ticks every one shown, after the search and color filter) and use the bar under the color filters: **Note**, **Tag** or **Delete**. Deleting highlights asks you once.
 - **Page numbers:** citations use the **printed** page ("p. 17"), not the PDF's page number. If they don’t match, click the page number in the reader and say which printed page the PDF starts on.
+- **Where you left off:** reopening a PDF takes you back to the page you were on, and a pasted text or Google Doc to where you had scrolled. It is remembered on each computer or browser separately (online, clearing the browser's data forgets it). Opening a highlight, a search result or a citation goes to that place instead.
 - **The right panel** opens on *Info* (always the first tab, here and in notes, matrices and canvases); *Annotations* and *Search* are next to it.
 - **Highlights made elsewhere** (Acrobat, Preview, Zotero…) are found when you add the PDF: Qipu says how many there are and lets you choose their colors before bringing them in. The PDF itself is never changed.
 - **Download annotated PDF** gives you a copy with all your highlights as standard PDF annotations. The original is never touched.
