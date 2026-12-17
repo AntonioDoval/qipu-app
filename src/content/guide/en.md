@@ -69,7 +69,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - Type `@` in a note (or use the @ button) and search by author, title or key. **Enter** inserts the citation; for a highlight, it inserts the quote with its citation. **Shift+Enter** inserts only the citation.
 - Citations are written in Pandoc's standard form, `[@mauss1925, p. 81]`, so your `.md` files also work in Pandoc, Quarto, Zettlr and Obsidian. In Qipu they read in your style: "(Mauss, 1925, p. 81)".
 - Click a citation to see the full reference, change the page or open the text at that place.
-- Choose your **citation style** in *Settings → Citations*: APA, Chicago, MLA, Harvard, AAA, or any other style as a `.csl` file.
+- Choose your **citation style** in *Settings → Citations*: APA, Chicago, MLA, Harvard, AAA, or any other style as a `.csl` file. Citations follow the language you choose in *Settings → Language* (Spanish, English or Portuguese): “y”, “and” or “e”, “personal communication” and so on.
 
 ## Matrices
 

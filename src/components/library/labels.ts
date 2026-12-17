@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 import type { Item } from '@/data';
+import { localeTag } from '@/i18n/locales';
 import { fullDate, smartDate } from '@/lib/format';
 
 /** "Book", "Interview"… translated; the user's own source types are shown as written. */
@@ -15,7 +16,7 @@ export function useTypeLabel(): (item: Pick<Item, 'type'>) => string {
 export function useDates() {
   const locale = useLocale();
   const t = useTranslations('library');
-  const tag = locale === 'en' ? 'en-GB' : locale;
+  const tag = localeTag(locale);
   return {
     smart: (value: string) => smartDate(value, tag, t('yesterday')),
     full: (value: string) => fullDate(value, tag),

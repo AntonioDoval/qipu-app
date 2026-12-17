@@ -8,6 +8,7 @@
 import { getDriveAccessToken } from './driveAuth';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
 import { GOOGLE_DOC_MIME } from '@/data/drive';
+import { localeTag } from '@/i18n/locales';
 
 export interface PickerDoc { id: string; name: string; sizeBytes?: number; mimeType?: string }
 interface PickerData { action: string; docs?: PickerDoc[] }
@@ -91,7 +92,7 @@ export async function pickDriveFolder(options: { title: string; locale: string }
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED && data.docs?.[0]) resolve({ id: data.docs[0].id, name: data.docs[0].name });
         else if (data.action === g.picker.Action.CANCEL) resolve(null);
@@ -136,7 +137,7 @@ export async function pickDrivePdfs(options: { title: string; locale: string; do
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
         else if (data.action === g.picker.Action.CANCEL) resolve(null);
@@ -177,7 +178,7 @@ export async function pickGoogleDocs(options: { title: string; locale: string })
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
         else if (data.action === g.picker.Action.CANCEL) resolve(null);
@@ -212,7 +213,7 @@ export async function pickDriveFilesById(options: { title: string; locale: strin
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
         else if (data.action === g.picker.Action.CANCEL) resolve(null);

@@ -16,6 +16,7 @@ import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useToast } from '@/components/ui/Toaster';
 import { dateText } from '@/components/details/detailsDraft';
 import { authorsFull } from '@/lib/format';
+import { localeTag } from '@/i18n/locales';
 import { changedSince, cleanDocMarkdown, docsUrl, googleDocLink } from '@/lib/googleDocs';
 import { markWord } from './markWord';
 import { MarkdownPage } from './MarkdownPage';
@@ -110,7 +111,7 @@ export function TextReader({ item }: { item: Item }) {
   const words = useMemo(() => (text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length, [text]);
   const authors = authorsFull(item.csl);
   const date = dateText(item.csl);
-  const dayFormat = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const dayFormat = new Intl.DateTimeFormat(localeTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
   const changed = link && doc ? changedSince(link, doc) : false;
 
   return (

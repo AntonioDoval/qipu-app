@@ -1,6 +1,8 @@
 // Qipu's own data shapes. Screens use these, never database rows.
 // They do not depend on Supabase, so a future local (offline) backend can produce them too.
 
+import type { Locale } from '@/i18n/locales';
+
 export type ItemKind = 'bibliography' | 'source' | 'note';
 
 /** Bibliography types offered in the UI (CSL names). The database accepts every CSL type, for imports. */
@@ -64,16 +66,16 @@ export function itemComment(item: { csl: CslData }): string {
 }
 
 /** Names of the plain-text subfolder inside the Qipu folder (one per language). */
-export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext'] as const;
+export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext', 'textosimples'] as const;
 
 /** Names of the notes subfolder inside the Qipu folder (one per language). */
-export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const;
+export const NOTE_FOLDER_NAMES = ['Notas', 'Notes'] as const; // Notas: Spanish and Portuguese
 /** Names of the references subfolder inside the Qipu folder: one @citekey.md per annotated or cited work. */
-export const REFERENCE_FOLDER_NAMES = ['Referencias', 'References'] as const;
+export const REFERENCE_FOLDER_NAMES = ['Referencias', 'References', 'Referências'] as const;
 /** Names of the subfolder for notes exported as Google Docs, inside the Qipu folder. */
-export const EXPORT_FOLDER_NAMES = ['Exportaciones', 'Exports'] as const;
+export const EXPORT_FOLDER_NAMES = ['Exportaciones', 'Exports', 'Exportações'] as const;
 /** Qipu's trash folder, inside the Qipu folder: files of items in Qipu's trash wait there. */
-export const TRASH_FOLDER_NAMES = ['Papelera', 'Trash'] as const;
+export const TRASH_FOLDER_NAMES = ['Papelera', 'Trash', 'Lixeira'] as const;
 /** Library backups, inside the Qipu folder: one subfolder per backup (same name in every language). */
 export const BACKUP_FOLDER_NAME = 'Backup';
 
@@ -329,7 +331,7 @@ export interface Profile {
   email: string;
   fullName: string | null;
   avatarUrl: string | null;
-  locale: 'es' | 'en';
+  locale: Locale;
   palette: PaletteSlot[];
   /** The user's own source types (built-in ones are not stored). */
   sourceTypes: string[];

@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { GuidePage } from '@/components/public/GuidePage';
-import { defaultLocale, locales, type Locale } from '@/i18n/locales';
+import { defaultLocale, isLocale } from '@/i18n/locales';
 import { parseGuide } from '@/lib/guideMarkdown';
 
 // The guide's text lives in src/content/guide/<locale>.md (included in the server bundle by
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Guide() {
   const locale = await getLocale();
-  const file = locales.includes(locale as Locale) ? locale : defaultLocale;
+  const file = isLocale(locale) ? locale : defaultLocale;
   const markdown = await readFile(path.join(GUIDE_DIR, `${file}.md`), 'utf8');
   return <GuidePage blocks={parseGuide(markdown)} />;
 }

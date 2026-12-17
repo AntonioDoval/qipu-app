@@ -12,6 +12,7 @@ import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
 import { toTsQuery } from '@/lib/searchWords';
 import { docsUrl } from '@/lib/googleDocs';
+import { defaultLocale, isLocale } from '@/i18n/locales';
 import {
   copyFile,
   createFolder,
@@ -449,7 +450,7 @@ export function createSupabaseData(
         email: r.email,
         fullName: r.full_name,
         avatarUrl: r.avatar_url,
-        locale: r.locale === 'en' ? 'en' : 'es',
+        locale: isLocale(r.locale) ? r.locale : defaultLocale,
         palette: (r.palette as unknown as PaletteSlot[]) ?? [],
         sourceTypes: r.source_types ?? [],
         storage: r.drive_folder_id ? { folderId: r.drive_folder_id, folderName: r.drive_folder_name ?? 'Qipu' } : null,

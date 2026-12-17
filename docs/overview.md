@@ -21,7 +21,7 @@
 - **For whom:** researchers in the social sciences and humanities. The first user is an anthropology PhD student with a library of about 550 references from Paperpile, PDFs in Google Drive, and fieldwork material.
 - **What it brings together:** a reference manager (like Paperpile or Zotero), a PDF reader with highlights, and a space of linked notes (like Obsidian). A highlight from an interview and one from a book can end up in the same note or matrix, each with its citation, filtered by the same theme.
 - **Name:** the Andean *khipu* (quipu), knotted cords used to record information.
-- **Languages:** Spanish and English throughout (every interface text lives in two message files).
+- **Languages:** Spanish, English and Brazilian Portuguese throughout (every interface text lives in one message file per language; a test keeps them identical in keys and placeholders). The language also sets date formats, the words in citations (CSL locales) and the names of Qipu's folders in Drive (any language's name is recognised).
 - **Who owns the work:** the person does. Their files live in their own Google Drive, in a folder they choose, as open files other apps can read. Qipu never deletes a file of theirs unless they explicitly ask.
 
 ---
@@ -36,7 +36,7 @@ These run through everything, and any future version (such as the desktop one) k
 4. **Qipu makes the IDs (UUIDs).** Links between things are stored by ID, never by name, so renaming never breaks them.
 5. **Standard formats:** references in **CSL-JSON** (what citation styles read), **BibTeX** in and out, **standard PDF annotations**, **Markdown** notes, citation styles as **CSL** files.
 6. **Privacy:** **sources** (fieldwork material) are **never** sent to any outside service. Only for Bibliography are bibliographic clues (DOI, ISBN, title) sent to public services to fill in details. Interviews use **aliases**, never real names. No ads, analytics or tracking.
-7. **Colors, icons and texts in one place:** every color comes from `src/lib/tokens.ts`; every icon from `src/components/ui/icons.tsx`; every interface text from `src/messages/es.json` and `en.json`.
+7. **Colors, icons and texts in one place:** every color comes from `src/lib/tokens.ts`; every icon from `src/components/ui/icons.tsx`; every interface text from `src/messages/es.json`, `en.json` and `pt.json`.
 8. **Small, reversible steps:** a trash, **Undo** on almost everything, and every delete button asks twice (what will go, then *Are you sure?*): items to the trash, Empty trash, matrix comments, tags, projects. Highlights ask once, since they are deleted often and can be undone.
 
 ---
@@ -193,7 +193,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 
 ### 4.9 Public pages — **Built**
 - **Home** (`/`, redesigned 2026-12-16): the name and the slogan *Atando ideas / Tying ideas*, Continue with Google and a *Desktop version (soon)* placeholder, a looping animation of the app beside it, an endless sliding strip of mixed, scattered sample items tied by citations, links, highlights and tags, the process told while scrolling along a sideways khipu at the page's left edge (a wiggly rope with many curving, knotted cords in Qipu's three main colours that draw as you go) (save · read and annotate · analyse · write · keep) with a still mockup of each part held in place beside it, *Try it now* (in the browser today, on the desktop soon), the origin of the name, Privacy and Contact. A section on the tools it works with (a flow of open formats in and out of Qipu) is built but hidden for now. "Hecho en Argentina" with the flag sits in a header that stays at the top, with a sun / moon button for light or dark and a globe menu for the language; the name joins it once the big one has scrolled away.
-- **User guide** (`/guide`, built 2026-12-17): how each part works and good practices, for the online and the desktop version, in two Markdown files (`src/content/guide/en.md`, `es.md`). **Kept up to date:** every change to something a person uses updates the guide in both languages, in the same commit.
+- **User guide** (`/guide`, built 2026-12-17): how each part works and good practices, for the online and the desktop version, in three Markdown files (`src/content/guide/en.md`, `es.md`, `pt.md`). **Kept up to date:** every change to something a person uses updates the guide in every language, in the same commit.
 - **Messages** (`/admin`, built 2026-12-17): the comments and suggestions sent from Settings, behind an admin password that is set in Supabase and never written in the code.
 - **Privacy** (`/privacy`): plain-language policy (what is kept and where, the Drive permission, no ads or tracking, how to delete everything) and credits for citeproc-js and the CSL styles.
 
@@ -262,7 +262,7 @@ src/
     note/, matrix/        note editor, matrices
     backup/, citation/    sync, backups and restore; citation style
     tags/, ui/, public/, i18n/
-  messages/es.json, en.json   every interface text
+  messages/es.json, en.json, pt.json   every interface text
 public/csl/               bundled citation styles and locales (CC BY-SA)
 supabase/migrations/      database changes, 001–016
 src/content/guide/        the user guide, one Markdown file per language

@@ -37,6 +37,7 @@
     "@parcel/watcher-darwin-arm64": "^2.6.0"
   },
   "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@types/node": "20.19.25",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

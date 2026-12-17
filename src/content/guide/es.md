@@ -69,7 +69,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - Escribí `@` en una nota (o usá el botón @) y buscá por autor, título o clave. **Enter** inserta la cita; para un resaltado, inserta la cita textual con su referencia. **Shift+Enter** inserta solo la cita.
 - Las citas se escriben en la forma estándar de Pandoc, `[@mauss1925, p. 81]`, así tus archivos `.md` también funcionan en Pandoc, Quarto, Zettlr y Obsidian. En Qipu se leen en tu estilo: "(Mauss, 1925, p. 81)".
 - Hacé clic en una cita para ver la referencia completa, cambiar la página o abrir el texto en ese lugar.
-- Elegí tu **estilo de citas** en *Configuración → Citas*: APA, Chicago, MLA, Harvard, AAA, o cualquier otro estilo como archivo `.csl`.
+- Elegí tu **estilo de citas** en *Configuración → Citas*: APA, Chicago, MLA, Harvard, AAA, o cualquier otro estilo como archivo `.csl`. Las citas siguen el idioma que elijas en *Configuración → Idioma* (español, inglés o portugués): “y”, “and” o “e”, “comunicación personal”, etc.
 
 ## Matrices
 

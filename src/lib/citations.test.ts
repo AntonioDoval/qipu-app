@@ -5,7 +5,7 @@ import { CITATION_STYLES, readCustomStyle } from './citationStyles';
 import { htmlToMarkdown, makeCiter, parseLocator, withoutOuterParens } from './citations';
 
 const csl = (file: string) => readFileSync(join(process.cwd(), 'public/csl', file), 'utf8');
-const locales = { 'es-ES': csl('locales-es-ES.xml'), 'en-US': csl('locales-en-US.xml') };
+const locales = { 'es-ES': csl('locales-es-ES.xml'), 'en-US': csl('locales-en-US.xml'), 'pt-BR': csl('locales-pt-BR.xml') };
 const citer = (id: string, lang = 'es-ES') => makeCiter(csl(`${id}.csl`), locales, lang);
 
 const mauss = {
@@ -36,7 +36,7 @@ describe('citations', () => {
 
   it('cites in every bundled style without the outer parentheses', () => {
     for (const s of CITATION_STYLES) {
-      for (const lang of ['es-ES', 'en-US']) {
+      for (const lang of ['es-ES', 'en-US', 'pt-BR']) {
         const c = citer(s.id, lang).cite(mauss, 'p. 81');
         expect(c?.text, `${s.id} ${lang}`).toContain('Mauss');
         expect(c?.text.startsWith('(')).toBe(false);
@@ -49,6 +49,8 @@ describe('citations', () => {
     expect(citer('apa').cite(alberti, 'pp. 12–13')?.text).toBe('Alberti & Mayer, 1974, pp. 12–13');
     expect(citer('american-anthropological-association').cite(alberti, 'p. 12')?.text).toBe('Alberti y Mayer 1974:12');
     expect(citer('american-anthropological-association', 'en-US').cite(alberti, 'p. 12')?.text).toBe('Alberti and Mayer 1974:12');
+    expect(citer('american-anthropological-association', 'pt-BR').cite(alberti, 'p. 12')?.text).toBe('Alberti e Mayer 1974:12');
+    expect(citer('apa', 'pt-BR').cite(rosa, '¶4')?.text).toBe('Doña R., comunicação pessoal, 14 de março de 2026, par. 4');
     expect(citer('modern-language-association').cite(mauss, 'p. 81')?.text).toBe('Mauss 81');
     expect(citer('apa').cite(rosa, '¶4')?.text).toBe('Doña R., comunicación personal, 14 de marzo de 2026, párr. 4');
     expect(citer('apa').cite(mauss, null)?.text).toBe('Mauss, 1925');
