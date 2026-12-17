@@ -1,14 +1,18 @@
 'use client';
 
 // "+ Add → Source → Paste text": the source's details (the same form as every upload) and its text.
-// The text is kept as it was pasted, read-only, and opens in the text reader. Its Markdown copy goes
-// to the Qipu folder like every pasted text.
+// Since 2026-12-17 the text becomes a PDF (made in the browser), stored in the Qipu folder and read
+// like any uploaded PDF, so it opens in the PDF reader and can be highlighted and annotated.
+// (Texts pasted before then stay as they were, in the text reader.)
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from '@/components/ui/icons';
-import { getData } from '@/data';
+import { DriveNotConnectedError } from '@/lib/google/driveAuth';
+import { addPastedText, type PasteStage } from '@/lib/pdf/pastedSource';
+import { useTypeLabel } from '@/components/library/labels';
+import { useToast } from '@/components/ui/Toaster';
 import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { DetailsForm } from '@/components/details/DetailsForm';
@@ -20,36 +24,39 @@ const EMPTY: DetailsDraft = { kind: 'source', type: 'document', title: '', autho
 export function PasteTextDialog({ onClose }: { onClose: () => void }) {
   const t = useTranslations('paste');
   const tCommon = useTranslations('common');
+  const tStorage = useTranslations('storage');
+  const tUpload = useTranslations('upload');
+  const tDetails = useTranslations('details');
+  const typeLabel = useTypeLabel();
+  const { toast } = useToast();
   const lib = useLibrary();
   const router = useRouter();
   const [draft, setDraft] = useState<DetailsDraft>(EMPTY);
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<PasteStage | null>(null);
+  const busy = stage !== null;
   const [error, setError] = useState<string | null>(null);
   const [sourceTypes, addSourceType] = useSourceTypes();
   const ready = !!draft.title.trim() && !!text.trim();
 
   const save = async () => {
-    setBusy(true);
+    setStage('making');
     setError(null);
     try {
       const input = draftToInput(draft, { csl: {} });
-      const metadata = Object.fromEntries(Object.entries(input.metadata).filter(([, v]) => v !== undefined));
-      const item = await getData().createItem({
-        kind: 'source',
-        type: input.type,
-        title: input.title,
-        csl: input.csl,
-        metadata,
-        contentSource: 'pasted',
-        body: text.replace(/\r\n?/g, '\n').trim() + '\n',
+      const { item, renameFailed } = await addPastedText(text.replace(/\r\n?/g, '\n').trim(), input, {
+        typeLabel: typeLabel({ type: input.type }),
+        textFolderName: tStorage('textFolder'),
+        onStage: setStage,
       });
       lib.upsertItem(item);
+      if (renameFailed) toast(tDetails('renameFailed'));
       onClose();
       router.push(`/item/${item.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setBusy(false);
+      const why = e instanceof DriveNotConnectedError ? tUpload('driveNotConnected') : e instanceof Error ? e.message : String(e);
+      setError(t('failed', { error: why }));
+      setStage(null);
     }
   };
 
@@ -71,7 +78,7 @@ export function PasteTextDialog({ onClose }: { onClose: () => void }) {
             title={ready ? undefined : t('needed')}
             className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[13.5px] text-paper hover:opacity-90 disabled:opacity-50"
           >
-            {busy && <Loader2 size={14} className="animate-spin" />} {t('save')}
+            {busy && <Loader2 size={14} className="animate-spin" />} {stage ? t(stage) : t('save')}
           </button>
         </>
       }
@@ -86,7 +93,7 @@ export function PasteTextDialog({ onClose }: { onClose: () => void }) {
           rows={12}
           className="min-h-[200px] w-full resize-y rounded-md border border-dust bg-surface px-3 py-2 font-body text-[14px] leading-relaxed outline-none placeholder:text-stone focus:border-accent2"
         />
-        <span className="text-[12px] text-stone">{t('readOnly')}</span>
+        <span className="text-[12px] text-stone">{t('asPdf')}</span>
       </label>
       {error && (
         <p role="alert" className="text-[13px] text-danger">

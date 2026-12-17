@@ -42,6 +42,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 ## Adding literature and sources
 
 - **+ Add → Bibliography** or **Source:** choose PDFs from your computer or from Google Drive (Google Docs too). For a source you can also **paste a text**.
+- **Paste a text** (an interview, field notes, a document): fill in its details and paste the text, and Qipu turns it into a **PDF** in your Qipu folder, named like your other PDFs. It is made on your own computer; the text is never sent anywhere. From then on it is a PDF like any other: highlight it, annotate it, search it, cite it with page numbers, download it annotated. The PDF has your title, author or interviewee alias and date at the top, numbered pages, and keeps your paragraphs and line breaks; Markdown such as `# heading`, `**bold**`, `*italics*`, lists (`- `) and quotes (`> `) is shown formatted. Texts pasted before this change stay as they were, in the text view.
 - When a PDF arrives, Qipu **reads it** in your browser or computer: the text of every page (so you can search it), and any DOI or ISBN in it.
 - **For bibliography only,** Qipu looks up the details from that DOI, ISBN or title and shows you a form to check them before saving. Check them: citations and file names are built from them.
 - Files are renamed `Surname_Year.pdf` in your folder.

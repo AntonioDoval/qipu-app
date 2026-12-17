@@ -1096,9 +1096,14 @@
     "title": "Colar texto como fonte",
     "text": "Texto",
     "placeholder": "Cole o texto aqui",
-    "readOnly": "Guardado como está, somente leitura, para ler e citar.",
+    "asPdf": "Salvo como PDF na sua pasta do Qipu, para destacar e anotar como qualquer PDF. Respeita Markdown: # títulos, **negrito**, *itálico*, listas e > citações.",
     "save": "Salvar",
-    "needed": "Falta o título ou o texto"
+    "needed": "Falta o título ou o texto",
+    "making": "Criando o PDF…",
+    "storing": "Salvando no Drive…",
+    "reading": "Lendo o PDF…",
+    "naming": "Dando nome ao arquivo…",
+    "failed": "Não foi possível salvar o PDF: {error}"
   },
   "download": {
     "download": "Baixar",

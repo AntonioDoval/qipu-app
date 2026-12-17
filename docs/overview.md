@@ -53,7 +53,7 @@ Everything in Qipu is an **item**, of one of three **kinds**:
 | **Source** | Your own research material: fieldnotes, interviews, archival documents, web pages, images | Built-in types (`interview`, `document`, `archival`, `webpage`, `image`) plus types you create ("Price list") |
 | **Note** | Your own writing | **Text** note (Markdown), **Matrix**, **Canvas** |
 
-- Bibliography and sources can have a **PDF** (in Drive), a **pasted text** (read-only), or nothing (a reference without a file).
+- Bibliography and sources can have a **PDF** (in Drive), a **pasted text** (read-only; only texts pasted before 2026-12-17, since then pasting makes a PDF), or nothing (a reference without a file).
 - Every item has its details in **CSL-JSON**: authors as `{family, given}` or `{literal}` (organizations, aliases), a date with its precision (year, month or day), container title, publisher, volume, pages, DOI, ISBN, URL, abstract, keywords… Sources use the same format, plus their own fields (interviewee alias, interviewer, place, language, length, date accessed).
 - **Citekey:** a stable short key for each Bibliography item and Source, `surnameyear` in lowercase without accents (`malinowski1922`, an interview with "Doña R." `donar2026`), with a letter when taken (`malinowski1922b`). Recalculated when the author or year changes; notes that cite the old key are rewritten.
 - **Comment:** each source and bibliography item has one general comment (plain text), stored as CSL's `annote` field, so it travels in CSL-JSON and BibTeX and is written into annotated PDFs.
@@ -108,7 +108,7 @@ The Qipu folder (name and place chosen the first time) holds:
 - the **PDFs**, renamed `Surname_Year.pdf` (`Alberti-Mayer_1974.pdf`, `Mayer_2002b.pdf`; sources `Title_Year.pdf`), never altered;
 - `textoplano/` (`plaintext/`): a **plain-text copy** of each PDF, with "— p. N —" marks;
 - `Notas/` (`Notes/`): every note as a **Markdown file** (title as file name, a small header with `qipu-id`, dates and projects); matrices as Markdown tables;
-- pasted texts as **Markdown files**, next to the PDFs;
+- pasted texts as **Markdown files**, next to the PDFs (texts pasted before 2026-12-17; newer ones are PDFs);
 - `Referencias/` (`References/`): one `@citekey.md` per reference or source with highlights, a comment or citing notes (details, the reference in the style, comment, highlights, notes);
 - `library.json`: the whole library as **CSL-JSON** (citekeys as ids), for Pandoc, Zotero and Obsidian;
 - `Exportaciones/` (`Exports/`): notes exported as **Google Docs**;
@@ -146,16 +146,16 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 
 ### 4.3 Adding to the library — **Built**
 - **+ Add** menu: **Note** (asks Text · Matrix · Canvas) · **Source** · **Bibliography** · **Library** (import).
-- **Source / Bibliography:** from this computer (drop or choose PDFs), from Google Drive (PDFs, and **Google Docs**, which Drive converts into PDFs), or, for sources, **Paste text** (kept read-only, opened in the text reader). PDFs can also be **dropped anywhere** on the screen.
+- **Source / Bibliography:** from this computer (drop or choose PDFs), from Google Drive (PDFs, and **Google Docs**, which Drive converts into PDFs), or, for sources, **Paste text**, which **becomes a PDF** (built 2026-12-17): made in the browser with an embedded open font (EB Garamond), A4, the source's type, title, authors or interviewee alias and date at the top, numbered pages, Markdown formatting kept; then stored, read and named like any uploaded PDF, so it can be highlighted, annotated, searched, cited and downloaded. Texts pasted before then stay as they were (text reader). PDFs can also be **dropped anywhere** on the screen.
 - **On every upload:** the PDF goes to Drive, the item is created, and the PDF is **read** in the browser: the text of each page (for search), whether it is scanned, DOIs / ISBNs / a likely title, its internal details and any annotations already in it. A plain-text copy is saved in Drive.
 - **Automatic details, Bibliography only:** DOI → CrossRef; ISBN → OpenLibrary, then Google Books; otherwise a title search in CrossRef; the PDF's own details always offered too. A form per file to check them; saving sets the citekey and renames the file in Drive.
 - **The same PDF twice** is caught (Drive's fingerprint): Qipu offers to open it, restore it from the trash, or add it anyway.
 - **Import a library:** **Paperpile JSON** (recommended: folders, tags, keywords, notes, stars, date added, and each PDF's Drive ID) or **BibTeX** from any manager (Qipu's own reader; no Zotero code). PDFs picked in Drive (copied without downloading) or from a computer folder. Matching reference ↔ PDF from the safest clue: Drive ID → file path → Paperpile-style file name → DOI or title inside the PDF. A **review** before saving (matched, unsure, references without PDF, PDFs without reference, already in the library). Folders become **projects**, labels become **tags**, Paperpile notes become comments, starred references get the tag **starred**. References are saved first; reading the PDFs continues in the background.
-- **Planned (first in the roadmap, §5):** add a reference by DOI / ISBN / URL, or by hand, from **+ Add → Bibliography**. **Planned (§5):** pasted text saved as a PDF. **Idea:** OCR for scanned PDFs.
+- **Planned (first in the roadmap, §5):** add a reference by DOI / ISBN / URL, or by hand, from **+ Add → Bibliography**. **Idea:** OCR for scanned PDFs.
 
 ### 4.4 Reader — **Built**
 - **PDF reader** based on pdf.js (only visible pages are drawn; selectable text). Zoom, fit width, printed page vs PDF page (click to set the numbering). Opened PDFs are kept in the browser's cache and cleared at sign-out. **Reopening a text returns to where you were** (built 2026-12-17): the PDF's page, or how far down a pasted text or Google Doc was scrolled, remembered per item in this browser (the last 300 texts); a link that points somewhere (a highlight, a searched word, a citation's page) wins.
-- **Text reader** for pasted texts and Google Docs: read-only, shown as a printed page, with word count and text size. **Planned (§5):** new pasted texts become PDFs instead, so they can be highlighted like any PDF.
+- **Text reader** for texts pasted before 2026-12-17 and older Google Docs sources: read-only, shown as a printed page, with word count and text size. New pasted texts are PDFs and open in the PDF reader (§4.3).
 - **Highlight:** select text → keys 1–5 or a color dot. **Continue** a highlight with another piece. **Shapes and pen** (square, circle, star, pen, eraser; stylus-ready), **Text** and **Comment** tools. ⌘Z undoes; every delete offers Undo.
 - **Clicking an annotation** (or its ⋯ in the Annotations list): color · tags · **Make note** · **Copy with citation** · a bin to delete.
 - **Make note:** from one annotation, or several ticked in the Annotations tab. The new note starts with the text's citation (`@mauss1925`, read as "Mauss (1925)"), then each quote with its citation `[@mauss1925, p. 17]`; it keeps the annotations it was made from, and opens in the note editor.
@@ -209,14 +209,13 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 ## 5. Roadmap
 
-**Recently done:** citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
+**Recently done:** **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
 
 **Future updates, in order** (decided 2026-12-17):
 
 *First:*
 1. **Cmd+K** to jump to any item (§4.2).
 2. **Add a reference by DOI, ISBN, URL or by hand:** **+ Add → Bibliography** opens a dialog with these ways in, next to choosing PDFs; the details are looked up (CrossRef, OpenLibrary, the page's citation tags) and shown in the usual details form to check before saving (§4.3).
-3. **Paste text becomes a PDF:** **+ Add → Source → Paste text** turns the pasted text into a PDF and saves it like any other PDF (in the Drive folder, read, searchable), so it can be highlighted, annotated, downloaded and used everywhere a PDF can. This replaces the text reader for new pasted texts and makes "highlighting pasted texts" unnecessary for them (what happens to pasted texts already in the library and to Google Docs sources is to be decided).
 
 *Later:*
 - **Graph view:** items and notes as a network of links, tags, projects and "made from".
@@ -252,9 +251,9 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind 3** (colors from `tokens.ts` as CSS variables, light and dark), **next-intl** (ES/EN/PT, switched in the browser).
 - **Supabase:** Postgres + sign-in + REST API (PostgREST) + database functions; **row-level security** on every table.
 - **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
-- **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations), **React Flow** (`@xyflow/react`, MIT: the canvas board, loaded only when a canvas opens).
+- **pdf.js** (show PDFs, read text and annotations), **pdf-lib** with **@pdf-lib/fontkit** (write annotated PDFs; turn pasted texts into PDFs with the embedded EB Garamond font, OFL, in `public/fonts/`), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations), **React Flow** (`@xyflow/react`, MIT: the canvas board, loaded only when a canvas opens).
 - **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production at **qipu.com.ar** (since 2026-12-16; DNS at Netlify, delegated from NIC Argentina).
-- **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `@xyflow/react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `pdfjs-dist`, `react`, `react-dom`.
+- **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `@xyflow/react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `@pdf-lib/fontkit`, `pdfjs-dist`, `react`, `react-dom`.
 
 ### 6.2 Folders (the important ones)
 ```
@@ -288,6 +287,7 @@ src/
     tags/, ui/, public/, i18n/
   messages/es.json, en.json, pt.json   every interface text
 public/csl/               bundled citation styles and locales (CC BY-SA)
+public/fonts/             EB Garamond (OFL), embedded in PDFs made from pasted texts
 supabase/migrations/      database changes, 001–016
 src/content/guide/        the user guide, one Markdown file per language
 supabase/tests/           SQL tests for the migrations

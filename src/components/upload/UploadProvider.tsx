@@ -136,7 +136,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [queue, setQueue] = useState<Upload[]>([]);
   const queueRef = useRef<Upload[]>([]);
   const [storage, setStorage] = useState<StorageLocation | null | undefined>(undefined);
-  const [setup, setSetup] = useState<{ pending: Incoming[]; kind?: UploadKind } | null>(null);
+  const [setup, setSetup] = useState<{ pending: Incoming[]; kind?: UploadKind; paste?: boolean } | null>(null);
   const [adding, setAdding] = useState<{ kind: UploadKind | null } | null>(null);
   const [pasting, setPasting] = useState(false);
   const [dropping, setDropping] = useState(false);
@@ -615,9 +615,12 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             setAdding(null);
             void uploadFromDrive(docs, adding.kind ?? undefined);
           }}
-          onPaste={() => {
+          onPaste={async () => {
             setAdding(null);
-            setPasting(true);
+            // A pasted text becomes a PDF in the Qipu folder: the first time, choose the folder first.
+            const location = storage === undefined ? await refreshStorage().catch(() => null) : storage;
+            if (location) setPasting(true);
+            else setSetup({ pending: [], kind: 'source', paste: true });
           }}
           onClose={() => setAdding(null)}
         />
@@ -637,9 +640,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           onCancel={() => setSetup(null)}
           onDone={(location) => {
             setStorage(location);
-            const { pending, kind } = setup;
+            const { pending, kind, paste } = setup;
             setSetup(null);
-            if (pending.length) begin(pending, kind);
+            if (paste) setPasting(true);
+            else if (pending.length) begin(pending, kind);
           }}
         />
       )}

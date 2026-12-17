@@ -42,6 +42,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 ## Agregar bibliografía y fuentes
 
 - **+ Agregar → Bibliografía** o **Fuente:** elegí PDF de tu computadora o de Google Drive (también Google Docs). Para una fuente también podés **pegar un texto**.
+- **Pegar un texto** (una entrevista, notas de campo, un documento): completá sus datos y pegá el texto, y Qipu lo convierte en un **PDF** en tu carpeta de Qipu, con el mismo tipo de nombre que tus otros PDF. Se arma en tu propia computadora; el texto no se manda a ningún lado. Desde ahí es un PDF como cualquier otro: lo podés resaltar, anotar, buscar, citar con número de página y descargar anotado. El PDF lleva arriba el título, el autor o el alias de la persona entrevistada y la fecha, tiene las páginas numeradas y respeta tus párrafos y saltos de línea; el Markdown, como `# título`, `**negrita**`, `*cursiva*`, listas (`- `) y citas (`> `), se ve con formato. Los textos que pegaste antes de este cambio quedan como estaban, en la vista de texto.
 - Cuando llega un PDF, Qipu **lo lee** en tu navegador o tu computadora: el texto de cada página (para poder buscarlo) y cualquier DOI o ISBN que tenga.
 - **Solo para la bibliografía,** Qipu busca los datos a partir de ese DOI, ISBN o título y te muestra un formulario para revisarlos antes de guardar. Revisalos: las citas y los nombres de archivo se arman con ellos.
 - Los archivos se renombran `Apellido_Año.pdf` en tu carpeta.
