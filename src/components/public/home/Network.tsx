@@ -2,11 +2,11 @@
 
 // The homepage's "canvas" (decided 2026-12-16, "show, don't tell"; it replaces the item-type cards
 // and "Who it's for"): sample items tied the way Qipu ties them (citations [@key], [[links]],
-// highlights and shared #tags), on a strip that slides sideways without end, so more and more
-// items keep arriving, already tied in. A run of notes forms the middle thread; books and articles
-// hang above it, sources from the field below. The strip is one tile repeated: the last note links
-// to the first one of the next tile, so the loop has no seam. It only moves while on screen; with
-// reduced motion it stands still.
+// highlights and shared #tags), scattered on a strip that slides sideways without end, so more and
+// more items keep arriving, already tied in. Books, sources and notes are mixed and loosely placed,
+// a little tilted, like a desk (2026-12-17: "more chaotic, not in rows"). The strip is one tile
+// repeated; a few lines run into the next tile, so the loop has no seam. It only moves while on
+// screen; with reduced motion it stands still.
 //
 // Everything is measured in em, so the whole strip scales with its font size (smaller on phones).
 
@@ -36,57 +36,55 @@ type EdgeKind = 'cite' | 'link' | 'highlight' | 'tag';
 
 /** Measured at a 14 px font; em() turns them into em. */
 const TILE = 1500;
-const HEIGHT = 470;
+const HEIGHT = 520;
 const CARD = 190;
-const ROWS = [80, 235, 390];
 /** Tiles side by side: one off screen to the left (so the loop has no seam) and enough to fill wide windows. */
 const COPIES = 4;
 const em = (v: number) => `${v / 14}em`;
 
-/** Five items a row, 300 apart; the middle row sits halfway between the others. */
-const NODES: { id: NodeId; kind: ItemKind; type: string; row: 0 | 1 | 2; col: number }[] = [
-  { id: 'arendt', kind: 'bibliography', type: 'book', row: 0, col: 0 },
-  { id: 'geertz', kind: 'bibliography', type: 'chapter', row: 0, col: 1 },
-  { id: 'federici', kind: 'bibliography', type: 'book', row: 0, col: 2 },
-  { id: 'bourdieu', kind: 'bibliography', type: 'book', row: 0, col: 3 },
-  { id: 'mauss', kind: 'bibliography', type: 'article-journal', row: 0, col: 4 },
-  { id: 'note', kind: 'note', type: 'note', row: 1, col: 0 },
-  { id: 'interview', kind: 'source', type: 'interview', row: 1, col: 1 },
-  { id: 'chapter', kind: 'note', type: 'note', row: 1, col: 2 },
-  { id: 'matrix', kind: 'note', type: 'matrix', row: 1, col: 3 },
-  { id: 'gift', kind: 'note', type: 'note', row: 1, col: 4 },
-  { id: 'fieldnotes', kind: 'source', type: 'document', row: 2, col: 0 },
-  { id: 'photo', kind: 'source', type: 'image', row: 2, col: 1 },
-  { id: 'archive', kind: 'source', type: 'archival', row: 2, col: 2 },
-  { id: 'web', kind: 'source', type: 'webpage', row: 2, col: 3 },
-  { id: 'interviewL', kind: 'source', type: 'interview', row: 2, col: 4 },
+/** Placed by hand so nothing overlaps, but with no rows or columns; `tilt` in degrees. */
+const NODES: { id: NodeId; kind: ItemKind; type: string; x: number; y: number; tilt: number }[] = [
+  { id: 'note', kind: 'note', type: 'note', x: 110, y: 210, tilt: -1.5 },
+  { id: 'arendt', kind: 'bibliography', type: 'book', x: 300, y: 70, tilt: 1.2 },
+  { id: 'interview', kind: 'source', type: 'interview', x: 330, y: 330, tilt: 2 },
+  { id: 'bourdieu', kind: 'bibliography', type: 'book', x: 440, y: 475, tilt: -2.2 },
+  { id: 'fieldnotes', kind: 'source', type: 'document', x: 560, y: 190, tilt: -0.8 },
+  { id: 'matrix', kind: 'note', type: 'matrix', x: 660, y: 400, tilt: 1.4 },
+  { id: 'geertz', kind: 'bibliography', type: 'chapter', x: 690, y: 60, tilt: -1.8 },
+  { id: 'chapter', kind: 'note', type: 'note', x: 850, y: 250, tilt: 0.9 },
+  { id: 'photo', kind: 'source', type: 'image', x: 930, y: 440, tilt: -2.5 },
+  { id: 'federici', kind: 'bibliography', type: 'book', x: 1020, y: 100, tilt: 2.1 },
+  { id: 'archive', kind: 'source', type: 'archival', x: 1130, y: 315, tilt: -1.2 },
+  { id: 'gift', kind: 'note', type: 'note', x: 1300, y: 200, tilt: 1.7 },
+  { id: 'mauss', kind: 'bibliography', type: 'article-journal', x: 1360, y: 55, tilt: -1 },
+  { id: 'web', kind: 'source', type: 'webpage', x: 1310, y: 430, tilt: 2.4 },
+  { id: 'interviewL', kind: 'source', type: 'interview', x: 1460, y: 320, tilt: -1.6 },
 ];
 
 const at = (id: NodeId, tile = 0): [number, number] => {
   const n = NODES.find((x) => x.id === id)!;
-  return [tile * TILE + 100 + n.col * 300 + (n.row === 1 ? 150 : 0), ROWS[n.row]];
+  return [tile * TILE + n.x, n.y];
 };
 
-/** How they are tied. `next` means b is in the following tile. Labels only where there is room (between rows). */
+/** How they are tied. `next` means b is in the following tile. Labels only where there is room. */
 const EDGES: { a: NodeId; b: NodeId; kind: EdgeKind; label?: string; next?: true }[] = [
-  // the thread of notes
-  { a: 'note', b: 'interview', kind: 'highlight' },
-  { a: 'interview', b: 'chapter', kind: 'highlight' },
-  { a: 'chapter', b: 'matrix', kind: 'link' },
-  { a: 'matrix', b: 'gift', kind: 'link' },
-  { a: 'gift', b: 'note', kind: 'link', next: true },
-  // literature above
   { a: 'arendt', b: 'note', kind: 'cite', label: '[@arendt1958, p. 7]' },
-  { a: 'geertz', b: 'note', kind: 'cite' },
-  { a: 'federici', b: 'chapter', kind: 'cite', label: '[@federici2004]' },
-  { a: 'bourdieu', b: 'chapter', kind: 'cite' },
-  { a: 'mauss', b: 'gift', kind: 'cite', label: '[@mauss1925, p. 81]' },
-  // the field below
+  { a: 'interview', b: 'note', kind: 'highlight' },
   { a: 'fieldnotes', b: 'note', kind: 'highlight' },
-  { a: 'photo', b: 'interview', kind: 'tag', label: 'tagPot' },
-  { a: 'archive', b: 'chapter', kind: 'highlight' },
-  { a: 'web', b: 'matrix', kind: 'highlight' },
+  { a: 'interview', b: 'matrix', kind: 'highlight' },
+  { a: 'fieldnotes', b: 'chapter', kind: 'highlight' },
+  { a: 'geertz', b: 'chapter', kind: 'cite', label: '[@geertz1973]' },
+  { a: 'bourdieu', b: 'chapter', kind: 'cite' },
+  { a: 'chapter', b: 'matrix', kind: 'link' },
+  { a: 'federici', b: 'chapter', kind: 'cite', label: '[@federici2004]' },
+  { a: 'chapter', b: 'gift', kind: 'link' },
+  { a: 'archive', b: 'gift', kind: 'highlight' },
+  { a: 'mauss', b: 'gift', kind: 'cite', label: '[@mauss1925, p. 81]' },
+  { a: 'web', b: 'gift', kind: 'highlight' },
+  { a: 'photo', b: 'web', kind: 'tag', label: 'tagPot' },
   { a: 'interviewL', b: 'gift', kind: 'tag', label: 'tagGift' },
+  { a: 'gift', b: 'note', kind: 'link', next: true },
+  { a: 'interviewL', b: 'note', kind: 'highlight', next: true },
 ];
 
 const YELLOW = HIGHLIGHT_DEFAULTS[0];
@@ -211,7 +209,11 @@ function Tile({ tile }: { tile: number }) {
       {NODES.map((n) => {
         const [x, y] = at(n.id, tile);
         return (
-          <span key={n.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: em(x), top: em(y), width: em(CARD) }}>
+          <span
+            key={n.id}
+            className="absolute"
+            style={{ left: em(x), top: em(y), width: em(CARD), transform: `translate(-50%, -50%) rotate(${n.tilt}deg)` }}
+          >
             <Card id={n.id} kind={n.kind} type={n.type} />
           </span>
         );
@@ -249,42 +251,6 @@ export function Network({ className = '' }: { className?: string }) {
           <Tile key={k} tile={k} />
         ))}
       </div>
-    </div>
-  );
-}
-
-/** What the lines mean, and the colour of each kind of item. */
-export function NetworkLegend() {
-  const t = useTranslations('home.net');
-  const tk = useTranslations('kinds');
-  const KINDS: ItemKind[] = ['bibliography', 'source', 'note'];
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[13px] text-sage">
-      {KINDS.map((k) => {
-        const Icon = ITEM_ICONS[k];
-        return (
-          <span key={k} className="flex items-center gap-1.5">
-            <Icon size={16} className={KIND_COLORS[k]} aria-hidden="true" />
-            {tk(k)}
-          </span>
-        );
-      })}
-      <span className="hidden h-4 w-px bg-dust sm:block" aria-hidden="true" />
-      {(['cite', 'link', 'highlight', 'tag'] as const).map((k) => (
-        <span key={k} className="flex items-center gap-2">
-          <svg width="26" height="8" aria-hidden="true">
-            <path
-              d="M1 4 H25"
-              className={EDGE_STYLE[k].className}
-              style={k === 'highlight' ? { stroke: YELLOW } : undefined}
-              strokeWidth={EDGE_STYLE[k].width}
-              strokeDasharray={EDGE_STYLE[k].dash}
-              strokeLinecap="round"
-            />
-          </svg>
-          {t(`legend.${k}`)}
-        </span>
-      ))}
     </div>
   );
 }

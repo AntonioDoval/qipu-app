@@ -802,18 +802,10 @@
       "write": "Escribí"
     },
     "net": {
-      "title": "Cada idea, atada a su fuente",
-      "lead": "Citas, enlaces, resaltados y etiquetas lo atan todo.",
-      "label": "Una biblioteca de ejemplo que no termina: notas enlazadas entre sí en un hilo; arriba, libros y artículos que esas notas citan; abajo, entrevistas, notas de campo, fotos y documentos de archivo cuyos pasajes resaltados llegan a las notas o comparten etiquetas.",
+      "label": "Una biblioteca de ejemplo que no termina: libros, artículos, entrevistas, notas de campo, fotos, documentos de archivo y notas, mezclados y atados entre sí por citas, enlaces, pasajes resaltados y etiquetas.",
       "quote": "Cocinar también es trabajo.",
       "tagPot": "olla",
       "tagGift": "reciprocidad",
-      "legend": {
-        "cite": "Cita",
-        "link": "Enlace",
-        "highlight": "Resaltado",
-        "tag": "Etiqueta"
-      },
       "arendt": {
         "title": "The Human Condition"
       },

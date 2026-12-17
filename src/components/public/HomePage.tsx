@@ -19,7 +19,7 @@ import { GoogleButton } from './home/GoogleButton';
 import { HeroShowcase } from './home/HeroShowcase';
 import { Khipu } from './home/Khipu';
 import { DEMO_COMPONENTS, DEMOS } from './home/Demos';
-import { Network, NetworkLegend } from './home/Network';
+import { Network } from './home/Network';
 
 const STEPS = ['save', 'read', 'annotate', 'analyse', 'write'] as const;
 
@@ -107,18 +107,9 @@ export function HomePage({ failed }: { failed?: boolean }) {
         />
       </section>
 
-      {/* ── Everything tied together: a still "canvas" of sample items ───── */}
-      <section aria-labelledby="qh-net" className="border-t border-sand py-14 md:py-20">
-        <div className="mx-auto flex max-w-[640px] flex-col gap-3 text-center">
-          <h2 id="qh-net" className="font-display text-[30px] font-medium leading-tight tracking-tight md:text-[38px]">
-            {t('net.title')}
-          </h2>
-          <p className="text-[15.5px] leading-relaxed text-sage">{t('net.lead')}</p>
-        </div>
-        <Network className="mt-10 md:mt-12" />
-        <div className="mt-8">
-          <NetworkLegend />
-        </div>
+      {/* ── Everything tied together: a sliding "canvas" of sample items ─── */}
+      <section className="border-t border-sand py-12 md:py-16">
+        <Network />
       </section>
 
       {/* ── Each part of the app, with a small picture of it ────────────── */}

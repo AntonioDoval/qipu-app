@@ -802,18 +802,10 @@
       "write": "Write"
     },
     "net": {
-      "title": "Every idea, tied to its source",
-      "lead": "Citations, links, highlights and tags tie it all together.",
-      "label": "An example library that never ends: notes linked to each other in a thread; above, the books and articles they cite; below, interviews, fieldnotes, photos and archival records whose highlighted passages reach the notes or share tags.",
+      "label": "An example library that never ends: books, articles, interviews, fieldnotes, photos, archival records and notes, mixed together and tied by citations, links, highlighted passages and tags.",
       "quote": "Cooking is work too.",
       "tagPot": "soup-pot",
       "tagGift": "reciprocity",
-      "legend": {
-        "cite": "Citation",
-        "link": "Link",
-        "highlight": "Highlight",
-        "tag": "Tag"
-      },
       "arendt": {
         "title": "The Human Condition"
       },
