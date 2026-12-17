@@ -36,6 +36,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Select** items with their boxes (Shift selects a range; the box at the top selects them all). The bar above the list acts on all of them at once; its buttons are icons, and their name shows when you hold the pointer over them: **Tag**, **Add to project**, **Export** (copy their references, download their files, with or without annotations, or a BibTeX file) and **Delete** (they go to the trash, after asking you twice). While nothing is selected the bar stays there, greyed out.
 - **The right panel** shows the details of what is selected: its information, comment, tags, keywords, projects and the notes that use it. Under the title, small icon buttons edit its details and download it (export, for a note); hold the pointer over one to see its name.
 - **The ⋯ menu** of each row edits its details, opens it or moves it to the trash.
+- **Moving around:** opening something replaces the list in the same place. **← Back** in the top bar returns to what you opened before, step by step (a note → the paper it cites → another note…); on the first item it says **← Library**. The **Qipu logo** always takes you to the library, which keeps your search, filters and selection.
 - **The trash** keeps what you delete until you empty it, and you can restore anything from it. Emptying it moves the files to your Drive's own trash, where they stay 30 days.
 
 ## Adding literature and sources
@@ -52,24 +53,25 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Name your colors** ("1 = key argument", "2 = disagreement"…) from *Edit colors*: they become a light way of coding what you read. Changing a color changes every highlight that uses it.
 - **Continue a highlight** on another line or page: it becomes one quote, joined with "(…)".
 - **Shapes and pen** (square, circle, star, freehand) and **comments** on the page are in the toolbar. **⌘Z** (Ctrl+Z) undoes.
-- **Click a highlight** to change its color, tag it, copy it with its citation, make a note from it or delete it.
+- **Click a highlight** (or its **⋯** in the *Annotations* tab) to change its color, tag it, copy it with its citation, make a note from it or delete it.
+- **Several highlights at once:** tick them in the *Annotations* tab (the box at the start of the bar ticks every one shown, after the search and color filter) and use the bar under the color filters: **Note**, **Tag** or **Delete**. Deleting highlights asks you once.
 - **Page numbers:** citations use the **printed** page ("p. 17"), not the PDF's page number. If they don’t match, click the page number in the reader and say which printed page the PDF starts on.
 - **The right panel** opens on *Info* (always the first tab, here and in notes, matrices and canvases); *Annotations* and *Search* are next to it.
-- **Highlights made elsewhere** (Acrobat, Preview, Zotero…) can be brought in from the *Info* tab.
+- **Highlights made elsewhere** (Acrobat, Preview, Zotero…) are found when you add the PDF: Qipu says how many there are and lets you choose their colors before bringing them in. The PDF itself is never changed.
 - **Download annotated PDF** gives you a copy with all your highlights as standard PDF annotations. The original is never touched.
 
 ## Notes
 
 - A note is **Markdown** that reads as formatted text: the symbols hide except on the line you are writing.
 - Type `#` to add a **tag** (`#andes/ayni`) and `[[` to **link** to another note. Renaming a note updates every link to it.
-- **Make a note from highlights:** tick them in the *Annotations* tab (or click one) and choose *Make note*: each quote arrives with its citation, linked to its place in the text.
+- **Make a note from highlights:** tick them in the *Annotations* tab and choose **Note**, or click one and choose *Make note*: each quote arrives with its citation, linked to its place in the text.
 - **Export** a note to **Word** or **Google Docs** (with citations and reference list), or download its Markdown.
 
 ## Citing while you write
 
-- Type `@` in a note (or use the @ button) and search by author, title or key. **Enter** inserts the citation; for a highlight, it inserts the quote with its citation. **Shift+Enter** inserts only the citation.
+- Type `@` in a note (or use the @ button) and search by author, title or key. **Enter** inserts the citation; for a highlight, it inserts the quote with its citation. **Shift+Enter** inserts the work's **full reference**, as in a reference list (handy for a syllabus or a reading list); for a highlight, it inserts only the citation.
 - Citations are written in Pandoc's standard form, `[@mauss1925, p. 81]`, so your `.md` files also work in Pandoc, Quarto, Zettlr and Obsidian. In Qipu they read in your style: "(Mauss, 1925, p. 81)".
-- Click a citation to see the full reference, change the page or open the text at that place.
+- Click a citation to see the full reference, change the page, open the text at that place, or change how it reads: **(Mauss, 1925)**, **Mauss (1925)**, **(1925)** or the **Full reference**. A full reference is saved as `[@mauss1925]{.full}`; other apps read it as an ordinary citation. When you export, it appears in full in the text, and the work is also in the reference list.
 - Choose your **citation style** in *Settings → Citations*: APA, Chicago, MLA, Harvard, AAA, or any other style as a `.csl` file. Citations follow the language you choose in *Settings → Language* (Spanish, English or Portuguese): “y”, “and” or “e”, “personal communication” and so on.
 
 ## Matrices
@@ -135,6 +137,10 @@ Online, you can move files to other folders inside Drive: Qipu finds them by an 
 - **Restore** brings back what is missing from a backup, without changing anything that is already there.
 - A backup is also how you will **move a library** between the online and the desktop version.
 
+## Settings
+
+Click your picture and name at the bottom of the left panel. Settings has: **Account** (sign out), **Language** (Español, English or Português), **Theme** (**Light**, **Dark** or **System**, which follows your computer; remembered on each device), **Sync** (your Drive folder and backups), **Citations** (your citation style), **Keyboard shortcuts**, and **Help and suggestions**.
+
 ## Keyboard shortcuts
 
 - **1–5:** highlight the selected text with that color.
@@ -142,6 +148,7 @@ Online, you can move files to other folders inside Drive: Qipu finds them by an 
 - **⌃⌘S** (Ctrl+Alt+S): show or hide the left panel.
 - **⌃⌘I** (Ctrl+Alt+I): show or hide the right panel.
 - **Enter** in the search box: search everything.
+- In the **@** search of a note: **Enter** inserts the citation, **Shift+Enter** the full reference.
 - **Escape:** close a window or menu.
 
 ## Good practices

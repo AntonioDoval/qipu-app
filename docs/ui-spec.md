@@ -26,7 +26,7 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 ### One view at a time, one browser window (decided 2026-11-26)
 - **Library** is the home: one list of **everything** (Bibliography, Sources and Notes).
 - **Opening** an item or note replaces the library in the same place: the **reader** for Bibliography and Sources (PDF or pasted text), the **note editor** for notes.
-- **Back to the library** with one click: **← Library** in the top bar, the Qipu logo, or the browser's back button.
+- **Back to the library** with one click: the Qipu logo (always), **← Library** in the top bar on the first item opened (it becomes **← Back** after that, see §2), or the browser's back button.
 - **The library keeps its state** when you come back: search, filters, sort, scroll position and selection.
 - **Selection bar** (decided 2026-12-17): always shown above the list, greyed out and saying "Nothing selected" while no box is ticked (the select-all box is in the list's header). Short, on one line, no wrapping: the count ("4 selected"), then icon-only buttons named on hover — **Tag**, **Add to project**, **Export** and **Delete** (red bin; moves to the trash after asking twice, with Undo) — then **Process N PDFs** (labelled, only when some PDFs are unread) and ✕ to clear the selection. **Export** opens a small panel: **Copy references** (in the citation style), **Download files** (as they are; plus **with annotations** when a PDF among them has any) and **Export BibTeX**. In the trash the bar offers **Restore**.
 - **Reopening a text returns to the page you were on.**
@@ -129,12 +129,12 @@ Trash
 | Tags | |
 | Has | Number of annotations, number of notes, PDF |
 
-- **Smart dates:** "14:32" (today) → "Yesterday" → "Mon" → "12 Mar" (this year) → "12 Mar 2024". Full timestamp on hover. Dates follow the ES/EN setting.
+- **Smart dates:** "14:32" (today) → "Yesterday" → "Mon" → "12 Mar" (this year) → "12 Mar 2024". Full timestamp on hover. Dates follow the language setting (es · en · pt).
 - Click a header to sort; click again to flip the order. A column picker shows/hides columns (remembered).
 - **Every badge is clickable:** tag → Library filtered by that tag; project → Library filtered by that project; item or note → opens it. In list rows, clicking a badge filters instead of selecting the row.
-- **Multi-select actions:** add tags, add to project, move to trash. **Add tag** and **Add to project** open a small search box over the existing ones, with **Create tag / project «…»** when nothing matches (decided 2026-12-08). For references (bibliography and sources; notes are left out):
+- **Multi-select actions** (the selection bar, §1): tag, add to project, **Export**, **Delete**. **Add tag** and **Add to project** open a small search box over the existing ones, with **Create tag / project «…»** when nothing matches (decided 2026-12-08). For references (bibliography and sources; notes are left out):
   - **Copy references** (built 2026-12-14): their entries in the chosen citation style, sorted the way the style sorts, ready to paste into a paper's reference list. Copied as plain text (one entry per line) and as HTML with italics and the style's hanging indent (Word, Google Docs). The message says how many were copied and how many the style leaves out of its reference list (e.g. interviews in APA, which are personal communications).
-  - export BibTeX / RIS
+  - **Export BibTeX** (in **Export**, built 2026-12-17). RIS: planned.
 - Right panel: details of the selected item.
 - **Empty library (first run):** a clear empty state: drop your first PDF, import from Paperpile / Zotero / BibTeX, or write a note.
 

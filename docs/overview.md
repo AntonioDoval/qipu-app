@@ -2,12 +2,13 @@
 
 > **What this document is.** The general explanation of Qipu: what it is, how it is organized, what each part of the app does, how it is built, and what is planned. It is written so that someone who has not seen the code (a tester, a collaborator, a new Claude session) can understand the whole app and discuss it.
 >
-> **Kept up to date:** every change that adds, changes or removes a feature updates this document in the same commit (rule in `CLAUDE.md`). Last full review: **2026-12-15**.
+> **Kept up to date:** every change that adds, changes or removes a feature updates this document in the same commit (rule in `CLAUDE.md`). Last full review: **2026-12-17**.
 >
 > **Status marks:** **Built** = in the app on `develop` (staging). **Planned** = decided and designed, not built yet. **Idea** = noted for later, not designed yet.
 >
 > **Other documents:**
 > - `docs/ui-spec.md`: the detailed rules for every screen, with the date of each decision. Where this overview and the spec differ, the spec wins.
+> - `src/content/guide/` (`en.md`, `es.md`, `pt.md`): the user guide, shown at `/guide`, for the people who use Qipu.
 > - `CLAUDE.md`: the working rules.
 > - `docs/setup-migrations.md`: how database changes are applied.
 > - Code: repository `AntonioDoval/qipu-app`, branch `develop`.
@@ -121,7 +122,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 ## 4. The app, part by part
 
 ### 4.1 The frame — **Built**
-- **One view at a time:** the Library is home; opening an item replaces it in the same place (reader for bibliography and sources, editor for notes). **← Library**, the logo or the browser's back button return, and the library keeps its search, filters, sort, scroll and selection. Every item has its own address (`/item/<id>`), so it can open in a new browser tab.
+- **One view at a time:** the Library is home; opening an item replaces it in the same place (reader for bibliography and sources, editor for notes). The logo (always), **← Library** (on the first item opened; **← Back** after that) or the browser's back button return, and the library keeps its search, filters, sort, scroll and selection. Every item has its own address (`/item/<id>`), so it can open in a new browser tab.
 - **Top bar:** left panel toggle, logo (always the library home), and while something is open **← Back** (to the item opened before, step by step; **← Library** on the first one), the item's type and short name; right panel toggle at the far right. Shortcuts ⌃⌘S / ⌃⌘I (Ctrl+Alt+S / I on Windows), by physical key so they work on Latin American keyboards.
 - **Left sidebar:** **Library** (with the count), **Projects** (tree with their items), **Tags** (colored badges, tree), **Trash**, and at the bottom your **Google picture and first name**, which open Settings.
 - **Drag and drop** (built 2026-12-17): a tag onto library rows tags them (all the checked rows, when the row is one of them); rows (or the checked ones) onto a tag or a project in the sidebar tag them or add them to it, **⌥ Option** moves them out of the project being shown; a project onto another nests it, a tag onto another nests it (`andes/ayni`), their section heading brings them back to the top; items onto **Trash** go to the trash (asked twice), items from the Trash onto **Library** come back. Each drop says what it did, with **Undo**. Buttons and menus still do all of it (touch screens can't drag).

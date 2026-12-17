@@ -36,6 +36,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - **Seleccioná** ítems con sus casillas (Shift selecciona un rango; la casilla de arriba los selecciona todos). La barra sobre la lista actúa sobre todos a la vez; sus botones son íconos y su nombre aparece cuando pasás el puntero por encima: **Etiquetar**, **Agregar a proyecto**, **Exportar** (copiar sus referencias, descargar sus archivos, con o sin anotaciones, o un archivo BibTeX) y **Eliminar** (van a la papelera, después de preguntarte dos veces). Mientras no hay nada seleccionado, la barra queda ahí, en gris.
 - **El panel derecho** muestra los datos de lo seleccionado: su información, comentario, etiquetas, palabras clave, proyectos y las notas que lo usan. Bajo el título, unos botones con ícono editan sus datos y lo descargan (lo exportan, si es una nota); pasá el puntero por encima para ver su nombre.
 - **El menú ⋯** de cada fila edita sus datos, lo abre o lo manda a la papelera.
+- **Moverte:** lo que abrís reemplaza a la lista en el mismo lugar. **← Atrás**, en la barra de arriba, vuelve a lo que abriste antes, paso a paso (una nota → el texto que cita → otra nota…); en el primer ítem dice **← Biblioteca**. El **logo de Qipu** siempre te lleva a la biblioteca, que conserva tu búsqueda, filtros y selección.
 - **La papelera** guarda lo que borrás hasta que la vaciás, y desde ahí podés restaurar cualquier cosa. Al vaciarla, los archivos van a la papelera de tu Drive, donde quedan 30 días.
 
 ## Agregar bibliografía y fuentes
@@ -52,24 +53,25 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - **Ponele nombre a tus colores** ("1 = argumento central", "2 = desacuerdo"…) desde *Editar colores*: se vuelven una manera liviana de codificar lo que leés. Cambiar un color cambia todos los resaltados que lo usan.
 - **Continuá un resaltado** en otra línea o página: queda como una sola cita, unida con "(…)".
 - **Formas y lápiz** (cuadrado, círculo, estrella, a mano alzada) y **comentarios** en la página están en la barra de herramientas. **⌘Z** (Ctrl+Z) deshace.
-- **Hacé clic en un resaltado** para cambiarle el color, etiquetarlo, copiarlo con su cita, hacer una nota con él o borrarlo.
+- **Hacé clic en un resaltado** (o en su **⋯** en la pestaña *Anotaciones*) para cambiarle el color, etiquetarlo, copiarlo con su cita, hacer una nota con él o borrarlo.
+- **Varios resaltados a la vez:** marcalos en la pestaña *Anotaciones* (la casilla al principio de la barra marca todos los que se ven, después de la búsqueda y el filtro de color) y usá la barra que está bajo los filtros de color: **Nota**, **Etiquetar** o **Eliminar**. Borrar resaltados te pregunta una sola vez.
 - **Números de página:** las citas usan la página **impresa** ("p. 17"), no el número de página del PDF. Si no coinciden, hacé clic en el número de página del lector e indicá en qué página impresa empieza el PDF.
 - **El panel derecho** se abre en *Info* (siempre la primera pestaña, acá y en notas, matrices y pizarras); al lado están *Anotaciones* y *Buscar*.
-- **Los resaltados hechos en otro lado** (Acrobat, Vista Previa, Zotero…) se pueden traer desde la pestaña *Info*.
+- **Los resaltados hechos en otro lado** (Acrobat, Vista Previa, Zotero…) se encuentran cuando agregás el PDF: Qipu te dice cuántos hay y te deja elegir sus colores antes de traerlos. El PDF en sí nunca cambia.
 - **Descargar PDF anotado** te da una copia con todos tus resaltados como anotaciones PDF estándar. El original nunca se toca.
 
 ## Notas
 
 - Una nota es **Markdown** que se lee como texto con formato: los símbolos se esconden salvo en la línea que estás escribiendo.
 - Escribí `#` para agregar una **etiqueta** (`#andes/ayni`) y `[[` para **enlazar** otra nota. Si renombrás una nota, se actualizan todos los enlaces a ella.
-- **Hacer una nota con resaltados:** marcalos en la pestaña *Anotaciones* (o hacé clic en uno) y elegí *Hacer nota*: cada cita llega con su referencia, enlazada a su lugar en el texto.
+- **Hacer una nota con resaltados:** marcalos en la pestaña *Anotaciones* y elegí **Nota**, o hacé clic en uno y elegí *Hacer nota*: cada cita llega con su referencia, enlazada a su lugar en el texto.
 - **Exportá** una nota a **Word** o **Google Docs** (con citas y lista de referencias), o descargá su Markdown.
 
 ## Citar mientras escribís
 
-- Escribí `@` en una nota (o usá el botón @) y buscá por autor, título o clave. **Enter** inserta la cita; para un resaltado, inserta la cita textual con su referencia. **Shift+Enter** inserta solo la cita.
+- Escribí `@` en una nota (o usá el botón @) y buscá por autor, título o clave. **Enter** inserta la cita; para un resaltado, inserta la cita textual con su referencia. **Shift+Enter** inserta la **referencia completa** de la obra, como en una lista de referencias (útil para un programa de materia o una lista de lecturas); para un resaltado, inserta solo la cita.
 - Las citas se escriben en la forma estándar de Pandoc, `[@mauss1925, p. 81]`, así tus archivos `.md` también funcionan en Pandoc, Quarto, Zettlr y Obsidian. En Qipu se leen en tu estilo: "(Mauss, 1925, p. 81)".
-- Hacé clic en una cita para ver la referencia completa, cambiar la página o abrir el texto en ese lugar.
+- Hacé clic en una cita para ver la referencia completa, cambiar la página, abrir el texto en ese lugar o cambiar cómo se lee: **(Mauss, 1925)**, **Mauss (1925)**, **(1925)** o la **Referencia completa**. Una referencia completa se guarda como `[@mauss1925]{.full}`; otras apps la leen como una cita común. Al exportar, aparece completa en el texto, y la obra también va en la lista de referencias.
 - Elegí tu **estilo de citas** en *Configuración → Citas*: APA, Chicago, MLA, Harvard, AAA, o cualquier otro estilo como archivo `.csl`. Las citas siguen el idioma que elijas en *Configuración → Idioma* (español, inglés o portugués): “y”, “and” o “e”, “comunicación personal”, etc.
 
 ## Matrices
@@ -135,6 +137,10 @@ Online, podés mover archivos a otras carpetas dentro de Drive: Qipu los encuent
 - **Restaurar** trae lo que falta desde una copia, sin cambiar nada de lo que ya está.
 - Una copia de seguridad también es la manera de **mudar una biblioteca** entre la versión online y la de escritorio.
 
+## Configuración
+
+Hacé clic en tu foto y tu nombre, abajo en el panel izquierdo. La configuración tiene: **Cuenta** (cerrar sesión), **Idioma** (Español, English o Português), **Tema** (**Claro**, **Oscuro** o **Sistema**, que sigue a tu computadora; se recuerda en cada dispositivo), **Sincronización** (tu carpeta de Drive y las copias de seguridad), **Citas** (tu estilo de citas), **Atajos de teclado** y **Ayuda y sugerencias**.
+
 ## Atajos de teclado
 
 - **1–5:** resaltar el texto seleccionado con ese color.
@@ -142,6 +148,7 @@ Online, podés mover archivos a otras carpetas dentro de Drive: Qipu los encuent
 - **⌃⌘S** (Ctrl+Alt+S): mostrar u ocultar el panel izquierdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar u ocultar el panel derecho.
 - **Enter** en el buscador: buscar en todo.
+- En la búsqueda **@** de una nota: **Enter** inserta la cita, **Shift+Enter** la referencia completa.
 - **Escape:** cerrar una ventana o un menú.
 
 ## Buenas prácticas
