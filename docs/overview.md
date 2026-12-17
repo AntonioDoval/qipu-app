@@ -137,7 +137,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Search:** typing filters by title and author at once, with suggestions of matching tags and projects. **Enter** searches **everything**: annotations, notes, pasted texts and the **text of every PDF page**. Each item then lists its **passages** below it (annotations first, then text, "+ N more"); clicking one opens the reader right there with the word marked. Search words: whole words, accents and capitals ignored; `;` for alternatives, `"exact phrase"`, `deud*`, `-leave out`.
 - **Filter panel:** *Sources · where to look* (kinds and their types, project, with the tag, without the tags, years, has PDF / annotations: any · with · without) and *Passages · what to show* (only annotations, annotation tags, colors, types). Every active filter shows as a removable badge.
 - **Create matrix from this search** / **Add as a matrix column** while searching.
-- **Selection** (checkboxes, Shift for ranges): tag, add to project, import annotations from the PDFs, process PDFs, **Copy references** (in the citation style, with italics and hanging indent for Word and Docs), **Download** (files, or PDFs with their annotations written in; several as a .zip), **Export BibTeX**, trash / restore.
+- **Selection** (checkboxes, Shift for ranges) and a **selection bar** that is always there, greyed out when nothing is ticked: icon buttons for tag, add to project, **Export** (a panel with **Copy references** in the citation style, with italics and hanging indent for Word and Docs; **Download** files, or PDFs with their annotations written in, several as a .zip; **Export BibTeX**) and **Delete** (to the trash, asks twice); process PDFs; restore in the trash.
 - **Row menu ⋯:** edit details, open, process, trash.
 - **Details panel:** details, comment, content (PDF with N pages / scanned / not read yet), tags, keywords, projects, notes on this text, Open in Drive, dates.
 - **Trash:** restore, **Empty trash** (files go to Drive's own trash, recoverable there for 30 days), Open the Trash folder in Drive.
@@ -158,7 +158,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Highlight:** select text → keys 1–5 or a color dot. **Continue** a highlight with another piece. **Shapes and pen** (square, circle, star, pen, eraser; stylus-ready), **Text** and **Comment** tools. ⌘Z undoes; every delete offers Undo.
 - **Clicking an annotation** (or its ⋯ in the Annotations list): color · tags · **Make note** · **Copy with citation** · a bin to delete.
 - **Make note:** from one annotation, or several ticked in the Annotations tab. The new note starts with the text's citation (`@mauss1925`, read as "Mauss (1925)"), then each quote with its citation `[@mauss1925, p. 17]`; it keeps the annotations it was made from, and opens in the note editor.
-- **Right panel tabs:** **Info** (details, comment, tags, projects, links, notes on this text, + New note, Import annotations from the PDF) · **Annotations** (list in reading order, filter by color, search, ⋯ on each for the same card as in the text, tick several → note, tag or delete, or tick all with one box, from a bar under the search and color filters that is always there; the tabs, search, filters and bar stay on top while the list scrolls) · **Search** (every match, grouped by page).
+- **Right panel tabs:** **Info** (details, comment, tags, projects, links, notes on this text, + New note; Edit details and Download / Export as icon buttons) · **Annotations** (list in reading order, filter by color, search, ⋯ on each for the same card as in the text, tick several → note, tag or delete, or tick all with one box, from a bar under the search and color filters that is always there; the tabs, search, filters and bar stay on top while the list scrolls) · **Search** (every match, grouped by page).
 - **Download annotated PDF:** a copy with standard, editable PDF annotations in their exact colors (color names as subjects, comments as notes, the item comment as a sticky note on page 1). The original is never touched.
 - A reference without a PDF opens its details. A scanned PDF without text is marked: shapes and pen work, highlighting and search don't.
 
@@ -211,6 +211,8 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 **Now / next (the writing side):**
 1. ~~Citing while writing and exporting a note~~ (§3.7), done 2026-12-15.
 2. **Canvases** (§4.7): steps 1 (text cards and arrows), 2 (item and highlight cards) and 3 (groups, colors, web links) built 2026-12-17, then simpler cards and a new-card dialog; next, a canvas from the reader's highlights.
+
+**To decide (reminder, 2026-12-17):** how to import annotations already inside a PDF for items that are already in the library. The *Import annotations* buttons were removed from the selection bar and the Info panel; importing on upload, on import and on **Process** still works.
 
 **Before real research data goes in (must-do):**
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.

@@ -613,14 +613,14 @@
   },
   "batch": {
     "toolbar": "Ações sobre a seleção",
-    "selected": "{count} selecionados",
+    "selected": "{count, plural, one {# selecionado} other {# selecionados}}",
     "restore": "Restaurar",
     "tag": "Tag",
     "project": "Adicionar a um projeto",
     "noProjects": "Ainda não há projetos.",
     "process": "Processar {count, plural, one {# PDF} other {# PDFs}}",
     "exportBibtex": "Exportar BibTeX",
-    "trash": "Mover para a lixeira",
+    "trash": "Excluir",
     "clear": "Limpar a seleção",
     "tagged": "“{tag}” adicionada a {count, plural, one {# item} other {# itens}}",
     "addedToProject": "{count, plural, one {# item adicionado} other {# itens adicionados}} a “{project}”",
@@ -636,7 +636,12 @@
     "referencesCopied": "{count, plural, one {# referência copiada} other {# referências copiadas}} ({style}). Cole no seu texto.",
     "referencesCopiedSome": "{count, plural, one {# referência copiada} other {# referências copiadas}} ({style}); {left, plural, one {# não faz} other {# não fazem}} parte da lista de referências deste estilo (por exemplo, entrevistas na APA).",
     "referencesFailed": "O Qipu não conseguiu escrever estas referências no seu estilo de citação.",
-    "yourStyle": "seu estilo"
+    "yourStyle": "seu estilo",
+    "export": "Exportar",
+    "copyReferencesHint": "No seu estilo de citação, prontas para colar em um texto.",
+    "downloadFiles": "Baixar arquivos",
+    "bibtexHint": "Um arquivo .bib para outros gerenciadores de referências.",
+    "nothingSelected": "Nada selecionado"
   },
   "tagMenu": {
     "menu": "Opções para “{tag}”",
@@ -1192,8 +1197,6 @@
     "chooseAndImport": "Escolher cores e importar",
     "imported": "{count, plural, =0 {Nenhuma anotação nova} one {# anotação importada} other {# anotações importadas}}",
     "skipped": "{count, plural, one {# outra (carimbo, linha…) não é trazida} other {# outras (carimbos, linhas…) não são trazidas}}",
-    "importAction": "Importar anotações do PDF",
-    "importBatch": "Importar anotações ({count, plural, one {# PDF} other {# PDFs}})",
     "readingForAnnotations": "Anotações dos PDFs",
     "batchAnnotations": "{count, plural, one {# anotação trazida dos PDFs} other {# anotações trazidas dos PDFs}}",
     "needsMigration": "Não foi possível salvá-las: o banco de dados precisa ser atualizado (migração 009)."

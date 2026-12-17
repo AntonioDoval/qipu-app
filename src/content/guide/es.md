@@ -33,8 +33,8 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 ## Tu biblioteca
 
 - **La lista** muestra todo junto. Elegí las columnas, hacé clic en el título de una columna para ordenar, y hacé clic en cualquier etiqueta, proyecto o ítem para filtrar por él o abrirlo.
-- **Seleccioná** ítems con sus casillas (Shift selecciona un rango) para etiquetarlos, sumarlos a un proyecto, copiar sus referencias, descargarlos o mandarlos a la papelera, todos a la vez.
-- **El panel derecho** muestra los datos de lo seleccionado: su información, comentario, etiquetas, palabras clave, proyectos y las notas que lo usan.
+- **Seleccioná** ítems con sus casillas (Shift selecciona un rango; la casilla de arriba los selecciona todos). La barra sobre la lista actúa sobre todos a la vez; sus botones son íconos y su nombre aparece cuando pasás el puntero por encima: **Etiquetar**, **Agregar a proyecto**, **Exportar** (copiar sus referencias, descargar sus archivos, con o sin anotaciones, o un archivo BibTeX) y **Eliminar** (van a la papelera, después de preguntarte dos veces). Mientras no hay nada seleccionado, la barra queda ahí, en gris.
+- **El panel derecho** muestra los datos de lo seleccionado: su información, comentario, etiquetas, palabras clave, proyectos y las notas que lo usan. Bajo el título, unos botones con ícono editan sus datos y lo descargan (lo exportan, si es una nota); pasá el puntero por encima para ver su nombre.
 - **El menú ⋯** de cada fila edita sus datos, lo abre o lo manda a la papelera.
 - **La papelera** guarda lo que borrás hasta que la vaciás, y desde ahí podés restaurar cualquier cosa. Al vaciarla, los archivos van a la papelera de tu Drive, donde quedan 30 días.
 

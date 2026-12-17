@@ -1,6 +1,6 @@
 'use client';
 
-// Download button (selection bar, Info panel). When a PDF among the items has annotations or a
+// Download button in the Info panel (icon only, named on hover). When a PDF among the items has annotations or a
 // comment, it asks: the original files, or with the annotations written in.
 
 import { useTranslations } from 'next-intl';
@@ -17,14 +17,21 @@ export function DownloadButton({ items, className, align = 'left' }: { items: It
 
   if (!annotatable(items).length) {
     return (
-      <button type="button" disabled={busy || count === 0} onClick={() => void run(items, false)} title={count ? undefined : t('nothing')} className={className}>
-        {icon} {t('download')}
+      <button
+        type="button"
+        disabled={busy || count === 0}
+        onClick={() => void run(items, false)}
+        aria-label={t('download')}
+        title={count ? t('download') : t('nothing')}
+        className={className}
+      >
+        {icon}
       </button>
     );
   }
   const option = 'flex w-full flex-col items-start rounded-md px-2.5 py-1.5 text-left hover:bg-sand';
   return (
-    <Popover button={() => <>{icon} {t('download')}</>} buttonClassName={className} panelClassName="w-72 p-1" align={align}>
+    <Popover button={() => icon} buttonLabel={t('download')} title={t('download')} buttonClassName={className} panelClassName="w-72 p-1" align={align}>
       {(close) => (
         <div className="flex flex-col">
           <button
