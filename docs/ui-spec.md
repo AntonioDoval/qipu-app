@@ -366,7 +366,7 @@ searches:
    - **Step A, search: built 2026-12-13** (A above; migration 011).
    - **Step B, matrices: built 2026-12-13** (C above): columns become searches (a tag column is a search with that tag); the right panel becomes **Filters** like the library's (Sources only, plus one matrix-wide switch **Annotations only · Annotations + text**); the Setup tab and cell filters go; cells get text passages too, annotations first, with **+ N more**; an empty row says **No matches in this item**; old matrices are converted on opening.
 4. Canvases. **Step 1 built 2026-12-17** (D: text cards, arrows with labels, `.canvas` file). **Step 2 built 2026-12-17** (D: item and highlight cards from the Add tab, On canvases in Info). **Step 3 built 2026-12-17** (D: groups, colors, web links). **Simpler cards built 2026-12-17** (D: short item cards in their kind's color, whole quotes on highlight cards, the new-card dialog, free text). Next: a canvas from the reader's highlights.
-Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§11), charts.
+Later: freezing matrices, highlighting Docs (pasted texts will become PDFs instead, see the overview's roadmap), the graph view (§11), charts.
 
 ---
 

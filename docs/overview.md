@@ -131,7 +131,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Settings** (a window since 2026-12-16; menu on the left, section on the right; always opens on Account): **Account** (picture, name, email, sign out; *Download the desktop version*, available soon) · **Language** · **Theme** (Light · Dark · System, with a small preview of the app) · **Sync** (Google Drive, backups, and *Testing → Clear all data*, only for this testing stage) · **Citations** · **Keyboard shortcuts** · **Help and suggestions** (built 2026-12-17: *Open the user guide*, and a form to send a comment or suggestion with an optional name and email, which the developer reads at `/admin`).
 - **Dialogs** (2026-12-17): every dialog has a **×** in its top-right corner, besides Escape and a click outside.
 - **Dark theme** (built 2026-12-16): Settings → Theme, **Light · Dark · System** (the default; follows the computer and changes live when it switches). Remembered on each device (in the browser), set before the page appears so it never flashes the wrong theme. PDF pages and pasted-text pages stay white, like paper; everything around them goes dark.
-- **Planned:** Cmd+K to jump to any item.
+- **Planned (first in the roadmap, §5):** Cmd+K to jump to any item.
 
 ### 4.2 Library — **Built**
 - **One list of everything** (bibliography, sources, notes). Columns you choose: kind and type, title, authors, year, created, modified, tags, "has" (annotations, notes, PDF read or not). Smart dates ("14:32", "Yesterday", "12 Mar"). Click a header to sort. Row density adjustable. Every badge is clickable (tag or project → filter; item → open).
@@ -151,11 +151,11 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Automatic details, Bibliography only:** DOI → CrossRef; ISBN → OpenLibrary, then Google Books; otherwise a title search in CrossRef; the PDF's own details always offered too. A form per file to check them; saving sets the citekey and renames the file in Drive.
 - **The same PDF twice** is caught (Drive's fingerprint): Qipu offers to open it, restore it from the trash, or add it anyway.
 - **Import a library:** **Paperpile JSON** (recommended: folders, tags, keywords, notes, stars, date added, and each PDF's Drive ID) or **BibTeX** from any manager (Qipu's own reader; no Zotero code). PDFs picked in Drive (copied without downloading) or from a computer folder. Matching reference ↔ PDF from the safest clue: Drive ID → file path → Paperpile-style file name → DOI or title inside the PDF. A **review** before saving (matched, unsure, references without PDF, PDFs without reference, already in the library). Folders become **projects**, labels become **tags**, Paperpile notes become comments, starred references get the tag **starred**. References are saved first; reading the PDFs continues in the background.
-- **Planned:** add a reference by DOI / ISBN / link, or by hand. **Idea:** OCR for scanned PDFs.
+- **Planned (first in the roadmap, §5):** add a reference by DOI / ISBN / URL, or by hand, from **+ Add → Bibliography**. **Planned (§5):** pasted text saved as a PDF. **Idea:** OCR for scanned PDFs.
 
 ### 4.4 Reader — **Built**
 - **PDF reader** based on pdf.js (only visible pages are drawn; selectable text). Zoom, fit width, printed page vs PDF page (click to set the numbering). Opened PDFs are kept in the browser's cache and cleared at sign-out. **Reopening a text returns to where you were** (built 2026-12-17): the PDF's page, or how far down a pasted text or Google Doc was scrolled, remembered per item in this browser (the last 300 texts); a link that points somewhere (a highlight, a searched word, a citation's page) wins.
-- **Text reader** for pasted texts and Google Docs: read-only, shown as a printed page, with word count and text size. **Planned:** highlighting pasted texts.
+- **Text reader** for pasted texts and Google Docs: read-only, shown as a printed page, with word count and text size. **Planned (§5):** new pasted texts become PDFs instead, so they can be highlighted like any PDF.
 - **Highlight:** select text → keys 1–5 or a color dot. **Continue** a highlight with another piece. **Shapes and pen** (square, circle, star, pen, eraser; stylus-ready), **Text** and **Comment** tools. ⌘Z undoes; every delete offers Undo.
 - **Clicking an annotation** (or its ⋯ in the Annotations list): color · tags · **Make note** · **Copy with citation** · a bin to delete.
 - **Make note:** from one annotation, or several ticked in the Annotations tab. The new note starts with the text's citation (`@mauss1925`, read as "Mauss (1925)"), then each quote with its citation `[@mauss1925, p. 17]`; it keeps the annotations it was made from, and opens in the note editor.
@@ -209,9 +209,24 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 ## 5. Roadmap
 
-**Now / next (the writing side):**
-1. ~~Citing while writing and exporting a note~~ (§3.7), done 2026-12-15.
-2. **Canvases** (§4.7): steps 1 (text cards and arrows), 2 (item and highlight cards) and 3 (groups, colors, web links) built 2026-12-17, then simpler cards and a new-card dialog; next, a canvas from the reader's highlights.
+**Recently done:** citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
+
+**Future updates, in order** (decided 2026-12-17):
+
+*First:*
+1. **Cmd+K** to jump to any item (§4.2).
+2. **Add a reference by DOI, ISBN, URL or by hand:** **+ Add → Bibliography** opens a dialog with these ways in, next to choosing PDFs; the details are looked up (CrossRef, OpenLibrary, the page's citation tags) and shown in the usual details form to check before saving (§4.3).
+3. **Paste text becomes a PDF:** **+ Add → Source → Paste text** turns the pasted text into a PDF and saves it like any other PDF (in the Drive folder, read, searchable), so it can be highlighted, annotated, downloaded and used everywhere a PDF can. This replaces the text reader for new pasted texts and makes "highlighting pasted texts" unnecessary for them (what happens to pasted texts already in the library and to Google Docs sources is to be decided).
+
+*Later:*
+- **Graph view:** items and notes as a network of links, tags, projects and "made from".
+- **New kinds of sources** in the library: **images**, **web pages** and **social media posts**.
+- **Publish the Google app** and set up the **separate staging database** (the two must-dos below).
+
+*Even later:*
+- **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators).
+- **Desktop version** (below).
+- **Mobile and tablet** adjustments (the highlight color dots are the touch path).
 
 **To decide (reminder, 2026-12-17):** how to import annotations already inside a PDF for items that are already in the library. The *Import annotations* buttons were removed from the selection bar and the Info panel; importing on upload, on import and on **Process** still works.
 
@@ -224,11 +239,10 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - Works with **local files** and a local database, offline, with no Google Drive needed. **Windows is needed**; Mac too. Only for the developer and tester friends at first (no Apple developer account yet).
 - Not a separate project: the same browser code inside a desktop wrapper (Electron is the current lean; the spec once mentioned Tauri), with a third version of the data layer (local database + local folder). Rough estimate: 4–7 weeks of sessions. Comes after the core is finished.
 
-**Ideas for later:**
+**Other ideas, not scheduled:**
 - **Quote library:** every quote, searchable, to insert into notes and build analysis tables or charts (partly done through search and matrices).
-- **Graph view:** items and notes as a network of links, tags, projects and "made from".
-- **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators).
-- OCR, automatic keywords, tablet version (the highlight color dots are the touch path), images / audio / video items.
+- OCR, automatic keywords, audio / video items, a **Check files** pass, two-way sync with the Markdown files.
+- Smaller planned items are marked **Planned** in §4 (version history screen, freezing a matrix, dragging an item into a note…).
 
 ---
 
