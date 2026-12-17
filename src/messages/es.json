@@ -796,10 +796,10 @@
     "processTitle": "Todo el proceso, en un solo hilo",
     "steps": {
       "save": "Guardá",
-      "read": "Leé",
-      "annotate": "Anotá",
+      "read": "Leé y anotá",
       "analyse": "Analizá",
-      "write": "Escribí"
+      "write": "Escribí",
+      "keep": "Conservá"
     },
     "net": {
       "label": "Una biblioteca de ejemplo que no termina: libros, artículos, entrevistas, notas de campo, fotos, documentos de archivo y notas, mezclados y atados entre sí por citas, enlaces, pasajes resaltados y etiquetas.",

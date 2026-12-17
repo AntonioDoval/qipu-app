@@ -2,10 +2,10 @@
 
 // The homepage, seen before signing in (redesigned 2026-12-16): the name big, "Atando ideas", what
 // Qipu is, Continue with Google, and a shiny tilted window going through Qipu's screens on its own;
-// then the process as a khipu that ties itself, a "canvas" of sample items tied by citations, links,
-// highlights and tags, a still picture of each screen, the tools it works with, the desktop version
-// (coming), and the origin of the name. The top window and the canvas move on their own; the khipu
-// ties itself once when it comes on screen; the rest stays still (decided 2026-12-16).
+// then a "canvas" of mixed sample items, tied by citations, links, highlights and tags, sliding by
+// without end; then the process on one thread, told while scrolling, with a still picture of each
+// part of Qipu (2026-12-17); the tools it works with, the desktop version (coming), and the origin
+// of the name. Only the top window and the canvas move on their own.
 // Sign in with Google only (decided 2026-11-25): Qipu keeps PDFs in the user's Google Drive.
 // Google also reads this page when the app is published: it must say what Qipu does and link to
 // the privacy policy (the footer does).
@@ -17,11 +17,8 @@ import { signInWithGoogle } from '@/lib/google/driveAuth';
 import { PublicFrame } from './PublicFrame';
 import { GoogleButton } from './home/GoogleButton';
 import { HeroShowcase } from './home/HeroShowcase';
-import { Khipu } from './home/Khipu';
-import { DEMO_COMPONENTS, DEMOS } from './home/Demos';
 import { Network } from './home/Network';
-
-const STEPS = ['save', 'read', 'annotate', 'analyse', 'write'] as const;
+import { ProcessStory } from './home/ProcessStory';
 
 /** The tools Qipu works with, as it does today (docs/overview.md): names, not logos. */
 const TOOLS = ['zotero', 'paperpile', 'drive', 'docs', 'word', 'obsidian', 'pdf', 'csl'] as const;
@@ -94,44 +91,18 @@ export function HomePage({ failed }: { failed?: boolean }) {
         </div>
       </section>
 
-      {/* ── The process, hanging from a khipu ────────────────────────────── */}
-      <section aria-labelledby="qh-process" className="border-t border-sand py-14 md:py-20">
-        <Khipu
-          heading={
-            <h2 id="qh-process" className="text-center font-display text-[30px] font-medium leading-tight tracking-tight md:text-[38px]">
-              {t('processTitle')}
-            </h2>
-          }
-          labels={STEPS.map((s) => t(`steps.${s}`))}
-          className="mx-auto w-full max-w-[720px]"
-        />
-      </section>
-
       {/* ── Everything tied together: a sliding "canvas" of sample items ─── */}
       <section className="border-t border-sand py-12 md:py-16">
         <Network />
       </section>
 
-      {/* ── Each part of the app, with a small picture of it ────────────── */}
-      {DEMOS.map((key, i) => {
-        const Demo = DEMO_COMPONENTS[key];
-        return (
-          <section key={key} aria-labelledby={`qh-${key}`} className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 border-t border-sand py-14 md:grid-cols-2 md:gap-16 md:py-20">
-            <div className={`flex flex-col gap-3 ${i % 2 ? 'md:order-last' : ''}`}>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-stone">
-                {String(i + 1).padStart(2, '0')} · {t(`show.${key}Eyebrow`)}
-              </p>
-              <h2 id={`qh-${key}`} className="font-display text-[28px] font-medium leading-tight tracking-tight md:text-[34px]">
-                {t(`show.${key}Title`)}
-              </h2>
-              <p className="text-[15.5px] leading-relaxed text-sage">{t(`show.${key}Text`)}</p>
-            </div>
-            <div className={`w-full max-w-[460px] ${i % 2 ? 'md:justify-self-start' : 'md:justify-self-end'}`}>
-              <Demo />
-            </div>
-          </section>
-        );
-      })}
+      {/* ── The process on one thread, told while scrolling ─────────────── */}
+      <section aria-labelledby="qh-process" className="border-t border-sand py-14 md:py-20">
+        <h2 id="qh-process" className="text-center font-display text-[30px] font-medium leading-tight tracking-tight md:text-[38px]">
+          {t('processTitle')}
+        </h2>
+        <ProcessStory />
+      </section>
 
       {/* ── Works with other tools ─────────────────────────────────────── */}
       <section aria-labelledby="qh-tools" className="border-t border-sand py-14 md:py-20">
@@ -175,7 +146,10 @@ export function HomePage({ failed }: { failed?: boolean }) {
       </section>
 
       {/* ── The name ─────────────────────────────────────────────────────── */}
-      <section aria-labelledby="qh-name" className="grid gap-6 border-t border-sand py-14 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-14 md:py-20">
+      <section
+        aria-labelledby="qh-name"
+        className="grid gap-6 border-t border-sand py-14 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-14 md:py-20"
+      >
         <h2 id="qh-name" className="font-display text-[28px] font-medium leading-tight tracking-tight md:text-[34px]">
           {t('nameTitle')}
         </h2>

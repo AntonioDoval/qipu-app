@@ -796,10 +796,10 @@
     "processTitle": "The whole process, on one thread",
     "steps": {
       "save": "Save",
-      "read": "Read",
-      "annotate": "Annotate",
+      "read": "Read and annotate",
       "analyse": "Analyse",
-      "write": "Write"
+      "write": "Write",
+      "keep": "Keep"
     },
     "net": {
       "label": "An example library that never ends: books, articles, interviews, fieldnotes, photos, archival records and notes, mixed together and tied by citations, links, highlighted passages and tags.",
