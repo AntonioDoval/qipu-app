@@ -1319,5 +1319,18 @@
       "tooNew": "Esa copia es de una versión más nueva de Qipu. Recargá la página y probá de nuevo.",
       "other": "No se pudo restaurar: {message}"
     }
+  },
+  "drag": {
+    "items": "{count, plural, one {# ítem} other {# ítems}}",
+    "movedToProject": "{count, plural, one {# ítem movido} other {# ítems movidos}} a «{project}»",
+    "alreadyTagged": "{count, plural, one {Ya tiene} other {Ya tienen}} «{tag}»",
+    "alreadyInProject": "{count, plural, one {Ya está} other {Ya están}} en «{project}»",
+    "projectInside": "«{name}» ahora está dentro de «{parent}»",
+    "projectTop": "«{name}» ahora es un proyecto principal",
+    "projectIntoItself": "Un proyecto no puede ir dentro de sí mismo ni de sus subproyectos",
+    "tooDeep": "Así los proyectos quedarían anidados en más de 20 niveles",
+    "tagRenamed": "«{from}» ahora es «{to}»",
+    "tagIntoItself": "Una etiqueta no puede ir dentro de sí misma",
+    "restoredItems": "{count, plural, one {# ítem restaurado} other {# ítems restaurados}}"
   }
 }

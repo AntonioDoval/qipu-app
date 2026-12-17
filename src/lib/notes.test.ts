@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNoteLinks, parseNoteTags, renameLinks, renameTagInText, unTagInText } from './notes';
+import { parseNoteLinks, parseNoteTags, removeTrailingTag, renameLinks, renameTagInText, unTagInText } from './notes';
 import { isTagUnder, isValidTagPath, normalizeTagPath, tagAndParents } from './tags';
 
 describe('parseNoteTags', () => {
@@ -79,5 +79,17 @@ describe('unTagInText', () => {
   it('removes only the # of the tag and its sub-tags, keeping the words', () => {
     expect(unTagInText('Sobre #andes y #andes/ayni, no #andesino ni #other.', 'andes')).toBe('Sobre andes y andes/ayni, no #andesino ni #other.');
     expect(unTagInText('#Andes al inicio', 'andes')).toBe('Andes al inicio');
+  });
+});
+
+describe('removeTrailingTag', () => {
+  it('takes off the #tag line that adding a tag wrote at the end', () => {
+    expect(removeTrailingTag('Some text.\n\n#andes', 'andes')).toBe('Some text.');
+    expect(removeTrailingTag('Some text.\n\n#Andes/Ayni\n', 'andes/ayni')).toBe('Some text.');
+  });
+  it('leaves a #tag written elsewhere, or inside a sentence', () => {
+    expect(removeTrailingTag('About #andes here.', 'andes')).toBe('About #andes here.');
+    expect(removeTrailingTag('Ends with words #andes', 'andes')).toBe('Ends with words #andes');
+    expect(removeTrailingTag('Text\n\n#andes/ayni', 'andes')).toBe('Text\n\n#andes/ayni');
   });
 });

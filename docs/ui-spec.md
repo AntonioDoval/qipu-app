@@ -86,7 +86,15 @@ Trash
   - **▸ / ▾** opens a project in place, showing its subprojects and its items and notes.
   - **Clicking a project's name** shows the Library filtered to that project (shown as a removable badge in the Library search bar).
 - **Tags:** tree by path (`andes` → `ayni`). Clicking a tag shows the Library filtered to that tag. Tags have no +; they are created by typing them.
-- Items in the sidebar can be dragged into a note to insert a `[[link]]`.
+- **Drag and drop** (built 2026-12-17; native browser drag and drop, no library). Every drop shows a short message with **Undo**, which undoes only what changed (items that already had the tag or were already in the project are left alone). While something is held over a place that takes it, that place lights up; resting on a closed project or a closed section for a moment opens it. A small label under the pointer says what is held ("3 items", "#andes", the project's name).
+  - **A tag onto the library list:** the row gets the tag; if the row is one of the checked rows, all checked rows get it (they all light up).
+  - **Items onto a tag** (a row, the checked rows when the row is one of them, or an item listed under a project in the sidebar): they all get the tag.
+  - **Items onto a project:** they are added to it (an item can be in several projects). Holding **⌥ Option (Alt)** while dropping **moves** them: they also leave the project the library was showing, and its subprojects (never the target).
+  - **A project onto a project:** it goes inside (with its subprojects and items); onto the **Projects** heading, back to the top. Not into itself or its own subprojects, and not deeper than 20 levels.
+  - **A tag onto a tag:** it goes inside, with its child tags (`ayni` onto `andes` → `andes/ayni`), also rewriting `#tags` in notes; onto the **Tags** heading, back to the top. A tag that already exists at the new place is refused (merging tags is not available yet).
+  - **Items onto Trash:** asks twice, like every delete, then moves them; **items from the Trash view onto Library:** restores them.
+  - Dragging is a shortcut: every drop has a button or menu that does the same (the selection bar, the row and project menus). Touch screens and keyboards use those, since browsers don't drag with fingers.
+  - **Planned (second round):** a tag onto an annotation (on the page or in the Annotations list); files from the computer onto a project or tag (uploaded already filed); an item onto a note to insert a `[[link]]`.
 - The sidebar has **no filter button**. There is **no global "Working in" project mode**: projects filter the Library only.
 - Each section collapses. The open/closed state is remembered.
 

@@ -30,6 +30,23 @@ describe('memory data layer', () => {
     expect(saved.revision).toBe(note.revision + 1);
   });
 
+  it('takes a tag off items and items out of a project, undoing a drop', async () => {
+    const data = createMemoryData();
+    const book = (await data.listItems()).find((i) => i.kind !== 'note')!;
+    const note = await data.createItem({ kind: 'note', type: 'note', title: 'Draft', body: 'Some text.' });
+    await data.addTagToItems([book.id, note.id], 'dragged');
+    const tag = (await data.listTags()).find((t) => t.path === 'dragged')!;
+    expect((await data.listItemTags()).filter((r) => r.tagId === tag.id)).toHaveLength(2);
+    await data.removeTagFromItems([book.id, note.id], 'dragged');
+    expect((await data.listItemTags()).filter((r) => r.tagId === tag.id)).toHaveLength(0);
+    expect((await data.getItem(note.id))!.body).toBe('Some text.');
+
+    const project = await data.createProject({ name: 'Thesis' });
+    await data.addItemsToProject([book.id, note.id], project.id);
+    await data.removeItemsFromProject([book.id], project.id);
+    expect((await data.listItemProjects()).filter((r) => r.projectId === project.id).map((r) => r.itemId)).toEqual([note.id]);
+  });
+
   it('rewrites links when an item is renamed', async () => {
     const data = createMemoryData();
     const mauss = (await data.listItems()).find((i) => i.title === 'Essai sur le don')!;

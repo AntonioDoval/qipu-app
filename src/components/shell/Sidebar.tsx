@@ -2,6 +2,12 @@
 
 // The left sidebar, the same everywhere:
 //   Library (the whole library, no filters) · Projects (tree with their items) · Tags (tree) · Trash (with count) · Settings
+// Drag and drop (2026-12-17, see components/dnd): items dropped on a project or tag go into it or
+// get it (⌥ Option moves them from the project they were shown in); projects and tags dropped on
+// another go inside it, or back to the top on their section's heading; items dropped on Trash go
+// to the trash (asked twice), and items from the Trash dropped on Library come back. A closed
+// project or section opens when a drag rests on it. Projects, tags and the items listed under a
+// project can be dragged from here, onto the sidebar or onto the library list.
 
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,10 +19,14 @@ import { useToast } from '@/components/ui/Toaster';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { TagMenu } from '@/components/tags/TagMenu';
 import { ProjectMenu } from './ProjectMenu';
+import { ConfirmTrash } from '@/components/library/ConfirmTrash';
+import { DropZone, DROP_STYLE } from '@/components/dnd/DropZone';
+import { startDrag, wantsMove, type DragPayload } from '@/components/dnd/drag';
+import { useDropActions } from '@/components/dnd/useDropActions';
 import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
-import { tagAndParents } from '@/lib/tags';
+import { tagAndParents, tagLabel } from '@/lib/tags';
 import { annotationFiltersOn, type LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 import { KindIcon } from './KindIcon';
@@ -40,7 +50,10 @@ function useOpenSections() {
 
 export function Sidebar() {
   const t = useTranslations('sidebar');
-  const { items, projects, tags, itemProjects, itemTags, reloadProjects, track } = useLibrary();
+  const tDrag = useTranslations('drag');
+  const { items, projects, tags, itemProjects, itemTags, reloadProjects, track, itemById } = useLibrary();
+  const drops = useDropActions();
+  const [trashing, setTrashing] = useState<string[] | null>(null);
   const tagColor = useTagColor();
   const { toast } = useToast();
   const { closeSidebarIfNarrow } = useShell();
@@ -139,11 +152,28 @@ export function Sidebar() {
     />
   );
 
+  // What each part of the sidebar takes when something is dropped on it.
+  const looseItems = (p: DragPayload) => p.kind === 'items' && !p.trash;
+  const onItemsOrProject = (target: Project) => ({
+    accept: (p: DragPayload) => looseItems(p) || (p.kind === 'project' && p.id !== target.id),
+    effect: (p: DragPayload, e: React.DragEvent) => (p.kind === 'project' || wantsMove(e) ? ('move' as const) : ('copy' as const)),
+    onDrop: (p: DragPayload, e: React.DragEvent) => {
+      if (p.kind === 'items') void drops.addToProject(target.id, p.ids, wantsMove(e) ? p.projectId : null);
+      if (p.kind === 'project') void drops.nestProject(p.id, target.id);
+    },
+    onLinger: () => !openProjects[target.id] && toggleProject(target.id),
+  });
+
   return (
     <nav aria-label="Qipu" className="flex h-full min-h-0 flex-col bg-cream">
-
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-3">
-          <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
+          <DropZone
+            accept={(p) => p.kind === 'items' && p.trash}
+            onDrop={(p) => p.kind === 'items' && void drops.restore(p.ids)}
+            effect={() => 'move'}
+            className={`-mx-1 px-1 ${DROP_STYLE}`}
+          >
             <button
               type="button"
               onClick={showLibrary}
@@ -154,44 +184,78 @@ export function Sidebar() {
               {t('library')}
               <span className="ml-1 normal-case text-stone">{items.length}</span>
             </button>
+          </DropZone>
 
-            <div>
+          <div>
+            <DropZone
+              accept={(p) => p.kind === 'project'}
+              onDrop={(p) => p.kind === 'project' && void drops.nestProject(p.id, null)}
+              onLinger={() => !open.projects && toggleSection('projects')}
+              effect={() => 'move'}
+              className={DROP_STYLE}
+            >
               <SectionHeader
                 label={t('projects')}
                 open={open.projects}
                 onToggle={() => toggleSection('projects')}
                 action={{ label: t('newProject'), onClick: () => startProject(null) }}
               />
-              {open.projects && creatingIn === null && newProjectInput(22)}
-              {open.projects &&
-                (projects.length ? (
-                  <ProjectTree
-                    parentId={null}
-                    depth={0}
-                    projects={projects}
-                    itemsByProject={itemsByProject}
-                    openProjects={openProjects}
-                    onToggle={toggleProject}
-                    onGo={go}
-                    onShowProject={showProject}
-                    currentProjectId={inLibrary && !ui.trash ? ui.query.projectId : null}
-                    currentId={currentId}
-                    onAddInside={startProject}
-                    addInsideLabel={(name) => t('newSubproject', { name })}
-                    creatingIn={creatingIn}
-                    newProjectInput={newProjectInput}
-                  />
-                ) : (
-                  creatingIn !== null && <p className="px-2 py-1 text-[12.5px] italic text-sage">{t('noProjects')}</p>
-                ))}
-            </div>
+            </DropZone>
+            {open.projects && creatingIn === null && newProjectInput(22)}
+            {open.projects &&
+              (projects.length ? (
+                <ProjectTree
+                  parentId={null}
+                  depth={0}
+                  projects={projects}
+                  itemsByProject={itemsByProject}
+                  openProjects={openProjects}
+                  onToggle={toggleProject}
+                  onGo={go}
+                  onShowProject={showProject}
+                  currentProjectId={inLibrary && !ui.trash ? ui.query.projectId : null}
+                  currentId={currentId}
+                  onAddInside={startProject}
+                  addInsideLabel={(name) => t('newSubproject', { name })}
+                  creatingIn={creatingIn}
+                  newProjectInput={newProjectInput}
+                  dropOn={onItemsOrProject}
+                  itemsLabel={(count) => tDrag('items', { count })}
+                />
+              ) : (
+                creatingIn !== null && <p className="px-2 py-1 text-[12.5px] italic text-sage">{t('noProjects')}</p>
+              ))}
+          </div>
 
-            <div>
+          <div>
+            <DropZone
+              accept={(p) => p.kind === 'tag' && p.path.includes('/')}
+              onDrop={(p) => p.kind === 'tag' && void drops.nestTag(p.path, null)}
+              onLinger={() => !open.tags && toggleSection('tags')}
+              effect={() => 'move'}
+              className={DROP_STYLE}
+            >
               <SectionHeader label={t('tags')} open={open.tags} onToggle={() => toggleSection('tags')} />
-              {open.tags &&
-                (tagTree.length ? (
-                  tagTree.map((tg) => (
-                    <div key={tg.path} className="group/tag flex items-center gap-1 py-[2px] pr-1" style={{ paddingLeft: 8 + tg.depth * 14 }}>
+            </DropZone>
+            {open.tags &&
+              (tagTree.length ? (
+                tagTree.map((tg) => (
+                  <DropZone
+                    key={tg.path}
+                    accept={(p) => looseItems(p) || (p.kind === 'tag' && p.path !== tg.path)}
+                    onDrop={(p) => {
+                      if (p.kind === 'items') void drops.tagItems(tg.path, p.ids);
+                      if (p.kind === 'tag') void drops.nestTag(p.path, tg.path);
+                    }}
+                    effect={(p) => (p.kind === 'tag' ? 'move' : 'copy')}
+                    className={`group/tag flex items-center gap-1 py-[2px] pr-1 ${DROP_STYLE}`}
+                    style={{ paddingLeft: 8 + tg.depth * 14 }}
+                  >
+                    <span
+                      draggable
+                      onDragStart={(e) => startDrag(e, { kind: 'tag', path: tg.path }, `#${tagLabel(tg.path)}`)}
+                      className="min-w-0"
+                    >
                       <TagBadge
                         path={tg.path}
                         label={tg.path.split('/').pop()}
@@ -200,23 +264,29 @@ export function Sidebar() {
                         onClick={() => showTag(tg.path)}
                         size="md"
                       />
-                      <span className="ml-auto font-mono text-[10px] text-stone">{tg.count}</span>
-                      <TagMenu
-                        path={tg.path}
-                        color={tags.find((x) => x.path.toLowerCase() === tg.path.toLowerCase())?.color ?? null}
-                        allPaths={tagTree.map((x) => x.path)}
-                        itemCount={tg.count}
-                      />
-                    </div>
-                  ))
-                ) : (
-                  <p className="px-2 py-1 text-[12.5px] italic text-sage">{t('noTags')}</p>
-                ))}
-            </div>
+                    </span>
+                    <span className="ml-auto font-mono text-[10px] text-stone">{tg.count}</span>
+                    <TagMenu
+                      path={tg.path}
+                      color={tags.find((x) => x.path.toLowerCase() === tg.path.toLowerCase())?.color ?? null}
+                      allPaths={tagTree.map((x) => x.path)}
+                      itemCount={tg.count}
+                    />
+                  </DropZone>
+                ))
+              ) : (
+                <p className="px-2 py-1 text-[12.5px] italic text-sage">{t('noTags')}</p>
+              ))}
           </div>
+        </div>
       </div>
 
-      <div className="border-t border-dust px-2 py-1.5">
+      <DropZone
+        accept={looseItems}
+        onDrop={(p) => p.kind === 'items' && setTrashing(p.ids)}
+        effect={() => 'move'}
+        className="border-t border-dust px-2 py-1.5 data-[drop-over]:bg-soft"
+      >
         <button
           type="button"
           onClick={showTrash}
@@ -228,7 +298,14 @@ export function Sidebar() {
           {trashCount !== null && <span className="ml-auto text-stone">{trashCount}</span>}
           <span aria-hidden className="w-5 shrink-0" />
         </button>
-      </div>
+      </DropZone>
+      {trashing && (
+        <ConfirmTrash
+          items={trashing.map((id) => itemById(id)).filter((i): i is Item => !!i)}
+          onConfirm={() => drops.trash(trashing)}
+          onClose={() => setTrashing(null)}
+        />
+      )}
       <div className="border-t border-dust p-2">
         <SettingsButton />
       </div>
@@ -236,8 +313,7 @@ export function Sidebar() {
   );
 }
 
-const rowClass =
-  'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[12.5px] text-ink hover:bg-sand';
+const rowClass = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[12.5px] text-ink hover:bg-sand';
 
 /** No filter or search on: the library as a whole. */
 function isWholeLibrary(q: LibraryQuery): boolean {
@@ -313,12 +389,14 @@ function NewProjectInput(props: { indent: number; placeholder: string; onCreate:
   );
 }
 
-function ItemRow(props: { item: Item; current: boolean; onOpen: (href: string) => void; indent: number }) {
+function ItemRow(props: { item: Item; current: boolean; onOpen: (href: string) => void; indent: number; projectId: string }) {
   const { item } = props;
   const author = item.kind === 'note' ? '' : authorsShort(item.csl);
   return (
     <button
       type="button"
+      draggable
+      onDragStart={(e) => startDrag(e, { kind: 'items', ids: [item.id], projectId: props.projectId, trash: false }, item.title)}
       onClick={() => props.onOpen(`/item/${item.id}`)}
       aria-current={props.current || undefined}
       title={author ? `${item.title} — ${author}` : item.title}
@@ -346,6 +424,9 @@ function ProjectTree(props: {
   addInsideLabel: (name: string) => string;
   creatingIn: string | null | undefined;
   newProjectInput: (indent: number) => React.ReactNode;
+  /** What dropping on a project does (items go in, a project goes inside). */
+  dropOn: (target: Project) => Omit<React.ComponentProps<typeof DropZone>, 'children'>;
+  itemsLabel: (count: number) => string;
 }) {
   const children = props.projects.filter((p) => p.parentId === props.parentId);
   return (
@@ -357,7 +438,7 @@ function ProjectTree(props: {
         const indent = 2 + props.depth * 14;
         return (
           <div key={p.id}>
-            <div className="group/row flex items-center pr-1" style={{ paddingLeft: indent }}>
+            <DropZone {...props.dropOn(p)} className={`group/row flex items-center pr-1 ${DROP_STYLE}`} style={{ paddingLeft: indent }}>
               <button
                 type="button"
                 onClick={() => props.onToggle(p.id)}
@@ -369,6 +450,8 @@ function ProjectTree(props: {
               </button>
               <button
                 type="button"
+                draggable
+                onDragStart={(e) => startDrag(e, { kind: 'project', id: p.id }, p.name)}
                 onClick={() => props.onShowProject(p.id)}
                 aria-current={props.currentProjectId === p.id || undefined}
                 className={`${rowClass} aria-[current]:bg-soft aria-[current]:text-accent`}
@@ -392,13 +475,20 @@ function ProjectTree(props: {
                   <Plus size={13} />
                 </button>
               )}
-            </div>
+            </DropZone>
             {props.creatingIn === p.id && props.newProjectInput(indent + 36)}
             {isOpen && (
               <>
                 <ProjectTree {...props} parentId={p.id} depth={props.depth + 1} />
                 {directItems.map((i) => (
-                  <ItemRow key={i.id} item={i} current={i.id === props.currentId} onOpen={props.onGo} indent={indent + 36} />
+                  <ItemRow
+                    key={i.id}
+                    item={i}
+                    current={i.id === props.currentId}
+                    onOpen={props.onGo}
+                    indent={indent + 36}
+                    projectId={p.id}
+                  />
                 ))}
               </>
             )}
@@ -408,4 +498,3 @@ function ProjectTree(props: {
     </>
   );
 }
-

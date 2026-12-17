@@ -115,11 +115,21 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     const tags = await a.listTags();
     const own = (await a.listItemTags()).filter((r) => r.itemId === item.id).map((r) => tags.find((t) => t.id === r.tagId)!.path).sort();
     expect(own).toEqual(['andes/feria', 'method', 'to-revisit']);
+    // Undoing a drop: the tag comes off again, from the item and from the end of a note.
+    const draft = await a.createItem({ kind: 'note', type: 'note', title: 'Borrador', body: 'Texto.' });
+    await a.addTagToItems([item.id, draft.id], 'dragged');
+    await a.removeTagFromItems([item.id, draft.id], 'dragged');
+    const dragged = (await a.listTags()).find((t) => t.path === 'dragged')!;
+    expect((await a.listItemTags()).filter((r) => r.tagId === dragged.id)).toEqual([]);
+    expect((await a.getItem(draft.id))!.body).toBe('Texto.');
 
     const thesis = await a.createProject({ name: 'Thesis' });
     const ch2 = await a.createProject({ name: 'Ch. 2', parentId: thesis.id });
     await a.setItemProjects(item.id, [ch2.id]);
     expect((await a.listItemProjects()).filter((r) => r.itemId === item.id)).toEqual([{ itemId: item.id, projectId: ch2.id }]);
+    await a.addItemsToProject([item.id, draft.id], thesis.id);
+    await a.removeItemsFromProject([draft.id], thesis.id);
+    expect((await a.listItemProjects()).filter((r) => r.projectId === thesis.id).map((r) => r.itemId)).toEqual([item.id]);
     await a.deleteProject(thesis.id);
     expect((await a.listProjects()).find((p) => p.id === ch2.id)!.parentId).toBeNull();
   });

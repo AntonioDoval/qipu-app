@@ -64,3 +64,14 @@ export function renameTagInText(markdown: string, oldPath: string, newPath: stri
   const re = new RegExp(`(^|[\\s(\\[])#${escapeRegExp(oldPath)}(?=$|[\\s/#()\\[\\]{},;:!?.\"'«»“”])`, 'gim');
   return markdown.replace(re, (_m, before: string) => `${before}#${newPath}`);
 }
+
+/**
+ * Undoing "add a tag" on a note: addTagToItems appends "\n\n#path" at the end of the text, so this
+ * takes that last line off again, if it is still the end of the note. A #path written anywhere
+ * else stays (it is the person's own text).
+ */
+export function removeTrailingTag(markdown: string, path: string): string {
+  const re = new RegExp(`\\n*#${escapeRegExp(path)}\\s*$`, 'i');
+  const body = markdown.trimEnd();
+  return re.test(body) && /(^|\n)#\S+\s*$/.test(body) ? body.replace(re, '') : markdown;
+}
