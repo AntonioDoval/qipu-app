@@ -2,8 +2,8 @@
 
 // The homepage's process, told while scrolling (2026-12-17; it replaces the khipu drawing and the
 // five separate showcases). At the far left of the page hangs a khipu turned on its side: a wiggly,
-// twisted main rope with many cords hanging from it to the right, curving as they hang, each in its
-// own colour (tag colours, never the kinds' colours, and natural cotton tones), of different
+// twisted main rope with many cords hanging from it to the right, curving as they hang, each in one
+// of Qipu's three main colours (bibliography, sources, notes), of different
 // lengths, some with knots. They stop well short of the text; only each step's cord reaches the
 // step's name, with as many knots as the step's number. The khipu is drawn pale; as the page
 // scrolls, the rope is dyed down to the middle of the screen and every cord it passes draws itself
@@ -16,39 +16,23 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { TAG_COLORS } from '@/lib/tokens';
+import { cssVar, type ColorToken } from '@/lib/tokens';
 import { DEMO_COMPONENTS, type DemoKey } from './Demos';
 
-const tagHex = (key: (typeof TAG_COLORS)[number]['key']) => TAG_COLORS.find((c) => c.key === key)!.hex;
+/** A colour token as CSS, so it follows the light or dark theme. */
+const color = (token: ColorToken) => `var(${cssVar(token)})`;
 
 /** The steps, each with the picture that shows it and the colour of its cord. */
 const STEPS: { key: 'save' | 'read' | 'analyse' | 'write' | 'keep'; demo: DemoKey; color: string }[] = [
-  { key: 'save', demo: 'library', color: tagHex('terracotta') },
-  { key: 'read', demo: 'reading', color: tagHex('teal') },
-  { key: 'analyse', demo: 'matrix', color: tagHex('mustard') },
-  { key: 'write', demo: 'notes', color: tagHex('plum') },
-  { key: 'keep', demo: 'files', color: tagHex('navy') },
+  { key: 'save', demo: 'library', color: color('kindBibliography') },
+  { key: 'read', demo: 'reading', color: color('kindSource') },
+  { key: 'analyse', demo: 'matrix', color: color('kindNote') },
+  { key: 'write', demo: 'notes', color: color('kindBibliography') },
+  { key: 'keep', demo: 'files', color: color('kindSource') },
 ];
 
-/** The other cords' colours: tag colours, and the cotton and wool tones of real khipus. */
-const COLORS = (
-  [
-    'terracotta',
-    'teal',
-    'mustard',
-    'plum',
-    'sky',
-    'rose',
-    'moss',
-    'navy',
-    'lavender',
-    'mint',
-    'sand',
-    'graphite',
-    'sand',
-    'graphite',
-  ] as const
-).map(tagHex);
+/** The cords' colours: Qipu's three main colours, those of bibliography, sources and notes (2026-12-17). */
+const COLORS = (['kindBibliography', 'kindSource', 'kindNote'] as const).map(color);
 
 /** The same "random" numbers on the server and in every browser. */
 function seeded(seed: number) {
