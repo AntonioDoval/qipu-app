@@ -67,21 +67,32 @@ const ropeX = (y: number) => r1(22 + 9 * Math.sin(y / 110) + 4 * Math.sin(y / 37
 
 type Cord = { y: number; d: string; color: string; width: number; knots: { x: number; y: number }[]; step?: number };
 
-/** A cord leaving the rope at height y, hanging `length` to the right with a sag, and its knots at the given fractions. */
-function cord(y: number, length: number, sag: number, at: number[]): Pick<Cord, 'd' | 'knots'> {
+/** How a cord waves as it hangs: how far it swings, how many times, and where the swing starts. */
+type Wave = { amp: number; waves: number; phase: number };
+
+/**
+ * A cord leaving the rope at height y, hanging `length` to the right with a sag and a wave, and its
+ * knots at the given fractions. Drawn through points on that line, joined by smooth curves.
+ */
+function cord(y: number, length: number, sag: number, wave: Wave, at: number[]): Pick<Cord, 'd' | 'knots'> {
   const x0 = ropeX(y);
-  const p = [
-    [x0, y],
-    [r1(x0 + length * 0.35), r1(y + sag * 0.15)],
-    [r1(x0 + length * 0.7), r1(y + sag * 0.85)],
-    [r1(x0 + length), r1(y + sag)],
-  ];
-  const point = (t: number) => {
-    const u = 1 - t;
-    const f = (i: 0 | 1) => r1(u ** 3 * p[0][i] + 3 * u * u * t * p[1][i] + 3 * u * t * t * p[2][i] + t ** 3 * p[3][i]);
-    return { x: f(0), y: f(1) };
-  };
-  return { d: `M${p[0]} C${p[1]} ${p[2]} ${p[3]}`, knots: at.map(point) };
+  // The wave grows from nothing at the rope, so every cord leaves the rope cleanly.
+  const point = (t: number) => ({
+    x: r1(x0 + length * t),
+    y: r1(y + sag * t ** 1.6 + wave.amp * Math.sqrt(t) * Math.sin(Math.PI * wave.waves * t + wave.phase)),
+  });
+  const n = 10;
+  const pts = Array.from({ length: n + 1 }, (_, k) => point(k / n));
+  // Catmull-Rom through the points, as cubic Béziers.
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let k = 0; k < n; k++) {
+    const p0 = pts[Math.max(0, k - 1)];
+    const p1 = pts[k];
+    const p2 = pts[k + 1];
+    const p3 = pts[Math.min(n, k + 2)];
+    d += ` C${r1(p1.x + (p2.x - p0.x) / 6)} ${r1(p1.y + (p2.y - p0.y) / 6)} ${r1(p2.x - (p3.x - p1.x) / 6)} ${r1(p2.y - (p3.y - p1.y) / 6)} ${p2.x} ${p2.y}`;
+  }
+  return { d, knots: at.map(point) };
 }
 
 /** The whole khipu for a list `height` tall, whose text starts `gutter` from the page's edge, with the steps' names at `marks`. */
@@ -102,7 +113,8 @@ function makeKhipu(height: number, gutter: number, marks: number[]): { rope: str
       ...cord(
         y,
         length,
-        4 + rand() * 16,
+        4 + rand() * 14,
+        { amp: (1 + rand() * 2.5) * Math.min(1, length / 80), waves: 0.6 + rand() * 0.8, phase: rand() * Math.PI * 2 },
         Array.from({ length: knots }, (_, k) => Math.min(0.95, start + k * 0.1)),
       ),
       color: COLORS[Math.floor(rand() * COLORS.length)],
@@ -116,7 +128,8 @@ function makeKhipu(height: number, gutter: number, marks: number[]): { rope: str
       ...cord(
         m,
         length,
-        6,
+        4,
+        { amp: 2.5, waves: 1, phase: 0 },
         Array.from({ length: i + 1 }, (_, k) => 0.8 - (i - k) * (7 / length)),
       ),
       color: STEPS[i].color,
