@@ -987,11 +987,12 @@
       "matrixQ4b": " for the whole block"
     },
     "try": {
-      "title": "Try it now",
+      "title": "Try it now, 100% free",
       "webEyebrow": "Online",
       "webTitle": "In your browser",
       "webText": "Use your Google Drive as storage.",
-      "desktopEyebrow": "Desktop"
+      "desktopEyebrow": "Desktop",
+      "desktopSoon": "Not available yet. Coming soon!"
     }
   },
   "privacy": {

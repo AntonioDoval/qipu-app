@@ -987,11 +987,12 @@
       "matrixQ4b": " de toda la cuadra"
     },
     "try": {
-      "title": "Probalo ahora",
+      "title": "Probalo ahora, 100% gratis",
       "webEyebrow": "En línea",
       "webTitle": "En el navegador",
       "webText": "Usá tu Google Drive como almacenamiento.",
-      "desktopEyebrow": "Escritorio"
+      "desktopEyebrow": "Escritorio",
+      "desktopSoon": "Todavía no está disponible. ¡Muy pronto!"
     }
   },
   "privacy": {
