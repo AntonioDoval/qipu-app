@@ -114,7 +114,7 @@ function makeKhipu(height: number, gutter: number, marks: number[]): { rope: str
         y,
         length,
         4 + rand() * 14,
-        { amp: (1 + rand() * 2.5) * Math.min(1, length / 80), waves: 0.6 + rand() * 0.8, phase: rand() * Math.PI * 2 },
+        { amp: (1 + rand() * 2.5) * Math.min(1, length / 80), waves: 1.3 + rand() * 0.8, phase: rand() * Math.PI * 2 },
         Array.from({ length: knots }, (_, k) => Math.min(0.95, start + k * 0.1)),
       ),
       color: COLORS[Math.floor(rand() * COLORS.length)],
@@ -129,7 +129,7 @@ function makeKhipu(height: number, gutter: number, marks: number[]): { rope: str
         m,
         length,
         4,
-        { amp: 2.5, waves: 1, phase: 0 },
+        { amp: 2.5, waves: 2, phase: 0 },
         Array.from({ length: i + 1 }, (_, k) => 0.8 - (i - k) * (7 / length)),
       ),
       color: STEPS[i].color,
@@ -167,19 +167,6 @@ function Khipu({
       {cords.map((c, i) => (
         <path key={`g${i}`} d={c.d} fill="none" strokeWidth={c.width} strokeLinecap="round" className="stroke-dust/45" />
       ))}
-      {/* The rope: pale, then dyed as far as the reader has come, with a twist drawn over it. */}
-      <path d={rope} fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className="stroke-dust/70" />
-      <path
-        d={rope}
-        pathLength={1}
-        fill="none"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="stroke-ink/75"
-        style={{ strokeDasharray: 1, strokeDashoffset: 1 - Math.min(1, Math.max(0, reach / height)) }}
-      />
-      <path d={rope} fill="none" strokeWidth="6" strokeDasharray="3 4" className="stroke-paper/25" />
       {cords.map((c, i) => {
         const on = c.y < reach;
         return (
@@ -214,6 +201,19 @@ function Khipu({
           </g>
         );
       })}
+      {/* The rope, over the cords' ends: pale, then dyed as far as the reader has come, with a twist drawn over it. */}
+      <path d={rope} fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className="stroke-dust" />
+      <path
+        d={rope}
+        pathLength={1}
+        fill="none"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-ink/75"
+        style={{ strokeDasharray: 1, strokeDashoffset: 1 - Math.min(1, Math.max(0, reach / height)) }}
+      />
+      <path d={rope} fill="none" strokeWidth="6" strokeDasharray="3 4" className="stroke-paper/25" />
     </svg>
   );
 }
