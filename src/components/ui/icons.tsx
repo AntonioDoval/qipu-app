@@ -66,6 +66,9 @@ import {
   IconPencilFilled,
   IconPhotoFilled,
   IconPlus,
+  IconFocusCentered,
+  IconZoomIn,
+  IconZoomOut,
   IconPointer,
   IconPresentationFilled,
   IconQuoteFilled,
@@ -114,7 +117,7 @@ export const NoteIcon: ItemIcon = IconPencilFilled;
 export const BookIcon: ItemIcon = IconBookFilled;
 /** A matrix: a note of type matrix (§7C). */
 export const MatrixIcon: ItemIcon = IconTableFilled;
-/** A canvas: a note of type canvas (§7D, coming later). */
+/** A canvas: a note of type canvas (§7D). */
 export const CanvasIcon: ItemIcon = IconLayoutDashboardFilled;
 
 /**
@@ -238,3 +241,7 @@ export const Info = outline(IconInfoCircle);
 export const Type = outline(IconLetterT);
 export const Upload = outline(IconUpload);
 export const X = outline(IconX);
+// zoom on a canvas
+export const ZoomIn = outline(IconZoomIn);
+export const ZoomOut = outline(IconZoomOut);
+export const FitView = outline(IconFocusCentered);

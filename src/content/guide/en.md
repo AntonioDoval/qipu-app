@@ -28,7 +28,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 
 - **Bibliography:** published literature (articles, books, chapters, theses, reports…). Qipu fills in its details (authors, year, journal…) from public catalogues.
 - **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages. You can create your own types (for example "Price list"). **Sources are never sent to any outside service.**
-- **Notes:** your own writing: text notes, and **matrices** (tables for analysis).
+- **Notes:** your own writing: text notes, **matrices** (tables for analysis) and **canvases** (boards of cards and arrows).
 
 ## Your library
 
@@ -77,6 +77,19 @@ A matrix shows a theme across your sources: **one row per source** and **one col
 
 Make one from a library search (*Create matrix from this search*) or from **+ Add → Note → Matrix**.
 
+## Canvases
+
+A canvas is a board for thinking with space: **cards** of text joined by **arrows**. Use it to map concepts, sketch the structure of a chapter, or lay out how your sources relate.
+
+- Make one from **+ Add → Note → Canvas**.
+- **Double-click** anywhere on the board (or use **+ Card**) to add a card, and write in Markdown. Double-click a card (or choose it and press **Enter**) to write in it again; **Escape** finishes.
+- **Arrows:** drag from the dot on a card's edge to another card. Let go on empty space and a new card appears at the end of the arrow. Double-click an arrow to give it a **label**.
+- Drag cards to move them and their corners to resize them. Scroll to move around the board; pinch (or ⌘/Ctrl + scroll) and the zoom buttons zoom in and out.
+- Choose a card or an arrow and press **Delete** (or its ×) to remove it; **Undo** brings it back.
+- The library search finds the words written on cards.
+- It is saved as a **`.canvas`** file in `Notes/` ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses), so Obsidian opens it too. *Download*, in the right panel, gives the same file.
+- Coming next: cards for your references, sources, notes and highlights, dragged in from a search; groups and colors.
+
 ## Organizing: tags, projects and keywords
 
 - **Projects** are what you are working on (a thesis chapter, an article, a course). They are folders that can hold subprojects, and an item can be in several projects at once.
@@ -97,7 +110,7 @@ Make one from a library search (*Create matrix from this search*) or from **+ Ad
 Online, in your Google Drive folder (desktop: in a folder on your computer):
 
 - the **PDFs**, renamed `Surname_Year.pdf`;
-- `Notes/`: every note as a Markdown file;
+- `Notes/`: every note as a Markdown file (a canvas as a `.canvas` file);
 - `References/`: a Markdown file per reference or source with its highlights and comments;
 - `plaintext/`: the text of each PDF;
 - `library.json`: the whole library as CSL-JSON;

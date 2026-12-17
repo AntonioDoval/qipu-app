@@ -269,8 +269,8 @@ export async function listMarkdownCopies(token: string): Promise<DriveCopy[]> {
   return found;
 }
 
-/** library.json is JSON; every other copy is Markdown. */
-const copyMime = (kind: MarkdownCopyKind) => (kind === 'library' ? 'application/json' : 'text/markdown');
+/** library.json and canvases (.canvas, JSON Canvas) are JSON; every other copy is Markdown. */
+const copyMime = (kind: MarkdownCopyKind, name = '') => (kind === 'library' || name.endsWith('.canvas') ? 'application/json' : 'text/markdown');
 
 /** Metadata and content in one request (Drive's multipart upload). */
 function multipart(metadata: object, content: string, mime: string): { body: Blob; type: string } {
@@ -290,9 +290,9 @@ const copyProperties = (c: CopyFields) => ({ qipu: c.kind, qipuId: c.itemId, qip
 /** A new copy in this folder. */
 export async function createMarkdownCopy(token: string, folderId: string, note: CopyFields & { content: string }): Promise<DriveCopy> {
   const { body, type } = multipart(
-    { name: note.name, mimeType: copyMime(note.kind), parents: [folderId], appProperties: copyProperties(note) },
+    { name: note.name, mimeType: copyMime(note.kind, note.name), parents: [folderId], appProperties: copyProperties(note) },
     note.content,
-    copyMime(note.kind),
+    copyMime(note.kind, note.name),
   );
   const res = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id,name,parents,appProperties`, {
     method: 'POST',
@@ -327,7 +327,7 @@ export async function updateMarkdownCopy(
           body: JSON.stringify(metadata),
         })
       : await (async () => {
-          const { body, type } = multipart(metadata, note.content!, copyMime(note.kind));
+          const { body, type } = multipart(metadata, note.content!, copyMime(note.kind, note.name));
           params.set('uploadType', 'multipart');
           return fetch(`${UPLOAD}/files/${encodeURIComponent(fileId)}?${params}`, {
             method: 'PATCH',

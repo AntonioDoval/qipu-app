@@ -285,7 +285,7 @@ For academic writing: everything about a theme in one place. Matrices and canvas
 ### B. Create from annotations
 From the reader's popover or the reader's Annotations panel:
 - **Make note** (§6, *Make note from annotation*).
-- **Canvas** (to decide when canvases are built): one card per annotation.
+- **Canvas** (to decide in a later canvas step): one card per annotation.
 - **No matrix from the reader** (dropped 2026-12-14): everything in the reader comes from one PDF, so it would be a one-row matrix. Matrices start from a library search, as a column added to a matrix, or empty from **+ Add → Note → Matrix** (C below).
 
 ### C. Matrices (a type of note; dynamic)
@@ -327,6 +327,14 @@ searches:
 - Double-click empty space for a text card; drag items and annotations in from a side search (the Library search). Items placed on a canvas show it in their Info ("On canvas …").
 - **Files:** saved as **`.canvas`** ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses) in `Drive/Qipu/Notes/`; item and matrix cards point to their files in the Qipu folder, so Obsidian opens them too. Qipu keeps the working copy in its database, as for notes.
 - Not in the first version: freehand drawing, images.
+- **Step 1, built 2026-12-17 (decided 2026-12-17: small steps; React Flow for the board; card text searchable):**
+  - **+ Add → Note → Canvas** makes a note of type `canvas` named "Lienzo" / "Canvas" / "Tela" (then "(1)"…) and opens it: toolbar (**+ Card**, zoom out, zoom in, show everything, save status), the title and Properties, then the board; the right panel is the item's Info (with *Download*).
+  - **Text cards:** double-click empty board (or **+ Card**, which puts one in the middle of the view) makes a 260×140 card and starts writing in it (Markdown, shown formatted when not writing). Double-click a card, its pencil, or **Enter** on a chosen card writes again; **Escape** or clicking away finishes. A card left empty with no arrows is removed. Chosen cards show resize handles and a small toolbar (pencil, ×).
+  - **Arrows:** each card has a dot on each side (shown on hover). Drag from one to another card's dot, or let go on a card (it joins at its nearest side). Let go on empty board: a new card is made there, joined by its facing side, ready to write. Arrowhead at the end (JSON Canvas `toEnd` default). Double-click an arrow, or its pencil when chosen, for its **label**.
+  - **Delete / Backspace** (or ×) removes what is chosen, with the arrows of removed cards; the toast offers **Undo**.
+  - **Navigation:** scroll or drag the empty board to move; pinch or ⌘/Ctrl + scroll zooms (10–200 %); Shift + drag chooses several. Opens fitted to its cards (never above 100 %).
+  - **Stored:** the board in the note's metadata as JSON Canvas (`metadata.canvas`: `nodes`, `edges`); the note's text is the cards' text in reading order (top to bottom, left to right), so search, `[[links]]` and citations on cards work as in text notes. Saved 700 ms after a change, with the same conflict warning as notes.
+  - **File:** `<title>.canvas` (JSON, tab-indented as Obsidian writes it) in `Notes/`, through the usual sync; Download gives the same. Cards and arrows of other kinds (file, link, group, from Obsidian or a later step) and fields Qipu does not use (colors) are kept unchanged and shown as dashed frames.
 
 ### E. Build order
 1. Tag inheritance off + Annotations mode in the Library search. **Replaced 2026-12-13** by the single search (A).
@@ -334,7 +342,7 @@ searches:
 3. **Search and matrices rework (decided 2026-12-13).**
    - **Step A, search: built 2026-12-13** (A above; migration 011).
    - **Step B, matrices: built 2026-12-13** (C above): columns become searches (a tag column is a search with that tag); the right panel becomes **Filters** like the library's (Sources only, plus one matrix-wide switch **Annotations only · Annotations + text**); the Setup tab and cell filters go; cells get text passages too, annotations first, with **+ N more**; an empty row says **No matches in this item**; old matrices are converted on opening.
-4. Canvases.
+4. Canvases. **Step 1 built 2026-12-17** (D: text cards, arrows with labels, `.canvas` file). Next: item and annotation cards from a side search, "On canvas …" in Info; then matrix cards, web links, groups, colors.
 Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§11), charts.
 
 ---

@@ -28,6 +28,7 @@ import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
 import { NoteExport } from '@/components/note/NoteExport';
 import { isMatrix } from '@/lib/matrix';
+import { isCanvas } from '@/lib/canvas';
 
 const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
 
@@ -202,7 +203,7 @@ export function ItemDetails({
                 <Pencil size={13} /> {tLib('editDetails')}
               </button>
             )}
-            {isNote && !isMatrix(item) ? (
+            {isNote && !isMatrix(item) && !isCanvas(item) ? (
               <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={buttonClass} />
             ) : (
               canDownload(item) && <DownloadButton items={[item]} align="right" className={buttonClass} />

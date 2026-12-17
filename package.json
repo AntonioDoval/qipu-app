@@ -24,6 +24,7 @@
     "@supabase/ssr": "0.12.4",
     "@supabase/supabase-js": "2.112.2",
     "@tabler/icons-react": "3.59.0",
+    "@xyflow/react": "13.1.0",
     "citeproc": "2.4.63",
     "docx": "9.16.2",
     "next": "16.4.6",

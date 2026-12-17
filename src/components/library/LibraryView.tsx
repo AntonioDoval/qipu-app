@@ -66,6 +66,7 @@ import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
 import { isMatrix, matrixFromQuery, newFromQuery, searchFromQuery } from '@/lib/matrix';
 import { useAddSearchColumn, useNewMatrix } from '@/components/matrix/useNewMatrix';
+import { useNewCanvas } from '@/components/canvas/useNewCanvas';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
 const COLUMN_WIDTH: Record<Column, string> = {
@@ -143,6 +144,7 @@ export function LibraryView() {
   };
 
   const newMatrix = useNewMatrix();
+  const newCanvas = useNewCanvas();
   const addSearchColumn = useAddSearchColumn();
   const tM = useTranslations('matrix');
 
@@ -314,6 +316,10 @@ export function LibraryView() {
                     onMatrix={() => {
                       close();
                       void newMatrix();
+                    }}
+                    onCanvas={() => {
+                      close();
+                      void newCanvas();
                     }}
                   />
                   <MenuItem
@@ -762,8 +768,8 @@ export function LibraryView() {
   );
 }
 
-/** "Note" in the Add menu asks which kind: a text note, a matrix or (later) a canvas. */
-function NoteChoice({ onText, onMatrix }: { onText: () => void; onMatrix: () => void }) {
+/** "Note" in the Add menu asks which kind: a text note, a matrix or a canvas. */
+function NoteChoice({ onText, onMatrix, onCanvas }: { onText: () => void; onMatrix: () => void; onCanvas: () => void }) {
   const t = useTranslations('library');
   const [asking, setAsking] = useState(false);
   if (!asking)
@@ -792,11 +798,10 @@ function NoteChoice({ onText, onMatrix }: { onText: () => void; onMatrix: () => 
         onClick={onMatrix}
       />
       <MenuItem
-        icon={<CanvasIcon size={15} className="text-stone" />}
+        icon={<CanvasIcon size={15} className="text-kind-note" />}
         label={t('noteCanvas')}
         hint={t('noteCanvasHint')}
-        disabled
-        onClick={() => undefined}
+        onClick={onCanvas}
       />
     </div>
   );

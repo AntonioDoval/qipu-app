@@ -28,7 +28,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 
 - **Bibliografia:** o que foi publicado (artigos, livros, capítulos, teses, relatórios…). O Qipu preenche os detalhes (autores, ano, periódico…) a partir de catálogos públicos.
 - **Fontes:** o seu próprio material de pesquisa: cadernos de campo, entrevistas, documentos de arquivo, páginas web. Você pode criar seus próprios tipos (por exemplo "Lista de preços"). **As fontes nunca são enviadas a nenhum serviço externo.**
-- **Notas:** o que você escreve: notas de texto e **matrizes** (tabelas para a análise).
+- **Notas:** o que você escreve: notas de texto, **matrizes** (tabelas para a análise) e **telas** (quadros de cartões e setas).
 
 ## Sua biblioteca
 
@@ -77,6 +77,19 @@ Uma matriz mostra um tema ao longo das suas fontes: **uma linha por fonte** e **
 
 Crie uma a partir de uma busca na biblioteca (*Criar matriz a partir desta busca*) ou em **+ Adicionar → Nota → Matriz**.
 
+## Telas
+
+Uma tela é um quadro para pensar com o espaço: **cartões** de texto ligados por **setas**. Use-a para mapear conceitos, esboçar a estrutura de um capítulo ou mostrar como suas fontes se relacionam.
+
+- Crie uma em **+ Adicionar → Nota → Tela**.
+- Dê um **duplo clique** em qualquer lugar do quadro (ou use **+ Cartão**) para adicionar um cartão, e escreva em Markdown. Dê um duplo clique em um cartão (ou escolha-o e aperte **Enter**) para voltar a escrever nele; **Esc** termina.
+- **Setas:** arraste do ponto na borda de um cartão até outro. Se soltar em um espaço vazio, aparece um cartão novo no fim da seta. Dê um duplo clique em uma seta para dar a ela um **rótulo**.
+- Arraste os cartões para movê-los, e os cantos para mudar o tamanho. Role para se mover pelo quadro; faça pinça (ou ⌘/Ctrl + rolagem) e use os botões de zoom para aproximar e afastar.
+- Escolha um cartão ou uma seta e aperte **Delete** (ou o ×) para removê-lo; **Desfazer** o traz de volta.
+- A busca da biblioteca encontra as palavras escritas nos cartões.
+- É salva como arquivo **`.canvas`** em `Notas/` ([JSON Canvas](https://jsoncanvas.org), o formato aberto que o Obsidian usa), então o Obsidian também a abre. *Baixar*, no painel da direita, dá o mesmo arquivo.
+- Em breve: cartões para suas referências, fontes, notas e destaques, arrastados de uma busca; grupos e cores.
+
 ## Organizar: tags, projetos e palavras-chave
 
 - **Projetos** são aquilo em que você está trabalhando (um capítulo da tese, um artigo, uma disciplina). São pastas que podem ter subprojetos, e um item pode estar em vários projetos ao mesmo tempo.
@@ -97,7 +110,7 @@ Crie uma a partir de uma busca na biblioteca (*Criar matriz a partir desta busca
 Online, na sua pasta do Google Drive (no computador: em uma pasta do seu computador):
 
 - os **PDFs**, renomeados `Sobrenome_Ano.pdf`;
-- `Notas/`: cada nota como arquivo Markdown;
+- `Notas/`: cada nota como arquivo Markdown (uma tela, como arquivo `.canvas`);
 - `Referências/`: um arquivo Markdown por referência ou fonte, com seus destaques e comentários;
 - `textosimples/`: o texto de cada PDF;
 - `library.json`: a biblioteca inteira em CSL-JSON;

@@ -28,7 +28,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 
 - **Bibliografía:** lo publicado (artículos, libros, capítulos, tesis, informes…). Qipu completa sus datos (autores, año, revista…) desde catálogos públicos.
 - **Fuentes:** tu propio material de investigación: notas de campo, entrevistas, documentos de archivo, páginas web. Podés crear tus propios tipos (por ejemplo "Lista de precios"). **Las fuentes nunca se envían a ningún servicio externo.**
-- **Notas:** lo que escribís vos: notas de texto y **matrices** (tablas para el análisis).
+- **Notas:** lo que escribís vos: notas de texto, **matrices** (tablas para el análisis) y **lienzos** (tableros de tarjetas y flechas).
 
 ## Tu biblioteca
 
@@ -77,6 +77,19 @@ Una matriz muestra un tema a lo largo de tus fuentes: **una fila por fuente** y 
 
 Creá una desde una búsqueda de la biblioteca (*Crear matriz con esta búsqueda*) o desde **+ Agregar → Nota → Matriz**.
 
+## Lienzos
+
+Un lienzo es un tablero para pensar con el espacio: **tarjetas** de texto unidas por **flechas**. Usalo para mapear conceptos, bosquejar la estructura de un capítulo o mostrar cómo se relacionan tus fuentes.
+
+- Creá uno desde **+ Agregar → Nota → Lienzo**.
+- Hacé **doble clic** en cualquier lugar del tablero (o usá **+ Tarjeta**) para agregar una tarjeta, y escribí en Markdown. Hacé doble clic en una tarjeta (o elegila y apretá **Enter**) para volver a escribir en ella; **Escape** termina.
+- **Flechas:** arrastrá desde el punto en el borde de una tarjeta hasta otra. Si la soltás en un lugar vacío, aparece una tarjeta nueva al final de la flecha. Hacé doble clic en una flecha para ponerle una **etiqueta**.
+- Arrastrá las tarjetas para moverlas, y sus esquinas para cambiar su tamaño. Desplazate para moverte por el tablero; pellizcá (o ⌘/Ctrl + rueda) y usá los botones de zoom para acercar y alejar.
+- Elegí una tarjeta o una flecha y apretá **Suprimir** o **Borrar** (o su ×) para sacarla; **Deshacer** la trae de vuelta.
+- La búsqueda de la biblioteca encuentra las palabras escritas en las tarjetas.
+- Se guarda como archivo **`.canvas`** en `Notas/` ([JSON Canvas](https://jsoncanvas.org), el formato abierto que usa Obsidian), así que Obsidian también lo abre. *Descargar*, en el panel de la derecha, da el mismo archivo.
+- Lo próximo: tarjetas para tus referencias, fuentes, notas y resaltados, arrastradas desde una búsqueda; grupos y colores.
+
 ## Ordenar: etiquetas, proyectos y palabras clave
 
 - **Los proyectos** son aquello en lo que estás trabajando (un capítulo de la tesis, un artículo, un curso). Son carpetas que pueden tener subproyectos, y un ítem puede estar en varios proyectos a la vez.
@@ -97,7 +110,7 @@ Creá una desde una búsqueda de la biblioteca (*Crear matriz con esta búsqueda
 Online, en tu carpeta de Google Drive (en el escritorio: en una carpeta de tu computadora):
 
 - los **PDF**, renombrados `Apellido_Año.pdf`;
-- `Notas/`: cada nota como archivo Markdown;
+- `Notas/`: cada nota como archivo Markdown (un lienzo, como archivo `.canvas`);
 - `Referencias/`: un archivo Markdown por referencia o fuente, con sus resaltados y comentarios;
 - `textoplano/`: el texto de cada PDF;
 - `library.json`: toda la biblioteca en CSL-JSON;

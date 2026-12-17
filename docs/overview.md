@@ -50,7 +50,7 @@ Everything in Qipu is an **item**, of one of three **kinds**:
 |---|---|---|
 | **Bibliography** | Published literature: articles, books, chapters, theses, reports… | Fixed CSL types (`article-journal`, `book`, `chapter`, `thesis`, `report`, `paper-conference`…) |
 | **Source** | Your own research material: fieldnotes, interviews, archival documents, web pages, images | Built-in types (`interview`, `document`, `archival`, `webpage`, `image`) plus types you create ("Price list") |
-| **Note** | Your own writing | **Text** note (Markdown), **Matrix**, **Canvas** (planned) |
+| **Note** | Your own writing | **Text** note (Markdown), **Matrix**, **Canvas** |
 
 - Bibliography and sources can have a **PDF** (in Drive), a **pasted text** (read-only), or nothing (a reference without a file).
 - Every item has its details in **CSL-JSON**: authors as `{family, given}` or `{literal}` (organizations, aliases), a date with its precision (year, month or day), container title, publisher, volume, pages, DOI, ISBN, URL, abstract, keywords… Sources use the same format, plus their own fields (interviewee alias, interviewer, place, language, length, date accessed).
@@ -182,8 +182,11 @@ A matrix is a note shown as a table, for qualitative analysis: everything about 
 - Made from a library search, as a column added from the library, or empty from + Add → Note → Matrix.
 - **Planned:** freezing a matrix as an editable snapshot.
 
-### 4.7 Canvases — **Planned**
-A board of **cards** joined by **arrows**: text cards, item cards, annotation cards (quote + citation), matrix cards, web links, groups. Saved as **`.canvas`** files ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses). Shown in the + Add menu but not available yet.
+### 4.7 Canvases — **Step 1 built** (2026-12-17)
+A board of **cards** joined by **arrows**, for thinking with space (concept maps, the plan of a chapter, how sources relate).
+- **Built (step 1):** **+ Add → Note → Canvas** opens an empty board. **Text cards** in Markdown (double-click the board or **+ Card**; double-click or Enter to write again); move and resize them; **arrows** drawn from the dot on a card's edge to another card (or to empty space, which makes a new card there), with an optional **label**; scroll to move around, pinch or the buttons to zoom; Delete with **Undo**. Autosaved. The library search finds the words on its cards (they are the note's text).
+- **Files:** the board is kept as **JSON Canvas** ([jsoncanvas.org](https://jsoncanvas.org), the open format Obsidian uses) and copied to `Drive/Qipu/Notes/` as **`<title>.canvas`**, which Obsidian opens; *Download* gives the same file. Cards and arrows of kinds Qipu does not draw yet (from Obsidian, say) are kept as they are and shown as plain frames.
+- **Planned (step 2):** item cards (bibliography, source, note) and annotation cards (quote + citation) dragged in from a side search; "On canvas …" in their Info; then matrix cards, web links, groups, colors; a canvas from the reader's annotations.
 
 ### 4.8 Sync, backups and restore — **Built**
 - **Sync** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. Notes', pasted texts' and references' Markdown files and `library.json` are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
@@ -203,7 +206,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 
 **Now / next (the writing side):**
 1. ~~Citing while writing and exporting a note~~ (§3.7), done 2026-12-15.
-2. **Canvases** (§4.7).
+2. **Canvases** (§4.7): step 1 (text cards and arrows) built 2026-12-17; next, cards for items and annotations.
 
 **Before real research data goes in (must-do):**
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
@@ -228,9 +231,9 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 - **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind 3** (colors from `tokens.ts` as CSS variables, light and dark), **next-intl** (ES/EN, switched in the browser).
 - **Supabase:** Postgres + sign-in + REST API (PostgREST) + database functions; **row-level security** on every table.
 - **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
-- **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations).
+- **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations), **React Flow** (`@xyflow/react`, MIT: the canvas board, loaded only when a canvas opens).
 - **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production at **qipu.com.ar** (since 2026-12-16; DNS at Netlify, delegated from NIC Argentina).
-- **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `pdfjs-dist`, `react`, `react-dom`.
+- **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `@xyflow/react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `pdfjs-dist`, `react`, `react-dom`.
 
 ### 6.2 Folders (the important ones)
 ```
@@ -252,14 +255,14 @@ src/
     lookup/               CrossRef / OpenLibrary / Google Books
     citations.ts          citation engine (citeproc); citationStyles.ts lists the styles
     libraryBackup.ts      backup files and the restore plan
-    matrix.ts, searchWords.ts, searchResults.ts, notes.ts, pandocCite.ts, noteFrom.ts, tags.ts, keywords.ts, tokens.ts…
+    matrix.ts, canvas.ts, searchWords.ts, searchResults.ts, notes.ts, pandocCite.ts, noteFrom.ts, tags.ts, keywords.ts, tokens.ts…
     google/, server/      Drive access token, picker; token encryption and Google OAuth (server only)
   components/
     shell/                top bar, sidebar, settings
     library/              list, search, filters, details, selection bar
     upload/, import/, details/, googleDocs/   adding items
     reader/, textReader/  PDF reader and text reader
-    note/, matrix/        note editor, matrices
+    note/, matrix/, canvas/   note editor, matrices, canvases
     backup/, citation/    sync, backups and restore; citation style
     tags/, ui/, public/, i18n/
   messages/es.json, en.json, pt.json   every interface text

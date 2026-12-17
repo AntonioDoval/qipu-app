@@ -13,6 +13,7 @@
 // Tags are not repeated (they are #tags in the text); the passages a note was made from are already
 // in the text as citations with links. A matrix (§7C) also carries `qipu-type: matrix` and its row,
 // column and cell settings, and its text is the table, made fresh each time (see `matrix.ts`).
+// A canvas (§7D) is not Markdown: it is `<title>.canvas`, its board as JSON Canvas (see `canvas.ts`).
 //
 // A pasted text (next to the PDFs in the Qipu folder). Both kinds wait in Qipu/Papelera while the
 // item is in Qipu's trash. A pasted text's details are not in its text, so the
@@ -30,12 +31,13 @@
 
 import { itemComment, type Annotation, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
 import { cslItem } from './export/csl';
+import { canvasFile, canvasOf, isCanvas } from './canvas';
 import { isMatrix, matrixSettings, matrixYaml } from './matrix';
 import { storedFileName } from './fileName';
 import { docsUrl, googleDocLink } from './googleDocs';
 
-/** A file name from the note title; characters that file systems refuse become "-". */
-export function noteFileName(title: string, untitled: string): string {
+/** A file name from the note title; characters that file systems refuse become "-". A canvas is a .canvas file. */
+export function noteFileName(title: string, untitled: string, extension: 'md' | 'canvas' = 'md'): string {
   const clean = title
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
     .replace(/\s+/g, ' ')
@@ -43,7 +45,7 @@ export function noteFileName(title: string, untitled: string): string {
     .replace(/^\.+/, '')
     .slice(0, 180)
     .trim();
-  return `${clean || untitled}.md`;
+  return `${clean || untitled}.${extension}`;
 }
 
 /** "2026-12-08T14:58" in the person's own time zone (what Obsidian shows as a date and time). */
@@ -173,6 +175,11 @@ export function fingerprint(text: string): string {
 }
 
 export function noteDraft(note: NoteForCopy & Pick<Item, 'title' | 'deletedAt'>, projects: string[], untitled: string, matrix?: MatrixCopyContext): MarkdownCopyDraft {
+  // A canvas is its board as JSON Canvas (Obsidian opens it); Drive keeps its Qipu id, not the file.
+  if (note.kind && note.type && isCanvas({ kind: note.kind, type: note.type })) {
+    const content = canvasFile(canvasOf({ metadata: note.metadata ?? {} }));
+    return { kind: 'note', itemId: note.id, name: noteFileName(note.title, untitled, 'canvas'), content, hash: fingerprint(content), trashed: !!note.deletedAt };
+  }
   const content = noteMarkdown(note, projects, matrix);
   return { kind: 'note', itemId: note.id, name: noteFileName(note.title, untitled), content, hash: fingerprint(content), trashed: !!note.deletedAt };
 }
