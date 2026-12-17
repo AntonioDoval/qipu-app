@@ -31,7 +31,7 @@
 
 import { itemComment, type Annotation, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
 import { cslItem } from './export/csl';
-import { canvasFile, canvasOf, isCanvas } from './canvas';
+import { canvasFile, canvasOf, isCanvas, refreshCards, type CanvasCopyContext } from './canvas';
 import { isMatrix, matrixSettings, matrixYaml } from './matrix';
 import { storedFileName } from './fileName';
 import { docsUrl, googleDocLink } from './googleDocs';
@@ -174,10 +174,17 @@ export function fingerprint(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-export function noteDraft(note: NoteForCopy & Pick<Item, 'title' | 'deletedAt'>, projects: string[], untitled: string, matrix?: MatrixCopyContext): MarkdownCopyDraft {
+export function noteDraft(
+  note: NoteForCopy & Pick<Item, 'title' | 'deletedAt'>,
+  projects: string[],
+  untitled: string,
+  matrix?: MatrixCopyContext & { canvas?: CanvasCopyContext },
+): MarkdownCopyDraft {
   // A canvas is its board as JSON Canvas (Obsidian opens it); Drive keeps its Qipu id, not the file.
+  // Its item and highlight cards are brought up to date first (file names, highlights' text).
   if (note.kind && note.type && isCanvas({ kind: note.kind, type: note.type })) {
-    const content = canvasFile(canvasOf({ metadata: note.metadata ?? {} }));
+    const board = canvasOf({ metadata: note.metadata ?? {} });
+    const content = canvasFile(matrix?.canvas ? refreshCards(board, matrix.canvas) : board);
     return { kind: 'note', itemId: note.id, name: noteFileName(note.title, untitled, 'canvas'), content, hash: fingerprint(content), trashed: !!note.deletedAt };
   }
   const content = noteMarkdown(note, projects, matrix);

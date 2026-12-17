@@ -88,7 +88,11 @@ Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados p
 - Escolha um cartão ou uma seta e aperte **Delete** (ou o ×) para removê-lo; **Desfazer** o traz de volta.
 - A busca da biblioteca encontra as palavras escritas nos cartões.
 - É salvo como arquivo **`.canvas`** em `Notas/` ([JSON Canvas](https://jsoncanvas.org), o formato aberto que o Obsidian usa), então o Obsidian também o abre. *Baixar*, no painel da direita, dá o mesmo arquivo.
-- Em breve: cartões para suas referências, fontes, notas e destaques, arrastados de uma busca; grupos e cores.
+- **Sua biblioteca no quadro:** a aba **Adicionar** do painel da direita mostra suas referências, fontes e notas. Digite para buscar em títulos, autores e no texto dos seus destaques; **›** mostra os destaques de um item. Arraste qualquer um para o quadro, ou clique no **+** para colocá-lo no meio. Um sinal de visto mostra o que já está no quadro.
+- Um **cartão de destaque** mostra o destaque na sua cor, com "Autor Ano, p. N", e sempre como ele está agora: se você mudar o destaque no leitor, o cartão acompanha. Dê um **duplo clique** em um cartão para abrir a referência, fonte ou nota, ou o texto nesse destaque; o botão Voltar do navegador leva de volta ao quadro.
+- Uma referência, fonte ou nota que está em um quadro mostra isso nas suas **Informações**, em *Em quadros*.
+- No arquivo `.canvas`, um cartão de destaque guarda a citação e sua referência (`[@chave, p. 12]`), e um cartão de referência aponta para o arquivo `@chave.md`, então o Obsidian também os mostra.
+- Em breve: matrizes no quadro, grupos e cores.
 
 ## Organizar: tags, projetos e palavras-chave
 

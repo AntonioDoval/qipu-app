@@ -3,10 +3,19 @@
 // uses), so the .canvas copy in Drive is the same data, and other apps open it. Its text (what the
 // library search finds) is the text of its cards, top to bottom.
 //
-// Step 1 builds text cards and arrows. Cards and arrows of kinds Qipu does not show yet (file, link,
-// group; from a later step or another app) are kept as they are, never dropped.
+// Step 1 built text cards and arrows; step 2 cards for items and highlights:
+// - an item card (a reference, source or note) is a JSON Canvas "file" card pointing to the item's
+//   file in the Qipu folder (its @citekey.md reference file, or the note's own file), so Obsidian
+//   shows that file; `qipu-id` keeps which item it is;
+// - a highlight card is a "text" card holding the quote and its citation ("> … [@mayer2002, p. 12]"),
+//   colored like the highlight; `qipu-annotation` keeps which highlight it is. Qipu shows the
+//   highlight as it is now, and writes it again into the card whenever the canvas is saved.
+// Cards and arrows of other kinds (link, group; from a later step or another app) are kept as they
+// are, never dropped.
 
-import type { Item } from '@/data/types';
+import type { Annotation, Item } from '@/data/types';
+import { citeAt, linkableTitle, notePartOf } from './noteFrom';
+import { noteFileName } from './markdownCopies';
 
 export const CANVAS_TYPE = 'canvas';
 export const isCanvas = (item: Pick<Item, 'kind' | 'type'>) => item.kind === 'note' && item.type === CANVAS_TYPE;
@@ -50,8 +59,20 @@ export interface CanvasData {
 
 export const EMPTY_CANVAS: CanvasData = { nodes: [], edges: [] };
 
-/** A new text card's size. */
+/** A new card's size: text, item, highlight. */
 export const TEXT_CARD = { width: 260, height: 140 } as const;
+export const ITEM_CARD = { width: 280, height: 96 } as const;
+export const HIGHLIGHT_CARD = { width: 300, height: 150 } as const;
+
+/** The extra fields that tie a card to Qipu (other apps keep or ignore them). */
+export const QIPU_ID = 'qipu-id';
+export const QIPU_ANNOTATION = 'qipu-annotation';
+
+/** The item a card stands for, if it is an item card. */
+export const cardItemId = (n: CanvasNode): string | null => (n.type === 'file' && typeof n[QIPU_ID] === 'string' ? (n[QIPU_ID] as string) : null);
+/** The highlight a card stands for, if it is a highlight card. */
+export const cardAnnotationId = (n: CanvasNode): string | null =>
+  n.type === 'text' && typeof n[QIPU_ANNOTATION] === 'string' ? (n[QIPU_ANNOTATION] as string) : null;
 const MIN_SIZE = 40;
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -130,16 +151,125 @@ function readingOrder(nodes: CanvasNode[]): CanvasNode[] {
 }
 
 /**
- * The canvas's text: each text card's text, in reading order, separated by a blank line. This is
- * the note's text, so the library search finds words on the board, and [[links]] and citations
- * written on cards count like those in a text note.
+ * The canvas's text: each card in reading order, separated by a blank line: a text or highlight
+ * card's text, an item card's reference (@citekey, or [[Title]] for a note). This is the note's
+ * text, so the library search finds words on the board, and the items on it count as cited or
+ * linked (their Info lists the canvas), as in a text note.
  */
-export function canvasText(data: CanvasData): string {
+export function canvasText(data: CanvasData, items?: (id: string) => Pick<Item, 'kind' | 'title' | 'citekey'> | undefined): string {
   return readingOrder(data.nodes)
-    .filter((n) => n.type === 'text')
-    .map((n) => (n.text ?? '').trim())
+    .map((n) => {
+      if (n.type === 'text') return (n.text ?? '').trim();
+      const id = cardItemId(n);
+      const item = id ? items?.(id) : undefined;
+      if (!item) return '';
+      return item.kind !== 'note' && item.citekey ? `@${item.citekey}` : `[[${linkableTitle(item.title)}]]`;
+    })
     .filter(Boolean)
     .join('\n\n');
+}
+
+/** The names of the Qipu folder's subfolders, as made in the person's language ("Notas", "Referencias"). */
+export interface CanvasFolders {
+  notes: string;
+  references: string;
+}
+
+/**
+ * Where an item's file is, from the Qipu folder (Obsidian's vault, when the folder is opened as
+ * one): a note's own file in the notes folder; a reference or source's @citekey.md (written
+ * because the canvas cites it); without a citekey, its PDF or text file by name.
+ */
+export function cardFilePath(item: Pick<Item, 'kind' | 'type' | 'title' | 'citekey' | 'drive'>, folders: CanvasFolders, untitled: string): string {
+  if (item.kind === 'note') return `${folders.notes}/${noteFileName(item.title, untitled, isCanvas(item) ? 'canvas' : 'md')}`;
+  if (item.citekey) return `${folders.references}/@${item.citekey}.md`;
+  return item.drive?.fileName || noteFileName(item.title, untitled);
+}
+
+/** A highlight as a card's text: the quote (or comment) and its citation, as a note from it would have them. */
+export function highlightText(annotation: Pick<Annotation, 'id' | 'kind' | 'text' | 'locator'>, item: Pick<Item, 'title' | 'citekey'>): string {
+  const part = notePartOf(annotation);
+  const cite = citeAt(item, part.locator);
+  const words = part.text.replace(/\s+/g, ' ').trim();
+  if (part.kind === 'quote' && words) return `> ${words}\n\n${cite}`;
+  if (part.kind === 'words' && words) return `${words}\n\n${cite}`;
+  return cite;
+}
+
+export function itemCard(
+  id: string,
+  item: Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'citekey' | 'drive'>,
+  at: { x: number; y: number },
+  folders: CanvasFolders,
+  untitled: string,
+): CanvasNode {
+  return { id, type: 'file', ...rounded(at), ...ITEM_CARD, file: cardFilePath(item, folders, untitled), [QIPU_ID]: item.id };
+}
+
+export function highlightCard(
+  id: string,
+  annotation: Pick<Annotation, 'id' | 'kind' | 'text' | 'locator'>,
+  item: Pick<Item, 'title' | 'citekey'>,
+  at: { x: number; y: number },
+  color: string | null,
+): CanvasNode {
+  return {
+    id,
+    type: 'text',
+    ...rounded(at),
+    ...HIGHLIGHT_CARD,
+    text: highlightText(annotation, item),
+    ...(color ? { color } : {}),
+    [QIPU_ANNOTATION]: annotation.id,
+  };
+}
+
+const rounded = (at: { x: number; y: number }) => ({ x: Math.round(at.x), y: Math.round(at.y) });
+
+/** What refreshing a canvas's cards needs: the items and highlights as they are now. */
+export interface CanvasCopyContext {
+  item: (id: string) => Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'citekey' | 'drive' | 'deletedAt'> | undefined;
+  annotation: (id: string) => Pick<Annotation, 'id' | 'itemId' | 'kind' | 'text' | 'locator' | 'deletedAt'> | undefined;
+  /** A highlight's color, as a hex value (the person's palette). */
+  color: (annotation: Pick<Annotation, 'id' | 'itemId'>) => string | null;
+  folders: CanvasFolders;
+  untitled: string;
+}
+
+/**
+ * The board with its item and highlight cards brought up to date: item cards point to the item's
+ * file as it is named now; highlight cards hold the highlight's text and color as they are now. A
+ * card whose item or highlight is gone keeps what it had.
+ */
+export function refreshCards(data: CanvasData, ctx: CanvasCopyContext): CanvasData {
+  let changed = false;
+  const nodes = data.nodes.map((n) => {
+    const itemId = cardItemId(n);
+    if (itemId) {
+      const item = ctx.item(itemId);
+      if (!item || item.deletedAt) return n;
+      const file = cardFilePath(item, ctx.folders, ctx.untitled);
+      if (file === n.file) return n;
+      changed = true;
+      return { ...n, file };
+    }
+    const annotationId = cardAnnotationId(n);
+    if (annotationId) {
+      const a = ctx.annotation(annotationId);
+      const item = a && !a.deletedAt ? ctx.item(a.itemId) : undefined;
+      if (!a || !item) return n;
+      const text = highlightText(a, item);
+      const color = ctx.color(a) ?? undefined;
+      if (text === n.text && color === n.color) return n;
+      changed = true;
+      const next: CanvasNode = { ...n, text };
+      if (color) next.color = color;
+      else delete next.color;
+      return next;
+    }
+    return n;
+  });
+  return changed ? { ...data, nodes } : data;
 }
 
 /** The .canvas file: JSON Canvas, indented with tabs as Obsidian writes it. */

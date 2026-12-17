@@ -3,15 +3,19 @@
 // does not use (colors, kinds of card shown later, fields other apps wrote) come back unchanged.
 
 import type { Edge, Node } from '@xyflow/react';
-import { CANVAS_SIDES, type CanvasData, type CanvasEdge, type CanvasNode, type CanvasSide } from '@/lib/canvas';
+import { cardAnnotationId, cardItemId, CANVAS_SIDES, type CanvasData, type CanvasEdge, type CanvasNode, type CanvasSide } from '@/lib/canvas';
 
 export type CardData = { card: CanvasNode };
 export type ArrowData = { arrow: CanvasEdge };
 export type CardNode = Node<CardData>;
 export type ArrowEdge = Edge<ArrowData>;
 
-/** Text cards are drawn by Qipu; the other kinds (from a later step or another app) as a plain frame. */
-export const cardKind = (card: CanvasNode) => (card.type === 'text' ? 'text' : 'other');
+/**
+ * How the board draws a card: a highlight card (text tied to a highlight), a text card, an item
+ * card (a file card tied to an item); other kinds (from a later step or another app) as a frame.
+ */
+export const cardKind = (card: CanvasNode) =>
+  cardAnnotationId(card) ? 'highlight' : card.type === 'text' ? 'text' : cardItemId(card) ? 'item' : 'other';
 
 export function toCardNode(card: CanvasNode): CardNode {
   return {

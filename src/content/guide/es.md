@@ -88,7 +88,11 @@ Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unid
 - Elegí una tarjeta o una flecha y apretá **Suprimir** o **Borrar** (o su ×) para sacarla; **Deshacer** la trae de vuelta.
 - La búsqueda de la biblioteca encuentra las palabras escritas en las tarjetas.
 - Se guarda como archivo **`.canvas`** en `Notas/` ([JSON Canvas](https://jsoncanvas.org), el formato abierto que usa Obsidian), así que Obsidian también lo abre. *Descargar*, en el panel de la derecha, da el mismo archivo.
-- Lo próximo: tarjetas para tus referencias, fuentes, notas y resaltados, arrastradas desde una búsqueda; grupos y colores.
+- **Tu biblioteca en la pizarra:** la pestaña **Agregar** del panel derecho muestra tus referencias, fuentes y notas. Escribí para buscar en títulos, autores y el texto de tus resaltados; **›** muestra los resaltados de un ítem. Arrastrá cualquiera a la pizarra, o hacé clic en su **+** para ponerlo en el medio. Una tilde muestra lo que ya está en la pizarra.
+- Una **tarjeta de resaltado** muestra el resaltado en su color, con "Autor Año, p. N", y siempre como está ahora: si cambiás el resaltado en el lector, la tarjeta lo sigue. Hacé **doble clic** en una tarjeta para abrir la referencia, fuente o nota, o el texto en ese resaltado; el botón Atrás del navegador te devuelve a la pizarra.
+- Una referencia, fuente o nota que está en una pizarra la muestra en su **Información**, en *En pizarras*.
+- En el archivo `.canvas`, una tarjeta de resaltado guarda la cita y su referencia (`[@clave, p. 12]`), y una tarjeta de referencia apunta a su archivo `@clave.md`, así Obsidian también las muestra.
+- Lo próximo: matrices en la pizarra, grupos y colores.
 
 ## Ordenar: etiquetas, proyectos y palabras clave
 

@@ -182,11 +182,13 @@ A matrix is a note shown as a table, for qualitative analysis: everything about 
 - Made from a library search, as a column added from the library, or empty from + Add → Note → Matrix.
 - **Planned:** freezing a matrix as an editable snapshot.
 
-### 4.7 Canvases — **Step 1 built** (2026-12-17)
+### 4.7 Canvases — **Steps 1 and 2 built** (2026-12-17)
 A board of **cards** joined by **arrows**, for thinking with space (concept maps, the plan of a chapter, how sources relate).
 - **Built (step 1):** **+ Add → Note → Canvas** opens an empty board. **Text cards** in Markdown (double-click the board or **+ Card**; double-click or Enter to write again); move and resize them; **arrows** drawn from the dot on a card's edge to another card (or to empty space, which makes a new card there), with an optional **label**; scroll to move around, pinch or the buttons to zoom; Delete with **Undo**. Autosaved. The library search finds the words on its cards (they are the note's text).
 - **Files:** the board is kept as **JSON Canvas** ([jsoncanvas.org](https://jsoncanvas.org), the open format Obsidian uses) and copied to `Drive/Qipu/Notes/` as **`<title>.canvas`**, which Obsidian opens; *Download* gives the same file. Cards and arrows of kinds Qipu does not draw yet (from Obsidian, say) are kept as they are and shown as plain frames.
-- **Planned (step 2):** item cards (bibliography, source, note) and annotation cards (quote + citation) dragged in from a side search; "On canvas …" in their Info; then matrix cards, web links, groups, colors; a canvas from the reader's annotations.
+- **Built (step 2):** the right panel's **Add** tab searches the library (titles, authors, highlights' text) and lists references, sources and notes with their highlights; drag them onto the board or use **+**. **Item cards** show the item (icon, title, author and year); **highlight cards** show the highlight as it is now (color, quote, "Author Year, p. N"). Double-click opens the item, or the text at the highlight. The items on a canvas list it in their Info under **On canvases**.
+- **In the file:** an item card is a JSON Canvas *file* card pointing to the item's file in the Qipu folder (`@citekey.md` in References, or the note's own file), so Obsidian shows it; a highlight card is a *text* card with the quote and its Pandoc citation, in the highlight's color. Both carry the Qipu id (`qipu-id`, `qipu-annotation`) and are brought up to date each time the file is written.
+- **Planned:** matrix cards (shown as their table), web links, groups, colors; a canvas from the reader's highlights.
 
 ### 4.8 Sync, backups and restore — **Built**
 - **Sync** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. Notes', pasted texts' and references' Markdown files and `library.json` are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
@@ -206,7 +208,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 **Now / next (the writing side):**
 1. ~~Citing while writing and exporting a note~~ (§3.7), done 2026-12-15.
-2. **Canvases** (§4.7): step 1 (text cards and arrows) built 2026-12-17; next, cards for items and annotations.
+2. **Canvases** (§4.7): steps 1 (text cards and arrows) and 2 (item and highlight cards) built 2026-12-17; next, matrix cards, groups and colors.
 
 **Before real research data goes in (must-do):**
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.

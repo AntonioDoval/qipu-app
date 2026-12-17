@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canvasFile, canvasOf, canvasText, isCanvas, newCanvasId, parseCanvas, TEXT_CARD } from '@/lib/canvas';
+import { canvasFile, canvasOf, canvasText, cardFilePath, highlightCard, highlightText, isCanvas, itemCard, newCanvasId, parseCanvas, refreshCards, TEXT_CARD } from '@/lib/canvas';
 import { noteDraft, noteFileName } from '@/lib/markdownCopies';
 
 const card = (id: string, x: number, y: number, text: string) => ({ id, type: 'text', x, y, width: 200, height: 100, text });
@@ -79,5 +79,57 @@ describe('canvas', () => {
     const id = newCanvasId();
     expect(id).toMatch(/^[0-9a-f]{16}$/);
     expect(newCanvasId([id])).not.toBe(id);
+  });
+});
+
+describe('item and highlight cards', () => {
+  const folders = { notes: 'Notas', references: 'Referencias' };
+  const mayer = { id: 'i1', kind: 'source' as const, type: 'interview', title: 'Entrevista a Rosa', citekey: 'rosa2024', drive: null, deletedAt: null };
+  const note = { id: 'n2', kind: 'note' as const, type: 'note', title: 'Ideas: deuda', citekey: null, drive: null, deletedAt: null };
+  const highlight = { id: 'a1', itemId: 'i1', kind: 'highlight' as const, text: 'Los  vecinos\nfiaban', locator: 'p. 12', deletedAt: null };
+
+  it('points item cards to the item’s file and keeps its id', () => {
+    expect(itemCard('c1', mayer, { x: 1.4, y: 2 }, folders, 'Untitled')).toEqual({
+      id: 'c1', type: 'file', x: 1, y: 2, width: 280, height: 96, file: 'Referencias/@rosa2024.md', 'qipu-id': 'i1',
+    });
+    expect(cardFilePath(note, folders, 'Untitled')).toBe('Notas/Ideas- deuda.md');
+    expect(cardFilePath({ ...note, type: 'canvas', title: 'Mapa' }, folders, 'Untitled')).toBe('Notas/Mapa.canvas');
+  });
+
+  it('writes a highlight as its quote and citation, colored', () => {
+    const card = highlightCard('c2', highlight, mayer, { x: 0, y: 0 }, '#F0E442');
+    expect(card.text).toBe('> Los vecinos fiaban\n\n[@rosa2024, p. 12]');
+    expect(card).toMatchObject({ type: 'text', color: '#F0E442', 'qipu-annotation': 'a1' });
+    expect(highlightText({ ...highlight, kind: 'comment', text: 'Ver también' }, mayer)).toBe('Ver también\n\n[@rosa2024, p. 12]');
+  });
+
+  it('lists the items on the board in its text, so their Info shows the canvas', () => {
+    const data = parseCanvas({
+      nodes: [itemCard('c1', mayer, { x: 0, y: 0 }, folders, 'U'), itemCard('c3', note, { x: 0, y: 200 }, folders, 'U'), card('t', 0, 400, 'Mío')],
+    });
+    const items = new Map([mayer, note].map((i) => [i.id, i]));
+    expect(canvasText(data, (id) => items.get(id))).toBe('@rosa2024\n\n[[Ideas: deuda]]\n\nMío');
+  });
+
+  it('brings cards up to date, and keeps what a deleted highlight had', () => {
+    const board = parseCanvas({
+      nodes: [
+        { ...itemCard('c1', mayer, { x: 0, y: 0 }, folders, 'U'), file: 'old.md' },
+        highlightCard('c2', highlight, mayer, { x: 0, y: 0 }, '#F0E442'),
+        highlightCard('c3', { ...highlight, id: 'gone' }, mayer, { x: 0, y: 0 }, null),
+      ],
+    });
+    const ctx = {
+      item: (id: string) => (id === 'i1' ? mayer : undefined),
+      annotation: (id: string) => (id === 'a1' ? { ...highlight, text: 'Los vecinos fiaban siempre' } : undefined),
+      color: () => '#56B4E9',
+      folders,
+      untitled: 'U',
+    };
+    const out = refreshCards(board, ctx);
+    expect(out.nodes[0].file).toBe('Referencias/@rosa2024.md');
+    expect(out.nodes[1]).toMatchObject({ text: '> Los vecinos fiaban siempre\n\n[@rosa2024, p. 12]', color: '#56B4E9' });
+    expect(out.nodes[2]).toBe(board.nodes[2]);
+    expect(refreshCards(out, ctx)).toBe(out);
   });
 });

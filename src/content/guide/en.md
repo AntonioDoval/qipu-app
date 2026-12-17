@@ -88,7 +88,11 @@ A canvas is a board for thinking with space: **cards** of text joined by **arrow
 - Choose a card or an arrow and press **Delete** (or its ×) to remove it; **Undo** brings it back.
 - The library search finds the words written on cards.
 - It is saved as a **`.canvas`** file in `Notes/` ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses), so Obsidian opens it too. *Download*, in the right panel, gives the same file.
-- Coming next: cards for your references, sources, notes and highlights, dragged in from a search; groups and colors.
+- **Your library on the board:** the right panel's **Add** tab lists your references, sources and notes. Type to search titles, authors and the text of your highlights; **›** shows an item's highlights. Drag any of them onto the board, or click its **+** to put it in the middle. A check shows what is on the board already.
+- A **highlight card** shows the highlight in its color, with "Author Year, p. N", and always as it is now: change the highlight in the reader and the card follows. **Double-click** a card to open the reference, source or note, or the text at that highlight; the browser's Back button returns to the canvas.
+- A reference, source or note on a canvas lists it in its **Info**, under *On canvases*.
+- In the `.canvas` file, a highlight card holds the quote and its citation (`[@key, p. 12]`), and a reference card points to its `@citekey.md` file, so Obsidian shows them too.
+- Coming next: matrices on the board, groups and colors.
 
 ## Organizing: tags, projects and keywords
 

@@ -23,6 +23,7 @@ import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { backupPlan, copyKey, libraryDraft, noteDraft, noteFileName, pastedTextDraft, referenceDraft } from '@/lib/markdownCopies';
 import { useCitations } from '@/components/citation/CitationProvider';
 import { usePalette } from '@/components/reader/usePalette';
+import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 import { useMatrixFiles } from '@/components/matrix/useMatrixFiles';
 
 const AFTER_CHANGE_MS = 4000;
@@ -76,6 +77,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
   const again = useRef(false);
   const blockedAt = useRef(0);
   const matrixFiles = useMatrixFiles();
+  const canvasFiles = useCanvasFiles();
   const citations = useCitations();
   const locale = useLocale();
   const { palette } = usePalette();
@@ -87,7 +89,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     names: { notes: t('notesFolder'), references: t('referencesFolder'), trash: t('trashFolder') },
     untitled: t('untitled'),
     typeLabel: (type: string) => (tTypes.has(type) ? tTypes(type) : type),
-    matrix: matrixFiles,
+    matrix: { ...matrixFiles, canvas: canvasFiles },
     headings: { comment: t('refComment'), highlights: t('refHighlights'), notes: t('refNotes') },
     colorName: (slot: number) => palette[slot - 1]?.name?.trim() || t('colorN', { n: slot }),
     // Until the style has loaded, reference files wait (a run follows once it has).

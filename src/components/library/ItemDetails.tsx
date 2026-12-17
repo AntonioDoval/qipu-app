@@ -111,7 +111,9 @@ export function ItemDetails({
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
   // Notes about this item: every note that mentions it with [[…]].
-  const notesOn = notesAbout(item.id);
+  // Canvases that hold the item (or one of its highlights) are listed apart from the notes (spec §7D).
+  const notesOn = notesAbout(item.id).filter((n) => !isCanvas(n));
+  const canvasesOn = notesAbout(item.id).filter(isCanvas);
   const csl = item.csl;
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
@@ -373,7 +375,18 @@ export function ItemDetails({
           )}
           {notesOn.map((n) => (
             <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind="note" size={13} />
+              <KindIcon kind="note" type={n.type} size={13} />
+              <span className="truncate">{n.title}</span>
+            </Link>
+          ))}
+        </Section>
+      )}
+
+      {canvasesOn.length > 0 && (
+        <Section label={t('onCanvases')}>
+          {canvasesOn.map((n) => (
+            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
+              <KindIcon kind="note" type={n.type} size={13} />
               <span className="truncate">{n.title}</span>
             </Link>
           ))}

@@ -1,22 +1,41 @@
 'use client';
 
 // A canvas (spec §7D): a note shown as a board of cards and arrows. The board lives in the note's
-// metadata as JSON Canvas; its text is the text of its cards (so the library search finds them);
-// its copy in Drive is <title>.canvas, which Obsidian opens. Saved a moment after each change.
+// metadata as JSON Canvas; its text is the text of its cards and the references of its items (so
+// the library search finds them, and the items' Info lists the canvas); its copy in Drive is
+// <title>.canvas, which Obsidian opens. Saved a moment after each change. The right panel has the
+// Add tab (the library, to put on the board) and the item's Info.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ReactFlowProvider } from '@xyflow/react';
 import { ItemDetails } from '@/components/library/ItemDetails';
+import { useShell } from '@/components/shell/ShellProvider';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { NoteProperties } from '@/components/note/NoteProperties';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Loading } from '@/components/ui/Loading';
 import { ConflictError, getData, type Item } from '@/data';
-import { canvasOf, canvasText, type CanvasData } from '@/lib/canvas';
+import { canvasOf, canvasText, cardAnnotationId, cardItemId, refreshCards, type CanvasData } from '@/lib/canvas';
 import { timeAgo } from '@/lib/format';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
+import { AddPanel } from './AddPanel';
 import { Board } from './Board';
+import type { CardSource } from './cards';
+import { useCanvasFiles } from './useCanvasFiles';
+
+/** The items and highlights on the board. */
+function placedOn(data: CanvasData) {
+  const items = new Set<string>();
+  const highlights = new Set<string>();
+  for (const n of data.nodes) {
+    const item = cardItemId(n);
+    if (item) items.add(item);
+    const a = cardAnnotationId(n);
+    if (a) highlights.add(a);
+  }
+  return { items, highlights };
+}
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 const AUTOSAVE_MS = 700;
@@ -26,6 +45,10 @@ export function CanvasView({ id }: { id: string }) {
   const tNote = useTranslations('note');
   const locale = useLocale();
   const lib = useLibrary();
+  const files = useCanvasFiles();
+  const [tab, setTab] = useState<'add' | 'info'>('add');
+  const [placed, setPlaced] = useState(() => placedOn({ nodes: [], edges: [] }));
+  const adderRef = useRef<((what: CardSource) => void) | null>(null);
 
   const [note, setNote] = useState<Item | null>(null);
   const [board, setBoard] = useState<CanvasData | null>(null);
@@ -53,6 +76,7 @@ export function CanvasView({ id }: { id: string }) {
     setNote(item);
     setTitle(item.title);
     setBoard(data);
+    setPlaced(placedOn(data));
     setLoads((n) => n + 1);
     setSaveState('saved');
   };
@@ -74,8 +98,10 @@ export function CanvasView({ id }: { id: string }) {
   const save = async (): Promise<void> => {
     const { title: tNow, data, note: base } = latest.current;
     if (saving.current || !data || !base) return;
-    const metadata = { ...base.metadata, canvas: data };
-    const body = canvasText(data);
+    // Item and highlight cards as they are now (file names, highlights' text and color).
+    const board = refreshCards(data, files);
+    const metadata = { ...base.metadata, canvas: board };
+    const body = canvasText(board, lib.itemById);
     const metaChanged = JSON.stringify(metadata) !== saved.current.metadata;
     const textChanged = tNow !== saved.current.title || body !== saved.current.body;
     if (!metaChanged && !textChanged) return setSaveState('saved');
@@ -111,6 +137,7 @@ export function CanvasView({ id }: { id: string }) {
   // Stable, so the board does not report again just because this view drew itself.
   const onBoard = useCallback((data: CanvasData) => {
     latest.current = { ...latest.current, data };
+    setPlaced(placedOn(data));
     setSaveState((s) => (s === 'conflict' ? s : 'unsaved'));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void saveNow.current(), AUTOSAVE_MS);
@@ -124,6 +151,15 @@ export function CanvasView({ id }: { id: string }) {
     },
     [],
   );
+
+  // A new canvas opens with its Add tab showing.
+  const shell = useShell();
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!note || opened.current) return;
+    opened.current = true;
+    if (Date.now() - new Date(note.createdAt).getTime() < 15_000 && !shell.panelOpen) shell.togglePanel();
+  }, [note, shell]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -194,10 +230,35 @@ export function CanvasView({ id }: { id: string }) {
     </div>
   );
 
+  const tabButton = (which: 'add' | 'info', label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === which}
+      onClick={() => setTab(which)}
+      className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded px-1.5 py-1 text-[12.5px] text-sage aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-sm"
+    >
+      {label}
+    </button>
+  );
+  const panel = (
+    <div className="flex flex-col gap-4">
+      <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
+        {tabButton('add', t('tabAdd'))}
+        {tabButton('info', tNote('tabInfo'))}
+      </div>
+      {tab === 'add' ? (
+        <AddPanel canvasId={id} placed={placed} onAdd={(what) => adderRef.current?.(what)} />
+      ) : (
+        <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
+      )}
+    </div>
+  );
+
   return (
-    <ViewWithPanel panelLabel={t('panel')} panel={<ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />}>
+    <ViewWithPanel panelLabel={t('panel')} panel={panel}>
       <ReactFlowProvider key={loads}>
-        <Board initial={board} onChange={onBoard} header={header} status={status} />
+        <Board initial={board} onChange={onBoard} header={header} status={status} adderRef={adderRef} />
       </ReactFlowProvider>
     </ViewWithPanel>
   );

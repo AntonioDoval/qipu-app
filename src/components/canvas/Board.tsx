@@ -6,7 +6,8 @@
 // Flow; what it shows is turned back into JSON Canvas (flow.ts) whenever it changes.
 
 import '@xyflow/react/dist/base.css';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   Background,
@@ -15,7 +16,6 @@ import {
   ConnectionMode,
   EdgeLabelRenderer,
   getBezierPath,
-  Handle,
   NodeResizer,
   NodeToolbar,
   Position,
@@ -32,36 +32,32 @@ import {
 import { FitView, Pencil, Plus, X, ZoomIn, ZoomOut } from '@/components/ui/icons';
 import { MarkdownPage } from '@/components/textReader/MarkdownPage';
 import { useToast } from '@/components/ui/Toaster';
-import { CANVAS_SIDES, newCanvasId, TEXT_CARD, type CanvasData, type CanvasEdge, type CanvasNode, type CanvasSide } from '@/lib/canvas';
+import { useLibrary } from '@/components/library/LibraryProvider';
+import { CANVAS_SIDES, cardAnnotationId, cardItemId, newCanvasId, TEXT_CARD, type CanvasData, type CanvasEdge, type CanvasNode, type CanvasSide } from '@/lib/canvas';
+import { BoardContext, useBoard, type BoardApi } from './boardContext';
+import { CARD_MIME, HighlightCard, ItemCard, Sides, ToolButton, useCardMaker, type CardSource } from './cards';
 import { fromFlow, oppositeSide, toArrowEdge, toCardNode, toFlow, type ArrowEdge, type CardNode } from './flow';
 
 const MARKER = 'qipu-canvas-arrowhead';
-const POSITION: Record<CanvasSide, Position> = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
 const asSide = (v: string | null | undefined): CanvasSide | undefined => (CANVAS_SIDES.includes(v as CanvasSide) ? (v as CanvasSide) : undefined);
 
-interface BoardApi {
-  /** The card or arrow whose text is being written. */
-  editing: string | null;
-  startEditing: (id: string) => void;
-  stopEditing: (id: string) => void;
-  setCardText: (id: string, text: string) => void;
-  setArrowLabel: (id: string, label: string) => void;
-  remove: (what: { nodes?: string[]; edges?: string[] }) => void;
-}
-const BoardContext = createContext<BoardApi | null>(null);
-function useBoard(): BoardApi {
-  const api = useContext(BoardContext);
-  if (!api) throw new Error('useBoard must be used inside the canvas board');
-  return api;
-}
-
-const nodeTypes = { text: TextCard, other: OtherCard };
+const nodeTypes = { text: TextCard, other: OtherCard, item: ItemCard, highlight: HighlightCard };
 const edgeTypes = { arrow: Arrow };
 
-export function Board(props: { initial: CanvasData; onChange: (data: CanvasData) => void; header: React.ReactNode; status: React.ReactNode }) {
+export function Board(props: {
+  initial: CanvasData;
+  onChange: (data: CanvasData) => void;
+  header: React.ReactNode;
+  status: React.ReactNode;
+  /** Filled with the board's way to place an item or highlight in the middle of the view (the Add tab's +). */
+  adderRef?: React.RefObject<((what: CardSource) => void) | null>;
+}) {
   const t = useTranslations('canvas');
+  const router = useRouter();
+  const makeCard = useCardMaker();
   const tCommon = useTranslations('common');
   const { toast } = useToast();
+  const lib = useLibrary();
   const flow = useReactFlow<CardNode, ArrowEdge>();
   const [start] = useState(() => toFlow(props.initial));
   const [nodes, setNodes] = useState<CardNode[]>(start.nodes);
@@ -168,12 +164,48 @@ export function Board(props: { initial: CanvasData; onChange: (data: CanvasData)
   );
 
   const wrapper = useRef<HTMLDivElement>(null);
-  const addInView = () => {
+  /** The top-left corner for a card of this size in the middle of the view (a little apart from the last one). */
+  const inView = (size: { width: number; height: number }) => {
     const box = wrapper.current?.getBoundingClientRect();
     const middle = box ? flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 }) : { x: 0, y: 0 };
-    // a little apart from the last card made, so several in a row don't pile up exactly
     const shift = (current.current.nodes.length % 6) * 24;
-    addCard(middle.x - TEXT_CARD.width / 2 + shift, middle.y - TEXT_CARD.height / 2 + shift);
+    return { x: middle.x - size.width / 2 + shift, y: middle.y - size.height / 2 + shift };
+  };
+  const addInView = () => {
+    const at = inView(TEXT_CARD);
+    addCard(at.x, at.y);
+  };
+
+  /** An item or highlight card, centred on this place (or in the middle of the view), chosen. */
+  const place = (what: CardSource, center?: { x: number; y: number }) => {
+    const card = makeCard(newCanvasId(takenIds()), what, { x: 0, y: 0 });
+    if (!card) return;
+    const at = center ? { x: center.x - card.width / 2, y: center.y - card.height / 2 } : inView(card);
+    const placed = { ...card, x: Math.round(at.x), y: Math.round(at.y) };
+    setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), { ...toCardNode(placed), selected: true }]);
+    setEdges((es) => es.map((e) => (e.selected ? { ...e, selected: false } : e)));
+  };
+  const placeRef = useRef(place);
+  useLayoutEffect(() => {
+    placeRef.current = place;
+  });
+  const { adderRef } = props;
+  useLayoutEffect(() => {
+    if (!adderRef) return;
+    adderRef.current = (what) => placeRef.current(what);
+    return () => {
+      adderRef.current = null;
+    };
+  }, [adderRef]);
+
+  /** Double-click: write in a text card; open an item card's item, or a highlight in its text. */
+  const open = (node: CardNode) => {
+    if (node.type === 'text') return setEditing(node.id);
+    const itemId = cardItemId(node.data.card);
+    if (itemId) return router.push(`/item/${itemId}`);
+    const annotationId = cardAnnotationId(node.data.card);
+    const a = annotationId ? lib.annotations.find((x) => x.id === annotationId && !x.deletedAt) : undefined;
+    if (a) router.push(`/item/${a.itemId}?a=${a.id}`);
   };
 
   const toolButton = 'flex items-center gap-1 rounded-md px-1.5 py-1 text-sage hover:bg-sand hover:text-ink';
@@ -205,6 +237,21 @@ export function Board(props: { initial: CanvasData; onChange: (data: CanvasData)
           const at = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
           addCard(at.x - TEXT_CARD.width / 2, at.y - TEXT_CARD.height / 2);
         }}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes(CARD_MIME)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }}
+        onDrop={(e) => {
+          const raw = e.dataTransfer.getData(CARD_MIME);
+          if (!raw) return;
+          e.preventDefault();
+          try {
+            place(JSON.parse(raw) as CardSource, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+          } catch {
+            // not a card from the Add tab
+          }
+        }}
         onKeyDown={(e) => {
           // Enter on one chosen card writes in it.
           const target = e.target as Element;
@@ -232,7 +279,7 @@ export function Board(props: { initial: CanvasData; onChange: (data: CanvasData)
           onConnect={onConnect}
           onConnectEnd={onConnectEnd}
           onDelete={onDelete}
-          onNodeDoubleClick={(_, node) => node.type === 'text' && setEditing(node.id)}
+          onNodeDoubleClick={(_, node) => open(node)}
           onEdgeDoubleClick={(_, edge) => setEditing(edge.id)}
           connectionMode={ConnectionMode.Loose}
           connectionRadius={24}
@@ -266,31 +313,6 @@ function nearestSide(node: CardNode, at: { x: number; y: number }): CanvasSide {
     ['right', Math.abs(at.x - (node.position.x + w))],
   ];
   return distances.sort((a, b) => a[1] - b[1])[0][0];
-}
-
-/** A dot on each side of a card, to draw arrows from and to. */
-function Sides() {
-  return (
-    <>
-      {CANVAS_SIDES.map((side) => (
-        <Handle key={side} id={side} type="source" position={POSITION[side]} className="qipu-canvas-handle" />
-      ))}
-    </>
-  );
-}
-
-function ToolButton(props: { label: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      title={props.label}
-      aria-label={props.label}
-      onClick={props.onClick}
-      className="flex items-center rounded px-1.5 py-1 text-sage hover:bg-sand hover:text-ink"
-    >
-      {props.children}
-    </button>
-  );
 }
 
 const toolbarClass = 'flex gap-0.5 rounded-md border border-dust bg-surface p-0.5 shadow-sm';
