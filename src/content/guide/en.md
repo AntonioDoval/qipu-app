@@ -33,7 +33,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 ## Your library
 
 - **The list** shows everything together. Choose the columns, click a column title to sort, and click any tag, project or item badge to filter by it or open it.
-- **Select** items with their boxes (Shift selects a range) to tag them, add them to a project, copy their references, download them or move them to the trash, all at once.
+- **Select** items with their boxes (Shift selects a range; the box at the top selects them all). The bar above the list acts on all of them at once; its buttons are icons, and their name shows when you hold the pointer over them: **Tag**, **Add to project**, **Export** (copy their references, download their files, with or without annotations, or a BibTeX file) and **Delete** (they go to the trash, after asking you twice). While nothing is selected the bar stays there, greyed out.
 - **The right panel** shows the details of what is selected: its information, comment, tags, keywords, projects and the notes that use it.
 - **The ⋯ menu** of each row edits its details, opens it or moves it to the trash.
 - **The trash** keeps what you delete until you empty it, and you can restore anything from it. Emptying it moves the files to your Drive's own trash, where they stay 30 days.

@@ -620,7 +620,7 @@
     "noProjects": "Todavía no hay proyectos.",
     "process": "Procesar {count, plural, one {# PDF} other {# PDFs}}",
     "exportBibtex": "Exportar BibTeX",
-    "trash": "Mover a la papelera",
+    "trash": "Eliminar",
     "clear": "Quitar la selección",
     "tagged": "«{tag}» agregada a {count, plural, one {# ítem} other {# ítems}}",
     "addedToProject": "{count, plural, one {# ítem agregado} other {# ítems agregados}} a «{project}»",
@@ -636,7 +636,12 @@
     "referencesCopied": "{count, plural, one {# referencia copiada} other {# referencias copiadas}} ({style}). Pegalas en tu texto.",
     "referencesCopiedSome": "{count, plural, one {# referencia copiada} other {# referencias copiadas}} ({style}); {left, plural, one {# no va} other {# no van}} en la lista de referencias de este estilo (por ejemplo, las entrevistas en APA).",
     "referencesFailed": "Qipu no pudo escribir estas referencias en tu estilo de cita.",
-    "yourStyle": "tu estilo"
+    "yourStyle": "tu estilo",
+    "export": "Exportar",
+    "copyReferencesHint": "En tu estilo de cita, listas para pegar en un texto.",
+    "downloadFiles": "Descargar archivos",
+    "bibtexHint": "Un archivo .bib para otros gestores de referencias.",
+    "nothingSelected": "Nada seleccionado"
   },
   "tagMenu": {
     "menu": "Opciones de «{tag}»",
@@ -1192,8 +1197,6 @@
     "chooseAndImport": "Elegir colores e importar",
     "imported": "{count, plural, =0 {No había anotaciones nuevas} one {# anotación importada} other {# anotaciones importadas}}",
     "skipped": "{count, plural, one {# otra (sello, línea…) no se trae} other {# otras (sellos, líneas…) no se traen}}",
-    "importAction": "Importar anotaciones del PDF",
-    "importBatch": "Importar anotaciones ({count, plural, one {# PDF} other {# PDFs}})",
     "readingForAnnotations": "Anotaciones de los PDFs",
     "batchAnnotations": "{count, plural, one {# anotación traída de los PDFs} other {# anotaciones traídas de los PDFs}}",
     "needsMigration": "No se pudieron guardar: falta actualizar la base de datos (migración 009)."

@@ -620,7 +620,7 @@
     "noProjects": "No projects yet.",
     "process": "Process {count, plural, one {# PDF} other {# PDFs}}",
     "exportBibtex": "Export BibTeX",
-    "trash": "Move to trash",
+    "trash": "Delete",
     "clear": "Clear selection",
     "tagged": "“{tag}” added to {count, plural, one {# item} other {# items}}",
     "addedToProject": "{count, plural, one {# item added} other {# items added}} to “{project}”",
@@ -636,7 +636,12 @@
     "referencesCopied": "{count, plural, one {# reference} other {# references}} copied ({style}). Paste them into your paper.",
     "referencesCopiedSome": "{count, plural, one {# reference} other {# references}} copied ({style}); {left, plural, one {# is} other {# are}} not part of this style's reference list (for example interviews in APA).",
     "referencesFailed": "Qipu could not write these references in your citation style.",
-    "yourStyle": "your style"
+    "yourStyle": "your style",
+    "export": "Export",
+    "copyReferencesHint": "In your citation style, ready to paste into a paper.",
+    "downloadFiles": "Download files",
+    "bibtexHint": "A .bib file for other reference managers.",
+    "nothingSelected": "Nothing selected"
   },
   "tagMenu": {
     "menu": "Options for “{tag}”",
@@ -1192,8 +1197,6 @@
     "chooseAndImport": "Choose colors and import",
     "imported": "{count, plural, =0 {No new annotations} one {# annotation imported} other {# annotations imported}}",
     "skipped": "{count, plural, one {# other (stamp, line…) is not brought in} other {# others (stamps, lines…) are not brought in}}",
-    "importAction": "Import annotations from the PDF",
-    "importBatch": "Import annotations ({count, plural, one {# PDF} other {# PDFs}})",
     "readingForAnnotations": "Annotations from the PDFs",
     "batchAnnotations": "{count, plural, one {# annotation brought in from the PDFs} other {# annotations brought in from the PDFs}}",
     "needsMigration": "Could not save them: the database needs updating (migration 009)."

@@ -480,7 +480,7 @@ export function LibraryView() {
         </div>
       )}
 
-      {checkedItems.length > 0 && <BatchBar items={checkedItems} onClear={() => setChecked(new Set())} />}
+      <BatchBar items={checkedItems} onClear={() => setChecked(new Set())} />
 
       {/* Active filters as removable badges */}
       {!ui.trash && (activeFilters || query.fullText) && (
