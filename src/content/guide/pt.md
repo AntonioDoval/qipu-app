@@ -64,6 +64,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 ## Notas
 
 - Uma nota é **Markdown** que se lê como texto formatado: os símbolos ficam ocultos, menos na linha em que você está escrevendo.
+- **Listas:** comece uma linha com `- ` ou `1. ` (ou use os botões). Um item longo que ocupa várias linhas fica alinhado sob o próprio texto, também nos níveis aninhados; o Markdown não muda.
 - Digite `#` para adicionar uma **tag** (`#andes/ayni`) e `[[` para **vincular** outra nota. Renomear uma nota atualiza todos os vínculos para ela.
 - **Crie uma nota a partir de destaques:** marque-os na aba *Anotações* e escolha **Nota**, ou clique em um e escolha *Criar nota*: cada trecho chega com a sua citação, vinculado ao seu lugar no texto.
 - **Exporte** uma nota para **Word** ou **Google Docs** (com citações e lista de referências), ou baixe o Markdown dela.

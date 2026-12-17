@@ -164,7 +164,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - A reference without a PDF opens its details. A scanned PDF without text is marked: shapes and pen work, highlighting and search don't.
 
 ### 4.5 Note editor — **Built**
-- **One read-and-write mode** (live preview, like Obsidian): Markdown symbols hide except on the line being edited.
+- **One read-and-write mode** (live preview, like Obsidian): Markdown symbols hide except on the line being edited. Long list items wrap under their own text (a hanging indent, nested levels too).
 - **Formatting bar** and shortcuts: headings, bold, italic, lists, quote, #tag, [[link]].
 - **Lists:** Enter starts the next item; Enter on an empty item leaves the list (or goes back to the outer list) and leaves a blank line, so the next text is a new paragraph in the Markdown file and in exports, not part of the last item (2026-12-16).
 - Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it. *Planned:* drag an item into a note to insert its `[[link]]`.

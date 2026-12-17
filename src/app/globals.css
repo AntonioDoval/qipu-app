@@ -185,7 +185,8 @@ body.qipu-resizing * { cursor: col-resize !important; }
 .qipu-md .cm-mark, .qipu-md .cm-url { color: var(--stone); }
 .qipu-md .cm-quote { border-left: 3px solid var(--dust); padding-left: 14px !important; color: var(--sage); }
 .qipu-md .cm-hr { border-bottom: 1px solid var(--dust); line-height: 0.9; }
-.qipu-md .cm-bullet { color: var(--sage); display: inline-block; width: 1.1em; }
+.qipu-md .cm-bullet { color: var(--sage); display: inline-block; width: 1.1em; text-indent: 0; }
+/* Wrapped list items hang under their text: the line gets padding-left + a negative text-indent (livePreview.ts). Inline blocks inside a line inherit text-indent, hence the 0 above. */
 .qipu-md .cm-wikilink { color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent); text-underline-offset: 3px; }
 .qipu-md .cm-wikilink-missing { color: var(--sage); text-decoration-style: dashed; }
 .qipu-md .cm-passage { color: var(--accent2); cursor: pointer; font-family: var(--font-mono), monospace; font-size: 0.78em; }

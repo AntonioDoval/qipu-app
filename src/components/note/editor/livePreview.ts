@@ -38,6 +38,37 @@ class BulletWidget extends WidgetType {
   }
 }
 const bullet = Decoration.replace({ widget: new BulletWidget() });
+/** The bullet's width, as set in globals.css (.cm-bullet), in em. */
+const BULLET_EM = 1.1;
+
+let ruler: CanvasRenderingContext2D | null = null;
+/** How wide a piece of text is in the editor's font, in px (tabs as 4 spaces, like the browser). */
+function textWidth(view: EditorView, text: string): number {
+  if (!text) return 0;
+  ruler ??= document.createElement('canvas').getContext('2d');
+  if (!ruler) return 0;
+  const css = getComputedStyle(view.contentDOM);
+  ruler.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+  return ruler.measureText(text.replace(/\t/g, '    ')).width;
+}
+
+/**
+ * A list item that wraps onto more lines lines up under the item's text, not under the bullet or
+ * number (a hanging indent as wide as what comes before the text: the indentation of nested
+ * levels, the marker, the space after it and a task's [ ]). Display only: the Markdown is the same.
+ */
+function hangingIndent(view: EditorView, markFrom: number, markTo: number, shownAsBullet: boolean): Decoration | null {
+  const { doc } = view.state;
+  const line = doc.lineAt(markFrom);
+  const before = doc.sliceString(line.from, markFrom);
+  if (before.trim()) return null; // the marker isn't at the start of the line (e.g. inside a quote)
+  const after = /^[ \t]*(\[[ xX]\][ \t]+)?/.exec(doc.sliceString(markTo, line.to))?.[0] ?? '';
+  const size = parseFloat(getComputedStyle(view.contentDOM).fontSize) || 16;
+  const marker = shownAsBullet ? BULLET_EM * size : textWidth(view, doc.sliceString(markFrom, markTo));
+  const width = Math.round((textWidth(view, before) + marker + textWidth(view, after)) * 100) / 100;
+  if (!(width > 0)) return null;
+  return Decoration.line({ attributes: { style: `padding-left:${width}px;text-indent:-${width}px` } });
+}
 
 /** citeproc's HTML as DOM, keeping only text and italics, bold, small caps, super- and subscript. */
 function richText(html: string, into: HTMLElement) {
@@ -143,7 +174,10 @@ function build(view: EditorView, options: () => PreviewOptions): DecorationSet {
         } else if (name === 'QuoteMark') {
           if (!isActive(node.from)) hide(node.from, spaceAfter(node.to));
         } else if (name === 'ListMark') {
-          if (node.node.parent?.parent?.name === 'BulletList' && !isActive(node.from)) out.push(bullet.range(node.from, node.to));
+          const asBullet = node.node.parent?.parent?.name === 'BulletList' && !isActive(node.from);
+          if (asBullet) out.push(bullet.range(node.from, node.to));
+          const hang = hangingIndent(view, node.from, node.to, asBullet);
+          if (hang) out.push(hang.range(doc.lineAt(node.from).from));
         } else if (name === 'HorizontalRule') {
           lineClass(node.from, 'cm-hr');
           if (!isActive(node.from)) hide(node.from, node.to);
@@ -232,6 +266,10 @@ export function livePreview(options: () => PreviewOptions) {
       decorations: DecorationSet;
       constructor(view: EditorView) {
         this.decorations = build(view, options);
+        // The list indents are measured in the editor's font: measure again once it has loaded.
+        void document.fonts?.ready.then(() => {
+          if (view.dom.isConnected) view.dispatch({ effects: refreshPreview.of(null) });
+        });
       }
       update(u: ViewUpdate) {
         if (

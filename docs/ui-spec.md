@@ -373,7 +373,7 @@ Later: freezing matrices, highlighting pasted texts and Docs, the graph view (§
 ## 8. Notes editor
 
 - Notes are listed in the Library (switch **Notes**, or **All**); **+ New note** creates one.
-- **One read & write mode** (live preview, like current Obsidian; decided 2026-12-06): Markdown symbols hide except on the line being edited; headings, quotes, lists, links and tags look finished.
+- **One read & write mode** (live preview, like current Obsidian; decided 2026-12-06): Markdown symbols hide except on the line being edited; headings, quotes, lists, links and tags look finished. A bulleted or numbered item that wraps onto more lines hangs under its own text, not the marker (2026-12-17): the line gets a hanging indent as wide as what comes before the text (nested indentation, marker, space, a task's `[ ]`), measured in the editor's font; display only, the Markdown doesn't change. Not yet for lists inside a quote.
 - **Formatting bar** in the same place and shape as the reader's annotation bar: H1 · H2 · H3 · bold · italic · bullet list · numbered list · quote · #tag · [[link]] · @ cite.
 - **Shortcuts** (⌘ on Mac, Ctrl elsewhere): headings ⌘⌥1/2/3 · bold ⌘B · italic ⌘I · bullet list ⌘⇧8 · numbered list ⌘⇧7 · quote ⌘⇧. · link ⌘K · tag ⌘⇧E (⌘⇧T is taken by the browser) · new note anywhere ⌘⌥N.
 - **Lists and quotes continue on Enter.** Enter on an **empty list item** leaves the list (on a sub-item, goes back to the outer list), also on the second item, and leaves a **blank line** after the list, so what is typed next is a new paragraph (decided 2026-12-16). Without it, Markdown reads the next line as part of the last item (`- dos\nUn párrafo.` is one item), and so do Pandoc, Obsidian and the Word / Google Docs export.

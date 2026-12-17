@@ -64,6 +64,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 ## Notes
 
 - A note is **Markdown** that reads as formatted text: the symbols hide except on the line you are writing.
+- **Lists:** start a line with `- ` or `1. ` (or use the buttons). A long item that wraps onto more lines stays lined up under its own text, nested levels too; the Markdown itself doesn't change.
 - Type `#` to add a **tag** (`#andes/ayni`) and `[[` to **link** to another note. Renaming a note updates every link to it.
 - **Make a note from highlights:** tick them in the *Annotations* tab and choose **Note**, or click one and choose *Make note*: each quote arrives with its citation, linked to its place in the text.
 - **Export** a note to **Word** or **Google Docs** (with citations and reference list), or download its Markdown.
