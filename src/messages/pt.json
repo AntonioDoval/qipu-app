@@ -210,8 +210,8 @@
     "noteTextHint": "Escreva em Markdown",
     "noteMatrix": "Matriz",
     "noteMatrixHint": "Fontes × tags, com suas anotações",
-    "noteCanvas": "Tela",
-    "noteCanvasHint": "Cartões e setas em um quadro",
+    "noteCanvas": "Quadro",
+    "noteCanvasHint": "Cartões e setas em um espaço livre",
     "noteBack": "Voltar",
     "searchSyntax": "Palavras inteiras; acentos e maiúsculas são ignorados. dívida confiança: as duas · dívida; confiança: qualquer uma · \"todos devem\": a frase · dívida*: dívida, dívidas… · -banco: sem essa palavra",
     "passagesSection": "Trechos · o que mostrar",
@@ -317,7 +317,7 @@
     "image": "Imagem",
     "note": "Nota",
     "matrix": "Matriz",
-    "canvas": "Tela"
+    "canvas": "Quadro"
   },
   "note": {
     "exportMdHint": "O texto da nota, como fica guardado no Drive",
@@ -1271,9 +1271,9 @@
     "deleteCommentSure": "Sim, excluir"
   },
   "canvas": {
-    "untitled": "Tela",
-    "toolbar": "Tela",
-    "panel": "Informações da tela",
+    "untitled": "Quadro",
+    "toolbar": "Quadro",
+    "panel": "Informações do quadro",
     "board": "Quadro",
     "addCard": "Cartão",
     "addCardHint": "Adicione um cartão de texto (ou dê um duplo clique no quadro)",

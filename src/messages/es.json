@@ -210,7 +210,7 @@
     "noteTextHint": "Escribir en Markdown",
     "noteMatrix": "Matriz",
     "noteMatrixHint": "Fuentes × etiquetas, con sus anotaciones",
-    "noteCanvas": "Lienzo",
+    "noteCanvas": "Pizarra",
     "noteCanvasHint": "Tarjetas y flechas en un tablero",
     "noteBack": "Volver",
     "searchSyntax": "Palabras enteras, sin acentos ni mayúsculas. deuda fiar: las dos · deuda; fiar: una u otra · \"todos deben\": la frase · deud*: deuda, deudas… · -banco: sin esa palabra",
@@ -317,7 +317,7 @@
     "image": "Imagen",
     "note": "Nota",
     "matrix": "Matriz",
-    "canvas": "Lienzo"
+    "canvas": "Pizarra"
   },
   "note": {
     "exportMdHint": "El texto de la nota, como se guarda en Drive",
@@ -1271,9 +1271,9 @@
     "deleteCommentSure": "Sí, borrar"
   },
   "canvas": {
-    "untitled": "Lienzo",
-    "toolbar": "Lienzo",
-    "panel": "Información del lienzo",
+    "untitled": "Pizarra",
+    "toolbar": "Pizarra",
+    "panel": "Información de la pizarra",
     "board": "Tablero",
     "addCard": "Tarjeta",
     "addCardHint": "Agregá una tarjeta de texto (o hacé doble clic en el tablero)",

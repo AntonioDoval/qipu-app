@@ -1,6 +1,6 @@
 'use client';
 
-// A new canvas (spec §7D): an empty board, a note of type canvas named "Lienzo", "Lienzo (1)"…
+// A new canvas (spec §7D): an empty board, a note of type canvas named "Pizarra", "Pizarra (1)"…
 
 import { useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';

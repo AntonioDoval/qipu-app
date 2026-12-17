@@ -28,7 +28,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 
 - **Bibliografía:** lo publicado (artículos, libros, capítulos, tesis, informes…). Qipu completa sus datos (autores, año, revista…) desde catálogos públicos.
 - **Fuentes:** tu propio material de investigación: notas de campo, entrevistas, documentos de archivo, páginas web. Podés crear tus propios tipos (por ejemplo "Lista de precios"). **Las fuentes nunca se envían a ningún servicio externo.**
-- **Notas:** lo que escribís vos: notas de texto, **matrices** (tablas para el análisis) y **lienzos** (tableros de tarjetas y flechas).
+- **Notas:** lo que escribís vos: notas de texto, **matrices** (tablas para el análisis) y **pizarras** (tableros de tarjetas y flechas).
 
 ## Tu biblioteca
 
@@ -77,11 +77,11 @@ Una matriz muestra un tema a lo largo de tus fuentes: **una fila por fuente** y 
 
 Creá una desde una búsqueda de la biblioteca (*Crear matriz con esta búsqueda*) o desde **+ Agregar → Nota → Matriz**.
 
-## Lienzos
+## Pizarras
 
-Un lienzo es un tablero para pensar con el espacio: **tarjetas** de texto unidas por **flechas**. Usalo para mapear conceptos, bosquejar la estructura de un capítulo o mostrar cómo se relacionan tus fuentes.
+Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unidas por **flechas**. Usalo para mapear conceptos, bosquejar la estructura de un capítulo o mostrar cómo se relacionan tus fuentes.
 
-- Creá uno desde **+ Agregar → Nota → Lienzo**.
+- Creá una desde **+ Agregar → Nota → Pizarra**.
 - Hacé **doble clic** en cualquier lugar del tablero (o usá **+ Tarjeta**) para agregar una tarjeta, y escribí en Markdown. Hacé doble clic en una tarjeta (o elegila y apretá **Enter**) para volver a escribir en ella; **Escape** termina.
 - **Flechas:** arrastrá desde el punto en el borde de una tarjeta hasta otra. Si la soltás en un lugar vacío, aparece una tarjeta nueva al final de la flecha. Hacé doble clic en una flecha para ponerle una **etiqueta**.
 - Arrastrá las tarjetas para moverlas, y sus esquinas para cambiar su tamaño. Desplazate para moverte por el tablero; pellizcá (o ⌘/Ctrl + rueda) y usá los botones de zoom para acercar y alejar.
@@ -110,7 +110,7 @@ Un lienzo es un tablero para pensar con el espacio: **tarjetas** de texto unidas
 Online, en tu carpeta de Google Drive (en el escritorio: en una carpeta de tu computadora):
 
 - los **PDF**, renombrados `Apellido_Año.pdf`;
-- `Notas/`: cada nota como archivo Markdown (un lienzo, como archivo `.canvas`);
+- `Notas/`: cada nota como archivo Markdown (una pizarra, como archivo `.canvas`);
 - `Referencias/`: un archivo Markdown por referencia o fuente, con sus resaltados y comentarios;
 - `textoplano/`: el texto de cada PDF;
 - `library.json`: toda la biblioteca en CSL-JSON;
