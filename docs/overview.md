@@ -190,7 +190,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 - **Idea:** a **Check files** pass (leftover files, items missing their file, duplicates). Two-way sync (editing the Markdown files elsewhere and bringing changes back).
 
 ### 4.9 Public pages — **Built**
-- **Home** (`/`, redesigned 2026-12-16): the name and the slogan *Atando ideas / Tying ideas*, Continue with Google and a *Desktop version (soon)* placeholder, a looping animation of the app beside it, the khipu drawing of the process (save · read · annotate · analyse · write), the item types, who it is for (students, teachers, researchers, journalists), static mockups of the library, reader, notes, matrix and Drive files, the tools it works with (Zotero, Paperpile, Drive, Docs, Word, Obsidian, PDF readers, CSL), the desktop placeholder, the origin of the name, Privacy and Contact. "Hecho en Argentina" with the flag sits in the header.
+- **Home** (`/`, redesigned 2026-12-16): the name and the slogan *Atando ideas / Tying ideas*, Continue with Google and a *Desktop version (soon)* placeholder, a looping animation of the app beside it, an endless sliding strip of mixed, scattered sample items tied by citations, links, highlights and tags, the process told while scrolling along a sideways khipu at the page's left edge (a wiggly rope with many curving, knotted cords in Qipu's three main colours that draw as you go) (save · read and annotate · analyse · write · keep) with a still mockup of each part held in place beside it, *Try it now* (in the browser today, on the desktop soon), the origin of the name, Privacy and Contact. A section on the tools it works with (a flow of open formats in and out of Qipu) is built but hidden for now. "Hecho en Argentina" with the flag sits in a header that stays at the top, with a globe menu for the language; the name joins it once the big one has scrolled away.
 - **Privacy** (`/privacy`): plain-language policy (what is kept and where, the Drive permission, no ads or tracking, how to delete everything) and credits for citeproc-js and the CSL styles.
 
 ---
@@ -225,7 +225,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 - **Supabase:** Postgres + sign-in + REST API (PostgREST) + database functions; **row-level security** on every table.
 - **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
 - **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations).
-- **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production.
+- **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production at **qipu.com.ar** (since 2026-12-16; DNS at Netlify, delegated from NIC Argentina).
 - **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `pdfjs-dist`, `react`, `react-dom`.
 
 ### 6.2 Folders (the important ones)

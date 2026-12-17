@@ -238,8 +238,6 @@ body.qipu-resizing * { cursor: col-resize !important; }
    (--qh-dur) and pauses while it is off screen (data-inview). */
 .qh-dim { opacity: 0.35; }
 .qh-sweep { background-repeat: no-repeat; background-size: 100% 100%; }
-.qh-draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.qh-sway { transform-box: view-box; }
 
 @media (prefers-reduced-motion: no-preference) {
   .qh-hero .qh-type  { animation: qh-type var(--qh-dur, 9s) steps(8, end) infinite; }
@@ -261,15 +259,15 @@ body.qipu-resizing * { cursor: col-resize !important; }
   .qh-glow-2  { animation-delay: -3s; }
   .qh-glow-3  { animation-delay: -6s; }
 
-  /* The khipu ties itself the first time it comes on screen (delays are set in Khipu.tsx):
-     heading fades in, cords draw, knots pop on, each cord sways as it settles, words fade in. */
-  .qh-khipu:not([data-inview]) :is(.qh-fade, .qh-knot, .qh-rise) { opacity: 0; }
-  .qh-khipu:not([data-inview]) .qh-draw { stroke-dashoffset: 1; opacity: 0; }
-  .qh-khipu[data-inview] .qh-fade { animation: qh-fade 0.9s ease both; }
-  .qh-khipu[data-inview] .qh-draw { animation-name: qh-draw; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); animation-fill-mode: both; }
-  .qh-khipu[data-inview] .qh-knot { animation: qh-knot 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; transform-box: fill-box; transform-origin: center; }
-  .qh-khipu[data-inview] .qh-sway { animation: qh-sway 1.8s ease-in-out both; }
-  .qh-khipu[data-inview] .qh-rise { animation: qh-rise 0.8s ease both; }
+  /* The canvas of tied items (Network.tsx) slides sideways without end, one tile per minute, and
+     only while it is on screen. */
+  .qh-stream { animation: qh-stream 60s linear infinite; }
+  .qh-net:not([data-inview]) .qh-stream { animation-play-state: paused; }
+
+  /* The tools diagram (ToolsFlow.tsx): dots run along the lines, into Qipu on the left and out of it
+     on the right, only while it is on screen. */
+  .qh-flow { animation: qh-flow 1.4s linear infinite; }
+  .qh-tools:not([data-inview]) .qh-flow { animation-play-state: paused; }
 }
 
 /* The top window is tilted a few degrees, in 3D (also without motion: it doesn't move). */
@@ -294,7 +292,5 @@ body.qipu-resizing * { cursor: col-resize !important; }
 @keyframes qh-shine { 0%, 55% { transform: translateX(0) skewX(-18deg); } 85%, 100% { transform: translateX(560%) skewX(-18deg); } }
 @keyframes qh-glow  { from { transform: translate(0, 0) scale(1); } to { transform: translate(8%, -6%) scale(1.15); } }
 @keyframes qh-fade  { from { opacity: 0; } to { opacity: 1; } }
-@keyframes qh-rise  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes qh-draw  { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes qh-knot  { 0% { opacity: 0; transform: scale(0) rotate(-40deg); } 60% { opacity: 1; transform: scale(1.35) rotate(8deg); } 80% { transform: scale(0.9) rotate(-3deg); } 100% { opacity: 1; transform: none; } }
-@keyframes qh-sway  { 0% { transform: rotate(0); } 25% { transform: rotate(1.6deg); } 55% { transform: rotate(-1deg); } 80% { transform: rotate(0.4deg); } 100% { transform: rotate(0); } }
+@keyframes qh-flow  { to { stroke-dashoffset: -16; } }
+@keyframes qh-stream { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--qh-tile))); } }

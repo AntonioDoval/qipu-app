@@ -21,7 +21,7 @@ import { DriveSyncPanel } from '@/components/backup/DriveSyncPanel';
 import { CitationStyleSetting } from '@/components/citation/CitationStyleSetting';
 import { isDriveConnected } from '@/lib/google/driveAuth';
 import { signOut } from '@/lib/auth';
-import { locales, type Locale } from '@/i18n/locales';
+import { LOCALE_NAMES, locales, type Locale } from '@/i18n/locales';
 import { useShortcutLabels } from '@/lib/shortcuts';
 import { THEMES, type ThemeChoice } from '@/lib/theme';
 import { Avatar } from './Avatar';
@@ -31,7 +31,6 @@ import { displayName } from './SettingsButton';
 const SECTIONS = ['account', 'language', 'theme', 'sync', 'citations', 'shortcuts'] as const;
 type Section = (typeof SECTIONS)[number];
 
-const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English' };
 const THEME_ICONS: Record<ThemeChoice, QipuIcon> = { light: SunIcon, dark: MoonIcon, system: LaptopIcon };
 
 export function SettingsDialog({ profile, onClose }: { profile: Profile | null; onClose: () => void }) {
@@ -62,7 +61,10 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
     <>
       <Modal title={t('title')} onClose={onClose} busy={restoring || clearing} width="max-w-[780px]" bare>
         <div className="flex h-[min(36rem,74vh)] min-h-0 flex-col sm:flex-row">
-          <nav aria-label={t('title')} className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-dust p-2 sm:w-48 sm:flex-col sm:border-b-0 sm:border-r">
+          <nav
+            aria-label={t('title')}
+            className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-dust p-2 sm:w-48 sm:flex-col sm:border-b-0 sm:border-r"
+          >
             {SECTIONS.map((s) => (
               <button
                 key={s}
@@ -163,7 +165,10 @@ function AccountPanel({ profile }: { profile: Profile | null }) {
           >
             <Download size={14} /> {t('desktopDownload')}
           </button>
-          <span id="qipu-desktop-soon" className="rounded-full bg-sand px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">
+          <span
+            id="qipu-desktop-soon"
+            className="rounded-full bg-sand px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-sage"
+          >
             {t('desktopSoon')}
           </span>
         </div>
@@ -181,13 +186,7 @@ function LanguagePanel() {
     // Confirm in the new language.
     toast(MESSAGES[next].settings.languageChanged);
   };
-  return (
-    <Segmented
-      options={locales.map((l) => ({ key: l, label: LANGUAGE_NAMES[l] }))}
-      value={locale}
-      onChange={change}
-    />
-  );
+  return <Segmented options={locales.map((l) => ({ key: l, label: LOCALE_NAMES[l] }))} value={locale} onChange={change} />;
 }
 
 function ThemePanel() {
@@ -211,16 +210,24 @@ function ShortcutsPanel() {
   const keys = useShortcutLabels();
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13.5px]">
-      <dt><Kbd>{keys.toggleSidebar}</Kbd></dt>
+      <dt>
+        <Kbd>{keys.toggleSidebar}</Kbd>
+      </dt>
       <dd>{t('shortcutSidebar')}</dd>
-      <dt><Kbd>{keys.togglePanel}</Kbd></dt>
+      <dt>
+        <Kbd>{keys.togglePanel}</Kbd>
+      </dt>
       <dd>{t('shortcutPanel')}</dd>
     </dl>
   );
 }
 
 /** A row of buttons, one pressed (language, theme). */
-function Segmented<K extends string>(props: { options: { key: K; label: string; icon?: QipuIcon }[]; value: K; onChange: (key: K) => void }) {
+function Segmented<K extends string>(props: {
+  options: { key: K; label: string; icon?: QipuIcon }[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
   return (
     <div className="flex max-w-[22rem] gap-1 rounded-md bg-sand p-0.5">
       {props.options.map((o) => (
@@ -240,7 +247,5 @@ function Segmented<K extends string>(props: { options: { key: K; label: string; 
 }
 
 function Kbd({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd className="rounded border border-b-2 border-dust bg-paper px-1 font-mono text-[11px] text-sage">{children}</kbd>
-  );
+  return <kbd className="rounded border border-b-2 border-dust bg-paper px-1 font-mono text-[11px] text-sage">{children}</kbd>;
 }

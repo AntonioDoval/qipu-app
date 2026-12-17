@@ -796,29 +796,61 @@
     "processTitle": "Todo el proceso, en un solo hilo",
     "steps": {
       "save": "Guardá",
-      "read": "Leé",
-      "annotate": "Anotá",
+      "read": "Leé y anotá",
       "analyse": "Analizá",
-      "write": "Escribí"
+      "write": "Escribí",
+      "keep": "Conservá"
     },
-    "kinds": {
-      "bibliography": "Lo publicado, con sus datos completos y su clave de cita.",
-      "source": "Tu propio material de investigación. Nunca se envía a ningún servicio externo.",
-      "note": "Tu propia escritura, en archivos que podés abrir con cualquier programa."
-    },
-    "typesLabel": "Qué podés guardar y crear",
-    "andMore": "…¡y más!",
-    "for": {
-      "title": "Para quién es",
-      "lead": "Para cualquiera que lea mucho, tome notas y escriba citando.",
-      "studentsTitle": "Estudiantes",
-      "studentsText": "Tu tesis o tesina, de la primera lectura al último capítulo: bibliografía, fichas y citas en un solo lugar.",
-      "teachersTitle": "Docentes",
-      "teachersText": "Programas y bibliografías de cursada, lecturas anotadas y notas de clase que podés retomar cada año.",
-      "researchersTitle": "Investigadoras e investigadores",
-      "researchersText": "Literatura y material propio juntos: entrevistas, notas de campo y documentos de archivo, analizados por tema.",
-      "journalistsTitle": "Periodistas",
-      "journalistsText": "Documentos, entrevistas y fuentes en orden, cada cita atada a su página. Tus fuentes nunca se envían a servicios externos."
+    "net": {
+      "label": "Una biblioteca de ejemplo que no termina: libros, artículos, entrevistas, notas de campo, fotos, documentos de archivo y notas, mezclados y atados entre sí por citas, enlaces, pasajes resaltados y etiquetas.",
+      "quote": "Cocinar también es trabajo.",
+      "tagPot": "olla",
+      "tagGift": "reciprocidad",
+      "arendt": {
+        "title": "The Human Condition"
+      },
+      "geertz": {
+        "title": "Thick Description"
+      },
+      "federici": {
+        "title": "Caliban and the Witch"
+      },
+      "bourdieu": {
+        "title": "La distinction"
+      },
+      "mauss": {
+        "title": "Essai sur le don"
+      },
+      "note": {
+        "title": "Trabajo, labor y tiempo"
+      },
+      "interview": {
+        "title": "Entrevista a M."
+      },
+      "chapter": {
+        "title": "Capítulo 2: el comedor"
+      },
+      "matrix": {
+        "title": "Tiempo de trabajo"
+      },
+      "gift": {
+        "title": "Don y reciprocidad"
+      },
+      "fieldnotes": {
+        "title": "Notas de campo"
+      },
+      "photo": {
+        "title": "La olla del sábado"
+      },
+      "archive": {
+        "title": "Acta de la cooperativa, 1987"
+      },
+      "web": {
+        "title": "Blog del comedor"
+      },
+      "interviewL": {
+        "title": "Entrevista a L."
+      }
     },
     "show": {
       "libraryEyebrow": "Biblioteca",
@@ -834,28 +866,60 @@
       "matrixTitle": "Un tema, fuente por fuente",
       "matrixText": "Cada columna es una búsqueda y cada fila, una fuente. Los pasajes aparecen solos al etiquetarlos, y una celda vacía también dice algo.",
       "filesEyebrow": "Tus archivos",
-      "filesTitle": "Archivo antes que aplicación",
+      "filesTitle": "Tus archivos son tuyos",
       "filesText": "Tus PDF quedan en tu Google Drive, intactos. Tus notas se copian ahí como archivos Markdown, las anotaciones se pueden escribir dentro del PDF y tu biblioteca se exporta en BibTeX y CSL-JSON. Tu trabajo no depende de Qipu."
     },
     "tools": {
       "title": "Se lleva bien con tus herramientas",
       "lead": "Qipu no te encierra: tu trabajo entra y sale en formatos abiertos, y convive con lo que ya usás.",
-      "zoteroName": "Zotero · Mendeley",
-      "zoteroText": "Importá tu biblioteca en BibTeX, y exportala de vuelta cuando quieras.",
-      "paperpileName": "Paperpile",
-      "paperpileText": "Importá todo: carpetas, etiquetas, notas y los PDF que ya están en tu Drive.",
-      "driveName": "Google Drive",
-      "driveText": "Tus PDF viven ahí, intactos, y tus notas se copian como archivos Markdown.",
-      "docsName": "Google Docs",
-      "docsText": "Sumá documentos como fuentes y exportá tus notas con las citas armadas.",
-      "wordName": "Microsoft Word",
-      "wordText": "Exportá una nota a Word con las citas en tu estilo, y copiá referencias con formato.",
-      "obsidianName": "Obsidian",
-      "obsidianText": "Tus notas y fichas de referencia son Markdown con propiedades y [[enlaces]] que Obsidian lee tal cual.",
-      "pdfName": "Lectores de PDF",
-      "pdfText": "Tus resaltados y comentarios se pueden escribir dentro del PDF, como anotaciones estándar.",
-      "cslName": "Estilos de cita CSL",
-      "cslText": "APA, Chicago o cualquiera de los miles de estilos CSL, incluido uno propio.",
+      "bring": "Traé lo que ya tenés",
+      "take": "Llevate lo que hiciste",
+      "center": "tu investigación, atada",
+      "driveDetail": "tus PDF intactos y tus notas en Markdown",
+      "in": {
+        "zotero": {
+          "name": "Zotero · Mendeley",
+          "detail": "tu biblioteca"
+        },
+        "paperpile": {
+          "name": "Paperpile",
+          "detail": "carpetas, etiquetas, notas y PDF"
+        },
+        "docs": {
+          "name": "Google Docs",
+          "detail": "documentos como fuentes"
+        },
+        "pdf": {
+          "name": "Tus PDF",
+          "detail": "con las anotaciones que ya tienen"
+        }
+      },
+      "out": {
+        "word": {
+          "name": "Microsoft Word",
+          "detail": "notas con tus citas"
+        },
+        "docs": {
+          "name": "Google Docs",
+          "detail": "notas con las citas armadas"
+        },
+        "obsidian": {
+          "name": "Obsidian",
+          "detail": "notas con [[enlaces]]"
+        },
+        "pdf": {
+          "name": "Lectores de PDF",
+          "detail": "tus resaltados, dentro del PDF"
+        },
+        "managers": {
+          "name": "Zotero y otros gestores",
+          "detail": "tu biblioteca, de vuelta"
+        },
+        "csl": {
+          "name": "Estilos CSL",
+          "detail": "APA, Chicago y miles más"
+        }
+      },
       "trademarks": "Los nombres de otros productos son marcas de sus dueños; Qipu no está afiliado a ellos."
     },
     "desktopTitle": "Qipu en tu computadora",
@@ -921,6 +985,13 @@
       "matrixQ3b": " del comedor",
       "matrixQ4a": "mi vieja hacía el ",
       "matrixQ4b": " de toda la cuadra"
+    },
+    "try": {
+      "title": "Probalo ahora",
+      "webEyebrow": "En línea",
+      "webTitle": "En el navegador",
+      "webText": "Entrá con tu cuenta de Google y empezá. No hay nada que instalar: tus PDF se guardan en tu Drive.",
+      "desktopEyebrow": "Escritorio"
     }
   },
   "privacy": {
