@@ -1,117 +1,187 @@
 'use client';
 
 // The homepage's process, told while scrolling (2026-12-17; it replaces the khipu drawing and the
-// five separate showcases). A long twisted thread runs down the left, like a khipu's main cord; each
-// step of the work hangs from it a bundle of coloured cords (tag colours, never the kinds' colours),
-// one reaching the step's name with as many knots as its number, the way khipus record numbers. As the page scrolls, the thread fills in up to the step in
-// the middle of the screen, that step's cord takes its colour and its knots appear, and on the
-// right a still picture of that part of Qipu stays in place and changes with the step (from md up).
-// On phones each picture sits under its step. Nothing moves on its own.
+// five separate showcases). Down the left hangs a khipu turned on its side: a wiggly main rope with
+// many cords hanging from it to the right, in tag colours (never the kinds' colours) and natural
+// cotton tones, of different lengths, with knots, the way khipus record numbers. Each step's cord
+// is longer, reaches the step's name and carries as many knots as the step's number.
+// As the page scrolls, the rope is dyed down to the middle of the screen and every cord it passes
+// draws itself in its colour; the step in the middle is the current one (the others dim), and on
+// the right a still picture of that part of Qipu stays in place and changes with the step (from md
+// up). On phones each picture sits under its step. Nothing moves on its own.
+//
+// The khipu is drawn to the list's measured height, so it only appears once the page is in the
+// browser (it is decorative).
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { cssVar, TAG_COLORS } from '@/lib/tokens';
+import { TAG_COLORS } from '@/lib/tokens';
 import { DEMO_COMPONENTS, type DemoKey } from './Demos';
 
 const tagHex = (key: (typeof TAG_COLORS)[number]['key']) => TAG_COLORS.find((c) => c.key === key)!.hex;
 
-/** The steps, each with the picture that shows it. */
-const STEPS: { key: 'save' | 'read' | 'analyse' | 'write' | 'keep'; demo: DemoKey }[] = [
-  { key: 'save', demo: 'library' },
-  { key: 'read', demo: 'reading' },
-  { key: 'analyse', demo: 'matrix' },
-  { key: 'write', demo: 'notes' },
-  { key: 'keep', demo: 'files' },
+/** The steps, each with the picture that shows it and the colour of its cord. */
+const STEPS: { key: 'save' | 'read' | 'analyse' | 'write' | 'keep'; demo: DemoKey; color: string }[] = [
+  { key: 'save', demo: 'library', color: tagHex('terracotta') },
+  { key: 'read', demo: 'reading', color: tagHex('teal') },
+  { key: 'analyse', demo: 'matrix', color: tagHex('mustard') },
+  { key: 'write', demo: 'notes', color: tagHex('plum') },
+  { key: 'keep', demo: 'files', color: tagHex('navy') },
 ];
 
-/** Cord colours, in turn: the tag colours, never the kinds' colours. */
-const COLORS = (['terracotta', 'teal', 'mustard', 'plum', 'sky', 'rose', 'moss', 'navy', 'lavender', 'mint'] as const).map(tagHex);
+/** The other cords' colours: tag colours, and the cotton and wool tones of real khipus. */
+const COLORS = (
+  [
+    'terracotta',
+    'teal',
+    'mustard',
+    'plum',
+    'sky',
+    'rose',
+    'moss',
+    'navy',
+    'lavender',
+    'mint',
+    'sand',
+    'graphite',
+    'sand',
+    'graphite',
+  ] as const
+).map(tagHex);
 
-type Pt = [number, number];
-/** A point on a cubic Bézier, rounded so the server and the browser draw the same numbers. */
-function bezier([p0, p1, p2, p3]: Pt[], t: number): Pt {
-  const u = 1 - t;
-  const f = (i: 0 | 1) => Math.round((u ** 3 * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t ** 3 * p3[i]) * 10) / 10;
-  return [f(0), f(1)];
+/** The same "random" numbers on the server and in every browser. */
+function seeded(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-/**
- * A step's bundle of cords, hanging from the thread at (0, 0): one cord reaches the step's name and
- * carries as many knots as the step's number; two shorter ones hang down beside it, with a knot or
- * two, as on a khipu. Pale until the step is reached, then each cord draws in its colour and its
- * knots pop on.
- */
-function Bundle({ step, on }: { step: number; on: boolean }) {
-  const cords: { pts: Pt[]; color: string; knots: number[] }[] = [
-    {
-      pts: [
-        [0, 0],
-        [34, 0],
-        [62, 15],
-        [104, 9],
-      ],
-      color: COLORS[step % COLORS.length],
-      knots: Array.from({ length: step + 1 }, (_, k) => 0.5 + k * 0.085),
-    },
-    {
-      pts: [
-        [0, 2],
-        [16, 10],
-        [26, 42],
-        [34, 84],
-      ],
-      color: COLORS[(step + 3) % COLORS.length],
-      knots: step % 2 ? [0.62] : [0.55, 0.8],
-    },
-    {
-      pts: [
-        [0, 3],
-        [7, 16],
-        [11, 58],
-        [10, 112],
-      ],
-      color: COLORS[(step + 6) % COLORS.length],
-      knots: step % 2 ? [0.5, 0.66, 0.9] : [0.72],
-    },
+const r1 = (n: number) => Math.round(n * 10) / 10;
+/** Where the main rope is at height y: it wanders a little from side to side. */
+const ropeX = (y: number) => r1(22 + 9 * Math.sin(y / 110) + 4 * Math.sin(y / 37 + 1.3));
+
+type Cord = { y: number; d: string; color: string; width: number; knots: { x: number; y: number }[]; step?: number };
+
+/** A cord leaving the rope at height y, hanging `length` to the right with a sag, and its knots at the given fractions. */
+function cord(y: number, length: number, sag: number, at: number[]): Pick<Cord, 'd' | 'knots'> {
+  const x0 = ropeX(y);
+  const p = [
+    [x0, y],
+    [r1(x0 + length * 0.35), r1(y + sag * 0.15)],
+    [r1(x0 + length * 0.7), r1(y + sag * 0.85)],
+    [r1(x0 + length), r1(y + sag)],
   ];
+  const point = (t: number) => {
+    const u = 1 - t;
+    const f = (i: 0 | 1) => r1(u ** 3 * p[0][i] + 3 * u * u * t * p[1][i] + 3 * u * t * t * p[2][i] + t ** 3 * p[3][i]);
+    return { x: f(0), y: f(1) };
+  };
+  return { d: `M${p[0]} C${p[1]} ${p[2]} ${p[3]}`, knots: at.map(point) };
+}
+
+/** The whole khipu for a list `height` tall, whose text starts `gutter` from the left, with the steps' names at `marks`. */
+function makeKhipu(height: number, gutter: number, marks: number[]): { rope: string; cords: Cord[] } {
+  const rand = seeded(7);
+  const rope: string[] = [];
+  for (let y = 0; y <= height; y += 6) rope.push(`${ropeX(y)} ${y}`);
+  const cords: Cord[] = [];
+  const room = gutter - 36;
+  for (let y = 14; y < height - 6; y += 11 + rand() * 9) {
+    if (marks.some((m) => Math.abs(m - y) < 16) || rand() < 0.12) continue;
+    const length = room * (0.3 + rand() * 0.6);
+    const knots = Math.floor(rand() * 4);
+    const start = 0.4 + rand() * 0.2;
+    cords.push({
+      y,
+      ...cord(
+        y,
+        length,
+        4 + rand() * 16,
+        Array.from({ length: knots }, (_, k) => Math.min(0.95, start + k * 0.1)),
+      ),
+      color: COLORS[Math.floor(rand() * COLORS.length)],
+      width: r1(1.6 + rand() * 1.2),
+    });
+  }
+  marks.forEach((m, i) => {
+    cords.push({
+      y: m,
+      ...cord(
+        m,
+        gutter - 26,
+        6,
+        Array.from({ length: i + 1 }, (_, k) => 0.55 + k * 0.08),
+      ),
+      color: STEPS[i].color,
+      width: 3.4,
+      step: i,
+    });
+  });
+  return { rope: `M${rope.join(' L')}`, cords };
+}
+
+/** The khipu, drawn in full but pale; the rope is dyed down to `reach`, and the cords above it draw in colour. */
+function Khipu({ height, gutter, marks, reach }: { height: number; gutter: number; marks: number[]; reach: number }) {
+  const { rope, cords } = useMemo(() => makeKhipu(height, gutter, marks), [height, gutter, marks]);
   return (
-    <svg viewBox="0 0 110 120" aria-hidden="true" className="absolute left-0 top-0 h-auto w-[56px] overflow-visible md:w-[110px]">
-      {cords.map(({ pts, color, knots }, c) => {
-        const d = `M${pts[0]} C${pts[1]} ${pts[2]} ${pts[3]}`;
-        const delay = c * 0.15;
+    <svg
+      aria-hidden="true"
+      width={gutter}
+      height={height}
+      viewBox={`0 0 ${gutter} ${height}`}
+      className="absolute left-0 top-0 overflow-visible"
+    >
+      {cords.map((c, i) => (
+        <path key={`g${i}`} d={c.d} fill="none" strokeWidth={c.width} strokeLinecap="round" className="stroke-dust/45" />
+      ))}
+      {/* The rope: pale, then dyed as far as the reader has come, with a twist drawn over it. */}
+      <path d={rope} fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className="stroke-dust/70" />
+      <path
+        d={rope}
+        pathLength={1}
+        fill="none"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-ink/75"
+        style={{ strokeDasharray: 1, strokeDashoffset: 1 - Math.min(1, Math.max(0, reach / height)) }}
+      />
+      <path d={rope} fill="none" strokeWidth="6" strokeDasharray="3 4" className="stroke-paper/25" />
+      {cords.map((c, i) => {
+        const on = c.y < reach;
         return (
-          <g key={c}>
-            <path d={d} fill="none" strokeWidth={c ? 2.4 : 3.2} strokeLinecap="round" className="stroke-dust/70" />
+          <g key={i}>
             <path
-              d={d}
+              d={c.d}
               pathLength={1}
               fill="none"
-              stroke={color}
-              strokeWidth={c ? 2.4 : 3.2}
+              stroke={c.color}
+              strokeWidth={c.width}
               strokeLinecap="round"
               className="transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
-              style={{ strokeDasharray: 1, strokeDashoffset: on ? 0 : 1, transitionDelay: on ? `${delay}s` : '0s' }}
+              style={{ strokeDasharray: 1, strokeDashoffset: on ? 0 : 1 }}
             />
-            {knots.map((t, k) => {
-              const [x, y] = bezier(pts, t);
-              return (
-                <ellipse
-                  key={k}
-                  cx={x}
-                  cy={y}
-                  rx={c ? 4.2 : 4.8}
-                  ry={c ? 2.8 : 3.2}
-                  fill={color}
-                  className="transition-[transform,opacity] duration-500 [transform-box:fill-box] [transform-origin:center] motion-reduce:transition-none"
-                  style={{
-                    transform: `rotate(${c ? 70 : 25}deg) scale(${on ? 1 : 0})`,
-                    opacity: on ? 1 : 0,
-                    transitionTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1.5)',
-                    transitionDelay: on ? `${delay + 0.45 + k * 0.08}s` : '0s',
-                  }}
-                />
-              );
-            })}
+            {c.knots.map((k, j) => (
+              <ellipse
+                key={j}
+                cx={k.x}
+                cy={k.y}
+                rx={c.step === undefined ? 3.2 : 4.8}
+                ry={c.step === undefined ? 2.2 : 3.2}
+                fill={c.color}
+                className="transition-[transform,opacity] duration-500 [transform-box:fill-box] [transform-origin:center] motion-reduce:transition-none"
+                style={{
+                  transform: `rotate(70deg) scale(${on ? 1 : 0})`,
+                  opacity: on ? 1 : 0,
+                  transitionTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1.5)',
+                  transitionDelay: on ? `${0.35 + j * 0.07}s` : '0s',
+                }}
+              />
+            ))}
           </g>
         );
       })}
@@ -119,19 +189,18 @@ function Bundle({ step, on }: { step: number; on: boolean }) {
   );
 }
 
-/** The thread's look: a twisted cord, in `token`'s colour. */
-const plied = (token: 'ink' | 'dust') => ({
-  background: `repeating-linear-gradient(-40deg, var(${cssVar(token)}) 0 5px, color-mix(in srgb, var(${cssVar(token)}) 70%, transparent) 5px 9px)`,
-});
-
 export function ProcessStory() {
   const t = useTranslations('home');
   const [active, setActive] = useState(0);
+  const [size, setSize] = useState<{ height: number; gutter: number; marks: number[] } | null>(null);
+  const [reach, setReach] = useState(0);
   const steps = useRef<(HTMLLIElement | null)[]>([]);
+  const heads = useRef<(HTMLDivElement | null)[]>([]);
   const list = useRef<HTMLOListElement>(null);
-  const fill = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    const l = list.current;
+    if (!l) return;
     // The step whose block crosses the middle of the screen is the current one.
     const io = new IntersectionObserver(
       (entries) => {
@@ -140,23 +209,30 @@ export function ProcessStory() {
       { rootMargin: '-45% 0px -45% 0px' },
     );
     steps.current.forEach((el) => el && io.observe(el));
-    // The thread fills in down to the middle of the screen.
+    // The khipu is drawn to the list's size, and to where the steps' names are.
+    const ro = new ResizeObserver(() => {
+      const box = l.getBoundingClientRect();
+      const tops = heads.current.map((h) => (h ? Math.round(h.getBoundingClientRect().top - box.top + 7) : 0));
+      const first = heads.current[0];
+      const gutter = first ? Math.round(first.getBoundingClientRect().left - box.left) : 150;
+      const height = Math.round(box.height);
+      setSize((s) =>
+        s && s.height === height && s.gutter === gutter && s.marks.join() === tops.join() ? s : { height, gutter, marks: tops },
+      );
+    });
+    ro.observe(l);
+    // How far down the list the middle of the screen is (in steps of 8 px, to redraw less often).
     let frame = 0;
     const update = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const l = list.current;
-        const f = fill.current;
-        if (!l || !f) return;
-        const r = l.getBoundingClientRect();
-        f.style.transform = `scaleY(${Math.min(1, Math.max(0, (window.innerHeight / 2 - r.top) / r.height))})`;
-      });
+      frame = requestAnimationFrame(() => setReach(Math.round((window.innerHeight / 2 - l.getBoundingClientRect().top) / 8) * 8));
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => {
       io.disconnect();
+      ro.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
@@ -166,17 +242,9 @@ export function ProcessStory() {
   return (
     <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 md:mt-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
       <ol ref={list} className="relative">
-        {/* The thread: a pale cord, and over it the part already followed. */}
-        <span aria-hidden="true" className="absolute bottom-0 left-[8px] top-0 w-[5px] rounded-full opacity-60" style={plied('dust')} />
-        <span
-          ref={fill}
-          aria-hidden="true"
-          className="absolute bottom-0 left-[8px] top-0 w-[5px] origin-top rounded-full opacity-80"
-          style={{ ...plied('ink'), transform: 'scaleY(0)' }}
-        />
+        {size && <Khipu height={size.height} gutter={size.gutter} marks={size.marks} reach={reach} />}
         {STEPS.map((s, i) => {
           const Demo = DEMO_COMPONENTS[s.demo];
-          const on = i <= active;
           return (
             <li
               key={s.key}
@@ -184,21 +252,21 @@ export function ProcessStory() {
               ref={(el) => {
                 steps.current[i] = el;
               }}
-              className="relative py-10 pl-[72px] md:flex md:min-h-[72vh] md:flex-col md:justify-center md:py-0 md:pl-[136px]"
+              className="relative py-10 pl-[84px] md:flex md:min-h-[72vh] md:flex-col md:justify-center md:py-0 md:pl-[150px]"
             >
-              <div className="relative">
-                <span className="absolute -left-[61.5px] top-[7px] md:-left-[125.5px]">
-                  <Bundle step={i} on={on} />
-                </span>
-                <div className={`flex flex-col gap-3 transition-opacity duration-300 ${i === active ? '' : 'md:opacity-40'}`}>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-stone">
-                    {String(i + 1).padStart(2, '0')} · {t(`steps.${s.key}`)}
-                  </p>
-                  <h3 className="font-display text-[28px] font-medium leading-tight tracking-tight md:text-[34px]">
-                    {t(`show.${s.demo}Title`)}
-                  </h3>
-                  <p className="text-[15.5px] leading-relaxed text-sage">{t(`show.${s.demo}Text`)}</p>
-                </div>
+              <div
+                ref={(el) => {
+                  heads.current[i] = el;
+                }}
+                className={`flex flex-col gap-3 transition-opacity duration-300 ${i === active ? '' : 'md:opacity-40'}`}
+              >
+                <p className="font-mono text-[11px] uppercase tracking-wider text-stone">
+                  {String(i + 1).padStart(2, '0')} · {t(`steps.${s.key}`)}
+                </p>
+                <h3 className="font-display text-[28px] font-medium leading-tight tracking-tight md:text-[34px]">
+                  {t(`show.${s.demo}Title`)}
+                </h3>
+                <p className="text-[15.5px] leading-relaxed text-sage">{t(`show.${s.demo}Text`)}</p>
               </div>
               <div className="mt-8 w-full max-w-[460px] md:hidden">
                 <Demo />
