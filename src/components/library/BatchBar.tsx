@@ -2,7 +2,7 @@
 
 // The selection bar above the library list: always shown, greyed out while nothing is checked.
 // Icon buttons (named on hover): add a tag, add to a project, export (copy references in the
-// citation style, download the files with or without annotations, BibTeX), delete (to the trash,
+// citation style, download the files with or without annotations, BibTeX, RIS), delete (to the trash,
 // asks twice); process PDFs when some are unread; restore, in the trash.
 
 import { useState } from 'react';
@@ -14,6 +14,7 @@ import { SearchPick } from '@/components/ui/SearchPick';
 import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { toBibtex } from '@/lib/export/bibtex';
+import { toRis } from '@/lib/export/ris';
 import { copyRich } from '@/lib/clipboard';
 import { builtInStyle } from '@/lib/citationStyles';
 import { useCitations } from '@/components/citation/CitationProvider';
@@ -126,6 +127,11 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
     toast(t('exported', { count: exportable.length }));
   };
 
+  const exportRis = () => {
+    download('qipu.ris', toRis(exportable), 'application/x-research-info-systems;charset=utf-8');
+    toast(t('exportedRis', { count: exportable.length }));
+  };
+
   /** The references' entries in the citation style, ready to paste into a paper's reference list. */
   const copyReferences = () =>
     run(async () => {
@@ -236,6 +242,10 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
                 <button type="button" disabled={exportable.length === 0} className={option} onClick={choose(close, exportBib)}>
                   <span className="text-[13px]">{t('exportBibtex')}</span>
                   <span className="text-[12px] text-sage">{t('bibtexHint')}</span>
+                </button>
+                <button type="button" disabled={exportable.length === 0} className={option} onClick={choose(close, exportRis)}>
+                  <span className="text-[13px]">{t('exportRis')}</span>
+                  <span className="text-[12px] text-sage">{t('risHint')}</span>
                 </button>
               </div>
             )}

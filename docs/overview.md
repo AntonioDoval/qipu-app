@@ -35,7 +35,7 @@ These run through everything, and any future version (such as the desktop one) k
 2. **One data layer.** Screens never talk to the database or to Google Drive directly. Everything goes through one TypeScript contract (`QipuData`, in `src/data/repository.ts`). Today it has two versions: **Supabase + Drive** (the real one) and **in memory** (a sample library for development and tests). A desktop version would be a third.
 3. **The app runs in the browser.** Reading PDFs, extracting text, highlighting, exporting annotated PDFs, importing libraries, looking up details, formatting citations: all in the browser. The server only does small jobs that need secrets (renewing Google access).
 4. **Qipu makes the IDs (UUIDs).** Links between things are stored by ID, never by name, so renaming never breaks them.
-5. **Standard formats:** references in **CSL-JSON** (what citation styles read), **BibTeX** in and out, **standard PDF annotations**, **Markdown** notes, citation styles as **CSL** files.
+5. **Standard formats:** references in **CSL-JSON** (what citation styles read), **BibTeX** in and out, **RIS** out, **standard PDF annotations**, **Markdown** notes, citation styles as **CSL** files.
 6. **Privacy:** **sources** (fieldwork material) are **never** sent to any outside service. Only for Bibliography are bibliographic clues (DOI, ISBN, title) sent to public services to fill in details. Interviews use **aliases**, never real names. No ads, analytics or tracking.
 7. **Colors, icons and texts in one place:** every color comes from `src/lib/tokens.ts`; every icon from `src/components/ui/icons.tsx`; every interface text from `src/messages/es.json`, `en.json` and `pt.json`.
 8. **Small, reversible steps:** a trash, **Undo** on almost everything, and every delete button asks twice (what will go, then *Are you sure?*): items to the trash, Empty trash, matrix comments, tags, projects. Highlights ask once, since they are deleted often and can be undone.
@@ -138,7 +138,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Search:** typing filters by title and author at once, with suggestions of matching tags and projects. **Enter** searches **everything**: annotations, notes, pasted texts and the **text of every PDF page**. Each item then lists its **passages** below it (annotations first, then text, "+ N more"); clicking one opens the reader right there with the word marked. Search words: whole words, accents and capitals ignored; `;` for alternatives, `"exact phrase"`, `deud*`, `-leave out`.
 - **Filter panel:** *Sources · where to look* (kinds and their types, project, with the tag, without the tags, years, has PDF / annotations: any · with · without) and *Passages · what to show* (only annotations, annotation tags, colors, types). Every active filter shows as a removable badge.
 - **Create matrix from this search** / **Add as a matrix column** while searching.
-- **Selection** (checkboxes, Shift for ranges) and a **selection bar** that is always there, greyed out when nothing is ticked: icon buttons for tag, add to project, **Export** (a panel with **Copy references** in the citation style, with italics and hanging indent for Word and Docs; **Download** files, or PDFs with their annotations written in, several as a .zip; **Export BibTeX**) and **Delete** (to the trash, asks twice); process PDFs; restore in the trash.
+- **Selection** (checkboxes, Shift for ranges) and a **selection bar** that is always there, greyed out when nothing is ticked: icon buttons for tag, add to project, **Export** (a panel with **Copy references** in the citation style, with italics and hanging indent for Word and Docs; **Download** files, or PDFs with their annotations written in, several as a .zip; **Export BibTeX** or **RIS**) and **Delete** (to the trash, asks twice); process PDFs; restore in the trash.
 - **Row menu ⋯:** edit details, open, process, trash.
 - **Details panel:** details, comment, content (PDF with N pages / scanned / not read yet), tags, keywords, projects, notes on this text, Open in Drive, dates.
 - **Trash:** restore, **Empty trash** (files go to Drive's own trash, recoverable there for 30 days), Open the Trash folder in Drive.
@@ -258,7 +258,7 @@ src/
   lib/
     pdf/                  read text, process, find DOI/ISBN, read and write PDF annotations, file cache
     import/               BibTeX reader, Paperpile JSON, matching, the import run
-    export/               BibTeX writer, CSL-JSON; a note as a document (noteDocument.ts) and as Word (noteDocx.ts, with the docx library)
+    export/               BibTeX and RIS writers, CSL-JSON; a note as a document (noteDocument.ts) and as Word (noteDocx.ts, with the docx library)
     lookup/               CrossRef / OpenLibrary / Google Books
     citations.ts          citation engine (citeproc); citationStyles.ts lists the styles
     libraryBackup.ts      backup files and the restore plan

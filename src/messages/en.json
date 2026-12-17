@@ -620,6 +620,7 @@
     "noProjects": "No projects yet.",
     "process": "Process {count, plural, one {# PDF} other {# PDFs}}",
     "exportBibtex": "Export BibTeX",
+    "exportRis": "Export RIS",
     "trash": "Delete",
     "clear": "Clear selection",
     "tagged": "“{tag}” added to {count, plural, one {# item} other {# items}}",
@@ -627,6 +628,7 @@
     "trashed": "{count, plural, one {# item moved} other {# items moved}} to the trash",
     "restored": "{count, plural, one {# item restored} other {# items restored}}",
     "exported": "{count, plural, one {# reference exported} other {# references exported}} (qipu.bib)",
+    "exportedRis": "{count, plural, one {# reference exported} other {# references exported}} (qipu.ris)",
     "tagSearch": "Search or create a tag…",
     "createTag": "Create tag «{tag}»",
     "noTags": "No tags yet.",
@@ -641,6 +643,7 @@
     "copyReferencesHint": "In your citation style, ready to paste into a paper.",
     "downloadFiles": "Download files",
     "bibtexHint": "A .bib file for other reference managers.",
+    "risHint": "A .ris file for EndNote, Mendeley and other managers.",
     "nothingSelected": "Nothing selected"
   },
   "tagMenu": {
