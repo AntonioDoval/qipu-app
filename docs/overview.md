@@ -127,7 +127,8 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Drag and drop** (built 2026-12-17): a tag onto library rows tags them (all the checked rows, when the row is one of them); rows (or the checked ones) onto a tag or a project in the sidebar tag them or add them to it, **⌥ Option** moves them out of the project being shown; a project onto another nests it, a tag onto another nests it (`andes/ayni`), their section heading brings them back to the top; items onto **Trash** go to the trash (asked twice), items from the Trash onto **Library** come back. Each drop says what it did, with **Undo**. Buttons and menus still do all of it (touch screens can't drag).
 - **Right panel:** the details of what is selected, or the reader's and editor's tabs.
 - **Icons** (changed 2026-12-16): one family, Tabler. **Filled** for things and places, each kind of item in its color (lighter blue, leaf green, dark grape: chosen so they stay apart with colour blindness) with a general icon and **an icon per type** (book, chapter, article, thesis, report, conference paper; interview, document, archival, web page, image; text note, matrix, canvas); **outline** for buttons and tools, except highlights, which are filled. The full list is in the spec (§10).
-- **Settings** (a window since 2026-12-16; menu on the left, section on the right; always opens on Account): **Account** (picture, name, email, sign out; *Download the desktop version*, available soon) · **Language** · **Theme** (Light · Dark · System, with a small preview of the app) · **Sync** (Google Drive, backups, and *Testing → Clear all data*, only for this testing stage) · **Citations** · **Keyboard shortcuts**.
+- **Settings** (a window since 2026-12-16; menu on the left, section on the right; always opens on Account): **Account** (picture, name, email, sign out; *Download the desktop version*, available soon) · **Language** · **Theme** (Light · Dark · System, with a small preview of the app) · **Sync** (Google Drive, backups, and *Testing → Clear all data*, only for this testing stage) · **Citations** · **Keyboard shortcuts** · **Help and suggestions** (built 2026-12-17: *Open the user guide*, and a form to send a comment or suggestion with an optional name and email, which the developer reads at `/admin`).
+- **Dialogs** (2026-12-17): every dialog has a **×** in its top-right corner, besides Escape and a click outside.
 - **Dark theme** (built 2026-12-16): Settings → Theme, **Light · Dark · System** (the default; follows the computer and changes live when it switches). Remembered on each device (in the browser), set before the page appears so it never flashes the wrong theme. PDF pages and pasted-text pages stay white, like paper; everything around them goes dark.
 - **Planned:** Cmd+K to jump to any item.
 
@@ -192,6 +193,8 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 
 ### 4.9 Public pages — **Built**
 - **Home** (`/`, redesigned 2026-12-16): the name and the slogan *Atando ideas / Tying ideas*, Continue with Google and a *Desktop version (soon)* placeholder, a looping animation of the app beside it, an endless sliding strip of mixed, scattered sample items tied by citations, links, highlights and tags, the process told while scrolling along a sideways khipu at the page's left edge (a wiggly rope with many curving, knotted cords in Qipu's three main colours that draw as you go) (save · read and annotate · analyse · write · keep) with a still mockup of each part held in place beside it, *Try it now* (in the browser today, on the desktop soon), the origin of the name, Privacy and Contact. A section on the tools it works with (a flow of open formats in and out of Qipu) is built but hidden for now. "Hecho en Argentina" with the flag sits in a header that stays at the top, with a sun / moon button for light or dark and a globe menu for the language; the name joins it once the big one has scrolled away.
+- **User guide** (`/guide`, built 2026-12-17): how each part works and good practices, for the online and the desktop version, in two Markdown files (`src/content/guide/en.md`, `es.md`). **Kept up to date:** every change to something a person uses updates the guide in both languages, in the same commit.
+- **Messages** (`/admin`, built 2026-12-17): the comments and suggestions sent from Settings, behind an admin password that is set in Supabase and never written in the code.
 - **Privacy** (`/privacy`): plain-language policy (what is kept and where, the Drive permission, no ads or tracking, how to delete everything) and credits for citeproc-js and the CSL styles.
 
 ---
@@ -232,7 +235,7 @@ A board of **cards** joined by **arrows**: text cards, item cards, annotation ca
 ### 6.2 Folders (the important ones)
 ```
 src/
-  app/                    pages: / (home), /privacy, /library, /item/[id], /auth/callback, /api/google/token
+  app/                    pages: / (home), /privacy, /guide, /admin, /library, /item/[id], /auth/callback, /api/google/token
   proxy.ts                route protection (session)
   data/                   THE DATA LAYER
     repository.ts         the QipuData contract (every operation)
@@ -261,7 +264,8 @@ src/
     tags/, ui/, public/, i18n/
   messages/es.json, en.json   every interface text
 public/csl/               bundled citation styles and locales (CC BY-SA)
-supabase/migrations/      database changes, 001–015
+supabase/migrations/      database changes, 001–016
+src/content/guide/        the user guide, one Markdown file per language
 supabase/tests/           SQL tests for the migrations
 docs/                     this overview, the spec, setup notes, mockups
 ```
@@ -277,12 +281,13 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 - **Text and search:** save page texts, find pages, page passages, search.
 - **Backups:** library snapshot, restore records.
 - **Recently opened.**
+- **Comments and suggestions:** send one; list and delete them with the admin password.
 
 ### 6.4 Database (Postgres in Supabase)
-- **Tables:** `profiles` (language, palette, source types, Drive folder, citation style), `items`, `item_pages` (text per page, with a search index), `tags`, `item_tags`, `projects` (tree; a trigger prevents cycles), `item_projects`, `item_links`, `annotations`, `annotation_tags`, `note_annotations`, `note_versions`, `item_activity` (recently opened), `private.google_credentials` (the encrypted Google key; only the server reads it).
+- **Tables:** `profiles` (language, palette, source types, Drive folder, citation style), `items`, `item_pages` (text per page, with a search index), `tags`, `item_tags`, `projects` (tree; a trigger prevents cycles), `item_projects`, `item_links`, `annotations`, `annotation_tags`, `note_annotations`, `note_versions`, `item_activity` (recently opened), `feedback` (comments and suggestions; anyone signed in adds, nobody reads directly), `private.admin_password` (a salted hash), `private.google_credentials` (the encrypted Google key; only the server reads it).
 - **Logic in the database:** derived fields from the CSL (year, date precision, authors text, sort key) and the citekey on creation; `updated_at` and `revision` on every change; note versions; a language-neutral, accent-free text search configuration; `search_pages` and `page_passages` for PDF text search in two steps.
 - **Security:** row-level security on every table; join tables check ownership of **both** sides; permissions granted explicitly (`authenticated` for the app, `service_role` for the server, nothing for `anon`).
-- **Migrations:** 001 initial (superseded) · 002 core model · 003 permissions · 004 Google credentials · 005 Drive folder · 006 keywords in search · 007 comment annotations · 008 faster deletes · 009 PDF highlights and new default colors · 010 matrices and canvases as notes · 011–013 PDF text search (each passage, then faster, then in two steps) · 014 citation style.
+- **Migrations:** 001 initial (superseded) · 002 core model · 003 permissions · 004 Google credentials · 005 Drive folder · 006 keywords in search · 007 comment annotations · 008 faster deletes · 009 PDF highlights and new default colors · 010 matrices and canvases as notes · 011–013 PDF text search (each passage, then faster, then in two steps) · 014 citation style · 015 citekeys for sources · 016 comments and suggestions.
 
 ### 6.5 Outside services
 | Part | Depends on today | For |

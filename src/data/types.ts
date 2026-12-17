@@ -391,6 +391,14 @@ export class StorageNotSetUpError extends Error {
   }
 }
 
+/** The /admin page was given the wrong password (or none has been set yet). */
+export class WrongPasswordError extends Error {
+  constructor() {
+    super('Wrong password.');
+    this.name = 'WrongPasswordError';
+  }
+}
+
 /** Anything else that went wrong while reading or saving. */
 export class DataError extends Error {
   constructor(message: string, public readonly cause?: unknown) {
@@ -436,4 +444,20 @@ export interface BackupFile {
   name: string;
   content: string;
   type: string;
+}
+
+/** A comment or suggestion sent from Settings → Help and suggestions. Name and email are optional. */
+export interface FeedbackDraft {
+  message: string;
+  name?: string;
+  email?: string;
+}
+
+/** A sent message, as the /admin page lists it. */
+export interface Feedback {
+  id: string;
+  createdAt: string;
+  message: string;
+  name: string | null;
+  email: string | null;
 }

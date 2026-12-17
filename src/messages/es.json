@@ -79,7 +79,8 @@
       "theme": "Tema",
       "sync": "Sincronización",
       "citations": "Citas",
-      "shortcuts": "Atajos de teclado"
+      "shortcuts": "Atajos de teclado",
+      "help": "Ayuda y sugerencias"
     },
     "syncNeedsAttention": "La sincronización necesita tu atención",
     "signedInWithGoogle": "Sesión iniciada con Google",
@@ -88,7 +89,19 @@
     "desktopText": "Se viene una versión de escritorio de Qipu, con la misma biblioteca.",
     "desktopDownload": "Descargar la versión de escritorio",
     "desktopSoon": "Disponible pronto",
-    "themeHintSystem": "Sigue el modo claro u oscuro de tu computadora, y cambia cuando ella cambia (acá: claro a la izquierda, oscuro a la derecha). Se recuerda en este dispositivo."
+    "themeHintSystem": "Sigue el modo claro u oscuro de tu computadora, y cambia cuando ella cambia (acá: claro a la izquierda, oscuro a la derecha). Se recuerda en este dispositivo.",
+    "help": {
+      "guideTitle": "Guía de uso",
+      "guideText": "Cómo funciona Qipu y buenas maneras de usarlo.",
+      "guideOpen": "Abrir la guía de uso",
+      "feedbackTitle": "Enviar un comentario o sugerencia",
+      "message": "Tu mensaje",
+      "name": "Nombre (opcional)",
+      "email": "Email (opcional)",
+      "send": "Enviar",
+      "sent": "¡Gracias! Tu mensaje se envió.",
+      "failed": "No se pudo enviar el mensaje. Probá de nuevo en un rato."
+    }
   },
   "citationStyles": {
     "apa": "APA 7",
@@ -1332,5 +1345,23 @@
     "tagRenamed": "«{from}» ahora es «{to}»",
     "tagIntoItself": "Una etiqueta no puede ir dentro de sí misma",
     "restoredItems": "{count, plural, one {# ítem restaurado} other {# ítems restaurados}}"
+  },
+  "admin": {
+    "title": "Mensajes",
+    "password": "Contraseña",
+    "open": "Abrir",
+    "wrongPassword": "Contraseña incorrecta.",
+    "failed": "No se pudieron cargar los mensajes. Probá de nuevo en un rato.",
+    "count": "{count, plural, =0 {Todavía no hay mensajes.} one {# mensaje} other {# mensajes}}",
+    "refresh": "Actualizar",
+    "anonymous": "Anónimo",
+    "delete": "Borrar",
+    "deleteTitle": "¿Borrar este mensaje?",
+    "deleteSure": "Sí, borrarlo"
+  },
+  "guide": {
+    "title": "Guía de uso",
+    "contents": "Contenido",
+    "description": "Cómo funciona Qipu y buenas maneras de usarlo."
   }
 }
