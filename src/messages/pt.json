@@ -890,59 +890,6 @@
       "filesTitle": "Seus arquivos são seus",
       "filesText": "Seus PDFs ficam no seu Google Drive, intactos. Suas notas são copiadas para lá como arquivos Markdown, as anotações podem ser gravadas no PDF e sua biblioteca é exportada como BibTeX e CSL-JSON. Seu trabalho não depende do Qipu."
     },
-    "tools": {
-      "title": "Funciona com as ferramentas que você já usa",
-      "lead": "O Qipu não prende você: seu trabalho entra e sai em formatos abertos, junto com o que você já usa.",
-      "bring": "Traga o que você tem",
-      "take": "Leve o que você fez",
-      "center": "sua pesquisa, atada",
-      "driveDetail": "seus PDFs intactos, suas notas em Markdown",
-      "in": {
-        "zotero": {
-          "name": "Zotero · Mendeley",
-          "detail": "sua biblioteca"
-        },
-        "paperpile": {
-          "name": "Paperpile",
-          "detail": "pastas, tags, notas e PDFs"
-        },
-        "docs": {
-          "name": "Google Docs",
-          "detail": "documentos como fontes"
-        },
-        "pdf": {
-          "name": "Seus PDFs",
-          "detail": "com as anotações que eles já têm"
-        }
-      },
-      "out": {
-        "word": {
-          "name": "Microsoft Word",
-          "detail": "notas com suas citações"
-        },
-        "docs": {
-          "name": "Google Docs",
-          "detail": "notas com citações formatadas"
-        },
-        "obsidian": {
-          "name": "Obsidian",
-          "detail": "notas com [[vínculos]]"
-        },
-        "pdf": {
-          "name": "Leitores de PDF",
-          "detail": "seus destaques, dentro do PDF"
-        },
-        "managers": {
-          "name": "Zotero e outros gerenciadores",
-          "detail": "sua biblioteca, de volta"
-        },
-        "csl": {
-          "name": "Estilos CSL",
-          "detail": "APA, Chicago e milhares de outros"
-        }
-      },
-      "trademarks": "Os outros nomes de produtos são marcas de seus respectivos donos; o Qipu não tem vínculo com eles."
-    },
     "desktopTitle": "Qipu no seu computador",
     "desktopText": "Todos os arquivos ficam guardados localmente e offline. Privacidade máxima.",
     "desktopFor": {

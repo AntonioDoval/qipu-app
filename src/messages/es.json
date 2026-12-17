@@ -890,59 +890,6 @@
       "filesTitle": "Tus archivos son tuyos",
       "filesText": "Tus PDF quedan en tu Google Drive, intactos. Tus notas se copian ahí como archivos Markdown, las anotaciones se pueden escribir dentro del PDF y tu biblioteca se exporta en BibTeX y CSL-JSON. Tu trabajo no depende de Qipu."
     },
-    "tools": {
-      "title": "Se lleva bien con tus herramientas",
-      "lead": "Qipu no te encierra: tu trabajo entra y sale en formatos abiertos, y convive con lo que ya usás.",
-      "bring": "Traé lo que ya tenés",
-      "take": "Llevate lo que hiciste",
-      "center": "tu investigación, atada",
-      "driveDetail": "tus PDF intactos y tus notas en Markdown",
-      "in": {
-        "zotero": {
-          "name": "Zotero · Mendeley",
-          "detail": "tu biblioteca"
-        },
-        "paperpile": {
-          "name": "Paperpile",
-          "detail": "carpetas, etiquetas, notas y PDF"
-        },
-        "docs": {
-          "name": "Google Docs",
-          "detail": "documentos como fuentes"
-        },
-        "pdf": {
-          "name": "Tus PDF",
-          "detail": "con las anotaciones que ya tienen"
-        }
-      },
-      "out": {
-        "word": {
-          "name": "Microsoft Word",
-          "detail": "notas con tus citas"
-        },
-        "docs": {
-          "name": "Google Docs",
-          "detail": "notas con las citas armadas"
-        },
-        "obsidian": {
-          "name": "Obsidian",
-          "detail": "notas con [[enlaces]]"
-        },
-        "pdf": {
-          "name": "Lectores de PDF",
-          "detail": "tus resaltados, dentro del PDF"
-        },
-        "managers": {
-          "name": "Zotero y otros gestores",
-          "detail": "tu biblioteca, de vuelta"
-        },
-        "csl": {
-          "name": "Estilos CSL",
-          "detail": "APA, Chicago y miles más"
-        }
-      },
-      "trademarks": "Los nombres de otros productos son marcas de sus dueños; Qipu no está afiliado a ellos."
-    },
     "desktopTitle": "Qipu en tu computadora",
     "desktopText": "Todos los archivos se guardan en tu computadora, sin conexión. Máxima privacidad.",
     "desktopFor": {

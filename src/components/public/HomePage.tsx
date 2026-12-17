@@ -4,9 +4,8 @@
 // Qipu is, Continue with Google, and a shiny tilted window going through Qipu's screens on its own;
 // then a "canvas" of mixed sample items, tied by citations, links, highlights and tags, sliding by
 // without end; then the process on one thread, told while scrolling, with a still picture of each
-// part of Qipu (2026-12-17); the tools it works with, as a flow in and out of Qipu; "Try it now",
-// online or (soon) on the desktop; and the origin of the name. Only the top window, the canvas and
-// the dots of the tools' flow move on their own.
+// part of Qipu (2026-12-17); "Try it now", online or (soon) on the desktop; and the origin of the
+// name. Only the top window and the canvas move on their own.
 // Sign in with Google only (decided 2026-11-25): Qipu keeps PDFs in the user's Google Drive.
 // Google also reads this page when the app is published: it must say what Qipu does and link to
 // the privacy policy (the footer does).
@@ -20,22 +19,6 @@ import { GoogleButton } from './home/GoogleButton';
 import { HeroShowcase } from './home/HeroShowcase';
 import { Network } from './home/Network';
 import { ProcessStory } from './home/ProcessStory';
-import { ToolsFlow } from './home/ToolsFlow';
-
-/** The tools section is hidden for now (decided 2026-12-17); set to true to show it again. */
-const SHOW_TOOLS = false;
-
-/** A section's title and short lead, centred over what follows. */
-function CenteredHead({ id, title, lead }: { id: string; title: string; lead: string }) {
-  return (
-    <div className="mx-auto flex max-w-[680px] flex-col gap-3 text-center">
-      <h2 id={id} className="font-display text-[30px] font-medium leading-tight tracking-tight md:text-[38px]">
-        {title}
-      </h2>
-      <p className="text-[15.5px] leading-relaxed text-sage md:text-[17px]">{lead}</p>
-    </div>
-  );
-}
 
 function SoonBadge({ children }: { children: React.ReactNode }) {
   return <span className="rounded-full bg-sand px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-sage">{children}</span>;
@@ -123,14 +106,6 @@ export function HomePage({ failed }: { failed?: boolean }) {
         <ProcessStory />
       </section>
 
-      {/* ── Works with other tools: what comes in, what goes out (hidden for now, 2026-12-17) ── */}
-      {SHOW_TOOLS && (
-        <section aria-labelledby="qh-tools" className="border-t border-sand py-14 md:py-20">
-          <CenteredHead id="qh-tools" title={t('tools.title')} lead={t('tools.lead')} />
-          <ToolsFlow />
-          <p className="mt-8 text-center text-[12px] text-stone">{t('tools.trademarks')}</p>
-        </section>
-      )}
 
       {/* ── Try it now: online today, desktop soon ───────────────────────── */}
       <section aria-labelledby="qh-try" className="border-t border-sand py-14 md:py-20">
