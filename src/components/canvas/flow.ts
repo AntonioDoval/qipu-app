@@ -12,10 +12,21 @@ export type ArrowEdge = Edge<ArrowData>;
 
 /**
  * How the board draws a card: a highlight card (text tied to a highlight), a text card, an item
- * card (a file card tied to an item); other kinds (from a later step or another app) as a frame.
+ * card (a file card tied to an item), a group, a web link; other kinds (a file card from another
+ * app) as a frame.
  */
 export const cardKind = (card: CanvasNode) =>
-  cardAnnotationId(card) ? 'highlight' : card.type === 'text' ? 'text' : cardItemId(card) ? 'item' : 'other';
+  cardAnnotationId(card)
+    ? 'highlight'
+    : card.type === 'text'
+      ? 'text'
+      : cardItemId(card)
+        ? 'item'
+        : card.type === 'group'
+          ? 'group'
+          : card.type === 'link'
+            ? 'link'
+            : 'other';
 
 export function toCardNode(card: CanvasNode): CardNode {
   return {

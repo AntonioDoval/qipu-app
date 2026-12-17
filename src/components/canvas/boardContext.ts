@@ -12,6 +12,9 @@ export interface BoardApi {
   setCardText: (id: string, text: string) => void;
   setArrowLabel: (id: string, label: string) => void;
   remove: (what: { nodes?: string[]; edges?: string[] }) => void;
+  /** Change a card's or an arrow's fields (a field set to undefined is taken out). */
+  patchCard: (id: string, patch: Record<string, unknown>) => void;
+  patchArrow: (id: string, patch: Record<string, unknown>) => void;
 }
 
 export const BoardContext = createContext<BoardApi | null>(null);

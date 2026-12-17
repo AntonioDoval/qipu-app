@@ -92,7 +92,11 @@ A canvas is a board for thinking with space: **cards** of text joined by **arrow
 - A **highlight card** shows the highlight in its color, with "Author Year, p. N", and always as it is now: change the highlight in the reader and the card follows. **Double-click** a card to open the reference, source or note, or the text at that highlight; the browser's Back button returns to the canvas.
 - A reference, source or note on a canvas lists it in its **Info**, under *On canvases*.
 - In the `.canvas` file, a highlight card holds the quote and its citation (`[@key, p. 12]`), and a reference card points to its `@citekey.md` file, so Obsidian shows them too.
-- Coming next: matrices on the board, groups and colors.
+- **Notes and matrices** on the board show their text (a matrix, its table). Choose the card to scroll through it.
+- **Groups:** choose some cards (**Shift**-click adds one more, or Shift + drag a box around them) and click **Group**: a frame goes around them; type its name. Dragging the group moves the cards inside it. With nothing chosen, **Group** makes an empty one. Deleting a group leaves its cards.
+- **Colors:** choose a card, a group or an arrow and click the palette in its small toolbar. Highlight cards keep their highlight's color.
+- **Arrowheads:** a chosen arrow has a button that goes from one way to both ways to none.
+- **Web links:** click **Link** and type the address, or simply **paste** an address on the board. Double-click a link card to open the page in a new tab. Pasting any other text makes a text card.
 
 ## Organizing: tags, projects and keywords
 

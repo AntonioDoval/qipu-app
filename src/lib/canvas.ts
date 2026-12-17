@@ -14,6 +14,7 @@
 // are, never dropped.
 
 import type { Annotation, Item } from '@/data/types';
+import { CANVAS_COLORS } from './tokens';
 import { citeAt, linkableTitle, notePartOf } from './noteFrom';
 import { noteFileName } from './markdownCopies';
 
@@ -63,6 +64,45 @@ export const EMPTY_CANVAS: CanvasData = { nodes: [], edges: [] };
 export const TEXT_CARD = { width: 260, height: 140 } as const;
 export const ITEM_CARD = { width: 280, height: 96 } as const;
 export const HIGHLIGHT_CARD = { width: 300, height: 150 } as const;
+/** A note or matrix card shows its text, so it starts larger. */
+export const NOTE_CARD = { width: 340, height: 240 } as const;
+export const LINK_CARD = { width: 280, height: 72 } as const;
+export const GROUP = { width: 480, height: 320, padding: 32, labelRoom: 28 } as const;
+
+/** A card's or arrow's color as shown: a preset ("1"–"6") or a hex color; null without one. */
+export function canvasColor(color: unknown): string | null {
+  if (typeof color !== 'string') return null;
+  if (color in CANVAS_COLORS) return CANVAS_COLORS[color as keyof typeof CANVAS_COLORS];
+  return /^#[0-9a-f]{3,8}$/i.test(color) ? color : null;
+}
+export const CANVAS_COLOR_KEYS = Object.keys(CANVAS_COLORS) as (keyof typeof CANVAS_COLORS)[];
+
+/** A web address a link card can hold (http or https only). */
+export function webAddress(text: string): string | null {
+  const t = text.trim();
+  if (!/^https?:\/\/\S+$/i.test(t)) return null;
+  try {
+    return new URL(t).toString();
+  } catch {
+    return null;
+  }
+}
+
+/** A group around these cards (with room for its label above them), or null for none. */
+export function groupAround(cards: Pick<CanvasNode, 'x' | 'y' | 'width' | 'height'>[]): { x: number; y: number; width: number; height: number } | null {
+  if (!cards.length) return null;
+  const left = Math.min(...cards.map((c) => c.x));
+  const top = Math.min(...cards.map((c) => c.y));
+  const right = Math.max(...cards.map((c) => c.x + c.width));
+  const bottom = Math.max(...cards.map((c) => c.y + c.height));
+  const { padding, labelRoom } = GROUP;
+  return { x: left - padding, y: top - padding - labelRoom, width: right - left + 2 * padding, height: bottom - top + 2 * padding + labelRoom };
+}
+
+/** Is this card wholly inside that group? (What moves with a group when it is dragged.) */
+export function insideGroup(card: Pick<CanvasNode, 'x' | 'y' | 'width' | 'height'>, group: Pick<CanvasNode, 'x' | 'y' | 'width' | 'height'>): boolean {
+  return card.x >= group.x && card.y >= group.y && card.x + card.width <= group.x + group.width && card.y + card.height <= group.y + group.height;
+}
 
 /** The extra fields that tie a card to Qipu (other apps keep or ignore them). */
 export const QIPU_ID = 'qipu-id';
@@ -152,7 +192,8 @@ function readingOrder(nodes: CanvasNode[]): CanvasNode[] {
 
 /**
  * The canvas's text: each card in reading order, separated by a blank line: a text or highlight
- * card's text, an item card's reference (@citekey, or [[Title]] for a note). This is the note's
+ * card's text, an item card's reference (@citekey, or [[Title]] for a note), a group's label, a
+ * link's address. This is the note's
  * text, so the library search finds words on the board, and the items on it count as cited or
  * linked (their Info lists the canvas), as in a text note.
  */
@@ -160,6 +201,8 @@ export function canvasText(data: CanvasData, items?: (id: string) => Pick<Item, 
   return readingOrder(data.nodes)
     .map((n) => {
       if (n.type === 'text') return (n.text ?? '').trim();
+      if (n.type === 'group') return typeof n.label === 'string' ? n.label.trim() : '';
+      if (n.type === 'link') return typeof n.url === 'string' ? n.url : '';
       const id = cardItemId(n);
       const item = id ? items?.(id) : undefined;
       if (!item) return '';
@@ -203,7 +246,8 @@ export function itemCard(
   folders: CanvasFolders,
   untitled: string,
 ): CanvasNode {
-  return { id, type: 'file', ...rounded(at), ...ITEM_CARD, file: cardFilePath(item, folders, untitled), [QIPU_ID]: item.id };
+  const size = item.kind === 'note' && !isCanvas(item) ? NOTE_CARD : ITEM_CARD;
+  return { id, type: 'file', ...rounded(at), ...size, file: cardFilePath(item, folders, untitled), [QIPU_ID]: item.id };
 }
 
 export function highlightCard(

@@ -67,6 +67,9 @@ import {
   IconPhotoFilled,
   IconPlus,
   IconFocusCentered,
+  IconArrowRight,
+  IconArrowsHorizontal,
+  IconBoxMargin,
   IconZoomIn,
   IconZoomOut,
   IconPointer,
@@ -245,3 +248,7 @@ export const X = outline(IconX);
 export const ZoomIn = outline(IconZoomIn);
 export const ZoomOut = outline(IconZoomOut);
 export const FitView = outline(IconFocusCentered);
+// a canvas's groups and arrow ends
+export const GroupIcon = outline(IconBoxMargin);
+export const ArrowEndIcon = outline(IconArrowRight);
+export const ArrowBothIcon = outline(IconArrowsHorizontal);

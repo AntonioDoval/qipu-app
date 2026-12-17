@@ -92,7 +92,11 @@ Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados p
 - Um **cartão de destaque** mostra o destaque na sua cor, com "Autor Ano, p. N", e sempre como ele está agora: se você mudar o destaque no leitor, o cartão acompanha. Dê um **duplo clique** em um cartão para abrir a referência, fonte ou nota, ou o texto nesse destaque; o botão Voltar do navegador leva de volta ao quadro.
 - Uma referência, fonte ou nota que está em um quadro mostra isso nas suas **Informações**, em *Em quadros*.
 - No arquivo `.canvas`, um cartão de destaque guarda a citação e sua referência (`[@chave, p. 12]`), e um cartão de referência aponta para o arquivo `@chave.md`, então o Obsidian também os mostra.
-- Em breve: matrizes no quadro, grupos e cores.
+- **Notas e matrizes** no quadro mostram seu texto (uma matriz, sua tabela). Escolha o cartão para rolar por ele.
+- **Grupos:** escolha alguns cartões (**Shift** + clique adiciona mais um, ou Shift + arrastar uma caixa em volta deles) e clique em **Grupo**: aparece uma moldura em volta; digite o nome. Arrastar o grupo move os cartões dentro dele. Sem nada escolhido, **Grupo** cria um vazio. Excluir um grupo deixa os seus cartões.
+- **Cores:** escolha um cartão, um grupo ou uma seta e clique na paleta da sua pequena barra. Os cartões de destaque mantêm a cor do seu destaque.
+- **Pontas de seta:** uma seta escolhida tem um botão que passa de um sentido para os dois sentidos e para nenhuma ponta.
+- **Links da web:** clique em **Link** e digite o endereço, ou simplesmente **cole** um endereço no quadro. Dê um duplo clique em um cartão de link para abrir a página em uma nova aba. Colar qualquer outro texto cria um cartão de texto.
 
 ## Organizar: tags, projetos e palavras-chave
 

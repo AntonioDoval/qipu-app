@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { canvasFile, canvasOf, canvasText, cardFilePath, highlightCard, highlightText, isCanvas, itemCard, newCanvasId, parseCanvas, refreshCards, TEXT_CARD } from '@/lib/canvas';
+import {
+  canvasColor,
+  canvasFile,
+  canvasOf,
+  canvasText,
+  cardFilePath,
+  GROUP,
+  groupAround,
+  highlightCard,
+  highlightText,
+  insideGroup,
+  isCanvas,
+  itemCard,
+  newCanvasId,
+  parseCanvas,
+  refreshCards,
+  TEXT_CARD,
+  webAddress,
+} from '@/lib/canvas';
 import { noteDraft, noteFileName } from '@/lib/markdownCopies';
 
 const card = (id: string, x: number, y: number, text: string) => ({ id, type: 'text', x, y, width: 200, height: 100, text });
@@ -131,5 +149,43 @@ describe('item and highlight cards', () => {
     expect(out.nodes[1]).toMatchObject({ text: '> Los vecinos fiaban siempre\n\n[@rosa2024, p. 12]', color: '#56B4E9' });
     expect(out.nodes[2]).toBe(board.nodes[2]);
     expect(refreshCards(out, ctx)).toBe(out);
+  });
+
+  it('shows preset and hex colors, and nothing else', () => {
+    expect(canvasColor('1')).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(canvasColor('#123abc')).toBe('#123abc');
+    expect(canvasColor('7')).toBeNull();
+    expect(canvasColor('red; background: url(x)')).toBeNull();
+    expect(canvasColor(undefined)).toBeNull();
+  });
+
+  it('takes only http and https web addresses', () => {
+    expect(webAddress(' https://example.org/a?b=1 ')).toBe('https://example.org/a?b=1');
+    expect(webAddress('http://example.org')).toBe('http://example.org/');
+    expect(webAddress('javascript:alert(1)')).toBeNull();
+    expect(webAddress('example.org')).toBeNull();
+    expect(webAddress('https://example.org and more words')).toBeNull();
+  });
+
+  it('draws a group around cards, and knows which cards are inside it', () => {
+    const a = { x: 0, y: 0, width: 100, height: 50 };
+    const b = { x: 200, y: 100, width: 100, height: 50 };
+    const g = groupAround([a, b])!;
+    const { padding, labelRoom } = GROUP;
+    expect(g).toEqual({ x: -padding, y: -padding - labelRoom, width: 300 + 2 * padding, height: 150 + 2 * padding + labelRoom });
+    expect(groupAround([])).toBeNull();
+    expect(insideGroup(a, g) && insideGroup(b, g)).toBe(true);
+    expect(insideGroup({ ...b, x: 250 }, g)).toBe(false);
+  });
+
+  it('puts group labels and link addresses in the text', () => {
+    const data = parseCanvas({
+      nodes: [
+        { id: 'g', type: 'group', x: 0, y: 0, width: 400, height: 300, label: 'Feria' },
+        { id: 'l', type: 'link', x: 20, y: 40, width: 200, height: 60, url: 'https://example.org/' },
+        card('t', 20, 120, 'Deuda'),
+      ],
+    });
+    expect(canvasText(data)).toBe('Feria\n\nhttps://example.org/\n\nDeuda');
   });
 });

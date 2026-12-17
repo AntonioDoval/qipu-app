@@ -1,9 +1,11 @@
 'use client';
 
-// The board of a canvas (spec §7D, step 1): text cards (Markdown) joined by arrows with an optional
-// label. Double-click the board for a card; drag from the dot on a card's edge to another card for
-// an arrow (or to empty space, for a new card at its end). Deleting shows Undo. Drawn with React
-// Flow; what it shows is turned back into JSON Canvas (flow.ts) whenever it changes.
+// The board of a canvas (spec §7D): cards (text, items, highlights, web links) joined by arrows with
+// an optional label, and groups (labelled frames) behind them. Double-click the board for a card;
+// drag from the dot on a card's edge to another card for an arrow (or to empty space, for a new card
+// at its end). Pasting a web address makes a link card, other text a text card. Dragging a group
+// moves the cards inside it. Deleting shows Undo. Drawn with React Flow; what it shows is turned
+// back into JSON Canvas (flow.ts) whenever it changes.
 
 import '@xyflow/react/dist/base.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -12,37 +14,59 @@ import { useTranslations } from 'next-intl';
 import {
   Background,
   BackgroundVariant,
-  BaseEdge,
   ConnectionMode,
-  EdgeLabelRenderer,
-  getBezierPath,
-  NodeResizer,
-  NodeToolbar,
-  Position,
   ReactFlow,
   useReactFlow,
   type Connection,
-  type EdgeProps,
-  type NodeProps,
   type OnConnectEnd,
   type OnEdgesChange,
+  type OnNodeDrag,
   type OnNodesChange,
   type OnDelete,
 } from '@xyflow/react';
-import { FitView, Pencil, Plus, X, ZoomIn, ZoomOut } from '@/components/ui/icons';
-import { MarkdownPage } from '@/components/textReader/MarkdownPage';
+import { FitView, GroupIcon, Link2, Plus, ZoomIn, ZoomOut } from '@/components/ui/icons';
 import { useToast } from '@/components/ui/Toaster';
 import { useLibrary } from '@/components/library/LibraryProvider';
-import { CANVAS_SIDES, cardAnnotationId, cardItemId, newCanvasId, TEXT_CARD, type CanvasData, type CanvasEdge, type CanvasNode, type CanvasSide } from '@/lib/canvas';
-import { BoardContext, useBoard, type BoardApi } from './boardContext';
-import { CARD_MIME, HighlightCard, ItemCard, Sides, ToolButton, useCardMaker, type CardSource } from './cards';
+import {
+  CANVAS_SIDES,
+  cardAnnotationId,
+  cardItemId,
+  GROUP,
+  groupAround,
+  insideGroup,
+  LINK_CARD,
+  newCanvasId,
+  TEXT_CARD,
+  webAddress,
+  type CanvasData,
+  type CanvasEdge,
+  type CanvasNode,
+  type CanvasSide,
+} from '@/lib/canvas';
+import { Arrow, ArrowMarkers } from './arrows';
+import { BoardContext, type BoardApi } from './boardContext';
+import { CARD_MIME, GroupCard, HighlightCard, ItemCard, LinkCard, openLink, OtherCard, TextCard, useCardMaker, type CardSource } from './cards';
 import { fromFlow, oppositeSide, toArrowEdge, toCardNode, toFlow, type ArrowEdge, type CardNode } from './flow';
 
-const MARKER = 'qipu-canvas-arrowhead';
 const asSide = (v: string | null | undefined): CanvasSide | undefined => (CANVAS_SIDES.includes(v as CanvasSide) ? (v as CanvasSide) : undefined);
 
-const nodeTypes = { text: TextCard, other: OtherCard, item: ItemCard, highlight: HighlightCard };
+const nodeTypes = { text: TextCard, other: OtherCard, item: ItemCard, highlight: HighlightCard, group: GroupCard, link: LinkCard };
 const edgeTypes = { arrow: Arrow };
+
+/** A card's place and size as the board has them now. */
+const boxOf = (n: CardNode) => ({
+  x: n.position.x,
+  y: n.position.y,
+  width: n.width ?? n.measured?.width ?? n.data.card.width,
+  height: n.height ?? n.measured?.height ?? n.data.card.height,
+});
+
+/** Fields set to undefined are taken out. */
+function patched<T extends Record<string, unknown>>(value: T, patch: Record<string, unknown>): T {
+  const out: Record<string, unknown> = { ...value, ...patch };
+  for (const [key, v] of Object.entries(patch)) if (v === undefined) delete out[key];
+  return out as T;
+}
 
 export function Board(props: {
   initial: CanvasData;
@@ -84,12 +108,21 @@ export function Board(props: {
 
   const takenIds = () => [...current.current.nodes.map((n) => n.id), ...current.current.edges.map((e) => e.id)];
 
-  /** A new text card at this place (its top-left corner), selected and ready to write in. */
-  const addCard = (x: number, y: number): string => {
-    const card: CanvasNode = { id: newCanvasId(takenIds()), type: 'text', x: Math.round(x), y: Math.round(y), ...TEXT_CARD, text: '' };
-    setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), { ...toCardNode(card), selected: true }]);
+  /** Add a card, chosen alone (a group goes first, behind the rest); optionally ready to write in. */
+  const addNode = (card: CanvasNode, edit: boolean) => {
+    const node = { ...toCardNode(card), selected: true };
+    setNodes((ns) => {
+      const others = ns.map((n) => (n.selected ? { ...n, selected: false } : n));
+      return card.type === 'group' ? [node, ...others] : [...others, node];
+    });
     setEdges((es) => es.map((e) => (e.selected ? { ...e, selected: false } : e)));
-    setEditing(card.id);
+    if (edit) setEditing(card.id);
+  };
+
+  /** A new text card at this place (its top-left corner), selected and ready to write in. */
+  const addCard = (x: number, y: number, text = ''): string => {
+    const card: CanvasNode = { id: newCanvasId(takenIds()), type: 'text', x: Math.round(x), y: Math.round(y), ...TEXT_CARD, text };
+    addNode(card, !text);
     return card.id;
   };
 
@@ -144,10 +177,21 @@ export function Board(props: {
       stopEditing: (id) => {
         setEditing((e) => (e === id ? null : e));
         // A card left empty, with no arrows, goes away (a double-click by mistake leaves nothing behind).
-        const card = current.current.nodes.find((n) => n.id === id);
+        // So does a link card left without an address.
+        // (Checked on the latest cards: a change made just before, such as the address, counts.)
         const joined = current.current.edges.some((e) => e.source === id || e.target === id);
-        if (card?.type === 'text' && !(card.data.card.text ?? '').trim() && !joined) setNodes((ns) => ns.filter((n) => n.id !== id));
+        if (joined) return;
+        setNodes((ns) => {
+          const card = ns.find((n) => n.id === id);
+          const empty =
+            (card?.type === 'text' && !(card.data.card.text ?? '').trim()) || (card?.type === 'link' && !webAddress(String(card.data.card.url ?? '')));
+          return empty ? ns.filter((n) => n.id !== id) : ns;
+        });
       },
+      patchCard: (id, patch) =>
+        setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, data: { card: patched(n.data.card, patch) } } : n))),
+      patchArrow: (id, patch) =>
+        setEdges((es) => es.map((e) => (e.id === id && e.data ? { ...e, data: { arrow: patched(e.data.arrow, patch) } } : e))),
       setCardText: (id, text) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, data: { card: { ...n.data.card, text } } } : n))),
       setArrowLabel: (id, label) =>
         setEdges((es) =>
@@ -176,6 +220,81 @@ export function Board(props: {
     addCard(at.x, at.y);
   };
 
+  /** A group around the chosen cards (or, with none chosen, an empty one in the view), its label ready to write. */
+  const addGroup = () => {
+    const chosen = current.current.nodes.filter((n) => n.selected && n.type !== 'group').map(boxOf);
+    const box = groupAround(chosen) ?? { ...inView(GROUP), width: GROUP.width, height: GROUP.height };
+    const card: CanvasNode = {
+      id: newCanvasId(takenIds()),
+      type: 'group',
+      x: Math.round(box.x),
+      y: Math.round(box.y),
+      width: Math.round(box.width),
+      height: Math.round(box.height),
+    };
+    addNode(card, true);
+  };
+
+  /** A link card in the view (or at this place), with this address, or ready to type one. */
+  const addLink = (url = '', at?: { x: number; y: number }) => {
+    const corner = at ?? inView(LINK_CARD);
+    const card: CanvasNode = { id: newCanvasId(takenIds()), type: 'link', x: Math.round(corner.x), y: Math.round(corner.y), ...LINK_CARD, url };
+    addNode(card, !url);
+  };
+
+  // Pasting on the board (not while writing): a web address makes a link card, other text a text card.
+  const pasteRef = useRef<(text: string) => void>(() => undefined);
+  useLayoutEffect(() => {
+    pasteRef.current = (text) => {
+      const url = webAddress(text);
+      if (url) return addLink(url);
+      const at = inView(TEXT_CARD);
+      addCard(at.x, at.y, text.trim());
+    };
+  });
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const box = wrapper.current;
+      const focus = document.activeElement;
+      // Only when the board (or nothing in particular) has the focus, never while typing somewhere.
+      if (!box || (focus && focus !== document.body && !box.contains(focus))) return;
+      if (focus?.closest('input, textarea, [contenteditable="true"]')) return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (!text.trim()) return;
+      e.preventDefault();
+      pasteRef.current(text);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
+
+  // Dragging a group moves the cards wholly inside it (where it was when the drag began).
+  const carried = useRef<{ group: string; from: { x: number; y: number }; cards: Map<string, { x: number; y: number }> } | null>(null);
+  const onNodeDragStart: OnNodeDrag<CardNode> = (_, node) => {
+    if (node.type !== 'group') return (carried.current = null);
+    const group = boxOf(node);
+    const cards = new Map<string, { x: number; y: number }>();
+    for (const n of current.current.nodes) {
+      if (n.id === node.id || n.selected) continue; // chosen cards already move with it
+      if (insideGroup(boxOf(n), group)) cards.set(n.id, { ...n.position });
+    }
+    carried.current = { group: node.id, from: { ...node.position }, cards };
+  };
+  const onNodeDrag: OnNodeDrag<CardNode> = (_, node) => {
+    const c = carried.current;
+    if (!c || c.group !== node.id || !c.cards.size) return;
+    const dx = node.position.x - c.from.x;
+    const dy = node.position.y - c.from.y;
+    setNodes((ns) => ns.map((n) => {
+      const start = c.cards.get(n.id);
+      return start ? { ...n, position: { x: start.x + dx, y: start.y + dy } } : n;
+    }));
+  };
+  const onNodeDragStop: OnNodeDrag<CardNode> = (event, node) => {
+    onNodeDrag(event, node, []);
+    carried.current = null;
+  };
+
   /** An item or highlight card, centred on this place (or in the middle of the view), chosen. */
   const place = (what: CardSource, center?: { x: number; y: number }) => {
     const card = makeCard(newCanvasId(takenIds()), what, { x: 0, y: 0 });
@@ -198,9 +317,17 @@ export function Board(props: {
     };
   }, [adderRef]);
 
-  /** Double-click: write in a text card; open an item card's item, or a highlight in its text. */
-  const open = (node: CardNode) => {
+  /**
+   * Double-click: write in a text card; open an item card's item, a highlight in its text, a link in
+   * a new tab; on a group's empty space, a new text card there.
+   */
+  const open = (node: CardNode, event: React.MouseEvent) => {
     if (node.type === 'text') return setEditing(node.id);
+    if (node.type === 'link') return webAddress(String(node.data.card.url ?? '')) ? openLink(String(node.data.card.url)) : setEditing(node.id);
+    if (node.type === 'group') {
+      const at = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      return void addCard(at.x - TEXT_CARD.width / 2, at.y - TEXT_CARD.height / 2);
+    }
     const itemId = cardItemId(node.data.card);
     if (itemId) return router.push(`/item/${itemId}`);
     const annotationId = cardAnnotationId(node.data.card);
@@ -215,6 +342,12 @@ export function Board(props: {
       <div role="toolbar" aria-label={t('toolbar')} className="flex flex-wrap items-center gap-1 border-b border-dust px-4 py-1.5 text-[12.5px]">
         <button type="button" onClick={addInView} title={t('addCardHint')} className={toolButton}>
           <Plus size={14} /> {t('addCard')}
+        </button>
+        <button type="button" onClick={addGroup} title={t('addGroupHint')} className={toolButton}>
+          <GroupIcon size={14} /> {t('addGroup')}
+        </button>
+        <button type="button" onClick={() => addLink()} title={t('addLinkHint')} className={toolButton}>
+          <Link2 size={14} /> {t('addLink')}
         </button>
         <span aria-hidden className="mx-1 h-4 w-px bg-dust" />
         <button type="button" onClick={() => void flow.zoomOut()} title={t('zoomOut')} aria-label={t('zoomOut')} className={toolButton}>
@@ -253,22 +386,16 @@ export function Board(props: {
           }
         }}
         onKeyDown={(e) => {
-          // Enter on one chosen card writes in it.
+          // Enter on one chosen card writes in it (a group: its label; a link: its address).
           const target = e.target as Element;
           if (e.key !== 'Enter' || editing || target.closest('input, textarea, button')) return;
-          const chosen = nodes.filter((n) => n.selected && n.type === 'text');
+          const chosen = nodes.filter((n) => n.selected && (n.type === 'text' || n.type === 'group' || n.type === 'link'));
           if (chosen.length !== 1) return;
           e.preventDefault();
           setEditing(chosen[0].id);
         }}
       >
-        <svg aria-hidden className="absolute h-0 w-0">
-          <defs>
-            <marker id={MARKER} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" style={{ fill: 'var(--stone)' }} />
-            </marker>
-          </defs>
-        </svg>
+        <ArrowMarkers />
         <ReactFlow<CardNode, ArrowEdge>
           nodes={nodes}
           edges={edges}
@@ -279,7 +406,13 @@ export function Board(props: {
           onConnect={onConnect}
           onConnectEnd={onConnectEnd}
           onDelete={onDelete}
-          onNodeDoubleClick={(_, node) => open(node)}
+          onNodeDoubleClick={(event, node) => open(node, event)}
+          onNodeDragStart={onNodeDragStart}
+          onNodeDrag={onNodeDrag}
+          onNodeDragStop={onNodeDragStop}
+          elevateNodesOnSelect={false}
+          // Shift-click (as in Obsidian), Cmd-click or Ctrl-click adds a card to the chosen ones.
+          multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
           onEdgeDoubleClick={(_, edge) => setEditing(edge.id)}
           connectionMode={ConnectionMode.Loose}
           connectionRadius={24}
@@ -288,7 +421,8 @@ export function Board(props: {
           panOnScroll
           minZoom={0.1}
           maxZoom={2}
-          fitView
+          // Show everything on opening; on an empty board, the first card does not move the view.
+          fitView={start.nodes.length > 0}
           fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
           aria-label={t('board')}
         >
@@ -313,143 +447,4 @@ function nearestSide(node: CardNode, at: { x: number; y: number }): CanvasSide {
     ['right', Math.abs(at.x - (node.position.x + w))],
   ];
   return distances.sort((a, b) => a[1] - b[1])[0][0];
-}
-
-const toolbarClass = 'flex gap-0.5 rounded-md border border-dust bg-surface p-0.5 shadow-sm';
-
-function TextCard({ id, data, selected }: NodeProps<CardNode>) {
-  const t = useTranslations('canvas');
-  const board = useBoard();
-  const editing = board.editing === id;
-  const text = data.card.text ?? '';
-  return (
-    <>
-      <NodeResizer isVisible={!!selected} minWidth={80} minHeight={40} lineClassName="qipu-canvas-resize-line" handleClassName="qipu-canvas-resize-handle" />
-      <NodeToolbar isVisible={!!selected && !editing} position={Position.Top} className={toolbarClass}>
-        <ToolButton label={t('edit')} onClick={() => board.startEditing(id)}>
-          <Pencil size={14} />
-        </ToolButton>
-        <ToolButton label={t('deleteCard')} onClick={() => board.remove({ nodes: [id] })}>
-          <X size={14} />
-        </ToolButton>
-      </NodeToolbar>
-      <Sides />
-      <div
-        className={`flex h-full w-full overflow-hidden rounded-lg border bg-surface text-[13.5px] leading-snug text-ink shadow-sm ${selected ? 'border-accent' : 'border-dust'}`}
-      >
-        {editing ? (
-          <CardEditor text={text} placeholder={t('cardPlaceholder')} onText={(v) => board.setCardText(id, v)} onDone={() => board.stopEditing(id)} />
-        ) : text.trim() ? (
-          <div className="qipu-canvas-card min-w-0 flex-1 overflow-hidden px-3 py-2">
-            <MarkdownPage text={text} />
-          </div>
-        ) : (
-          <p className="px-3 py-2 text-stone">{t('emptyCard')}</p>
-        )}
-      </div>
-    </>
-  );
-}
-
-function CardEditor(props: { text: string; placeholder: string; onText: (text: string) => void; onDone: () => void }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  }, []);
-  return (
-    <textarea
-      ref={ref}
-      value={props.text}
-      placeholder={props.placeholder}
-      onChange={(e) => props.onText(e.target.value)}
-      onBlur={props.onDone}
-      onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.blur()}
-      className="nodrag nowheel nopan h-full w-full resize-none bg-transparent px-3 py-2 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-stone"
-    />
-  );
-}
-
-/** A card of a kind Qipu does not draw yet (a group, file or link from Obsidian): kept, moved, joined. */
-function OtherCard({ data, selected }: NodeProps<CardNode>) {
-  const t = useTranslations('canvas');
-  const card = data.card;
-  const name = [card.label, card.file, card.url].find((v): v is string => typeof v === 'string' && !!v) ?? card.type;
-  return (
-    <>
-      <Sides />
-      <div
-        title={t('later')}
-        className={`h-full w-full rounded-lg border border-dashed px-3 py-2 text-[12.5px] text-sage ${selected ? 'border-accent' : 'border-stone'}`}
-      >
-        <span className="break-words">{name}</span>
-      </div>
-    </>
-  );
-}
-
-function Arrow({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected }: EdgeProps<ArrowEdge>) {
-  const t = useTranslations('canvas');
-  const board = useBoard();
-  const [path, labelX, labelY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
-  const arrow = data?.arrow;
-  const label = arrow?.label ?? '';
-  const editing = board.editing === id;
-  return (
-    <>
-      <BaseEdge
-        id={id}
-        path={path}
-        interactionWidth={18}
-        markerEnd={arrow?.toEnd === 'none' ? undefined : `url(#${MARKER})`}
-        markerStart={arrow?.fromEnd === 'arrow' ? `url(#${MARKER})` : undefined}
-        style={{ stroke: selected ? 'var(--accent)' : 'var(--stone)', strokeWidth: selected ? 2 : 1.5 }}
-      />
-      {(label || editing || selected) && (
-        <EdgeLabelRenderer>
-          <div
-            className="nodrag nopan pointer-events-auto absolute flex flex-col items-center gap-1"
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-          >
-            {editing ? (
-              <LabelEditor label={label} placeholder={t('labelPlaceholder')} onLabel={(v) => board.setArrowLabel(id, v)} onDone={() => board.stopEditing(id)} />
-            ) : (
-              label && (
-                <span onDoubleClick={() => board.startEditing(id)} className="rounded bg-paper px-1.5 py-0.5 text-[12px] text-sage">
-                  {label}
-                </span>
-              )
-            )}
-            {selected && !editing && (
-              <span className={toolbarClass}>
-                <ToolButton label={t('label')} onClick={() => board.startEditing(id)}>
-                  <Pencil size={13} />
-                </ToolButton>
-                <ToolButton label={t('deleteArrow')} onClick={() => board.remove({ edges: [id] })}>
-                  <X size={13} />
-                </ToolButton>
-              </span>
-            )}
-          </div>
-        </EdgeLabelRenderer>
-      )}
-    </>
-  );
-}
-
-function LabelEditor(props: { label: string; placeholder: string; onLabel: (label: string) => void; onDone: () => void }) {
-  return (
-    <input
-      autoFocus
-      value={props.label}
-      placeholder={props.placeholder}
-      aria-label={props.placeholder}
-      onChange={(e) => props.onLabel(e.target.value)}
-      onBlur={props.onDone}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && e.currentTarget.blur()}
-      className="w-40 rounded border border-accent bg-surface px-1.5 py-0.5 text-center text-[12px] text-ink outline-none"
-    />
-  );
 }

@@ -1,22 +1,28 @@
 'use client';
 
-// Cards for the library on a canvas (spec §7D, step 2): an item card (a reference, source or note)
-// and a highlight card (its quote and citation). Both show the item or highlight as it is now;
-// double-click opens it (Board.tsx). Placed from the Add tab, by dragging or with its +.
+// The cards of a canvas (spec §7D):
+// - text: Markdown written on the board;
+// - item: a reference, source or note from the library (a note or matrix shows its text);
+// - highlight: a highlight as it is now (its color, quote and place);
+// - group: a labelled frame; dragging it moves the cards inside it (Board.tsx);
+// - link: a web address, opened in a new tab;
+// - other: any other kind (from Obsidian), kept and shown as a frame.
+// Item and highlight cards are placed from the Add tab, by dragging or with its +.
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Handle, NodeResizer, NodeToolbar, Position, type NodeProps } from '@xyflow/react';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { MarkdownPage } from '@/components/textReader/MarkdownPage';
-import { X } from '@/components/ui/icons';
+import { Link2, OpenExternalIcon, Pencil, X } from '@/components/ui/icons';
 import { usePalette } from '@/components/reader/usePalette';
+import type { NodeProps } from '@xyflow/react';
 import type { Annotation, Item } from '@/data';
 import { authorsShort } from '@/lib/format';
-import { CANVAS_SIDES, cardAnnotationId, cardItemId, highlightCard, itemCard, type CanvasNode, type CanvasSide } from '@/lib/canvas';
+import { cardAnnotationId, cardItemId, highlightCard, isCanvas, itemCard, webAddress, type CanvasNode } from '@/lib/canvas';
 import { useBoard } from './boardContext';
 import type { CardNode } from './flow';
+import { CardFrame, ColorChoice, Sides, tinted, ToolButton } from './tools';
 import { highlightColor, useCanvasFiles } from './useCanvasFiles';
 
 /** What is dragged from the Add tab onto the board. */
@@ -51,78 +57,114 @@ export function highlightPlace(item: Pick<Item, 'kind' | 'csl' | 'year' | 'title
   return [itemByline(item) || item.title, a.locator?.trim()].filter(Boolean).join(', ');
 }
 
-const POSITION: Record<CanvasSide, Position> = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
-
-/** A dot on each side of a card, to draw arrows from and to. */
-export function Sides() {
-  return (
-    <>
-      {CANVAS_SIDES.map((side) => (
-        <Handle key={side} id={side} type="source" position={POSITION[side]} className="qipu-canvas-handle" />
-      ))}
-    </>
-  );
-}
-
-/** The chosen card's small toolbar (its buttons) and resize handles. */
-export function CardFrame(props: { selected: boolean; toolbar: React.ReactNode }) {
-  return (
-    <>
-      <NodeResizer isVisible={props.selected} minWidth={80} minHeight={40} lineClassName="qipu-canvas-resize-line" handleClassName="qipu-canvas-resize-handle" />
-      <NodeToolbar isVisible={props.selected} position={Position.Top} className="flex gap-0.5 rounded-md border border-dust bg-surface p-0.5 shadow-sm">
-        {props.toolbar}
-      </NodeToolbar>
-      <Sides />
-    </>
-  );
-}
-
-export function ToolButton(props: { label: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      title={props.label}
-      aria-label={props.label}
-      onClick={props.onClick}
-      className="flex items-center rounded px-1.5 py-1 text-sage hover:bg-sand hover:text-ink"
-    >
-      {props.children}
-    </button>
-  );
-}
-
 const cardClass = (selected: boolean) =>
-  `h-full w-full overflow-hidden rounded-lg border bg-surface text-ink shadow-sm ${selected ? 'border-accent' : 'border-dust'}`;
+  `h-full w-full overflow-hidden rounded-lg border bg-surface text-ink shadow-sm ${selected ? 'outline outline-2 outline-accent' : ''} border-dust`;
 
-/** A reference, source or note on the board: its icon, title and author and year. */
-export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
+/** The usual toolbar end: the color (when the card takes one) and delete. */
+function CardTools(props: { id: string; color?: unknown; colorable?: boolean; children?: React.ReactNode }) {
   const t = useTranslations('canvas');
   const board = useBoard();
+  return (
+    <>
+      {props.children}
+      {props.colorable !== false && <ColorChoice value={props.color} onChange={(c) => board.patchCard(props.id, { color: c ?? undefined })} />}
+      <ToolButton label={t('deleteCard')} onClick={() => board.remove({ nodes: [props.id] })}>
+        <X size={14} />
+      </ToolButton>
+    </>
+  );
+}
+
+// ── Text ─────────────────────────────────────────────────────────────────────
+
+export function TextCard({ id, data, selected }: NodeProps<CardNode>) {
+  const t = useTranslations('canvas');
+  const board = useBoard();
+  const editing = board.editing === id;
+  const text = data.card.text ?? '';
+  return (
+    <>
+      <CardFrame
+        selected={!!selected}
+        showToolbar={!editing}
+        toolbar={
+          <CardTools id={id} color={data.card.color}>
+            <ToolButton label={t('edit')} onClick={() => board.startEditing(id)}>
+              <Pencil size={14} />
+            </ToolButton>
+          </CardTools>
+        }
+      />
+      <div className={`${cardClass(!!selected)} flex text-[13.5px] leading-snug`} style={tinted(data.card.color)}>
+        {editing ? (
+          <CardEditor text={text} placeholder={t('cardPlaceholder')} onText={(v) => board.setCardText(id, v)} onDone={() => board.stopEditing(id)} />
+        ) : text.trim() ? (
+          <div className="qipu-canvas-card min-w-0 flex-1 overflow-hidden px-3 py-2">
+            <MarkdownPage text={text} />
+          </div>
+        ) : (
+          <p className="px-3 py-2 text-stone">{t('emptyCard')}</p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function CardEditor(props: { text: string; placeholder: string; onText: (text: string) => void; onDone: () => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  return (
+    <textarea
+      ref={ref}
+      value={props.text}
+      placeholder={props.placeholder}
+      onChange={(e) => props.onText(e.target.value)}
+      onBlur={props.onDone}
+      onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.blur()}
+      className="nodrag nowheel nopan h-full w-full resize-none bg-transparent px-3 py-2 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-stone"
+    />
+  );
+}
+
+// ── Items and highlights ─────────────────────────────────────────────────────
+
+/** A reference, source or note on the board: its icon, title and author and year; a note or matrix also its text. */
+export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
+  const t = useTranslations('canvas');
   const { itemById } = useLibrary();
   const itemId = cardItemId(data.card);
   const item = itemId ? itemById(itemId) : undefined;
   const gone = !item || !!item.deletedAt;
   const byline = item ? itemByline(item) : '';
+  const preview = item && item.kind === 'note' && !isCanvas(item) && item.body?.trim() ? item.body : null;
   return (
     <>
-      <CardFrame
-        selected={!!selected}
-        toolbar={
-          <ToolButton label={t('deleteCard')} onClick={() => board.remove({ nodes: [id] })}>
-            <X size={14} />
-          </ToolButton>
-        }
-      />
-      <div title={gone ? undefined : t('openHint')} className={`${cardClass(!!selected)} flex flex-col gap-1 px-3 py-2 ${gone ? 'border-dashed' : ''}`}>
+      <CardFrame selected={!!selected} toolbar={<CardTools id={id} color={data.card.color} />} />
+      <div
+        title={gone ? undefined : t('openHint')}
+        className={`${cardClass(!!selected)} flex flex-col gap-1 px-3 py-2 ${gone ? 'border-dashed' : ''}`}
+        style={tinted(data.card.color)}
+      >
         {gone ? (
           <p className="text-[12.5px] text-sage">{t('itemGone', { file: String(data.card.file ?? '') })}</p>
         ) : (
           <>
-            <p className="flex items-start gap-1.5 text-[13.5px] font-medium leading-snug">
+            <p className="flex shrink-0 items-start gap-1.5 text-[13.5px] font-medium leading-snug">
               <KindIcon kind={item.kind} type={item.type} size={15} className="mt-0.5" />
               <span className="line-clamp-3">{item.title}</span>
             </p>
             {byline && <p className="truncate pl-[21px] text-[12px] text-sage">{byline}</p>}
+            {preview && (
+              // Chosen, its text scrolls; otherwise scrolling moves the board.
+              <div className={`qipu-canvas-card qipu-canvas-preview min-h-0 flex-1 border-t border-dust pt-1.5 text-[12.5px] ${selected ? 'nowheel overflow-auto' : 'overflow-hidden'}`}>
+                <MarkdownPage text={preview} />
+              </div>
+            )}
           </>
         )}
       </div>
@@ -133,7 +175,6 @@ export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
 /** A highlight on the board, as it is now: its color, quote (or comment) and where it is. */
 export function HighlightCard({ id, data, selected }: NodeProps<CardNode>) {
   const t = useTranslations('canvas');
-  const board = useBoard();
   const { itemById, annotations } = useLibrary();
   const { palette } = usePalette();
   const annotationId = cardAnnotationId(data.card);
@@ -143,14 +184,8 @@ export function HighlightCard({ id, data, selected }: NodeProps<CardNode>) {
   const words = a?.text?.replace(/\s+/g, ' ').trim() ?? '';
   return (
     <>
-      <CardFrame
-        selected={!!selected}
-        toolbar={
-          <ToolButton label={t('deleteCard')} onClick={() => board.remove({ nodes: [id] })}>
-            <X size={14} />
-          </ToolButton>
-        }
-      />
+      {/* Its color is the highlight's, so it has no color choice. */}
+      <CardFrame selected={!!selected} toolbar={<CardTools id={id} colorable={false} />} />
       <div title={a && item ? t('openHighlightHint') : undefined} className={`${cardClass(!!selected)} flex`}>
         <span aria-hidden className="w-1.5 shrink-0" style={color && /^#/.test(color) ? { backgroundColor: color } : undefined} />
         {a && item ? (
@@ -173,6 +208,167 @@ export function HighlightCard({ id, data, selected }: NodeProps<CardNode>) {
             </div>
           </div>
         )}
+      </div>
+    </>
+  );
+}
+
+// ── Groups ───────────────────────────────────────────────────────────────────
+
+/** A labelled frame. It lies behind the cards; dragging it moves the cards wholly inside it. */
+export function GroupCard({ id, data, selected }: NodeProps<CardNode>) {
+  const t = useTranslations('canvas');
+  const board = useBoard();
+  const editing = board.editing === id;
+  const label = typeof data.card.label === 'string' ? data.card.label : '';
+  const style = tinted(data.card.color, 7);
+  return (
+    <>
+      <CardFrame
+        selected={!!selected}
+        showToolbar={!editing}
+        minWidth={120}
+        minHeight={80}
+        toolbar={
+          <CardTools id={id} color={data.card.color}>
+            <ToolButton label={t('rename')} onClick={() => board.startEditing(id)}>
+              <Pencil size={14} />
+            </ToolButton>
+          </CardTools>
+        }
+      />
+      <div
+        className={`h-full w-full rounded-xl border-2 ${style ? '' : 'border-dust bg-sand/30'} ${selected ? 'outline outline-2 outline-accent' : ''}`}
+        style={style}
+        title={t('groupHint')}
+      >
+        <div className="px-3 pt-1.5">
+          {editing ? (
+            <InlineInput
+              value={label}
+              placeholder={t('groupPlaceholder')}
+              onValue={(v) => board.patchCard(id, { label: v || undefined })}
+              onDone={() => board.stopEditing(id)}
+              className="w-full max-w-xs font-display text-[15px] font-medium"
+            />
+          ) : (
+            <span
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                board.startEditing(id);
+              }}
+              className={`font-display text-[15px] font-medium ${label ? 'text-ink' : 'text-stone'}`}
+            >
+              {label || t('groupPlaceholder')}
+            </span>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Links ────────────────────────────────────────────────────────────────────
+
+/** A web address: its site and address; double-click (or its button) opens it in a new tab. */
+export function LinkCard({ id, data, selected }: NodeProps<CardNode>) {
+  const t = useTranslations('canvas');
+  const board = useBoard();
+  const editing = board.editing === id;
+  const url = typeof data.card.url === 'string' ? data.card.url : '';
+  const safe = webAddress(url);
+  const host = safe ? new URL(safe).hostname.replace(/^www\./, '') : url;
+  return (
+    <>
+      <CardFrame
+        selected={!!selected}
+        showToolbar={!editing}
+        toolbar={
+          <CardTools id={id} color={data.card.color}>
+            {safe && (
+              <ToolButton label={t('openLink')} onClick={() => openLink(safe)}>
+                <OpenExternalIcon size={14} />
+              </ToolButton>
+            )}
+            <ToolButton label={t('editLink')} onClick={() => board.startEditing(id)}>
+              <Pencil size={14} />
+            </ToolButton>
+          </CardTools>
+        }
+      />
+      <div className={`${cardClass(!!selected)} flex flex-col justify-center gap-0.5 px-3 py-2`} style={tinted(data.card.color)} title={safe ? t('openLinkHint') : undefined}>
+        {editing ? (
+          <LinkEditor url={url} placeholder={t('linkPlaceholder')} onUrl={(v) => board.patchCard(id, { url: v })} onDone={() => board.stopEditing(id)} />
+        ) : (
+          <>
+            <p className="flex items-center gap-1.5 text-[13.5px] font-medium">
+              <Link2 size={14} className="shrink-0 text-accent" />
+              <span className="truncate">{host || t('linkPlaceholder')}</span>
+            </p>
+            {url && <p className="truncate text-[11.5px] text-sage">{url}</p>}
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Only http and https addresses open, in a new tab that cannot reach back to Qipu. */
+export function openLink(url: string) {
+  const safe = webAddress(url);
+  if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
+}
+
+/** The address as typed; a full address (https://…) is kept as written, a bare one gets https://. */
+function LinkEditor(props: { url: string; placeholder: string; onUrl: (url: string) => void; onDone: () => void }) {
+  const [text, setText] = useState(props.url);
+  const finish = () => {
+    const typed = text.trim();
+    const url = webAddress(typed) ?? (typed && !/^[a-z]+:/i.test(typed) ? webAddress(`https://${typed}`) : null);
+    props.onUrl(url ?? '');
+    props.onDone();
+  };
+  return (
+    <InlineInput value={text} placeholder={props.placeholder} onValue={setText} onDone={finish} className="w-full text-[12.5px]" />
+  );
+}
+
+/** A one-line field on a card: Enter or Escape (or clicking away) finishes. */
+function InlineInput(props: { value: string; placeholder: string; onValue: (v: string) => void; onDone: () => void; className: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+    ref.current?.select();
+  }, []);
+  return (
+    <input
+      ref={ref}
+      value={props.value}
+      placeholder={props.placeholder}
+      aria-label={props.placeholder}
+      onChange={(e) => props.onValue(e.target.value)}
+      onBlur={props.onDone}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && e.currentTarget.blur()}
+      className={`nodrag nopan rounded border border-accent bg-surface px-1.5 py-0.5 text-ink outline-none ${props.className}`}
+    />
+  );
+}
+
+// ── Other kinds ──────────────────────────────────────────────────────────────
+
+/** A card of a kind Qipu does not draw (a file from Obsidian, say): kept, moved, joined. */
+export function OtherCard({ data, selected }: NodeProps<CardNode>) {
+  const t = useTranslations('canvas');
+  const card = data.card;
+  const name = [card.label, card.file, card.url].find((v): v is string => typeof v === 'string' && !!v) ?? card.type;
+  return (
+    <>
+      <Sides />
+      <div
+        title={t('later')}
+        className={`h-full w-full rounded-lg border border-dashed px-3 py-2 text-[12.5px] text-sage ${selected ? 'border-accent' : 'border-stone'}`}
+      >
+        <span className="break-words">{name}</span>
       </div>
     </>
   );

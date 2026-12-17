@@ -92,7 +92,11 @@ Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unid
 - Una **tarjeta de resaltado** muestra el resaltado en su color, con "Autor Año, p. N", y siempre como está ahora: si cambiás el resaltado en el lector, la tarjeta lo sigue. Hacé **doble clic** en una tarjeta para abrir la referencia, fuente o nota, o el texto en ese resaltado; el botón Atrás del navegador te devuelve a la pizarra.
 - Una referencia, fuente o nota que está en una pizarra la muestra en su **Información**, en *En pizarras*.
 - En el archivo `.canvas`, una tarjeta de resaltado guarda la cita y su referencia (`[@clave, p. 12]`), y una tarjeta de referencia apunta a su archivo `@clave.md`, así Obsidian también las muestra.
-- Lo próximo: matrices en la pizarra, grupos y colores.
+- Las **notas y matrices** en la pizarra muestran su texto (una matriz, su tabla). Elegí la tarjeta para desplazarte por él.
+- **Grupos:** elegí algunas tarjetas (**Mayúscula** + clic suma una más, o Mayúscula + arrastrar un recuadro alrededor) y hacé clic en **Grupo**: aparece un marco alrededor; escribí su nombre. Al arrastrar el grupo se mueven las tarjetas que tiene adentro. Sin nada elegido, **Grupo** hace uno vacío. Borrar un grupo deja sus tarjetas.
+- **Colores:** elegí una tarjeta, un grupo o una flecha y hacé clic en la paleta de su barrita. Las tarjetas de resaltado mantienen el color de su resaltado.
+- **Puntas de flecha:** una flecha elegida tiene un botón que pasa de un sentido a ambos sentidos y a ninguna punta.
+- **Enlaces web:** hacé clic en **Enlace** y escribí la dirección, o simplemente **pegá** una dirección en la pizarra. Hacé doble clic en una tarjeta de enlace para abrir la página en una pestaña nueva. Si pegás cualquier otro texto, se hace una tarjeta de texto.
 
 ## Ordenar: etiquetas, proyectos y palabras clave
 
