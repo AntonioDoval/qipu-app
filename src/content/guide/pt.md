@@ -54,6 +54,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 - **Formas e caneta** (quadrado, círculo, estrela, à mão livre) e **comentários** na página ficam na barra de ferramentas. **⌘Z** (Ctrl+Z) desfaz.
 - **Clique em um destaque** para mudar a cor, adicionar tags, copiá-lo com a citação, criar uma nota a partir dele ou excluí-lo.
 - **Números de página:** as citações usam a página **impressa** ("p. 17"), não o número de página do PDF. Se não coincidirem, clique no número da página no leitor e diga em que página impressa o PDF começa.
+- **O painel da direita** abre em *Info* (sempre a primeira aba, aqui e em notas, matrizes e quadros); ao lado ficam *Anotações* e *Buscar*.
 - **Destaques feitos em outros lugares** (Acrobat, Pré-Visualização, Zotero…) podem ser trazidos pela aba *Info*.
 - **Baixar o PDF anotado** dá a você uma cópia com todos os seus destaques como anotações de PDF padrão. O original nunca é tocado.
 
@@ -88,7 +89,8 @@ Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados p
 - Escolha um cartão ou uma seta e aperte **Delete** (ou o ×) para removê-lo; **Desfazer** o traz de volta.
 - A busca da biblioteca encontra as palavras escritas nos cartões.
 - É salvo como arquivo **`.canvas`** em `Notas/` ([JSON Canvas](https://jsoncanvas.org), o formato aberto que o Obsidian usa), então o Obsidian também o abre. *Baixar*, no painel da direita, dá o mesmo arquivo.
-- **Sua biblioteca no quadro:** a aba **Adicionar** do painel da direita mostra suas referências, fontes e notas. Digite para buscar em títulos, autores e no texto dos seus destaques; **›** mostra os destaques de um item. Arraste qualquer um para o quadro, ou clique no **+** para colocá-lo no meio. Um sinal de visto mostra o que já está no quadro.
+- **Sua biblioteca no quadro:** dê um duplo clique no quadro e escolha **Da sua biblioteca**. Digite para buscar em títulos, autores e no texto dos seus destaques; **›** mostra os destaques de um item. Clique em um para colocá-lo onde você deu o duplo clique. Um sinal de visto mostra o que já está no quadro.
+- O painel da direita tem **Info** e **Buscar**. Buscar encontra palavras nos cartões (e os títulos e autores dos itens); clique em um resultado, ou aperte Enter, para ver o cartão.
 - Um **cartão de destaque** mostra o destaque na sua cor, com "Autor Ano, p. N", e sempre como ele está agora: se você mudar o destaque no leitor, o cartão acompanha. Dê um **duplo clique** em um cartão para abrir a referência, fonte ou nota, ou o texto nesse destaque; o botão Voltar do navegador leva de volta ao quadro.
 - Uma referência, fonte ou nota que está em um quadro mostra isso nas suas **Informações**, em *Em quadros*.
 - No arquivo `.canvas`, um cartão de destaque guarda a citação e sua referência (`[@chave, p. 12]`), e um cartão de referência aponta para o arquivo `@chave.md`, então o Obsidian também os mostra.

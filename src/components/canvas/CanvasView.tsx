@@ -4,13 +4,12 @@
 // metadata as JSON Canvas; its text is the text of its cards and the references of its items (so
 // the library search finds them, and the items' Info lists the canvas); its copy in Drive is
 // <title>.canvas, which Obsidian opens. Saved a moment after each change. The right panel has the
-// Add tab (the library, to put on the board) and the item's Info.
+// tabs Info (shown first) and Search (the words on the board), as a note has.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ReactFlowProvider } from '@xyflow/react';
 import { ItemDetails } from '@/components/library/ItemDetails';
-import { useShell } from '@/components/shell/ShellProvider';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { NoteProperties } from '@/components/note/NoteProperties';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -19,9 +18,8 @@ import { ConflictError, getData, type Item } from '@/data';
 import { canvasOf, canvasText, cardAnnotationId, cardItemId, refreshCards, type CanvasData } from '@/lib/canvas';
 import { timeAgo } from '@/lib/format';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
-import { AddPanel } from './AddPanel';
+import { CanvasSearch } from './CanvasSearch';
 import { Board } from './Board';
-import type { CardSource } from './cards';
 import { useCanvasFiles } from './useCanvasFiles';
 
 /** The items and highlights on the board. */
@@ -46,9 +44,11 @@ export function CanvasView({ id }: { id: string }) {
   const locale = useLocale();
   const lib = useLibrary();
   const files = useCanvasFiles();
-  const [tab, setTab] = useState<'add' | 'info'>('add');
-  const [placed, setPlaced] = useState(() => placedOn({ nodes: [], edges: [] }));
-  const adderRef = useRef<((what: CardSource) => void) | null>(null);
+  const [tab, setTab] = useState<'info' | 'search'>('info');
+  /** The board as it is now (for the Search tab and the new-card dialog's checks). */
+  const [live, setLive] = useState<CanvasData>({ nodes: [], edges: [] });
+  const placed = useMemo(() => placedOn(live), [live]);
+  const focusRef = useRef<((id: string) => void) | null>(null);
 
   const [note, setNote] = useState<Item | null>(null);
   const [board, setBoard] = useState<CanvasData | null>(null);
@@ -76,7 +76,7 @@ export function CanvasView({ id }: { id: string }) {
     setNote(item);
     setTitle(item.title);
     setBoard(data);
-    setPlaced(placedOn(data));
+    setLive(data);
     setLoads((n) => n + 1);
     setSaveState('saved');
   };
@@ -137,7 +137,7 @@ export function CanvasView({ id }: { id: string }) {
   // Stable, so the board does not report again just because this view drew itself.
   const onBoard = useCallback((data: CanvasData) => {
     latest.current = { ...latest.current, data };
-    setPlaced(placedOn(data));
+    setLive(data);
     setSaveState((s) => (s === 'conflict' ? s : 'unsaved'));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void saveNow.current(), AUTOSAVE_MS);
@@ -151,15 +151,6 @@ export function CanvasView({ id }: { id: string }) {
     },
     [],
   );
-
-  // A new canvas opens with its Add tab showing.
-  const shell = useShell();
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!note || opened.current) return;
-    opened.current = true;
-    if (Date.now() - new Date(note.createdAt).getTime() < 15_000 && !shell.panelOpen) shell.togglePanel();
-  }, [note, shell]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -230,7 +221,7 @@ export function CanvasView({ id }: { id: string }) {
     </div>
   );
 
-  const tabButton = (which: 'add' | 'info', label: string) => (
+  const tabButton = (which: 'info' | 'search', label: string) => (
     <button
       type="button"
       role="tab"
@@ -244,13 +235,13 @@ export function CanvasView({ id }: { id: string }) {
   const panel = (
     <div className="flex flex-col gap-4">
       <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
-        {tabButton('add', t('tabAdd'))}
         {tabButton('info', tNote('tabInfo'))}
+        {tabButton('search', tNote('tabSearch'))}
       </div>
-      {tab === 'add' ? (
-        <AddPanel canvasId={id} placed={placed} onAdd={(what) => adderRef.current?.(what)} />
-      ) : (
+      {tab === 'info' ? (
         <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
+      ) : (
+        <CanvasSearch board={live} onShow={(cardId) => focusRef.current?.(cardId)} />
       )}
     </div>
   );
@@ -263,7 +254,7 @@ export function CanvasView({ id }: { id: string }) {
           onChange={onBoard}
           header={header}
           status={status}
-          adderRef={adderRef}
+          focusRef={focusRef}
           canvasId={id}
           placed={placed}
         />

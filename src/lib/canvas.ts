@@ -188,7 +188,7 @@ export function canvasOf(item: Pick<Item, 'metadata'>): CanvasData {
 }
 
 /** Cards in reading order: top to bottom, then left to right (cards on one row read left to right). */
-function readingOrder(nodes: CanvasNode[]): CanvasNode[] {
+export function readingOrder(nodes: CanvasNode[]): CanvasNode[] {
   return [...nodes].sort((a, b) => {
     const sameRow = Math.abs(a.y - b.y) < Math.min(a.height, b.height) / 2;
     return sameRow ? a.x - b.x || a.y - b.y : a.y - b.y;

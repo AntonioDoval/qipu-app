@@ -84,7 +84,8 @@ export function Reader({ item }: { item: Item }) {
   const [pending, setPending] = useState<{ list: PendingHighlight[]; anchor: DOMRect } | null>(null);
   const [open, setOpen] = useState<{ id: string; anchor: DOMRect } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('annotations');
+  // Info first, and shown on opening (a link to a highlight or a searched word opens their tab).
+  const [tab, setTab] = useState<Tab>('info');
   const [editingPalette, setEditingPalette] = useState(false);
   const [pageSetup, setPageSetup] = useState<DOMRect | null>(null);
   /** Drawing: the tool in use and the color (slot) for shapes and pen. */

@@ -7,7 +7,7 @@
 // - group: a labelled frame; dragging it moves the cards inside it (Board.tsx);
 // - link: a web address, opened in a new tab;
 // - other: any other kind (from Obsidian), kept and shown as a frame.
-// Item and highlight cards are placed from the Add tab, by dragging or with its +.
+// Item and highlight cards are placed from the new-card dialog (double-click on the board).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -26,8 +26,6 @@ import type { CardNode } from './flow';
 import { CardFrame, ColorChoice, Sides, tinted, ToolButton } from './tools';
 import { highlightColor, useCanvasFiles } from './useCanvasFiles';
 
-/** What is dragged from the Add tab onto the board. */
-export const CARD_MIME = 'application/x-qipu-card';
 export type CardSource = { kind: 'item'; id: string } | { kind: 'highlight'; id: string };
 
 /** A new card for an item or highlight at this place (its top-left corner); null if it is gone. */

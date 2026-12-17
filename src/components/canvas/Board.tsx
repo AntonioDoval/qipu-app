@@ -46,11 +46,11 @@ import {
   type CanvasNode,
   type CanvasSide,
 } from '@/lib/canvas';
-import { LibraryList } from './AddPanel';
+import { LibraryList } from './LibraryList';
 import { Arrow, ArrowMarkers } from './arrows';
 import { BoardContext, type BoardApi } from './boardContext';
 import { NewCardDialog } from './NewCardDialog';
-import { CARD_MIME, FreeTextCard, GroupCard, HighlightCard, ItemCard, LinkCard, openLink, OtherCard, TextCard, useCardMaker, type CardSource } from './cards';
+import { FreeTextCard, GroupCard, HighlightCard, ItemCard, LinkCard, openLink, OtherCard, TextCard, useCardMaker, type CardSource } from './cards';
 import { fromFlow, oppositeSide, toArrowEdge, toCardNode, toFlow, type ArrowEdge, type CardNode } from './flow';
 
 const asSide = (v: string | null | undefined): CanvasSide | undefined => (CANVAS_SIDES.includes(v as CanvasSide) ? (v as CanvasSide) : undefined);
@@ -78,8 +78,8 @@ export function Board(props: {
   onChange: (data: CanvasData) => void;
   header: React.ReactNode;
   status: React.ReactNode;
-  /** Filled with the board's way to place an item or highlight in the middle of the view (the Add tab's +). */
-  adderRef?: React.RefObject<((what: CardSource) => void) | null>;
+  /** Filled with the board's way to show a card (chosen, in the middle of the view): the Search tab's. */
+  focusRef?: React.RefObject<((id: string) => void) | null>;
   /** For the new-card dialog's library list: this canvas, and what is on it already. */
   canvasId: string;
   placed: { items: ReadonlySet<string>; highlights: ReadonlySet<string> };
@@ -319,18 +319,24 @@ export function Board(props: {
     setNewCardAt(null);
     place(what, at);
   };
-  const placeRef = useRef(place);
+
+  /** Show a card: chosen alone, and in view (zoomed in up to 100 %). */
+  const focus = useCallback(
+    (id: string) => {
+      setNodes((ns) => ns.map((n) => (n.id === id ? (n.selected ? n : { ...n, selected: true }) : n.selected ? { ...n, selected: false } : n)));
+      setEdges((es) => es.map((e) => (e.selected ? { ...e, selected: false } : e)));
+      void flow.fitView({ nodes: [{ id }], padding: 0.6, maxZoom: 1, duration: 300 });
+    },
+    [flow],
+  );
+  const { focusRef } = props;
   useLayoutEffect(() => {
-    placeRef.current = place;
-  });
-  const { adderRef } = props;
-  useLayoutEffect(() => {
-    if (!adderRef) return;
-    adderRef.current = (what) => placeRef.current(what);
+    if (!focusRef) return;
+    focusRef.current = focus;
     return () => {
-      adderRef.current = null;
+      focusRef.current = null;
     };
-  }, [adderRef]);
+  }, [focusRef, focus]);
 
   /**
    * Double-click: write in a text card or free text; open an item card's item, a highlight in its
@@ -382,21 +388,6 @@ export function Board(props: {
         onDoubleClick={(e) => {
           if (!(e.target as Element).classList.contains('react-flow__pane')) return;
           setNewCardAt(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
-        }}
-        onDragOver={(e) => {
-          if (!e.dataTransfer.types.includes(CARD_MIME)) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'copy';
-        }}
-        onDrop={(e) => {
-          const raw = e.dataTransfer.getData(CARD_MIME);
-          if (!raw) return;
-          e.preventDefault();
-          try {
-            place(JSON.parse(raw) as CardSource, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
-          } catch {
-            // not a card from the Add tab
-          }
         }}
         onKeyDown={(e) => {
           // Enter on one chosen card writes in it (a group: its label; a link: its address).
@@ -456,7 +447,7 @@ export function Board(props: {
             setNewCardAt(null);
             addCard(newCardAt.x - TEXT_CARD.width / 2, newCardAt.y - TEXT_CARD.height / 2);
           }}
-          picker={<LibraryList canvasId={props.canvasId} placed={props.placed} onAdd={(what) => pickNew(what, newCardAt)} pick />}
+          picker={<LibraryList canvasId={props.canvasId} placed={props.placed} onAdd={(what) => pickNew(what, newCardAt)} />}
         />
       )}
     </BoardContext.Provider>

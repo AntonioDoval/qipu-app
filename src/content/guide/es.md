@@ -54,6 +54,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - **Formas y lápiz** (cuadrado, círculo, estrella, a mano alzada) y **comentarios** en la página están en la barra de herramientas. **⌘Z** (Ctrl+Z) deshace.
 - **Hacé clic en un resaltado** para cambiarle el color, etiquetarlo, copiarlo con su cita, hacer una nota con él o borrarlo.
 - **Números de página:** las citas usan la página **impresa** ("p. 17"), no el número de página del PDF. Si no coinciden, hacé clic en el número de página del lector e indicá en qué página impresa empieza el PDF.
+- **El panel derecho** se abre en *Info* (siempre la primera pestaña, acá y en notas, matrices y pizarras); al lado están *Anotaciones* y *Buscar*.
 - **Los resaltados hechos en otro lado** (Acrobat, Vista Previa, Zotero…) se pueden traer desde la pestaña *Info*.
 - **Descargar PDF anotado** te da una copia con todos tus resaltados como anotaciones PDF estándar. El original nunca se toca.
 
@@ -88,7 +89,8 @@ Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unid
 - Elegí una tarjeta o una flecha y apretá **Suprimir** o **Borrar** (o su ×) para sacarla; **Deshacer** la trae de vuelta.
 - La búsqueda de la biblioteca encuentra las palabras escritas en las tarjetas.
 - Se guarda como archivo **`.canvas`** en `Notas/` ([JSON Canvas](https://jsoncanvas.org), el formato abierto que usa Obsidian), así que Obsidian también lo abre. *Descargar*, en el panel de la derecha, da el mismo archivo.
-- **Tu biblioteca en la pizarra:** la pestaña **Agregar** del panel derecho muestra tus referencias, fuentes y notas. Escribí para buscar en títulos, autores y el texto de tus resaltados; **›** muestra los resaltados de un ítem. Arrastrá cualquiera a la pizarra, o hacé clic en su **+** para ponerlo en el medio. Una tilde muestra lo que ya está en la pizarra.
+- **Tu biblioteca en la pizarra:** hacé doble clic en el tablero y elegí **De tu biblioteca**. Escribí para buscar en títulos, autores y el texto de tus resaltados; **›** muestra los resaltados de un ítem. Hacé clic en uno para ponerlo donde hiciste doble clic. Una tilde muestra lo que ya está en la pizarra.
+- El panel derecho tiene **Info** y **Buscar**. Buscar encuentra palabras en las tarjetas (y los títulos y autores de los ítems); hacé clic en un resultado, o apretá Enter, para ver su tarjeta.
 - Una **tarjeta de resaltado** muestra el resaltado en su color, con "Autor Año, p. N", y siempre como está ahora: si cambiás el resaltado en el lector, la tarjeta lo sigue. Hacé **doble clic** en una tarjeta para abrir la referencia, fuente o nota, o el texto en ese resaltado; el botón Atrás del navegador te devuelve a la pizarra.
 - Una referencia, fuente o nota que está en una pizarra la muestra en su **Información**, en *En pizarras*.
 - En el archivo `.canvas`, una tarjeta de resaltado guarda la cita y su referencia (`[@clave, p. 12]`), y una tarjeta de referencia apunta a su archivo `@clave.md`, así Obsidian también las muestra.

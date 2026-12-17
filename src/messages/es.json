@@ -1278,7 +1278,7 @@
     "board": "Tablero",
     "addCard": "Tarjeta",
     "addCardHint": "Agregá una tarjeta de texto (doble clic en el tablero para más tipos)",
-    "empty": "Hacé doble clic en cualquier lugar para agregar texto libre, una tarjeta o algo de tu biblioteca, pegá texto o una dirección web, o arrastrá referencias y resaltados desde la pestaña Agregar. Arrastrá desde el punto en el borde de una tarjeta hasta otra para dibujar una flecha.",
+    "empty": "Hacé doble clic en cualquier lugar para agregar texto libre, una tarjeta o algo de tu biblioteca, o pegá texto o una dirección web. Arrastrá desde el punto en el borde de una tarjeta hasta otra para dibujar una flecha.",
     "cardPlaceholder": "Escribí acá… (Markdown)",
     "emptyCard": "Tarjeta vacía",
     "edit": "Editar",
@@ -1291,8 +1291,6 @@
     "zoomOut": "Alejar",
     "fit": "Ver todo",
     "later": "Se mostrará en una versión próxima",
-    "tabAdd": "Agregar",
-    "addIntro": "Arrastrá referencias, fuentes, notas y resaltados a la pizarra, o usá su +.",
     "addSearch": "Buscá títulos, autores y resaltados",
     "clearSearch": "Borrar búsqueda",
     "addNothing": "No se encontró nada.",
@@ -1337,7 +1335,9 @@
     "newBack": "Volver",
     "freePlaceholder": "Escribí acá…",
     "showAll": "Mostrar todo",
-    "showLess": "Mostrar menos"
+    "showLess": "Mostrar menos",
+    "searchPlaceholder": "Buscar en esta pizarra",
+    "searchHint": "Escribí al menos dos letras. Hacé clic en un resultado (o Enter / Mayúscula+Enter) para ver su tarjeta."
   },
   "filters": {
     "withTag": "Con la etiqueta",

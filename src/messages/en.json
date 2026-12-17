@@ -1278,7 +1278,7 @@
     "board": "Board",
     "addCard": "Card",
     "addCardHint": "Add a text card (double-click the board for more kinds)",
-    "empty": "Double-click anywhere to add free text, a card or something from your library, paste text or a web address, or drag references and highlights here from the Add tab. Drag from the dot on a card’s edge to another card to draw an arrow.",
+    "empty": "Double-click anywhere to add free text, a card or something from your library, or paste text or a web address. Drag from the dot on a card’s edge to another card to draw an arrow.",
     "cardPlaceholder": "Write here… (Markdown)",
     "emptyCard": "Empty card",
     "edit": "Edit",
@@ -1291,8 +1291,6 @@
     "zoomOut": "Zoom out",
     "fit": "Show everything",
     "later": "Shown in a later version",
-    "tabAdd": "Add",
-    "addIntro": "Drag references, sources, notes and highlights onto the board, or use their +.",
     "addSearch": "Search titles, authors and highlights",
     "clearSearch": "Clear search",
     "addNothing": "Nothing found.",
@@ -1337,7 +1335,9 @@
     "newBack": "Back",
     "freePlaceholder": "Write here…",
     "showAll": "Show all",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "searchPlaceholder": "Search this canvas",
+    "searchHint": "Type at least two letters. Click a result (or Enter / Shift+Enter) to show its card."
   },
   "filters": {
     "withTag": "With the tag",

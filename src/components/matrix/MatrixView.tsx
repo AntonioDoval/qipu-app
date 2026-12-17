@@ -21,7 +21,6 @@ import { NoteProperties } from '@/components/note/NoteProperties';
 import { annotationTop } from '@/components/reader/geometry';
 import { usePalette } from '@/components/reader/usePalette';
 import { KindIcon } from '@/components/shell/KindIcon';
-import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Loading } from '@/components/ui/Loading';
 import { Popover } from '@/components/ui/Popover';
@@ -81,7 +80,7 @@ export function MatrixView({ id }: { id: string }) {
   const [settings, setSettings] = useState<MatrixSettings | null>(null);
   const [askComment, setAskComment] = useState<MatrixComment | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
-  const [tab, setTab] = useState<'filters' | 'info'>('filters');
+  const [tab, setTab] = useState<'info' | 'filters'>('info');
   const [now, setNow] = useState(() => new Date());
 
   // What the database has, and what is shown now (readable from timers and when leaving).
@@ -220,15 +219,6 @@ export function MatrixView({ id }: { id: string }) {
     [],
   );
 
-  // A new matrix opens with its Filters panel showing.
-  const shell = useShell();
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!note || opened.current) return;
-    opened.current = true;
-    if (Date.now() - new Date(note.createdAt).getTime() < 15_000 && !shell.panelOpen) shell.togglePanel();
-  }, [note, shell]);
-
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(timer);
@@ -303,7 +293,7 @@ export function MatrixView({ id }: { id: string }) {
           ? tNote('saveError')
           : tNote('saved', { ago: timeAgo(note.updatedAt, locale, now) });
 
-  const tabButton = (which: 'filters' | 'info', label: string) => (
+  const tabButton = (which: 'info' | 'filters', label: string) => (
     <button
       type="button"
       role="tab"
@@ -318,13 +308,13 @@ export function MatrixView({ id }: { id: string }) {
   const panel = (
     <div className="flex flex-col gap-4">
       <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
-        {tabButton('filters', t('tabFilters'))}
         {tabButton('info', tNote('tabInfo'))}
+        {tabButton('filters', t('tabFilters'))}
       </div>
-      {tab === 'filters' ? (
-        <MatrixFilters settings={settings} rows={rows} onRows={patchRows} onSettings={change} />
-      ) : (
+      {tab === 'info' ? (
         <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
+      ) : (
+        <MatrixFilters settings={settings} rows={rows} onRows={patchRows} onSettings={change} />
       )}
     </div>
   );

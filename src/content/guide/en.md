@@ -54,6 +54,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Shapes and pen** (square, circle, star, freehand) and **comments** on the page are in the toolbar. **⌘Z** (Ctrl+Z) undoes.
 - **Click a highlight** to change its color, tag it, copy it with its citation, make a note from it or delete it.
 - **Page numbers:** citations use the **printed** page ("p. 17"), not the PDF's page number. If they don’t match, click the page number in the reader and say which printed page the PDF starts on.
+- **The right panel** opens on *Info* (always the first tab, here and in notes, matrices and canvases); *Annotations* and *Search* are next to it.
 - **Highlights made elsewhere** (Acrobat, Preview, Zotero…) can be brought in from the *Info* tab.
 - **Download annotated PDF** gives you a copy with all your highlights as standard PDF annotations. The original is never touched.
 
@@ -88,7 +89,8 @@ A canvas is a board for thinking with space: **cards** of text joined by **arrow
 - Choose a card or an arrow and press **Delete** (or its ×) to remove it; **Undo** brings it back.
 - The library search finds the words written on cards.
 - It is saved as a **`.canvas`** file in `Notes/` ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses), so Obsidian opens it too. *Download*, in the right panel, gives the same file.
-- **Your library on the board:** the right panel's **Add** tab lists your references, sources and notes. Type to search titles, authors and the text of your highlights; **›** shows an item's highlights. Drag any of them onto the board, or click its **+** to put it in the middle. A check shows what is on the board already.
+- **Your library on the board:** double-click the board and choose **From your library**. Type to search titles, authors and the text of your highlights; **›** shows an item's highlights. Click one to put it where you double-clicked. A check shows what is on the board already.
+- The right panel has **Info** and **Search**. Search finds words on the cards (and the titles and authors of items); click a result, or press Enter, to show its card.
 - A **highlight card** shows the highlight in its color, with "Author Year, p. N", and always as it is now: change the highlight in the reader and the card follows. **Double-click** a card to open the reference, source or note, or the text at that highlight; the browser's Back button returns to the canvas.
 - A reference, source or note on a canvas lists it in its **Info**, under *On canvases*.
 - In the `.canvas` file, a highlight card holds the quote and its citation (`[@key, p. 12]`), and a reference card points to its `@citekey.md` file, so Obsidian shows them too.
