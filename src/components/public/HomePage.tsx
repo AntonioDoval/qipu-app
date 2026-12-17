@@ -22,6 +22,9 @@ import { Network } from './home/Network';
 import { ProcessStory } from './home/ProcessStory';
 import { ToolsFlow } from './home/ToolsFlow';
 
+/** The tools section is hidden for now (decided 2026-12-17); set to true to show it again. */
+const SHOW_TOOLS = false;
+
 /** A section's title and short lead, centred over what follows. */
 function CenteredHead({ id, title, lead }: { id: string; title: string; lead: string }) {
   return (
@@ -120,12 +123,14 @@ export function HomePage({ failed }: { failed?: boolean }) {
         <ProcessStory />
       </section>
 
-      {/* ── Works with other tools: what comes in, what goes out ─────────── */}
-      <section aria-labelledby="qh-tools" className="border-t border-sand py-14 md:py-20">
-        <CenteredHead id="qh-tools" title={t('tools.title')} lead={t('tools.lead')} />
-        <ToolsFlow />
-        <p className="mt-8 text-center text-[12px] text-stone">{t('tools.trademarks')}</p>
-      </section>
+      {/* ── Works with other tools: what comes in, what goes out (hidden for now, 2026-12-17) ── */}
+      {SHOW_TOOLS && (
+        <section aria-labelledby="qh-tools" className="border-t border-sand py-14 md:py-20">
+          <CenteredHead id="qh-tools" title={t('tools.title')} lead={t('tools.lead')} />
+          <ToolsFlow />
+          <p className="mt-8 text-center text-[12px] text-stone">{t('tools.trademarks')}</p>
+        </section>
+      )}
 
       {/* ── Try it now: online today, desktop soon ───────────────────────── */}
       <section aria-labelledby="qh-try" className="border-t border-sand py-14 md:py-20">
