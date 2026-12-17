@@ -1,7 +1,8 @@
 'use client';
 
 // The canvas's Add tab (spec §7D, step 2): find references, sources, notes and highlights in the
-// library and put them on the board, by dragging them there or with their +. Words match the
+// library and put them on the board, by dragging them there or with their +. The same list, in the
+// new-card dialog (double-click on the board), puts what is clicked where the double-click was. Words match the
 // items' details and the highlights' text, with the library search's rules (whole words, accents
 // and capitals ignored, "a phrase", deud*, -word, ; for alternatives).
 
@@ -21,12 +22,29 @@ import { highlightColor } from './useCanvasFiles';
 /** How many items the list shows (the search narrows it). */
 const SHOWN = 40;
 
-export function AddPanel(props: {
+type ListProps = {
   canvasId: string;
   /** What is on the board already: item ids and highlight ids. */
   placed: { items: ReadonlySet<string>; highlights: ReadonlySet<string> };
   onAdd: (what: CardSource) => void;
-}) {
+};
+
+export function AddPanel(props: ListProps) {
+  const t = useTranslations('canvas');
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[12.5px] text-sage">{t('addIntro')}</p>
+      <LibraryList {...props} />
+    </div>
+  );
+}
+
+/**
+ * The library's references, sources and notes (newest change first) and their highlights, with a
+ * search box. `pick`: clicking a row chooses it (in the new-card dialog); otherwise rows are
+ * dragged, or put on the board with their +.
+ */
+export function LibraryList(props: ListProps & { pick?: boolean }) {
   const t = useTranslations('canvas');
   const lib = useLibrary();
   const { palette } = usePalette();
@@ -72,12 +90,22 @@ export function AddPanel(props: {
       return next;
     });
 
+  const pickable = (what: CardSource) =>
+    props.pick
+      ? {
+          role: 'button',
+          tabIndex: 0,
+          onClick: (e: React.MouseEvent) => !(e.target as Element).closest('button') && props.onAdd(what),
+          onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && e.target === e.currentTarget && props.onAdd(what),
+        }
+      : {};
+
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-[12.5px] text-sage">{t('addIntro')}</p>
+    <div className="flex min-h-0 flex-col gap-3">
       <label className="flex items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1.5 focus-within:border-accent">
         <Search size={14} className="shrink-0 text-stone" />
         <input
+          autoFocus={props.pick}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setText('')}
@@ -99,7 +127,7 @@ export function AddPanel(props: {
           const byline = itemByline(item);
           return (
             <li key={item.id} className="border-b border-dust/60 py-1.5 last:border-0">
-              <Draggable what={{ kind: 'item', id: item.id }} className="flex items-start gap-1">
+              <Draggable what={{ kind: 'item', id: item.id }} className="flex items-start gap-1" {...pickable({ kind: 'item', id: item.id })}>
                 {highlights.length > 0 && !matched ? (
                   <button
                     type="button"
@@ -128,7 +156,11 @@ export function AddPanel(props: {
                     const words = a.text?.replace(/\s+/g, ' ').trim();
                     return (
                       <li key={a.id}>
-                        <Draggable what={{ kind: 'highlight', id: a.id }} className="flex items-start gap-1.5 rounded py-0.5 pr-0.5">
+                        <Draggable
+                          what={{ kind: 'highlight', id: a.id }}
+                          className="flex items-start gap-1.5 rounded py-0.5 pr-0.5"
+                          {...pickable({ kind: 'highlight', id: a.id })}
+                        >
                           <span aria-hidden className="mt-0.5 w-1 self-stretch rounded-full" style={color ? { backgroundColor: color } : undefined} />
                           <span className="min-w-0 flex-1 text-[12px] leading-snug">
                             {words && <span className="line-clamp-3">{words}</span>}
@@ -153,18 +185,20 @@ export function AddPanel(props: {
   );
 }
 
-/** A row that can be dragged onto the board. */
-function Draggable(props: { what: CardSource; className: string; children: React.ReactNode }) {
+/** A row that can be dragged onto the board (or, in the dialog, clicked). */
+function Draggable({ what, className, children, ...rest }: { what: CardSource; className: string; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  const clicked = !!rest.onClick;
   return (
     <div
-      draggable
+      {...rest}
+      draggable={!clicked}
       onDragStart={(e) => {
-        e.dataTransfer.setData(CARD_MIME, JSON.stringify(props.what));
+        e.dataTransfer.setData(CARD_MIME, JSON.stringify(what));
         e.dataTransfer.effectAllowed = 'copy';
       }}
-      className={`cursor-grab rounded hover:bg-softer active:cursor-grabbing ${props.className}`}
+      className={`rounded hover:bg-softer ${clicked ? 'cursor-pointer outline-none focus-visible:bg-softer' : 'cursor-grab active:cursor-grabbing'} ${className}`}
     >
-      {props.children}
+      {children}
     </div>
   );
 }

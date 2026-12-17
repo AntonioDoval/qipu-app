@@ -1,7 +1,8 @@
 'use client';
 
-// The board of a canvas (spec §7D): cards (text, items, highlights, web links) joined by arrows with
-// an optional label, and groups (labelled frames) behind them. Double-click the board for a card;
+// The board of a canvas (spec §7D): cards (text, free text, items, highlights, web links) joined by
+// arrows with an optional label, and groups (labelled frames) behind them. Double-click the board to
+// choose a new card (free text, a text card, or something from the library);
 // drag from the dot on a card's edge to another card for an arrow (or to empty space, for a new card
 // at its end). Pasting a web address makes a link card, other text a text card. Dragging a group
 // moves the cards inside it. Deleting shows Undo. Drawn with React Flow; what it shows is turned
@@ -31,11 +32,13 @@ import {
   CANVAS_SIDES,
   cardAnnotationId,
   cardItemId,
+  FREE_TEXT,
   GROUP,
   groupAround,
   insideGroup,
   LINK_CARD,
   newCanvasId,
+  QIPU_FREE,
   TEXT_CARD,
   webAddress,
   type CanvasData,
@@ -43,14 +46,16 @@ import {
   type CanvasNode,
   type CanvasSide,
 } from '@/lib/canvas';
+import { LibraryList } from './AddPanel';
 import { Arrow, ArrowMarkers } from './arrows';
 import { BoardContext, type BoardApi } from './boardContext';
-import { CARD_MIME, GroupCard, HighlightCard, ItemCard, LinkCard, openLink, OtherCard, TextCard, useCardMaker, type CardSource } from './cards';
+import { NewCardDialog } from './NewCardDialog';
+import { CARD_MIME, FreeTextCard, GroupCard, HighlightCard, ItemCard, LinkCard, openLink, OtherCard, TextCard, useCardMaker, type CardSource } from './cards';
 import { fromFlow, oppositeSide, toArrowEdge, toCardNode, toFlow, type ArrowEdge, type CardNode } from './flow';
 
 const asSide = (v: string | null | undefined): CanvasSide | undefined => (CANVAS_SIDES.includes(v as CanvasSide) ? (v as CanvasSide) : undefined);
 
-const nodeTypes = { text: TextCard, other: OtherCard, item: ItemCard, highlight: HighlightCard, group: GroupCard, link: LinkCard };
+const nodeTypes = { text: TextCard, free: FreeTextCard, other: OtherCard, item: ItemCard, highlight: HighlightCard, group: GroupCard, link: LinkCard };
 const edgeTypes = { arrow: Arrow };
 
 /** A card's place and size as the board has them now. */
@@ -75,6 +80,9 @@ export function Board(props: {
   status: React.ReactNode;
   /** Filled with the board's way to place an item or highlight in the middle of the view (the Add tab's +). */
   adderRef?: React.RefObject<((what: CardSource) => void) | null>;
+  /** For the new-card dialog's library list: this canvas, and what is on it already. */
+  canvasId: string;
+  placed: { items: ReadonlySet<string>; highlights: ReadonlySet<string> };
 }) {
   const t = useTranslations('canvas');
   const router = useRouter();
@@ -87,6 +95,8 @@ export function Board(props: {
   const [nodes, setNodes] = useState<CardNode[]>(start.nodes);
   const [edges, setEdges] = useState<ArrowEdge[]>(start.edges);
   const [editing, setEditing] = useState<string | null>(null);
+  /** Where a double-click on empty board asked for a new card (the dialog is open). */
+  const [newCardAt, setNewCardAt] = useState<{ x: number; y: number } | null>(null);
   const current = useRef({ nodes, edges });
   useLayoutEffect(() => {
     current.current = { nodes, edges };
@@ -119,9 +129,10 @@ export function Board(props: {
     if (edit) setEditing(card.id);
   };
 
-  /** A new text card at this place (its top-left corner), selected and ready to write in. */
-  const addCard = (x: number, y: number, text = ''): string => {
-    const card: CanvasNode = { id: newCanvasId(takenIds()), type: 'text', x: Math.round(x), y: Math.round(y), ...TEXT_CARD, text };
+  /** A new text card (or free text) at this place (its top-left corner), selected and, if empty, ready to write in. */
+  const addCard = (x: number, y: number, text = '', free = false): string => {
+    const size = free ? FREE_TEXT : TEXT_CARD;
+    const card: CanvasNode = { id: newCanvasId(takenIds()), type: 'text', x: Math.round(x), y: Math.round(y), ...size, text, ...(free ? { [QIPU_FREE]: true } : {}) };
     addNode(card, !text);
     return card.id;
   };
@@ -184,7 +195,7 @@ export function Board(props: {
         setNodes((ns) => {
           const card = ns.find((n) => n.id === id);
           const empty =
-            (card?.type === 'text' && !(card.data.card.text ?? '').trim()) || (card?.type === 'link' && !webAddress(String(card.data.card.url ?? '')));
+            ((card?.type === 'text' || card?.type === 'free') && !(card.data.card.text ?? '').trim()) || (card?.type === 'link' && !webAddress(String(card.data.card.url ?? '')));
           return empty ? ns.filter((n) => n.id !== id) : ns;
         });
       },
@@ -304,6 +315,10 @@ export function Board(props: {
     setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), { ...toCardNode(placed), selected: true }]);
     setEdges((es) => es.map((e) => (e.selected ? { ...e, selected: false } : e)));
   };
+  const pickNew = (what: CardSource, at: { x: number; y: number }) => {
+    setNewCardAt(null);
+    place(what, at);
+  };
   const placeRef = useRef(place);
   useLayoutEffect(() => {
     placeRef.current = place;
@@ -318,15 +333,14 @@ export function Board(props: {
   }, [adderRef]);
 
   /**
-   * Double-click: write in a text card; open an item card's item, a highlight in its text, a link in
-   * a new tab; on a group's empty space, a new text card there.
+   * Double-click: write in a text card or free text; open an item card's item, a highlight in its
+   * text, a link in a new tab; on a group's empty space, the new-card dialog.
    */
   const open = (node: CardNode, event: React.MouseEvent) => {
-    if (node.type === 'text') return setEditing(node.id);
+    if (node.type === 'text' || node.type === 'free') return setEditing(node.id);
     if (node.type === 'link') return webAddress(String(node.data.card.url ?? '')) ? openLink(String(node.data.card.url)) : setEditing(node.id);
     if (node.type === 'group') {
-      const at = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      return void addCard(at.x - TEXT_CARD.width / 2, at.y - TEXT_CARD.height / 2);
+      return setNewCardAt(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
     }
     const itemId = cardItemId(node.data.card);
     if (itemId) return router.push(`/item/${itemId}`);
@@ -367,8 +381,7 @@ export function Board(props: {
         className="qipu-canvas relative min-h-[420px] flex-1"
         onDoubleClick={(e) => {
           if (!(e.target as Element).classList.contains('react-flow__pane')) return;
-          const at = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-          addCard(at.x - TEXT_CARD.width / 2, at.y - TEXT_CARD.height / 2);
+          setNewCardAt(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
         }}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes(CARD_MIME)) return;
@@ -389,7 +402,7 @@ export function Board(props: {
           // Enter on one chosen card writes in it (a group: its label; a link: its address).
           const target = e.target as Element;
           if (e.key !== 'Enter' || editing || target.closest('input, textarea, button')) return;
-          const chosen = nodes.filter((n) => n.selected && (n.type === 'text' || n.type === 'group' || n.type === 'link'));
+          const chosen = nodes.filter((n) => n.selected && (n.type === 'text' || n.type === 'free' || n.type === 'group' || n.type === 'link'));
           if (chosen.length !== 1) return;
           e.preventDefault();
           setEditing(chosen[0].id);
@@ -432,14 +445,28 @@ export function Board(props: {
           <p className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto max-w-sm px-6 text-center text-[13.5px] text-sage">{t('empty')}</p>
         )}
       </div>
+      {newCardAt && (
+        <NewCardDialog
+          onClose={() => setNewCardAt(null)}
+          onFree={() => {
+            setNewCardAt(null);
+            addCard(newCardAt.x - FREE_TEXT.width / 2, newCardAt.y - FREE_TEXT.height / 2, '', true);
+          }}
+          onText={() => {
+            setNewCardAt(null);
+            addCard(newCardAt.x - TEXT_CARD.width / 2, newCardAt.y - TEXT_CARD.height / 2);
+          }}
+          picker={<LibraryList canvasId={props.canvasId} placed={props.placed} onAdd={(what) => pickNew(what, newCardAt)} pick />}
+        />
+      )}
     </BoardContext.Provider>
   );
 }
 
 /** The side of a card nearest to a point (where an arrow let go on it joins). */
 function nearestSide(node: CardNode, at: { x: number; y: number }): CanvasSide {
-  const w = node.width ?? node.data.card.width;
-  const h = node.height ?? node.data.card.height;
+  const w = node.width ?? node.measured?.width ?? node.data.card.width;
+  const h = node.height ?? node.measured?.height ?? node.data.card.height;
   const distances: [CanvasSide, number][] = [
     ['top', Math.abs(at.y - node.position.y)],
     ['bottom', Math.abs(at.y - (node.position.y + h))],

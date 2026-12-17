@@ -82,7 +82,7 @@ Crie uma a partir de uma busca na biblioteca (*Criar matriz a partir desta busca
 Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados por **setas**. Use-o para mapear conceitos, esboçar a estrutura de um capítulo ou mostrar como suas fontes se relacionam.
 
 - Crie um em **+ Adicionar → Nota → Quadro**.
-- Dê um **duplo clique** em qualquer lugar do quadro (ou use **+ Cartão**) para adicionar um cartão, e escreva em Markdown. Dê um duplo clique em um cartão (ou escolha-o e aperte **Enter**) para voltar a escrever nele; **Esc** termina.
+- Dê um **duplo clique** em qualquer lugar do quadro para adicionar algo ali: **texto livre** (palavras no quadro, sem cartão em volta), um **cartão de texto**, ou algo **da sua biblioteca** (busque e clique). **+ Cartão** adiciona um cartão de texto direto. Escreva em Markdown. Dê um duplo clique em um cartão (ou escolha-o e aperte **Enter**) para voltar a escrever nele; **Esc** termina.
 - **Setas:** arraste do ponto na borda de um cartão até outro. Se soltar em um espaço vazio, aparece um cartão novo no fim da seta. Dê um duplo clique em uma seta para dar a ela um **rótulo**.
 - Arraste os cartões para movê-los, e os cantos para mudar o tamanho. Role para se mover pelo quadro; faça pinça (ou ⌘/Ctrl + rolagem) e use os botões de zoom para aproximar e afastar.
 - Escolha um cartão ou uma seta e aperte **Delete** (ou o ×) para removê-lo; **Desfazer** o traz de volta.
@@ -92,9 +92,9 @@ Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados p
 - Um **cartão de destaque** mostra o destaque na sua cor, com "Autor Ano, p. N", e sempre como ele está agora: se você mudar o destaque no leitor, o cartão acompanha. Dê um **duplo clique** em um cartão para abrir a referência, fonte ou nota, ou o texto nesse destaque; o botão Voltar do navegador leva de volta ao quadro.
 - Uma referência, fonte ou nota que está em um quadro mostra isso nas suas **Informações**, em *Em quadros*.
 - No arquivo `.canvas`, um cartão de destaque guarda a citação e sua referência (`[@chave, p. 12]`), e um cartão de referência aponta para o arquivo `@chave.md`, então o Obsidian também os mostra.
-- **Notas e matrizes** no quadro mostram seu texto (uma matriz, sua tabela). Escolha o cartão para rolar por ele.
+- Os cartões de referências, fontes e notas são curtos: ícone, tipo, ano e título, com um tom da cor do seu tipo. Mantêm seu tamanho e sua cor. Os cartões de destaque mostram a citação inteira; se for longa, mostram o começo e **Mostrar tudo**.
 - **Grupos:** escolha alguns cartões (**Shift** + clique adiciona mais um, ou Shift + arrastar uma caixa em volta deles) e clique em **Grupo**: aparece uma moldura em volta; digite o nome. Arrastar o grupo move os cartões dentro dele. Sem nada escolhido, **Grupo** cria um vazio. Excluir um grupo deixa os seus cartões.
-- **Cores:** escolha um cartão, um grupo ou uma seta e clique na paleta da sua pequena barra. Os cartões de destaque mantêm a cor do seu destaque.
+- **Cores:** escolha um cartão de texto, um texto livre, um grupo, um link ou uma seta e clique na paleta da sua pequena barra. Os cartões de destaque mantêm a cor do seu destaque.
 - **Pontas de seta:** uma seta escolhida tem um botão que passa de um sentido para os dois sentidos e para nenhuma ponta.
 - **Links da web:** clique em **Link** e digite o endereço, ou simplesmente **cole** um endereço no quadro. Dê um duplo clique em um cartão de link para abrir a página em uma nova aba. Colar qualquer outro texto cria um cartão de texto.
 

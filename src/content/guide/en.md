@@ -82,7 +82,7 @@ Make one from a library search (*Create matrix from this search*) or from **+ Ad
 A canvas is a board for thinking with space: **cards** of text joined by **arrows**. Use it to map concepts, sketch the structure of a chapter, or lay out how your sources relate.
 
 - Make one from **+ Add → Note → Canvas**.
-- **Double-click** anywhere on the board (or use **+ Card**) to add a card, and write in Markdown. Double-click a card (or choose it and press **Enter**) to write in it again; **Escape** finishes.
+- **Double-click** anywhere on the board to add something there: **free text** (words on the board, without a card around them), a **text card**, or something **from your library** (search it and click it). **+ Card** adds a text card straight away. Write in Markdown. Double-click a card (or choose it and press **Enter**) to write in it again; **Escape** finishes.
 - **Arrows:** drag from the dot on a card's edge to another card. Let go on empty space and a new card appears at the end of the arrow. Double-click an arrow to give it a **label**.
 - Drag cards to move them and their corners to resize them. Scroll to move around the board; pinch (or ⌘/Ctrl + scroll) and the zoom buttons zoom in and out.
 - Choose a card or an arrow and press **Delete** (or its ×) to remove it; **Undo** brings it back.
@@ -92,9 +92,9 @@ A canvas is a board for thinking with space: **cards** of text joined by **arrow
 - A **highlight card** shows the highlight in its color, with "Author Year, p. N", and always as it is now: change the highlight in the reader and the card follows. **Double-click** a card to open the reference, source or note, or the text at that highlight; the browser's Back button returns to the canvas.
 - A reference, source or note on a canvas lists it in its **Info**, under *On canvases*.
 - In the `.canvas` file, a highlight card holds the quote and its citation (`[@key, p. 12]`), and a reference card points to its `@citekey.md` file, so Obsidian shows them too.
-- **Notes and matrices** on the board show their text (a matrix, its table). Choose the card to scroll through it.
+- Cards for references, sources and notes are kept short: icon, type, year and title, tinted in their kind's color. They keep their size and color. Highlight cards show the whole quote; a long one shows its start and **Show all**.
 - **Groups:** choose some cards (**Shift**-click adds one more, or Shift + drag a box around them) and click **Group**: a frame goes around them; type its name. Dragging the group moves the cards inside it. With nothing chosen, **Group** makes an empty one. Deleting a group leaves its cards.
-- **Colors:** choose a card, a group or an arrow and click the palette in its small toolbar. Highlight cards keep their highlight's color.
+- **Colors:** choose a text card, free text, a group, a link or an arrow and click the palette in its small toolbar. Highlight cards keep their highlight's color.
 - **Arrowheads:** a chosen arrow has a button that goes from one way to both ways to none.
 - **Web links:** click **Link** and type the address, or simply **paste** an address on the board. Double-click a link card to open the page in a new tab. Pasting any other text makes a text card.
 

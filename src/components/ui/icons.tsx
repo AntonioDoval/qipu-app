@@ -69,6 +69,9 @@ import {
   IconFocusCentered,
   IconArrowRight,
   IconArrowsHorizontal,
+  IconBooks,
+  IconChevronLeft,
+  IconNote,
   IconBoxMargin,
   IconZoomIn,
   IconZoomOut,
@@ -252,3 +255,7 @@ export const FitView = outline(IconFocusCentered);
 export const GroupIcon = outline(IconBoxMargin);
 export const ArrowEndIcon = outline(IconArrowRight);
 export const ArrowBothIcon = outline(IconArrowsHorizontal);
+// the new-card dialog: free text, a text card, something from the library
+export const ChevronLeft = outline(IconChevronLeft);
+export const TextCardIcon = outline(IconNote);
+export const FromLibraryIcon = outline(IconBooks);

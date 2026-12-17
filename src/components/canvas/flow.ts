@@ -3,7 +3,7 @@
 // does not use (colors, kinds of card shown later, fields other apps wrote) come back unchanged.
 
 import type { Edge, Node } from '@xyflow/react';
-import { cardAnnotationId, cardItemId, CANVAS_SIDES, type CanvasData, type CanvasEdge, type CanvasNode, type CanvasSide } from '@/lib/canvas';
+import { cardAnnotationId, cardItemId, CANVAS_SIDES, HIGHLIGHT_CARD, ITEM_CARD, QIPU_FREE, type CanvasData, type CanvasEdge, type CanvasNode, type CanvasSide } from '@/lib/canvas';
 
 export type CardData = { card: CanvasNode };
 export type ArrowData = { arrow: CanvasEdge };
@@ -11,15 +11,17 @@ export type CardNode = Node<CardData>;
 export type ArrowEdge = Edge<ArrowData>;
 
 /**
- * How the board draws a card: a highlight card (text tied to a highlight), a text card, an item
- * card (a file card tied to an item), a group, a web link; other kinds (a file card from another
- * app) as a frame.
+ * How the board draws a card: a highlight card (text tied to a highlight), free text or a text
+ * card, an item card (a file card tied to an item), a group, a web link; other kinds (a file card
+ * from another app) as a frame.
  */
 export const cardKind = (card: CanvasNode) =>
   cardAnnotationId(card)
     ? 'highlight'
     : card.type === 'text'
-      ? 'text'
+      ? card[QIPU_FREE] === true
+        ? 'free'
+        : 'text'
       : cardItemId(card)
         ? 'item'
         : card.type === 'group'
@@ -28,13 +30,18 @@ export const cardKind = (card: CanvasNode) =>
             ? 'link'
             : 'other';
 
+/** Item and highlight cards: a fixed width, and as tall as their text (measured by the board). */
+const FIXED_WIDTH: Record<string, number> = { item: ITEM_CARD.width, highlight: HIGHLIGHT_CARD.width };
+
 export function toCardNode(card: CanvasNode): CardNode {
+  const type = cardKind(card);
+  const fixed = FIXED_WIDTH[type];
   return {
     id: card.id,
-    type: cardKind(card),
+    type,
     position: { x: card.x, y: card.y },
-    width: card.width,
-    height: card.height,
+    width: fixed ?? card.width,
+    ...(fixed ? {} : { height: card.height }),
     data: { card },
     // groups lie behind the cards inside them
     zIndex: card.type === 'group' ? -1 : 0,

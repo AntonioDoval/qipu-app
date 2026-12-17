@@ -26,11 +26,19 @@ export function Sides() {
 }
 
 /** The chosen card's resize handles and small toolbar, and its dots. */
-export function CardFrame(props: { selected: boolean; toolbar: React.ReactNode; showToolbar?: boolean; minWidth?: number; minHeight?: number }) {
+export function CardFrame(props: {
+  selected: boolean;
+  toolbar: React.ReactNode;
+  showToolbar?: boolean;
+  /** Item and highlight cards keep their size. */
+  resizable?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+}) {
   return (
     <>
       <NodeResizer
-        isVisible={props.selected}
+        isVisible={props.selected && props.resizable !== false}
         minWidth={props.minWidth ?? 80}
         minHeight={props.minHeight ?? 40}
         lineClassName="qipu-canvas-resize-line"

@@ -82,7 +82,7 @@ Creá una desde una búsqueda de la biblioteca (*Crear matriz con esta búsqueda
 Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unidas por **flechas**. Usalo para mapear conceptos, bosquejar la estructura de un capítulo o mostrar cómo se relacionan tus fuentes.
 
 - Creá una desde **+ Agregar → Nota → Pizarra**.
-- Hacé **doble clic** en cualquier lugar del tablero (o usá **+ Tarjeta**) para agregar una tarjeta, y escribí en Markdown. Hacé doble clic en una tarjeta (o elegila y apretá **Enter**) para volver a escribir en ella; **Escape** termina.
+- Hacé **doble clic** en cualquier lugar del tablero para agregar algo ahí: **texto libre** (palabras en la pizarra, sin tarjeta alrededor), una **tarjeta de texto**, o algo **de tu biblioteca** (buscalo y hacé clic). **+ Tarjeta** agrega una tarjeta de texto directamente. Escribí en Markdown. Hacé doble clic en una tarjeta (o elegila y apretá **Enter**) para volver a escribir en ella; **Escape** termina.
 - **Flechas:** arrastrá desde el punto en el borde de una tarjeta hasta otra. Si la soltás en un lugar vacío, aparece una tarjeta nueva al final de la flecha. Hacé doble clic en una flecha para ponerle una **etiqueta**.
 - Arrastrá las tarjetas para moverlas, y sus esquinas para cambiar su tamaño. Desplazate para moverte por el tablero; pellizcá (o ⌘/Ctrl + rueda) y usá los botones de zoom para acercar y alejar.
 - Elegí una tarjeta o una flecha y apretá **Suprimir** o **Borrar** (o su ×) para sacarla; **Deshacer** la trae de vuelta.
@@ -92,9 +92,9 @@ Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unid
 - Una **tarjeta de resaltado** muestra el resaltado en su color, con "Autor Año, p. N", y siempre como está ahora: si cambiás el resaltado en el lector, la tarjeta lo sigue. Hacé **doble clic** en una tarjeta para abrir la referencia, fuente o nota, o el texto en ese resaltado; el botón Atrás del navegador te devuelve a la pizarra.
 - Una referencia, fuente o nota que está en una pizarra la muestra en su **Información**, en *En pizarras*.
 - En el archivo `.canvas`, una tarjeta de resaltado guarda la cita y su referencia (`[@clave, p. 12]`), y una tarjeta de referencia apunta a su archivo `@clave.md`, así Obsidian también las muestra.
-- Las **notas y matrices** en la pizarra muestran su texto (una matriz, su tabla). Elegí la tarjeta para desplazarte por él.
+- Las tarjetas de referencias, fuentes y notas son breves: ícono, tipo, año y título, con un tinte del color de su clase. Mantienen su tamaño y su color. Las tarjetas de resaltado muestran la cita entera; si es larga, muestran el comienzo y **Mostrar todo**.
 - **Grupos:** elegí algunas tarjetas (**Mayúscula** + clic suma una más, o Mayúscula + arrastrar un recuadro alrededor) y hacé clic en **Grupo**: aparece un marco alrededor; escribí su nombre. Al arrastrar el grupo se mueven las tarjetas que tiene adentro. Sin nada elegido, **Grupo** hace uno vacío. Borrar un grupo deja sus tarjetas.
-- **Colores:** elegí una tarjeta, un grupo o una flecha y hacé clic en la paleta de su barrita. Las tarjetas de resaltado mantienen el color de su resaltado.
+- **Colores:** elegí una tarjeta de texto, un texto libre, un grupo, un enlace o una flecha y hacé clic en la paleta de su barrita. Las tarjetas de resaltado mantienen el color de su resaltado.
 - **Puntas de flecha:** una flecha elegida tiene un botón que pasa de un sentido a ambos sentidos y a ninguna punta.
 - **Enlaces web:** hacé clic en **Enlace** y escribí la dirección, o simplemente **pegá** una dirección en la pizarra. Hacé doble clic en una tarjeta de enlace para abrir la página en una pestaña nueva. Si pegás cualquier otro texto, se hace una tarjeta de texto.
 

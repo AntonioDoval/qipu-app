@@ -258,7 +258,15 @@ export function CanvasView({ id }: { id: string }) {
   return (
     <ViewWithPanel panelLabel={t('panel')} panel={panel}>
       <ReactFlowProvider key={loads}>
-        <Board initial={board} onChange={onBoard} header={header} status={status} adderRef={adderRef} />
+        <Board
+          initial={board}
+          onChange={onBoard}
+          header={header}
+          status={status}
+          adderRef={adderRef}
+          canvasId={id}
+          placed={placed}
+        />
       </ReactFlowProvider>
     </ViewWithPanel>
   );

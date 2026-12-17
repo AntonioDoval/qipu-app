@@ -62,10 +62,11 @@ export const EMPTY_CANVAS: CanvasData = { nodes: [], edges: [] };
 
 /** A new card's size: text, item, highlight. */
 export const TEXT_CARD = { width: 260, height: 140 } as const;
-export const ITEM_CARD = { width: 280, height: 96 } as const;
+/** Item and highlight cards have a fixed width; their height follows their text (this one is a first guess). */
+export const ITEM_CARD = { width: 260, height: 76 } as const;
 export const HIGHLIGHT_CARD = { width: 300, height: 150 } as const;
-/** A note or matrix card shows its text, so it starts larger. */
-export const NOTE_CARD = { width: 340, height: 240 } as const;
+/** Free text: words on the board, without a card around them. */
+export const FREE_TEXT = { width: 240, height: 60 } as const;
 export const LINK_CARD = { width: 280, height: 72 } as const;
 export const GROUP = { width: 480, height: 320, padding: 32, labelRoom: 28 } as const;
 
@@ -107,6 +108,10 @@ export function insideGroup(card: Pick<CanvasNode, 'x' | 'y' | 'width' | 'height
 /** The extra fields that tie a card to Qipu (other apps keep or ignore them). */
 export const QIPU_ID = 'qipu-id';
 export const QIPU_ANNOTATION = 'qipu-annotation';
+/** A text card drawn as free text (other apps show it as a text card). */
+export const QIPU_FREE = 'qipu-free';
+/** A highlight card showing all of a long quote. */
+export const QIPU_EXPANDED = 'qipu-expanded';
 
 /** The item a card stands for, if it is an item card. */
 export const cardItemId = (n: CanvasNode): string | null => (n.type === 'file' && typeof n[QIPU_ID] === 'string' ? (n[QIPU_ID] as string) : null);
@@ -246,8 +251,7 @@ export function itemCard(
   folders: CanvasFolders,
   untitled: string,
 ): CanvasNode {
-  const size = item.kind === 'note' && !isCanvas(item) ? NOTE_CARD : ITEM_CARD;
-  return { id, type: 'file', ...rounded(at), ...size, file: cardFilePath(item, folders, untitled), [QIPU_ID]: item.id };
+  return { id, type: 'file', ...rounded(at), ...ITEM_CARD, file: cardFilePath(item, folders, untitled), [QIPU_ID]: item.id };
 }
 
 export function highlightCard(

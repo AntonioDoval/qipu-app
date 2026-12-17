@@ -108,7 +108,7 @@ describe('item and highlight cards', () => {
 
   it('points item cards to the item’s file and keeps its id', () => {
     expect(itemCard('c1', mayer, { x: 1.4, y: 2 }, folders, 'Untitled')).toEqual({
-      id: 'c1', type: 'file', x: 1, y: 2, width: 280, height: 96, file: 'Referencias/@rosa2024.md', 'qipu-id': 'i1',
+      id: 'c1', type: 'file', x: 1, y: 2, width: 260, height: 76, file: 'Referencias/@rosa2024.md', 'qipu-id': 'i1',
     });
     expect(cardFilePath(note, folders, 'Untitled')).toBe('Notas/Ideas- deuda.md');
     expect(cardFilePath({ ...note, type: 'canvas', title: 'Mapa' }, folders, 'Untitled')).toBe('Notas/Mapa.canvas');
