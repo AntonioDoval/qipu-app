@@ -5,7 +5,8 @@
 // language can be changed anywhere. The homepage shows its name big in the page itself, so its
 // header shows the name only once that big name has scrolled away (showName); the privacy page
 // always shows it, as a way home. The language is chosen from a globe button's menu, which lists
-// each language in its own words (more languages will come).
+// each language in its own words (more languages will come), and a sun / moon button next to it
+// switches between light and dark.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -13,7 +14,8 @@ import { useTranslations } from 'next-intl';
 import { LOCALE_NAMES, locales } from '@/i18n/locales';
 import { useLocaleSwitch } from '@/components/i18n/LocaleProvider';
 import { Popover } from '@/components/ui/Popover';
-import { Check, ChevronDown, LanguageIcon } from '@/components/ui/icons';
+import { Check, ChevronDown, LanguageIcon, MoonIcon, SunIcon } from '@/components/ui/icons';
+import { useThemeChoice } from '@/components/theme/useTheme';
 import { OPERATOR } from './operator';
 import { MadeInArgentina } from './home/MadeInArgentina';
 
@@ -59,6 +61,33 @@ function LanguageMenu() {
   );
 }
 
+/**
+ * Light or dark, in one click: the moon shows on a light page (to go dark), the sun on a dark one.
+ * Both icons are in the page and CSS shows the right one, so it never flickers while loading; the
+ * choice is remembered in this browser, as in Settings → Theme.
+ */
+function ThemeToggle() {
+  const t = useTranslations('public');
+  const [, setChoice] = useThemeChoice();
+  const flip = () => setChoice(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  return (
+    <button
+      type="button"
+      onClick={flip}
+      className="flex h-9 w-9 items-center justify-center rounded-full text-stone hover:bg-sand/60 hover:text-ink"
+    >
+      <span className="contents [[data-theme=dark]_&]:hidden">
+        <MoonIcon size={19} aria-hidden="true" />
+        <span className="sr-only">{t('themeToDark')}</span>
+      </span>
+      <span className="hidden [[data-theme=dark]_&]:contents">
+        <SunIcon size={19} aria-hidden="true" />
+        <span className="sr-only">{t('themeToLight')}</span>
+      </span>
+    </button>
+  );
+}
+
 export function PublicFrame({ children, showName = true }: { children: React.ReactNode; showName?: boolean }) {
   const t = useTranslations('public');
   const [scrolled, setScrolled] = useState(false);
@@ -90,7 +119,10 @@ export function PublicFrame({ children, showName = true }: { children: React.Rea
             </Link>
             <MadeInArgentina />
           </div>
-          <LanguageMenu />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <LanguageMenu />
+          </div>
         </header>
       </div>
 

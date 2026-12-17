@@ -785,7 +785,9 @@
     "inTesting": "in testing",
     "privacy": "Privacy",
     "contact": "Contact",
-    "madeIn": "Hecho en Argentina"
+    "madeIn": "Hecho en Argentina",
+    "themeToDark": "Switch to dark theme",
+    "themeToLight": "Switch to light theme"
   },
   "home": {
     "title": "Tying ideas.",
