@@ -455,7 +455,7 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 - **Staging database: postponed (decided 2026-11-25).** The free plan's two projects are in use, so for now `develop` and `main` share the one Qipu project, which holds no real data. Every migration is tested on a fresh database by the GitHub check and reviewed before it is applied. **Must-do before real use:** a separate staging database (Supabase Pro, or local Supabase), with `develop` pointed at it.
 - Migrations through the Supabase CLI; never edit a migration that has been applied anywhere.
 - TypeScript database types are **generated** from the database, not written by hand.
-- One source for design tokens (`tokens.ts` → CSS variables). No hardcoded colors. Every UI string goes through the ES/EN message files.
+- One source for design tokens (`tokens.ts` → CSS variables). No hardcoded colors. Every UI string goes through the ES/EN/PT message files.
 - A `CLAUDE.md` in the repo with the working rules, so every session follows them.
 
 ### Security and access

@@ -235,7 +235,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 ## 6. How it is built
 
 ### 6.1 Stack
-- **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind 3** (colors from `tokens.ts` as CSS variables, light and dark), **next-intl** (ES/EN, switched in the browser).
+- **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind 3** (colors from `tokens.ts` as CSS variables, light and dark), **next-intl** (ES/EN/PT, switched in the browser).
 - **Supabase:** Postgres + sign-in + REST API (PostgREST) + database functions; **row-level security** on every table.
 - **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
 - **pdf.js** (show PDFs, read text and annotations), **pdf-lib** (write annotated PDFs), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations), **React Flow** (`@xyflow/react`, MIT: the canvas board, loaded only when a canvas opens).
