@@ -923,7 +923,7 @@
       "trademarks": "Other product names are trademarks of their owners; Qipu is not affiliated with them."
     },
     "desktopTitle": "Qipu on your computer",
-    "desktopText": "A desktop version for Windows and Mac: it works offline, with your local files, and with no Google account needed.",
+    "desktopText": "All files are stored locally and offline. Maximum privacy.",
     "desktopFor": {
       "windows": "Download for Windows",
       "mac": "Download for Mac"
@@ -987,11 +987,12 @@
       "matrixQ4b": " for the whole block"
     },
     "try": {
-      "title": "Try it now",
+      "title": "Try it now, 100% free",
       "webEyebrow": "Online",
       "webTitle": "In your browser",
-      "webText": "Sign in with your Google account and start. Nothing to install: your PDFs are kept in your Drive.",
-      "desktopEyebrow": "Desktop"
+      "webText": "Use your Google Drive as storage.",
+      "desktopEyebrow": "Desktop",
+      "desktopSoon": "Not available yet. Coming soon!"
     }
   },
   "privacy": {

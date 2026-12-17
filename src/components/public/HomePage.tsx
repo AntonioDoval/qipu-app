@@ -155,7 +155,11 @@ export function HomePage({ failed }: { failed?: boolean }) {
               )}
             </div>
           </div>
-          <div className="flex flex-col gap-3 rounded-2xl bg-cream p-7 md:p-8">
+          {/* Not out yet: on hover (or keyboard focus) the card fades and says so. */}
+          <div
+            tabIndex={0}
+            className="group relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-cream p-7 outline-none focus-visible:ring-2 focus-visible:ring-dust md:p-8"
+          >
             <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-stone">
               <DesktopIcon size={18} aria-hidden="true" className="text-sage" />
               {t('try.desktopEyebrow')}
@@ -174,6 +178,13 @@ export function HomePage({ failed }: { failed?: boolean }) {
                 </span>
               ))}
             </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center bg-cream/80 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              <span className="rounded-full bg-ink px-5 py-2.5 text-[15px] text-paper shadow-lg">{t('try.desktopSoon')}</span>
+            </div>
+            <span className="sr-only">{t('try.desktopSoon')}</span>
           </div>
         </div>
       </section>

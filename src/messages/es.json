@@ -923,7 +923,7 @@
       "trademarks": "Los nombres de otros productos son marcas de sus dueños; Qipu no está afiliado a ellos."
     },
     "desktopTitle": "Qipu en tu computadora",
-    "desktopText": "Una versión de escritorio para Windows y Mac: funciona sin conexión, con tus archivos locales y sin necesidad de una cuenta de Google.",
+    "desktopText": "Todos los archivos se guardan en tu computadora, sin conexión. Máxima privacidad.",
     "desktopFor": {
       "windows": "Descargar para Windows",
       "mac": "Descargar para Mac"
@@ -987,11 +987,12 @@
       "matrixQ4b": " de toda la cuadra"
     },
     "try": {
-      "title": "Probalo ahora",
+      "title": "Probalo ahora, 100% gratis",
       "webEyebrow": "En línea",
       "webTitle": "En el navegador",
-      "webText": "Entrá con tu cuenta de Google y empezá. No hay nada que instalar: tus PDF se guardan en tu Drive.",
-      "desktopEyebrow": "Escritorio"
+      "webText": "Usá tu Google Drive como almacenamiento.",
+      "desktopEyebrow": "Escritorio",
+      "desktopSoon": "Todavía no está disponible. ¡Muy pronto!"
     }
   },
   "privacy": {
