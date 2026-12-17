@@ -866,28 +866,60 @@
       "matrixTitle": "Un tema, fuente por fuente",
       "matrixText": "Cada columna es una búsqueda y cada fila, una fuente. Los pasajes aparecen solos al etiquetarlos, y una celda vacía también dice algo.",
       "filesEyebrow": "Tus archivos",
-      "filesTitle": "Archivo antes que aplicación",
+      "filesTitle": "Tus archivos son tuyos",
       "filesText": "Tus PDF quedan en tu Google Drive, intactos. Tus notas se copian ahí como archivos Markdown, las anotaciones se pueden escribir dentro del PDF y tu biblioteca se exporta en BibTeX y CSL-JSON. Tu trabajo no depende de Qipu."
     },
     "tools": {
       "title": "Se lleva bien con tus herramientas",
       "lead": "Qipu no te encierra: tu trabajo entra y sale en formatos abiertos, y convive con lo que ya usás.",
-      "zoteroName": "Zotero · Mendeley",
-      "zoteroText": "Importá tu biblioteca en BibTeX, y exportala de vuelta cuando quieras.",
-      "paperpileName": "Paperpile",
-      "paperpileText": "Importá todo: carpetas, etiquetas, notas y los PDF que ya están en tu Drive.",
-      "driveName": "Google Drive",
-      "driveText": "Tus PDF viven ahí, intactos, y tus notas se copian como archivos Markdown.",
-      "docsName": "Google Docs",
-      "docsText": "Sumá documentos como fuentes y exportá tus notas con las citas armadas.",
-      "wordName": "Microsoft Word",
-      "wordText": "Exportá una nota a Word con las citas en tu estilo, y copiá referencias con formato.",
-      "obsidianName": "Obsidian",
-      "obsidianText": "Tus notas y fichas de referencia son Markdown con propiedades y [[enlaces]] que Obsidian lee tal cual.",
-      "pdfName": "Lectores de PDF",
-      "pdfText": "Tus resaltados y comentarios se pueden escribir dentro del PDF, como anotaciones estándar.",
-      "cslName": "Estilos de cita CSL",
-      "cslText": "APA, Chicago o cualquiera de los miles de estilos CSL, incluido uno propio.",
+      "bring": "Traé lo que ya tenés",
+      "take": "Llevate lo que hiciste",
+      "center": "tu investigación, atada",
+      "driveDetail": "tus PDF intactos y tus notas en Markdown",
+      "in": {
+        "zotero": {
+          "name": "Zotero · Mendeley",
+          "detail": "tu biblioteca"
+        },
+        "paperpile": {
+          "name": "Paperpile",
+          "detail": "carpetas, etiquetas, notas y PDF"
+        },
+        "docs": {
+          "name": "Google Docs",
+          "detail": "documentos como fuentes"
+        },
+        "pdf": {
+          "name": "Tus PDF",
+          "detail": "con las anotaciones que ya tienen"
+        }
+      },
+      "out": {
+        "word": {
+          "name": "Microsoft Word",
+          "detail": "notas con tus citas"
+        },
+        "docs": {
+          "name": "Google Docs",
+          "detail": "notas con las citas armadas"
+        },
+        "obsidian": {
+          "name": "Obsidian",
+          "detail": "notas con [[enlaces]]"
+        },
+        "pdf": {
+          "name": "Lectores de PDF",
+          "detail": "tus resaltados, dentro del PDF"
+        },
+        "managers": {
+          "name": "Zotero y otros gestores",
+          "detail": "tu biblioteca, de vuelta"
+        },
+        "csl": {
+          "name": "Estilos CSL",
+          "detail": "APA, Chicago y miles más"
+        }
+      },
       "trademarks": "Los nombres de otros productos son marcas de sus dueños; Qipu no está afiliado a ellos."
     },
     "desktopTitle": "Qipu en tu computadora",
@@ -953,6 +985,13 @@
       "matrixQ3b": " del comedor",
       "matrixQ4a": "mi vieja hacía el ",
       "matrixQ4b": " de toda la cuadra"
+    },
+    "try": {
+      "title": "Probalo ahora",
+      "webEyebrow": "En línea",
+      "webTitle": "En el navegador",
+      "webText": "Entrá con tu cuenta de Google y empezá. No hay nada que instalar: tus PDF se guardan en tu Drive.",
+      "desktopEyebrow": "Escritorio"
     }
   },
   "privacy": {

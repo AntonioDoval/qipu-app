@@ -16,6 +16,7 @@ import {
   IconBookFilled,
   IconBookmarkFilled,
   IconBrandGoogleDrive,
+  IconBrowser,
   IconCalendarTime,
   IconCheck,
   IconChevronDown,
@@ -178,6 +179,7 @@ export const ArrowDown = outline(IconArrowDown);
 export const ArrowLeft = outline(IconArrowLeft);
 export const ArrowUp = outline(IconArrowUp);
 export const Bold = outline(IconBold);
+export const BrowserIcon = outline(IconBrowser);
 export const CalendarClock = outline(IconCalendarTime);
 export const Check = outline(IconCheck);
 export const ChevronDown = outline(IconChevronDown);

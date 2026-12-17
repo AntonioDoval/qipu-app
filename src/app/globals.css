@@ -263,6 +263,11 @@ body.qipu-resizing * { cursor: col-resize !important; }
      only while it is on screen. */
   .qh-stream { animation: qh-stream 60s linear infinite; }
   .qh-net:not([data-inview]) .qh-stream { animation-play-state: paused; }
+
+  /* The tools diagram (ToolsFlow.tsx): dots run along the lines, into Qipu on the left and out of it
+     on the right, only while it is on screen. */
+  .qh-flow { animation: qh-flow 1.4s linear infinite; }
+  .qh-tools:not([data-inview]) .qh-flow { animation-play-state: paused; }
 }
 
 /* The top window is tilted a few degrees, in 3D (also without motion: it doesn't move). */
@@ -287,4 +292,5 @@ body.qipu-resizing * { cursor: col-resize !important; }
 @keyframes qh-shine { 0%, 55% { transform: translateX(0) skewX(-18deg); } 85%, 100% { transform: translateX(560%) skewX(-18deg); } }
 @keyframes qh-glow  { from { transform: translate(0, 0) scale(1); } to { transform: translate(8%, -6%) scale(1.15); } }
 @keyframes qh-fade  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qh-flow  { to { stroke-dashoffset: -16; } }
 @keyframes qh-stream { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--qh-tile))); } }

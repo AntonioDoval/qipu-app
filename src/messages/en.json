@@ -866,28 +866,60 @@
       "matrixTitle": "One theme, source by source",
       "matrixText": "Each column is a search and each row a source. Passages appear on their own as you tag them, and an empty cell says something too.",
       "filesEyebrow": "Your files",
-      "filesTitle": "File over app",
+      "filesTitle": "Your files are your own",
       "filesText": "Your PDFs stay in your Google Drive, untouched. Your notes are copied there as Markdown files, annotations can be written into the PDF, and your library exports as BibTeX and CSL-JSON. Your work doesn't depend on Qipu."
     },
     "tools": {
       "title": "Works with the tools you already use",
       "lead": "Qipu doesn't lock you in: your work comes in and goes out in open formats, alongside what you already use.",
-      "zoteroName": "Zotero · Mendeley",
-      "zoteroText": "Import your library as BibTeX, and export it back whenever you like.",
-      "paperpileName": "Paperpile",
-      "paperpileText": "Import everything: folders, tags, notes and the PDFs already in your Drive.",
-      "driveName": "Google Drive",
-      "driveText": "Your PDFs live there, untouched, and your notes are copied as Markdown files.",
-      "docsName": "Google Docs",
-      "docsText": "Add documents as sources, and export your notes with citations formatted.",
-      "wordName": "Microsoft Word",
-      "wordText": "Export a note to Word with citations in your style, and copy formatted references.",
-      "obsidianName": "Obsidian",
-      "obsidianText": "Your notes and reference files are Markdown with properties and [[links]] that Obsidian reads as they are.",
-      "pdfName": "PDF readers",
-      "pdfText": "Your highlights and comments can be written into the PDF, as standard annotations.",
-      "cslName": "CSL citation styles",
-      "cslText": "APA, Chicago or any of the thousands of CSL styles, including your own.",
+      "bring": "Bring what you have",
+      "take": "Take what you made",
+      "center": "your research, tied together",
+      "driveDetail": "your PDFs untouched, your notes as Markdown",
+      "in": {
+        "zotero": {
+          "name": "Zotero · Mendeley",
+          "detail": "your library"
+        },
+        "paperpile": {
+          "name": "Paperpile",
+          "detail": "folders, tags, notes and PDFs"
+        },
+        "docs": {
+          "name": "Google Docs",
+          "detail": "documents as sources"
+        },
+        "pdf": {
+          "name": "Your PDFs",
+          "detail": "with the annotations they already have"
+        }
+      },
+      "out": {
+        "word": {
+          "name": "Microsoft Word",
+          "detail": "notes with your citations"
+        },
+        "docs": {
+          "name": "Google Docs",
+          "detail": "notes with formatted citations"
+        },
+        "obsidian": {
+          "name": "Obsidian",
+          "detail": "notes with [[links]]"
+        },
+        "pdf": {
+          "name": "PDF readers",
+          "detail": "your highlights, inside the PDF"
+        },
+        "managers": {
+          "name": "Zotero and other managers",
+          "detail": "your library, back"
+        },
+        "csl": {
+          "name": "CSL styles",
+          "detail": "APA, Chicago and thousands more"
+        }
+      },
       "trademarks": "Other product names are trademarks of their owners; Qipu is not affiliated with them."
     },
     "desktopTitle": "Qipu on your computer",
@@ -953,6 +985,13 @@
       "matrixQ3b": " in the kitchen",
       "matrixQ4a": "my mum did the ",
       "matrixQ4b": " for the whole block"
+    },
+    "try": {
+      "title": "Try it now",
+      "webEyebrow": "Online",
+      "webTitle": "In your browser",
+      "webText": "Sign in with your Google account and start. Nothing to install: your PDFs are kept in your Drive.",
+      "desktopEyebrow": "Desktop"
     }
   },
   "privacy": {

@@ -4,33 +4,32 @@
 // Qipu is, Continue with Google, and a shiny tilted window going through Qipu's screens on its own;
 // then a "canvas" of mixed sample items, tied by citations, links, highlights and tags, sliding by
 // without end; then the process on one thread, told while scrolling, with a still picture of each
-// part of Qipu (2026-12-17); the tools it works with, the desktop version (coming), and the origin
-// of the name. Only the top window and the canvas move on their own.
+// part of Qipu (2026-12-17); the tools it works with, as a flow in and out of Qipu; "Try it now",
+// online or (soon) on the desktop; and the origin of the name. Only the top window, the canvas and
+// the dots of the tools' flow move on their own.
 // Sign in with Google only (decided 2026-11-25): Qipu keeps PDFs in the user's Google Drive.
 // Google also reads this page when the app is published: it must say what Qipu does and link to
 // the privacy policy (the footer does).
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { DesktopIcon } from '@/components/ui/icons';
+import { BrowserIcon, DesktopIcon } from '@/components/ui/icons';
 import { signInWithGoogle } from '@/lib/google/driveAuth';
 import { PublicFrame } from './PublicFrame';
 import { GoogleButton } from './home/GoogleButton';
 import { HeroShowcase } from './home/HeroShowcase';
 import { Network } from './home/Network';
 import { ProcessStory } from './home/ProcessStory';
+import { ToolsFlow } from './home/ToolsFlow';
 
-/** The tools Qipu works with, as it does today (docs/overview.md): names, not logos. */
-const TOOLS = ['zotero', 'paperpile', 'drive', 'docs', 'word', 'obsidian', 'pdf', 'csl'] as const;
-
-/** A section's title and short lead, as on the rest of the page. */
-function SectionHead({ id, title, lead }: { id: string; title: string; lead: string }) {
+/** A section's title and short lead, centred over what follows. */
+function CenteredHead({ id, title, lead }: { id: string; title: string; lead: string }) {
   return (
-    <div className="flex max-w-[640px] flex-col gap-3">
-      <h2 id={id} className="font-display text-[28px] font-medium leading-tight tracking-tight md:text-[34px]">
+    <div className="mx-auto flex max-w-[680px] flex-col gap-3 text-center">
+      <h2 id={id} className="font-display text-[30px] font-medium leading-tight tracking-tight md:text-[38px]">
         {title}
       </h2>
-      <p className="text-[15.5px] leading-relaxed text-sage">{lead}</p>
+      <p className="text-[15.5px] leading-relaxed text-sage md:text-[17px]">{lead}</p>
     </div>
   );
 }
@@ -121,43 +120,55 @@ export function HomePage({ failed }: { failed?: boolean }) {
         <ProcessStory />
       </section>
 
-      {/* ── Works with other tools ─────────────────────────────────────── */}
+      {/* ── Works with other tools: what comes in, what goes out ─────────── */}
       <section aria-labelledby="qh-tools" className="border-t border-sand py-14 md:py-20">
-        <SectionHead id="qh-tools" title={t('tools.title')} lead={t('tools.lead')} />
-        <ul className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {TOOLS.map((key) => (
-            <li key={key} className="flex flex-col gap-1.5 rounded-xl border border-sand bg-surface p-5">
-              <span className="font-display text-[18px] font-medium leading-tight">{t(`tools.${key}Name`)}</span>
-              <span className="text-[14px] leading-relaxed text-sage">{t(`tools.${key}Text`)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-5 text-[12px] text-stone">{t('tools.trademarks')}</p>
+        <CenteredHead id="qh-tools" title={t('tools.title')} lead={t('tools.lead')} />
+        <ToolsFlow />
+        <p className="mt-8 text-center text-[12px] text-stone">{t('tools.trademarks')}</p>
       </section>
 
-      {/* ── Desktop version (coming) ─────────────────────────────────────── */}
-      <section aria-labelledby="qh-desktop" className="border-t border-sand py-14 md:py-20">
-        <div className="flex flex-col gap-6 rounded-2xl bg-cream p-7 md:flex-row md:items-center md:justify-between md:p-10">
-          <div className="flex max-w-[560px] flex-col gap-2.5">
-            <span className="flex items-center gap-2">
-              <DesktopIcon size={20} className="text-sage" />
+      {/* ── Try it now: online today, desktop soon ───────────────────────── */}
+      <section aria-labelledby="qh-try" className="border-t border-sand py-14 md:py-20">
+        <h2 id="qh-try" className="text-center font-display text-[30px] font-medium leading-tight tracking-tight md:text-[38px]">
+          {t('try.title')}
+        </h2>
+        <div className="mx-auto mt-9 grid max-w-[920px] gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-3 rounded-2xl border border-sand bg-surface p-7 md:p-8">
+            <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-stone">
+              <BrowserIcon size={18} aria-hidden="true" className="text-sage" />
+              {t('try.webEyebrow')}
+            </span>
+            <h3 className="font-display text-[24px] font-medium leading-tight md:text-[28px]">{t('try.webTitle')}</h3>
+            <p className="text-[15px] leading-relaxed text-sage">{t('try.webText')}</p>
+            <div className="mt-auto flex flex-col items-start gap-2.5 pt-3">
+              <GoogleButton label={tAuth('signInWithGoogle')} loading={loading} onClick={() => void signIn()} />
+              <p className="text-[12.5px] leading-snug text-stone">{t('testing')}</p>
+              {error && (
+                <p role="alert" className="text-[13px] text-danger">
+                  {error}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 rounded-2xl bg-cream p-7 md:p-8">
+            <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-stone">
+              <DesktopIcon size={18} aria-hidden="true" className="text-sage" />
+              {t('try.desktopEyebrow')}
               <SoonBadge>{t('soon')}</SoonBadge>
             </span>
-            <h2 id="qh-desktop" className="font-display text-[26px] font-medium leading-tight md:text-[30px]">
-              {t('desktopTitle')}
-            </h2>
+            <h3 className="font-display text-[24px] font-medium leading-tight md:text-[28px]">{t('desktopTitle')}</h3>
             <p className="text-[15px] leading-relaxed text-sage">{t('desktopText')}</p>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {(['windows', 'mac'] as const).map((os) => (
-              <span
-                key={os}
-                aria-disabled="true"
-                className="inline-flex h-11 cursor-default items-center rounded-full border border-dust bg-paper px-5 text-[14px] text-stone"
-              >
-                {t(`desktopFor.${os}`)}
-              </span>
-            ))}
+            <div className="mt-auto flex flex-wrap gap-2.5 pt-3">
+              {(['windows', 'mac'] as const).map((os) => (
+                <span
+                  key={os}
+                  aria-disabled="true"
+                  className="inline-flex h-11 cursor-default items-center rounded-full border border-dust bg-paper px-5 text-[14px] text-stone"
+                >
+                  {t(`desktopFor.${os}`)}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
