@@ -335,7 +335,9 @@
     "textNotCopiedYet": "This text has not been copied to Drive yet (see Settings → Sync)",
     "comment": "Comment",
     "commentPlaceholder": "A general comment on this text…",
-    "commentError": "Could not save the comment: {error}"
+    "commentError": "Could not save the comment: {error}",
+    "attachPdf": "Attach PDF…",
+    "attachHint": "This reference has no PDF yet. Attach it to read, highlight and search it."
   },
   "types": {
     "book": "Book",
@@ -502,7 +504,9 @@
     "readingPdfs": "Reading the text of the imported PDFs",
     "batchReading": "{done} of {total} read. Keep the tab open; you can keep working.",
     "batchDone": "{count, plural, one {# PDF read} other {# PDFs read}}",
-    "batchFailed": "{count, plural, one {# could not be read} other {# could not be read}}: select them in the library and use “Process”."
+    "batchFailed": "{count, plural, one {# could not be read} other {# could not be read}}: select them in the library and use “Process”.",
+    "attachHasFile": "This reference already has a PDF.",
+    "attached": "PDF attached to “{title}”."
   },
   "form": {
     "kind": "What is it",
@@ -1479,5 +1483,29 @@
     "noPdf": "It is saved without a PDF.",
     "save": "Save reference",
     "needed": "Add at least a title"
+  },
+  "attach": {
+    "noPdf": "This reference has no PDF yet. Attach it here; its details, tags, projects and notes stay as they are.",
+    "dropTitle": "Drop the PDF here, or click to choose it",
+    "dropHint": "From this computer",
+    "drive": "Choose from Google Drive",
+    "drivePickerTitle": "Choose the PDF for this reference",
+    "driveError": "Could not open Google Drive: {error}",
+    "notPdf": "That is not a PDF. Only PDFs can be attached for now.",
+    "keeps": "The PDF is copied to your Qipu folder in Drive and named after the reference (Surname_Year.pdf). The original is not changed.",
+    "dialogTitle": "Attach PDF",
+    "dialogFor": "The PDF of <b>{title}</b>",
+    "checking": "Reading the PDF…",
+    "dropOnRow": "Drop to attach the PDF to “{title}”",
+    "confirmTitle": "Attach this PDF?",
+    "confirmFor": "You are attaching a PDF to <b>{title}</b>.",
+    "duplicateInLibrary": "This PDF is already in your library: “{title}”.",
+    "duplicateInTrash": "This PDF is already in your Trash: “{title}”.",
+    "mismatch": "This PDF seems to be another work:",
+    "mismatchDoi": "DOI in the PDF: {pdf} · in the reference: {reference}",
+    "mismatchIsbn": "ISBN in the PDF: {pdf} · in the reference: {reference}",
+    "confirmHint": "Attaching it does not change the reference’s details.",
+    "openOther": "Open that item",
+    "attachAnyway": "Attach anyway"
   }
 }

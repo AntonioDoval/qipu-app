@@ -55,6 +55,9 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
   - Funciona igual en línea y en la versión de escritorio; buscar los datos necesita conexión a internet.
 - Los archivos se renombran `Apellido_Año.pdf` en tu carpeta.
 - Si agregás **el mismo PDF dos veces**, Qipu se da cuenta y te ofrece abrir el que ya tenés.
+- **Adjuntar un PDF después** a una referencia que no tiene (una agregada por DOI, ISBN o a mano, o importada sin su archivo): abrila y **soltá el PDF** en el recuadro de su página, hacé clic para **elegirlo de tu computadora**, o tocá **Elegir de Google Drive**. También podés usar **Adjuntar PDF…** en el menú ⋯ de la fila o en el panel Info, o directamente **soltar el PDF sobre la fila de la referencia** en la biblioteca. El PDF va a tu carpeta de Qipu con el nombre de la referencia (`Apellido_Año.pdf`), se lee para la búsqueda, y si ya trae resaltados te ofrece importarlos eligiendo los colores. La referencia conserva todo: sus datos, clave de cita, etiquetas, proyectos, notas y citas; su página pasa a ser el lector.
+  - Si el DOI o el ISBN del PDF no es el de la referencia, Qipu te avisa: *Este PDF parece ser otra obra*; si el mismo PDF ya es otro ítem, te lo dice y te ofrece abrirlo. Podés **Adjuntar igual** o **Cancelar**.
+  - El archivo original no se toca: Qipu lo copia a su carpeta. Funciona igual en la versión en línea y en la de escritorio.
 
 ## Leer y resaltar
 

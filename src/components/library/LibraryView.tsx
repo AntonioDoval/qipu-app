@@ -35,7 +35,7 @@ import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { getData, storedFolderUrl, type Item } from '@/data';
+import { canAttachPdf, getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
@@ -46,6 +46,7 @@ import { annotationTop } from '@/components/reader/geometry';
 import { Passages } from './Passages';
 import { usePalette } from '@/components/reader/usePalette';
 import { useUploads } from '@/components/upload/UploadProvider';
+import { draggingFiles } from '@/components/upload/AttachPdf';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
@@ -752,6 +753,7 @@ export function LibraryView() {
                   }}
                   acceptTag={!ui.trash}
                   onTagDrop={(path) => void drops.tagItems(path, group(item.id))}
+                  onAttachFile={!ui.trash && canAttachPdf(item) ? (file) => void uploads.attachPdf(item, file) : undefined}
                   onTagOver={markTagOver}
                   tagLit={tagOver !== null && (tagOver === item.id || (checked.has(tagOver) && checked.has(item.id)))}
                   onOpen={() => !ui.trash && router.push(`/item/${item.id}`)}
@@ -773,6 +775,7 @@ export function LibraryView() {
                       trash={ui.trash}
                       onEdit={() => setEditing(item)}
                       onProcess={() => void uploads.process(item)}
+                      onAttach={() => uploads.chooseAttach(item)}
                       onTrash={() => setTrashing(item)}
                       onRestore={() => void actions.restore(item)}
                     />
@@ -885,6 +888,8 @@ function Row(props: {
   /** Tags can be dropped on the row (not in the trash). */
   acceptTag: boolean;
   onTagDrop: (path: string) => void;
+  /** A reference without a PDF: a PDF dropped on its row is attached to it. */
+  onAttachFile?: (file: File) => void;
   onTagOver: (id: string, on: boolean) => void;
   /** Lit up: a tag held over it (or over another checked row, when this one is checked) would tag it. */
   tagLit: boolean;
@@ -1037,16 +1042,30 @@ function Row(props: {
   });
   useEffect(() => onTagOver(item.id, drop.over), [drop.over, item.id, onTagOver]);
   const { onDragEnter, onDragOver, onDragLeave, onDrop } = drop.props;
+  // Files from the computer dragged over a reference without a PDF: the row lights up and takes it.
+  const [fileOver, setFileOver] = useState(false);
+  const attachFile = props.onAttachFile;
+  const fileDrop = (e: React.DragEvent) => !!attachFile && draggingFiles(e);
 
   return (
     <tr
       draggable
       onDragStart={props.onDragStart}
-      onDragEnter={onDragEnter}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-      data-drop-over={props.tagLit || undefined}
+      onDragEnter={(e) => (fileDrop(e) ? (e.preventDefault(), setFileOver(true)) : onDragEnter(e))}
+      onDragOver={(e) => (fileDrop(e) ? e.preventDefault() : onDragOver(e))}
+      onDragLeave={(e) => {
+        if (!fileDrop(e)) return onDragLeave(e);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFileOver(false);
+      }}
+      onDrop={(e) => {
+        if (!fileDrop(e)) return onDrop(e);
+        e.preventDefault(); // attached here, not added as a new item
+        setFileOver(false);
+        const pdf = [...e.dataTransfer.files].find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+        if (pdf) attachFile?.(pdf);
+      }}
+      data-attach-drop={attachFile ? item.title : undefined}
+      data-drop-over={props.tagLit || fileOver || undefined}
       onClick={(e) => {
         // Cmd/Ctrl-click or Shift-click checks rows, like in a file manager.
         if (e.metaKey || e.ctrlKey || e.shiftKey) {

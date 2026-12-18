@@ -335,7 +335,9 @@
     "textNotCopiedYet": "Este texto ainda não foi copiado para o Drive (veja Configurações → Sincronização)",
     "comment": "Comentário",
     "commentPlaceholder": "Um comentário geral sobre este texto…",
-    "commentError": "Não foi possível salvar o comentário: {error}"
+    "commentError": "Não foi possível salvar o comentário: {error}",
+    "attachPdf": "Anexar PDF…",
+    "attachHint": "Esta referência ainda não tem PDF. Anexe-o para ler, destacar e pesquisar nele."
   },
   "types": {
     "book": "Livro",
@@ -502,7 +504,9 @@
     "readingPdfs": "Lendo o texto dos PDFs importados",
     "batchReading": "{done} de {total} lidos. Mantenha a aba aberta; você pode continuar trabalhando.",
     "batchDone": "{count, plural, one {# PDF lido} other {# PDFs lidos}}",
-    "batchFailed": "{count, plural, one {# não pôde ser lido} other {# não puderam ser lidos}}: selecione-os na biblioteca e use “Processar”."
+    "batchFailed": "{count, plural, one {# não pôde ser lido} other {# não puderam ser lidos}}: selecione-os na biblioteca e use “Processar”.",
+    "attachHasFile": "Esta referência já tem um PDF.",
+    "attached": "PDF anexado a “{title}”."
   },
   "form": {
     "kind": "O que é",
@@ -1479,5 +1483,29 @@
     "noPdf": "É salva sem PDF.",
     "save": "Salvar referência",
     "needed": "Escreva pelo menos um título"
+  },
+  "attach": {
+    "noPdf": "Esta referência ainda não tem PDF. Anexe-o aqui; os dados, etiquetas, projetos e notas continuam como estão.",
+    "dropTitle": "Solte o PDF aqui, ou clique para escolhê-lo",
+    "dropHint": "Deste computador",
+    "drive": "Escolher do Google Drive",
+    "drivePickerTitle": "Escolha o PDF desta referência",
+    "driveError": "Não foi possível abrir o Google Drive: {error}",
+    "notPdf": "Isso não é um PDF. Por enquanto só é possível anexar PDFs.",
+    "keeps": "O PDF é copiado para a sua pasta do Qipu no Drive com o nome da referência (Sobrenome_Ano.pdf). O original não é alterado.",
+    "dialogTitle": "Anexar PDF",
+    "dialogFor": "O PDF de <b>{title}</b>",
+    "checking": "Lendo o PDF…",
+    "dropOnRow": "Solte para anexar o PDF a “{title}”",
+    "confirmTitle": "Anexar este PDF?",
+    "confirmFor": "Você está anexando um PDF a <b>{title}</b>.",
+    "duplicateInLibrary": "Este PDF já está na sua biblioteca: “{title}”.",
+    "duplicateInTrash": "Este PDF já está na sua lixeira: “{title}”.",
+    "mismatch": "Este PDF parece ser outra obra:",
+    "mismatchDoi": "DOI no PDF: {pdf} · na referência: {reference}",
+    "mismatchIsbn": "ISBN no PDF: {pdf} · na referência: {reference}",
+    "confirmHint": "Anexá-lo não muda os dados da referência.",
+    "openOther": "Abrir esse item",
+    "attachAnyway": "Anexar mesmo assim"
   }
 }

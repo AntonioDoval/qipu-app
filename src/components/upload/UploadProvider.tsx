@@ -9,6 +9,9 @@
 // Google Docs picked in Drive are turned into PDFs (Drive converts them); the item quietly keeps
 // which Doc it came from (metadata.googleDoc), so the same Doc is recognised next time.
 // PDFs can also be dropped anywhere on the screen.
+// Attach PDF: a reference without a file gets its PDF the same way (stored, named from its details,
+// labelled, read, its annotations offered), after checking it is not already another item and that
+// its DOI / ISBN agree with the reference's.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -16,7 +19,7 @@ import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { md5File } from '@/lib/md5';
-import { getData, saveItemDetails, StorageNotSetUpError, type Item, type StorageLocation } from '@/data';
+import { attachedPdfName, attachStoredPdf, canAttachPdf, getData, pdfMismatch, saveItemDetails, StorageNotSetUpError, type Item, type PdfMismatch, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
 import { isProcessed, processPdf } from '@/lib/pdf/process';
@@ -38,6 +41,7 @@ import { AddFilesDialog } from './AddFilesDialog';
 import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
 import type { Identified } from '@/lib/lookup/identify';
 import { UploadDialog } from './UploadDialog';
+import { AttachConfirmDialog, AttachPdfDialog } from './AttachPdf';
 
 type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf' | 'duplicate' | 'restored';
 export type UploadKind = 'bibliography' | 'source';
@@ -119,6 +123,23 @@ interface UploadApi {
   readInBackground: (jobs: ToRead[]) => void;
   /** "Import annotations from the PDF": asks for the colors, then reads these PDFs in the background. */
   importHighlights: (items: Item[]) => void;
+  /** Attach PDF: give this reference without a file a PDF from this computer or from Google Drive. */
+  attachPdf: (item: Item, file: File | DrivePick) => Promise<void>;
+  /** Attach PDF…: open the dialog to choose the PDF (row menu, Info panel). */
+  chooseAttach: (item: Item) => void;
+  /** References whose PDF is being checked or attached right now. */
+  attaching: ReadonlySet<string>;
+}
+
+/** A PDF waiting for the person to confirm before it is attached. */
+interface AttachCheck {
+  key: string;
+  item: Item;
+  incoming: Incoming;
+  blob: Blob;
+  extraction: PdfExtraction;
+  duplicateOf?: { itemId: string; title: string; inTrash: boolean };
+  mismatch?: PdfMismatch | null;
 }
 
 /** How many PDFs are read at the same time in the background (reading is heavy work for the browser). */
@@ -132,18 +153,31 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('upload');
   const tStorage = useTranslations('storage');
   const tDetails = useTranslations('details');
+  const tAttach = useTranslations('attach');
   const lib = useLibrary();
   const { toast } = useToast();
   const pathname = usePathname();
   const [queue, setQueue] = useState<Upload[]>([]);
   const queueRef = useRef<Upload[]>([]);
   const [storage, setStorage] = useState<StorageLocation | null | undefined>(undefined);
-  const [setup, setSetup] = useState<{ pending: Incoming[]; kind?: UploadKind; paste?: boolean } | null>(null);
+  const [setup, setSetup] = useState<{ pending: Incoming[]; kind?: UploadKind; paste?: boolean; attach?: { item: Item; file: File | DrivePick } } | null>(null);
+  const [attachFor, setAttachFor] = useState<Item | null>(null);
+  const [attachCheck, setAttachCheck] = useState<AttachCheck | null>(null);
+  const [attaching, setAttaching] = useState<ReadonlySet<string>>(new Set());
+  const markAttaching = useCallback((id: string, on: boolean) => {
+    setAttaching((s) => {
+      const next = new Set(s);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
   const [adding, setAdding] = useState<{ kind: UploadKind | null } | null>(null);
   /** A new reference without a PDF: from a DOI / ISBN / link typed in the add dialog, or by hand. */
   const [newReference, setNewReference] = useState<Identified | null>(null);
   const [pasting, setPasting] = useState(false);
-  const [dropping, setDropping] = useState(false);
+  /** Files dragged over the screen; `attachTo`: over a reference's row, which would take the PDF. */
+  const [dropping, setDropping] = useState<false | { attachTo?: string }>(false);
   const [review, setReview] = useState<Review | null>(null);
   const [processing, setProcessing] = useState<ReadonlySet<string>>(new Set());
   // Choosing the colors of annotations found in PDFs: after one upload (`found`), or before reading several.
@@ -210,12 +244,13 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
   /** Read the text of one PDF item, showing progress in the panel row `key`. */
   const processInto = useCallback(
-    async (key: string, item: Item, file?: Blob): Promise<{ item: Item; frontText: string } | null> => {
+    async (key: string, item: Item, file?: Blob, extraction?: PdfExtraction): Promise<{ item: Item; frontText: string } | null> => {
       setProcessing((s) => new Set(s).add(item.id));
       patch(key, { status: 'processing', pages: null, itemId: item.id });
       try {
         const done = await processPdf(item, {
           file,
+          extraction,
           textFolderName,
           onProgress: (stage, d, total) => patch(key, { pages: stage === 'reading' ? { done: d, total } : null }),
         });
@@ -433,7 +468,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     const enter = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       depth++;
-      setDropping(true);
+      setDropping((d) => d || {});
     };
     const leave = (e: DragEvent) => {
       if (!hasFiles(e)) return;
@@ -441,7 +476,12 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       if (depth === 0) setDropping(false);
     };
     const over = (e: DragEvent) => {
-      if (hasFiles(e)) e.preventDefault(); // allows the drop
+      if (!hasFiles(e)) return;
+      e.preventDefault(); // allows the drop
+      // Over an Attach PDF area (a reference's page or row) the PDF goes there, not to a new item.
+      const target = e.target instanceof Element ? e.target.closest('[data-attach-drop]') : null;
+      const attachTo = target?.getAttribute('data-attach-drop') ?? undefined;
+      setDropping((d) => (!target ? (d && !d.attachTo ? d : {}) : attachTo ? (d && d.attachTo === attachTo ? d : { attachTo }) : false));
     };
     const drop = (e: DragEvent) => {
       depth = 0;
@@ -575,6 +615,113 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     [lib, patch, t, tHighlights, textFolderName, bringIn, newFound],
   );
 
+  /** Attach PDF, last part: store the PDF under the reference's name, make it its file, read it. */
+  const attachNow = useCallback(
+    async (check: AttachCheck) => {
+      const { key, incoming, blob, extraction } = check;
+      const item = lib.itemById(check.item.id) ?? check.item;
+      if (!canAttachPdf(item)) {
+        patch(key, { status: 'error', error: t('attachHasFile') });
+        return;
+      }
+      patch(key, { status: 'uploading', progress: 0, pages: null });
+      try {
+        const name = attachedPdfName(item).name;
+        // From this computer (or a Google Doc made into a PDF): upload. From Drive: a copy inside Drive.
+        const drive =
+          incoming.from === 'drive'
+            ? await getData().copyIntoStorage(incoming.id, name)
+            : await getData().storeFile(blob, name, { onProgress: (p) => patch(key, { progress: p }) });
+        const googleDoc =
+          incoming.from === 'doc'
+            ? { fileId: incoming.id, importedAt: new Date().toISOString(), modifiedTime: (await getData().googleDocInfo(incoming.id))?.modifiedTime ?? new Date().toISOString() }
+            : null;
+        const attached = await attachStoredPdf(getData(), item, drive, googleDoc ? { googleDoc } : {});
+        lib.upsertItem(attached);
+        patch(key, { progress: 1, item: attached, itemId: attached.id, name });
+        markAttaching(item.id, false); // the page is now the reader; reading goes on in the panel
+        const done = await processInto(key, attached, blob, extraction);
+        if (done) toast(t('attached', { title: attached.title }));
+      } catch (e) {
+        if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
+        else patch(key, { status: 'error', error: e instanceof Error ? e.message : String(e) });
+      } finally {
+        markAttaching(item.id, false);
+      }
+    },
+    [lib, patch, processInto, t, toast, markAttaching],
+  );
+
+  /** Attach PDF, first part: get the PDF, read it, and check it before attaching it. */
+  const attachPdf = useCallback(
+    async (item: Item, file: File | DrivePick) => {
+      const incoming = file instanceof File ? fromDevice(file) : fromPick(file);
+      if (!isPdf(incoming)) {
+        toast(t('notPdf'));
+        return;
+      }
+      let location = storage;
+      try {
+        // Not known yet, or just chosen in the folder dialog: ask the profile.
+        if (!location) location = await refreshStorage();
+      } catch (e) {
+        toast(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      if (!location) {
+        setSetup({ pending: [], attach: { item, file } }); // first time: choose the Qipu folder, then continue
+        return;
+      }
+      const key = `${Date.now()}-attach-${item.id}`;
+      markAttaching(item.id, true);
+      setQueue((q) => [
+        ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
+        { key, name: incoming.name, progress: 0, status: 'processing', pages: null, itemId: item.id },
+      ]);
+      try {
+        // The PDF itself is needed to read it (and to check its DOI / ISBN) before it is attached.
+        const blob =
+          incoming.from === 'device'
+            ? incoming.file
+            : incoming.from === 'doc'
+              ? await getData().googleDocPdf(incoming.id)
+              : await getData().readFile({ fileId: incoming.id, fileName: incoming.name, fileSize: null, sha256: null });
+        // Already another item? Drive's fingerprint of the PDFs in the library, or the Doc it came from.
+        let duplicateOf: AttachCheck['duplicateOf'];
+        const describe = async (id: string) => {
+          const live = lib.itemById(id);
+          if (live) return { itemId: id, title: live.title, inTrash: false };
+          const gone = (await getData().listItems({ trash: true }).catch(() => [] as Item[])).find((i) => i.id === id);
+          return gone ? { itemId: id, title: gone.title, inTrash: true } : undefined;
+        };
+        if (incoming.from === 'doc') {
+          const same = lib.items.find((i) => i.id !== item.id && googleDocLink(i)?.fileId === incoming.id);
+          if (same) duplicateOf = await describe(same.id);
+        } else {
+          const md5 = incoming.from === 'device' ? await md5File(blob).catch(() => null) : await getData().storedFileMd5(incoming.id).catch(() => null);
+          if (md5) {
+            const labelled = await getData()
+              .listLabelledFiles()
+              .catch(() => []);
+            const same = labelled.find((f) => f.label === 'pdf' && f.md5 === md5 && f.itemId !== item.id);
+            if (same) duplicateOf = await describe(same.itemId);
+          }
+        }
+        const extraction = await extractPdf(blob, (done, total) => patch(key, { pages: { done, total } }));
+        const check: AttachCheck = { key, item, incoming, blob, extraction, duplicateOf, mismatch: pdfMismatch(item, extraction) };
+        if (check.duplicateOf || check.mismatch) {
+          patch(key, { status: 'waiting', pages: null });
+          setAttachCheck(check);
+        } else await attachNow(check);
+      } catch (e) {
+        markAttaching(item.id, false);
+        if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
+        else patch(key, { status: 'error', error: e instanceof Error ? e.message : String(e) });
+      }
+    },
+    [storage, refreshStorage, lib, patch, attachNow, t, toast, markAttaching],
+  );
+
   const importHighlights = useCallback((items: Item[]) => {
     const pdfs = items.filter((i) => i.contentSource === 'drive_pdf' && i.drive);
     if (pdfs.length) setColorsFor({ items: pdfs });
@@ -592,8 +739,11 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       processing,
       readInBackground,
       importHighlights,
+      attachPdf,
+      chooseAttach: (item: Item) => setAttachFor(item),
+      attaching,
     }),
-    [upload, uploadFromDrive, storage, refreshStorage, process, processing, readInBackground, importHighlights],
+    [upload, uploadFromDrive, storage, refreshStorage, process, processing, readInBackground, importHighlights, attachPdf, attaching],
   );
 
   const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
@@ -638,9 +788,46 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
       {pasting && <PasteTextDialog onClose={() => setPasting(false)} />}
 
-      {dropping && !adding && !review?.open && (
+      {attachFor && (
+        <AttachPdfDialog
+          item={attachFor}
+          onChosen={(file) => {
+            setAttachFor(null);
+            void attachPdf(attachFor, file);
+          }}
+          onClose={() => setAttachFor(null)}
+        />
+      )}
+
+      {attachCheck && (
+        <AttachConfirmDialog
+          item={attachCheck.item}
+          duplicateOf={attachCheck.duplicateOf}
+          mismatch={attachCheck.mismatch ?? null}
+          onOpen={(id) => {
+            markAttaching(attachCheck.item.id, false);
+            setQueue((q) => q.filter((u) => u.key !== attachCheck.key));
+            setAttachCheck(null);
+            router.push(`/item/${id}`);
+          }}
+          onAttach={() => {
+            const check = attachCheck;
+            setAttachCheck(null);
+            void attachNow(check);
+          }}
+          onCancel={() => {
+            markAttaching(attachCheck.item.id, false);
+            setQueue((q) => q.filter((u) => u.key !== attachCheck.key));
+            setAttachCheck(null);
+          }}
+        />
+      )}
+
+      {dropping && !adding && !review?.open && !attachFor && (
         <div className="pointer-events-none fixed inset-0 z-[85] flex items-center justify-center bg-scrim/20 p-6">
-          <p className="rounded-xl border-2 border-dashed border-accent2 bg-paper px-8 py-6 text-[15px] shadow-xl">{t('dropAnywhere')}</p>
+          <p className="rounded-xl border-2 border-dashed border-accent2 bg-paper px-8 py-6 text-[15px] shadow-xl">
+            {dropping.attachTo ? tAttach('dropOnRow', { title: dropping.attachTo }) : t('dropAnywhere')}
+          </p>
         </div>
       )}
 
@@ -650,9 +837,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           onCancel={() => setSetup(null)}
           onDone={(location) => {
             setStorage(location);
-            const { pending, kind, paste } = setup;
+            const { pending, kind, paste, attach } = setup;
             setSetup(null);
-            if (paste) setPasting(true);
+            if (attach) void attachPdf(attach.item, attach.file);
+            else if (paste) setPasting(true);
             else if (pending.length) begin(pending, kind);
           }}
         />

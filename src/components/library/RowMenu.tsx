@@ -1,12 +1,13 @@
 'use client';
 
-// The ⋯ button at the end of each library row: edit details, open, process, move to trash
+// The ⋯ button at the end of each library row: edit details, open, process, attach PDF (a
+// reference without a file), move to trash
 // (restore, in the trash). Later: copy citation, add to project.
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { MoreHorizontal, OpenExternalIcon, PdfIcon, Pencil, RotateCcw, TrashIcon } from '@/components/ui/icons';
-import type { Item } from '@/data';
+import { AttachIcon, MoreHorizontal, OpenExternalIcon, PdfIcon, Pencil, RotateCcw, TrashIcon } from '@/components/ui/icons';
+import { canAttachPdf, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { isProcessed } from '@/lib/pdf/process';
 
@@ -15,6 +16,7 @@ export function RowMenu(props: {
   trash: boolean;
   onEdit: () => void;
   onProcess: () => void;
+  onAttach: () => void;
   onTrash: () => void;
   onRestore: () => void;
 }) {
@@ -53,6 +55,11 @@ export function RowMenu(props: {
                 {canProcess && (
                   <button type="button" role="menuitem" className={entry} onClick={() => (close(), props.onProcess())}>
                     <PdfIcon size={14} /> {tDetails('process')}
+                  </button>
+                )}
+                {canAttachPdf(item) && (
+                  <button type="button" role="menuitem" className={entry} onClick={() => (close(), props.onAttach())}>
+                    <AttachIcon size={14} /> {tDetails('attachPdf')}
                   </button>
                 )}
                 <div className="my-1 border-t border-sand" />

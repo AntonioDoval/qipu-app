@@ -92,6 +92,7 @@ import {
   IconTagFilled,
   IconTrashFilled,
   IconUpload,
+  IconPaperclip,
   IconWorld,
   IconWorldFilled,
   IconX,
@@ -246,6 +247,8 @@ export const AtSign = outline(IconAt);
 export const Info = outline(IconInfoCircle);
 export const Type = outline(IconLetterT);
 export const Upload = outline(IconUpload);
+/** Attach PDF (a reference without a file). */
+export const AttachIcon = outline(IconPaperclip);
 export const X = outline(IconX);
 // zoom on a canvas
 export const ZoomIn = outline(IconZoomIn);

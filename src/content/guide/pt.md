@@ -55,6 +55,9 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
   - Funciona igual on-line e na versão para computador; buscar os detalhes precisa de conexão com a internet.
 - Os arquivos são renomeados `Sobrenome_Ano.pdf` na sua pasta.
 - Se você adicionar **o mesmo PDF duas vezes**, o Qipu percebe e oferece abrir o que você já tem.
+- **Anexar um PDF depois** a uma referência que não tem (uma adicionada por DOI, ISBN ou à mão, ou importada sem o arquivo): abra-a e **solte o PDF** na área da página dela, clique para **escolhê-lo do seu computador**, ou use **Escolher do Google Drive**. Você também pode usar **Anexar PDF…** no menu ⋯ da linha ou no painel Info, ou simplesmente **soltar o PDF sobre a linha da referência** na biblioteca. O PDF vai para a sua pasta do Qipu com o nome da referência (`Sobrenome_Ano.pdf`), é lido para a pesquisa, e se já tiver destaques o Qipu oferece importá-los escolhendo as cores. A referência mantém tudo: dados, chave de citação, etiquetas, projetos, notas e citações; a página dela passa a ser o leitor.
+  - Se o DOI ou o ISBN do PDF não for o da referência, o Qipu avisa: *Este PDF parece ser outra obra*; se o mesmo PDF já for outro item, ele diz e oferece abri-lo. Você pode **Anexar mesmo assim** ou **Cancelar**.
+  - O arquivo original não é alterado: o Qipu o copia para a pasta dele. Funciona do mesmo jeito na versão online e na versão para computador.
 
 ## Ler e destacar
 

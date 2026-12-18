@@ -107,10 +107,10 @@ export async function pickDriveFolder(options: { title: string; locale: string }
  * `docs` also Google Docs (Qipu turns those into PDFs). Picking them is what gives Qipu access to
  * those files (drive.file permission). In the sample preview, the sample's Docs are offered.
  */
-export async function pickDrivePdfs(options: { title: string; locale: string; docs?: boolean }): Promise<PickerDoc[] | null> {
+export async function pickDrivePdfs(options: { title: string; locale: string; docs?: boolean; single?: boolean }): Promise<PickerDoc[] | null> {
   if (SAMPLE_MODE && options.docs) {
     const { SAMPLE_GOOGLE_DOCS } = await import('@/data/sample');
-    return SAMPLE_GOOGLE_DOCS.map((d) => ({ id: d.fileId, name: d.name, mimeType: GOOGLE_DOC_MIME }));
+    return SAMPLE_GOOGLE_DOCS.slice(0, options.single ? 1 : undefined).map((d) => ({ id: d.fileId, name: d.name, mimeType: GOOGLE_DOC_MIME }));
   }
   const mimeTypes = options.docs ? `application/pdf,${GOOGLE_DOC_MIME}` : 'application/pdf';
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
@@ -128,11 +128,9 @@ export async function pickDrivePdfs(options: { title: string; locale: string; do
   const all = new g.picker.DocsView(g.picker.ViewId.DOCS);
   all.setMimeTypes(mimeTypes);
   return new Promise((resolve) => {
-    new g.picker.PickerBuilder()
-      .addView(browse)
-      .addView(all)
-      .enableFeature(g.picker.Feature.MULTISELECT_ENABLED)
-      .setMaxItems(1000)
+    const builder = new g.picker.PickerBuilder().addView(browse).addView(all);
+    // One file (Attach PDF), or many at once.
+    (options.single ? builder.setMaxItems(1) : builder.enableFeature(g.picker.Feature.MULTISELECT_ENABLED).setMaxItems(1000))
       .setOAuthToken(token)
       .setDeveloperKey(apiKey)
       .setAppId(appId)

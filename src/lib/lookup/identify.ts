@@ -18,7 +18,7 @@ export type Identified =
 const DOI = /^10\.\d{4,9}\/\S+$/;
 
 /** The DOI in a DOI text ("doi:10…", "https://doi.org/10…"), or null. */
-function cleanDoi(text: string): string | null {
+export function cleanDoi(text: string): string | null {
   const t = text
     .trim()
     .replace(/^doi:\s*/i, '')

@@ -55,6 +55,9 @@ Everything in your library is an **item**, of one of three kinds, each with its 
   - It is the same online and in the desktop version; looking details up needs an internet connection.
 - Files are renamed `Surname_Year.pdf` in your folder.
 - If you add **the same PDF twice**, Qipu notices and offers to open the one you already have.
+- **Attach a PDF later** to a reference that has none (one added by DOI, ISBN or by hand, or imported without its file): open it and **drop the PDF** on the area on its page, click it to **choose it from your computer**, or **Choose from Google Drive**. You can also use **Attach PDF…** in the row's ⋯ menu or in the Info panel, or simply **drop the PDF on the reference's row** in the library. The PDF goes to your Qipu folder, named after the reference (`Surname_Year.pdf`), is read for search, and any highlights already in it are offered with the colour choice. The reference keeps everything: its details, citekey, tags, projects, notes and citations; its page becomes the reader.
+  - If the PDF's DOI or ISBN is not the reference's, Qipu says *This PDF seems to be another work*; if the same PDF is already another item, it says so and offers to open it. You can **Attach anyway** or **Cancel**.
+  - The original file is not changed: Qipu copies it into its folder. It works the same online and in the desktop version.
 
 ## Reading and highlighting
 
