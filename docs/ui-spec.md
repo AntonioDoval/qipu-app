@@ -21,6 +21,7 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 | **Notes** | Notas | note |
 
 - **Planned name for the Notes kind: Productions** (decided 2026-12-18; ES *Producciones*, PT *Produções*). It holds everything the person makes: text note, matrix, canvas and, later, figure. Only the shown name changes (the **Note** type keeps its name; the stored kind stays `note`). Not applied yet in the interface, messages or guide; when is to decide.
+- **One library, the same items everywhere** (decided 2026-12-18; planned): every item lives in the library, and canvases, notes, matrices, search and the browser extension only show or point to library items. **Every text source is a PDF.** A source has a **type** and a **file** (PDF, image, or none). See §11, *New kinds of sources*.
 - There is **no "fieldnote" type**. Existing field notes are uploaded or pasted as a Source. Notes written inside Qipu are Notes.
 - Each kind has a **general icon**, and **each type its own icon** (decided 2026-12-16), with the type in small grey text next to it. The list is in §10 *Icons and colors*.
 
@@ -374,6 +375,7 @@ searches:
 - Double-click empty space to choose a new card (free text, a text card, or something from the library); drag items and annotations in from a side search (the Library search). Items placed on a canvas show it in their Info ("On canvas …").
 - **Files:** saved as **`.canvas`** ([JSON Canvas](https://jsoncanvas.org), the open format Obsidian uses) in `Drive/Qipu/Notes/`; item and matrix cards point to their files in the Qipu folder, so Obsidian opens them too. Qipu keeps the working copy in its database, as for notes.
 - Not in the first version: freehand drawing, images.
+- **Planned (decided 2026-12-18): no link cards.** A web address on a canvas is text in a text card, optionally a clickable link (like a link in a Google Doc); the **Link** button goes, and pasting an address makes a text card with it. A web page or post saved in the library is its **item card**; an image item's card shows the picture. An image dropped on the board is first saved to the library. A link card read from a `.canvas` file (Obsidian) is shown as a text card with its link. None are saved in Qipu yet, so nothing to convert. See §11, *New kinds of sources*.
 - **Step 1, built 2026-12-17 (decided 2026-12-17: small steps; React Flow for the board; card text searchable):**
   - **+ Add → Note → Canvas** makes a note of type `canvas` named "Pizarra" / "Canvas" / "Quadro" (names decided 2026-12-17) (then "(1)"…) and opens it: toolbar (**+ Card**, zoom out, zoom in, show everything, save status), the title and Properties, then the board; the right panel is the item's Info (with *Download*).
   - **Text cards:** double-click empty board (or **+ Card**, which puts one in the middle of the view) makes a 260×140 card and starts writing in it (Markdown, shown formatted when not writing). Double-click a card, its pencil, or **Enter** on a chosen card writes again; **Escape** or clicking away finishes. A card left empty with no arrows is removed. Chosen cards show resize handles and a small toolbar (pencil, ×).
@@ -592,6 +594,44 @@ Not a separate project, as long as the code follows four rules from the start:
 ### Quote library (noted 2026-12-06)
 Quotes (highlighted text) are a key raw material. Later: search every quote to insert it into a note (with citation and link back), and a quote library to build matrices and qualitative-analysis tables or charts. Section 7 is the first step.
 
+### New kinds of sources: images, web pages and social media posts (decided 2026-12-18)
+Not built. In the roadmap under *Later* (`docs/overview.md` §5). Replaces the old rule "text items only for now".
+
+**General rule: one library, the same items everywhere.**
+- Every item lives in the **library**. Canvases, notes, matrices, search, Jump to and the browser extension only show or point to library items; none keeps a copy of its own.
+- The same **kinds** (Bibliography, Sources, Notes) and **types** are used everywhere. An image dropped into a note or onto a canvas goes through the library first (its details form), then appears there as that item.
+- **One link check:** "already in your library?" compares links after tidying them: scheme (`http`/`https`), `www.`, a final `/` and tracking parameters (`utm_…`, `fbclid`, `gclid`…) are ignored. + Add, canvases and the extension use the same function, so the same page never becomes two items. A match offers **Open it** / **Add anyway** (Restore in the Trash), as for DOIs and ISBNs.
+
+**Type vs. file.**
+- A source has a **type** (what it is) and a **file** (what it holds): a PDF, an image, or none yet.
+- **Every text source is a PDF** (pasted text already becomes one, §4). Texts pasted before 2026-12-17 and Google Docs added the old way keep the text reader (there are none with real data).
+- *Image*: an image file (JPG, PNG, WebP, HEIC to decide when building) — photos and screen captures. Document scans are *Document* (or *Archival*) sources, as PDFs.
+- *Web page*: a PDF print of the page.
+- *Social media post*: a PDF print **or** a screenshot (image file).
+
+**Images.**
+- The file stays an image in the Qipu folder (named like PDFs, `Title_Year.jpg`), labelled with its item's id, never altered.
+- **Image viewer**, like the PDF reader: the same toolbar minus text tools — Select, Comment (icon or text), Square, Circle, Star, Pen, Eraser, the 5 colors; zoom and pan. Right panel Info · Annotations.
+- **The same annotations** as PDFs, in the same table: colors 1–5 and their names, tags, Make note, copy with citation, matrices, canvases, search of comment words. Anchored to the image in its own pixels (where a PDF uses PDF points); no text highlights (no text until OCR). Locator: none, or the image's own (e.g. a figure number) when set.
+- **In notes:** a standard Markdown image, `![caption](path)` pointing to the file in the Qipu folder, so Obsidian and Pandoc show it; the editor shows the picture. Export to Word and Google Docs puts the picture in the document.
+- **Files:** **Download annotated** makes a PDF with the image as its page and the marks as standard PDF annotations (as for PDFs, §6 Download); the comments also go in `References/@citekey.md`.
+- **Citation:** CSL type `graphic` (author or photographer, date, title, place, medium).
+- **Canvas:** its item card shows the picture.
+
+**Web pages** (sources to study: a company's about page, a blog…).
+- Keeps: the **live link**, the **details for a full reference** (CSL `webpage`: title, author or organization, site name, date published, URL, date accessed), and a **PDF print** as the page was that day, searchable and highlightable like any PDF.
+- **For now:** the person saves the page as a PDF from their browser (Print → Save as PDF) and drops it into the *Web page* form (+ Add → Source) with the link; the date captured is filled in. The form explains how in one line.
+- **The goal: the browser extension** (§ below) captures in one click the details, the link and the PDF print together.
+- No reading pages through Qipu's server (it would send the address to the server, can't see pages behind a login, and is blocked by social sites), and **no scraping**: material is collected by hand.
+
+**Social media posts.**
+- The same logic as web pages, with its own fields: **platform**, **author** and **handle** (@…), **post date**, **link**, **what it is** (post, comment, story, reel…), date captured. CSL type `post`.
+- File: a PDF print or a screenshot. With a screenshot it opens in the image viewer.
+
+**Order.** Step 1: the general rule, the link check, canvas links as text. Step 2: *Web page* and *Post* (forms, fields, citations, attaching the PDF or screenshot). Step 3: images (viewer, annotations, notes, annotated download, image cards). **Later:** one-click capture with the extension, OCR of images, other page formats (a web archive), video and audio.
+
+**Future concerns (privacy; not decided, 2026-12-18):** location data hidden in photos (offer to store the Drive copy without it?); aliases for private individuals on social media (the link itself identifies them); people visible in photos (an optional consent / conditions-of-use field?). Already a rule: sources are never sent to outside services.
+
 ### Graph view (noted 2026-12-10)
 A node-network view of the library, like Obsidian's graph: items and notes as nodes (tags and projects optionally), joined by `[[links]]`, shared tags, projects and "made from this annotation". The same filters as the Library, plus visibility options (show tags, orphans, depth around one item; color by kind or project; size by number of annotations).
 
@@ -608,7 +648,7 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
   - Interpretation is written in an ordinary text note linked to the figure.
 
 ### Browser extension (Paperpile-style capture)
-- Reads the standard citation tags in academic pages (title, authors, DOI, PDF link), shows a preview, saves to Qipu with the PDF. Can also save a page as a Source (text + URL + date accessed).
+- Reads the standard citation tags in academic pages (title, authors, DOI, PDF link), shows a preview, saves to Qipu with the PDF. Can also save a page as a Source: a *Web page* or *Social media post* with its details, link, date accessed and a **PDF print** of the page, in one click (the goal set 2026-12-18; see *New kinds of sources*).
 - Uses the same way in as the + Add dialog, CSL-JSON and citekeys.
 - With the desktop app it would talk to a small local connection inside Qipu.
 - **Licensing:** do not copy Zotero's site translators (AGPL; using them would require Qipu's code to be public under AGPL). Start with our own reader of the standard tags. Decide later whether to go open source.

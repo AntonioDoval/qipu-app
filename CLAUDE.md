@@ -32,7 +32,7 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 - **Data layer:** screens never call Supabase or Google Drive directly. They go through one data layer (e.g. `saveNote`, `loadAnnotations`, `storeFile`). This keeps a future offline desktop version possible.
 - **App logic runs in the browser.** Server code (route handlers) only for small jobs that need secrets, such as refreshing Google tokens.
 - IDs are UUIDs. Notes are plain Markdown. PDF display, highlighting and export happen in the browser.
-- Text items only for now (PDF and pasted text). Don't build images/video/audio yet, but don't block them.
+- Every text source is a PDF (pasted text becomes one). Images, web pages and social media posts are planned (`docs/ui-spec.md` §11, *New kinds of sources*): images stay image files; web pages and posts get a PDF print. Every item lives in the library, and canvases, notes and matrices only point to library items. Don't build video/audio yet, but don't block them.
 
 ## Database
 - Migrations live in `supabase/migrations/`, applied with the Supabase CLI. **Never edit a migration that has been applied anywhere**; add a new one.
