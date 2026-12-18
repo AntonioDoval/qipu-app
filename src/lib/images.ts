@@ -1,0 +1,74 @@
+// Image files as sources (spec §11, New kinds of sources, step 3). An image stays an image file in
+// the person's Qipu folder, never altered. JPG, PNG and WebP for now (HEIC left out, decided
+// 2026-12-18: browsers can't show it). To be shown and annotated, it is wrapped in memory in a
+// one-page PDF the size of the image (`imageAsPdf`), which the reader opens like any PDF: one PDF
+// point per image pixel, so annotations are in the image's own pixels (origin at the bottom left,
+// as in a PDF page), and an annotated download can later put the image and its marks in one PDF.
+
+/** The image types Qipu takes, by MIME type, with the extension their file gets. */
+export const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const;
+export type ImageExtension = (typeof IMAGE_TYPES)[keyof typeof IMAGE_TYPES];
+
+/** The extension of an item's own file: "pdf", or an image's ("jpg"…), so renaming keeps it. */
+export function storedExtension(item: { contentSource: string; drive: { fileName: string | null } | null }): 'pdf' | ImageExtension {
+  if (item.contentSource !== 'drive_image') return 'pdf';
+  return imageExtension({ name: item.drive?.fileName ?? '' }) ?? 'jpg';
+}
+
+/** What the file chooser offers (with the PDFs). */
+export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
+
+/** The extension an image file keeps ("jpg", "png", "webp"), from its type or its name; null if it is not one Qipu takes. */
+export function imageExtension(file: { name: string; type?: string }): ImageExtension | null {
+  const byType = file.type ? IMAGE_TYPES[file.type.toLowerCase() as keyof typeof IMAGE_TYPES] : undefined;
+  if (byType) return byType;
+  const ext = file.name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
+  if (ext === 'jpg' || ext === 'jpeg') return 'jpg';
+  if (ext === 'png' || ext === 'webp') return ext;
+  return null;
+}
+
+/**
+ * A one-page PDF showing this image at its own size (one point per pixel), made in the browser
+ * and kept in memory only. JPG and PNG go in as they are; WebP (which PDFs can't hold) is drawn
+ * as PNG first.
+ */
+export async function imageAsPdf(image: Blob, name: string): Promise<Uint8Array> {
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  const ext = imageExtension({ name, type: image.type });
+  let bytes: Uint8Array = new Uint8Array(await image.arrayBuffer());
+  let kind: 'jpg' | 'png' = ext === 'jpg' ? 'jpg' : 'png';
+  if (ext !== 'jpg' && ext !== 'png') {
+    bytes = await asPng(image);
+    kind = 'png';
+  }
+  const embedded = kind === 'jpg' ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
+  const page = doc.addPage([embedded.width, embedded.height]);
+  page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+  doc.setTitle(name);
+  return doc.save();
+}
+
+/** An image (any type the browser can show) as PNG bytes, drawn on a canvas. */
+async function asPng(image: Blob): Promise<Uint8Array> {
+  const bitmap = await createImageBitmap(image);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+  const png = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Could not read the image'))), 'image/png'));
+  return new Uint8Array(await png.arrayBuffer());
+}
+
+/** An image's size in pixels (read in the browser), or null if it can't be read. */
+export async function imageSize(image: Blob): Promise<{ width: number; height: number } | null> {
+  try {
+    const bitmap = await createImageBitmap(image);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return null;
+  }
+}

@@ -262,7 +262,8 @@
     "scope": "{scope, select, details {Dados} text {Texto} annotations {Anotações} other {Tudo}}",
     "scopeHint": "{scope, select, details {Títulos, autores, citekeys, palavras-chave e comentários} text {Os dados e o texto de dentro: PDFs, notas e textos colados} annotations {Só seus destaques, comentários e formas} other {Dados, texto e anotações}}",
     "moreBadges": "{count, plural, one {mais # filtro} other {mais # filtros}}",
-    "newNoteTitle": "Nova nota"
+    "newNoteTitle": "Nova nota",
+    "imageFile": "Arquivo de imagem"
   },
   "auth": {
     "signIn": "Entrar",
@@ -346,7 +347,8 @@
     "link": "Link",
     "accessed": "Acessado",
     "postTime": "Hora",
-    "postText": "Texto da publicação"
+    "postText": "Texto da publicação",
+    "imageFile": "Imagem ({name})"
   },
   "types": {
     "book": "Livro",
@@ -468,7 +470,7 @@
     "finished": "Pronto",
     "close": "Fechar",
     "waiting": "Aguardando",
-    "notPdf": "Por enquanto, só PDFs",
+    "notPdf": "Só PDFs e imagens (JPG, PNG, WebP)",
     "driveNotConnected": "O Google Drive não está conectado.",
     "connect": "Conectar",
     "processingTitle": "Processando PDFs",
@@ -587,7 +589,9 @@
       "institution": "Instituição",
       "siteName": "Nome do site",
       "platform": "Plataforma",
-      "postKind": "O que é"
+      "postKind": "O que é",
+      "medium": "Suporte",
+      "imagePlace": "Local"
     },
     "meta": {
       "interviewee": "Entrevistado/a (pseudônimo)",
@@ -618,7 +622,9 @@
     "openIt": "Abrir",
     "postTitleHint": "Como pedem os estilos de citação: as primeiras 20 palavras da publicação, exatamente como estão escritas. É preenchido com o texto da publicação, mais abaixo.",
     "postTextPlaceholder": "Copie a publicação exatamente: ortografia, hashtags, links e emojis como estão.",
-    "postTimePlaceholder": "14:05"
+    "postTimePlaceholder": "14:05",
+    "photographer": "Autor ou fotógrafo/a",
+    "mediumPlaceholder": "Fotografia, captura de tela, desenho…"
   },
   "import": {
     "menu": "Importar uma biblioteca…",
@@ -936,7 +942,8 @@
     "byHand": "Adicionar à mão",
     "byHandHint": "Uma ficha bibliográfica em branco",
     "webLink": "Uma página web ou publicação, pelo link",
-    "webLinkHint": "Os detalhes agora, a impressão em PDF depois"
+    "webLinkHint": "Os detalhes agora, a impressão em PDF depois",
+    "deviceHintImages": "Solte PDFs ou imagens (JPG, PNG, WebP) aqui, ou clique para escolhê-los"
   },
   "public": {
     "language": "Idioma",

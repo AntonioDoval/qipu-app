@@ -262,7 +262,8 @@
     "scope": "{scope, select, details {Details} text {Text} annotations {Annotations} other {All}}",
     "scopeHint": "{scope, select, details {Titles, authors, citekeys, keywords and comments} text {The details, and the text inside: PDFs, notes and pasted texts} annotations {Only your highlights, comments and shapes} other {Details, text and annotations}}",
     "moreBadges": "{count, plural, one {# more filter} other {# more filters}}",
-    "newNoteTitle": "New note"
+    "newNoteTitle": "New note",
+    "imageFile": "Image file"
   },
   "auth": {
     "signIn": "Sign in",
@@ -346,7 +347,8 @@
     "link": "Link",
     "accessed": "Accessed",
     "postTime": "Time",
-    "postText": "Text of the post"
+    "postText": "Text of the post",
+    "imageFile": "Image ({name})"
   },
   "types": {
     "book": "Book",
@@ -468,7 +470,7 @@
     "finished": "Done",
     "close": "Close",
     "waiting": "Waiting",
-    "notPdf": "Only PDFs for now",
+    "notPdf": "Only PDFs and images (JPG, PNG, WebP)",
     "driveNotConnected": "Google Drive is not connected.",
     "connect": "Connect",
     "processingTitle": "Processing PDFs",
@@ -587,7 +589,9 @@
       "institution": "Institution",
       "siteName": "Site name",
       "platform": "Platform",
-      "postKind": "What it is"
+      "postKind": "What it is",
+      "medium": "Medium",
+      "imagePlace": "Place"
     },
     "meta": {
       "interviewee": "Interviewee (alias)",
@@ -618,7 +622,9 @@
     "openIt": "Open it",
     "postTitleHint": "As citation styles ask: the post’s first 20 words, exactly as written. Filled in from the text of the post below.",
     "postTextPlaceholder": "Copy the post exactly: spelling, hashtags, links and emojis as they are.",
-    "postTimePlaceholder": "14:05"
+    "postTimePlaceholder": "14:05",
+    "photographer": "Author or photographer",
+    "mediumPlaceholder": "Photograph, screenshot, drawing…"
   },
   "import": {
     "menu": "Import a library…",
@@ -936,7 +942,8 @@
     "byHand": "Add by hand",
     "byHandHint": "A blank reference card",
     "webLink": "A web page or post, from its link",
-    "webLinkHint": "Its details now, its PDF print later"
+    "webLinkHint": "Its details now, its PDF print later",
+    "deviceHintImages": "Drop PDFs or images (JPG, PNG, WebP) here, or click to choose them"
   },
   "public": {
     "language": "Language",

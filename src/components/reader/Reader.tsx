@@ -9,7 +9,8 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
-import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
+import { getData, isImageItem, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
+import { imageAsPdf } from '@/lib/images';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -78,6 +79,10 @@ export function Reader({ item }: { item: Item }) {
   const router = useRouter();
   const createNote = useNewNote();
 
+  // An image (spec §11) is shown through a one-page PDF made in memory, the size of the image
+  // (lib/images.ts): the same tools and annotations, in the image's own pixels. It has no text
+  // and no pages, so no text search, no page numbers and no "p. N" places.
+  const image = isImageItem(item);
   const [data, setData] = useState<Uint8Array | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState<PageInfo | null>(null);
@@ -135,12 +140,15 @@ export function Reader({ item }: { item: Item }) {
     if (!item.drive) return;
     getData()
       .readFile(item.drive)
-      .then(async (blob) => alive && setData(new Uint8Array(await blob.arrayBuffer())))
+      .then(async (blob) => {
+        const bytes = image ? await imageAsPdf(blob, item.drive?.fileName ?? item.title) : new Uint8Array(await blob.arrayBuffer());
+        if (alive) setData(bytes);
+      })
       .catch((e: unknown) => alive && setLoadError(e instanceof Error ? e.message : String(e)));
     return () => {
       alive = false;
     };
-  }, [item.id, item.drive]);
+  }, [item.id, item.drive]); // eslint-disable-line react-hooks/exhaustive-deps -- `image` and the name follow item.drive
 
 
   // Notes about this text (they mention it with [[…]]); some were made from its annotations.
@@ -179,7 +187,7 @@ export function Reader({ item }: { item: Item }) {
     const pages = chosen.flatMap((a) => (a.kind === 'highlight' ? fragmentsOf(a).map((f) => f.page) : a.page ? [a.page] : []));
     setTicked(new Set());
     setOpen(null);
-    await createNote({ item, locator: pages.length ? locatorForPages(pages, (n) => labelOf(n)) : null, parts, annotationIds: chosen.map((a) => a.id) });
+    await createNote({ item, locator: pages.length && !image ? locatorForPages(pages, (n) => labelOf(n)) : null, parts, annotationIds: chosen.map((a) => a.id) });
   };
 
   // ── Search: every match in the text, listed page by page ──
@@ -291,7 +299,7 @@ export function Reader({ item }: { item: Item }) {
         color: drawSlot,
         page: d.page,
         position: d.position,
-        locator: `p. ${labelOf(d.page)}`,
+        locator: image ? null : `p. ${labelOf(d.page)}`,
       });
       lib.upsertAnnotation(a);
       undo.current.push({
@@ -333,7 +341,7 @@ export function Reader({ item }: { item: Item }) {
         page: c.page,
         position: { at: c.at, show: c.show },
         text: '',
-        locator: `p. ${labelOf(c.page)}`,
+        locator: image ? null : `p. ${labelOf(c.page)}`,
       });
       lib.upsertAnnotation(a);
       setTool('select');
@@ -415,7 +423,7 @@ export function Reader({ item }: { item: Item }) {
         ownTags: (id) => tagsOf(id).own,
       });
       const bytes = await annotatedPdf(data.slice(), list, { author: profile?.fullName || 'Qipu', documentComment: itemComment(item) });
-      const base = (item.drive.fileName ?? item.title).replace(/\.pdf$/i, '');
+      const base = (item.drive.fileName ?? item.title).replace(/\.(pdf|jpe?g|png|webp)$/i, '');
       const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
@@ -655,7 +663,7 @@ export function Reader({ item }: { item: Item }) {
         <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
           {tabButton('info', t('tabInfo'))}
           {tabButton('annotations', t('tabAnnotations'), annotations.length)}
-          {tabButton('search', t('tabSearch'))}
+          {!image && tabButton('search', t('tabSearch'))}
         </div>
         {tab === 'annotations' && (
           <div className="mt-2 flex flex-col gap-2">
@@ -938,6 +946,7 @@ export function Reader({ item }: { item: Item }) {
         <button
           type="button"
           disabled={!page}
+          hidden={image}
           onClick={(e) => setPageSetup(e.currentTarget.getBoundingClientRect())}
           title={t('pageSetupHint')}
           className="rounded px-1 py-0.5 font-mono text-sage hover:bg-sand hover:text-ink"

@@ -20,7 +20,11 @@ export const BUILTIN_SOURCE_TYPES = ['interview', 'document', 'archival', 'webpa
 /** Source types kept from the web: a link, a date accessed and a PDF print (spec §11, New kinds of sources). */
 export const WEB_SOURCE_TYPES: readonly string[] = ['webpage', 'post'];
 
-export type ContentSource = 'none' | 'drive_pdf' | 'pasted';
+/** Where an item's content is: none, a PDF or an image file in the Qipu folder, or a pasted text. */
+export type ContentSource = 'none' | 'drive_pdf' | 'drive_image' | 'pasted';
+
+/** An item whose file is an image (an Image source; spec §11). */
+export const isImageItem = (item: Pick<Item, 'contentSource' | 'drive'>) => item.contentSource === 'drive_image' && !!item.drive;
 
 /** A person in CSL: either family/given or a single literal name (e.g. an alias "Doña R."). */
 export interface CslName {

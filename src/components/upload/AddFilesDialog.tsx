@@ -15,6 +15,7 @@ import { getData, type Item } from '@/data';
 import { pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
 import { findSameReference, identify, keysOf, type Identified } from '@/lib/lookup/identify';
 import type { UploadKind } from './UploadProvider';
+import { IMAGE_ACCEPT } from '@/lib/images';
 
 /** The small label next to the box: what Qipu recognises in what was typed. */
 function kindLabel(id: Identified): string | null {
@@ -120,7 +121,7 @@ export function AddFilesDialog(props: {
       <input
         ref={input}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={props.kind === 'bibliography' ? 'application/pdf,.pdf' : `application/pdf,.pdf,${IMAGE_ACCEPT}`}
         multiple
         hidden
         onChange={(e) => {
@@ -144,7 +145,7 @@ export function AddFilesDialog(props: {
       >
         <Upload size={22} className="text-sage" />
         <span className="text-[14px] font-medium">{t('deviceTitle')}</span>
-        <span className="text-[12.5px] text-sage">{t('deviceHint')}</span>
+        <span className="text-[12.5px] text-sage">{t(props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
       </button>
       <button
         type="button"

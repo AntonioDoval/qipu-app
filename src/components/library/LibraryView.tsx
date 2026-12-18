@@ -19,6 +19,7 @@ import {
   MatrixIcon,
   NoteIcon,
   OpenExternalIcon,
+  ImageFileIcon,
   PdfIcon,
   Plus,
   ProjectIcon,
@@ -954,6 +955,11 @@ function Row(props: {
             (darker when there is at least one for every two pages). */}
         <span className="flex items-center gap-2 leading-snug">
           <span className="inline-flex w-[14px] justify-center">
+            {item.contentSource === 'drive_image' && (
+              <ImageFileIcon size={13} className="text-ink" aria-label={t('imageFile')}>
+                <title>{t('imageFile')}</title>
+              </ImageFileIcon>
+            )}
             {item.contentSource === 'drive_pdf' &&
               (isProcessed(item) ? (
                 <PdfIcon

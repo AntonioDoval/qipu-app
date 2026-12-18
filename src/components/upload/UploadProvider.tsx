@@ -42,6 +42,7 @@ import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
 import type { Identified } from '@/lib/lookup/identify';
 import { UploadDialog } from './UploadDialog';
 import { AttachConfirmDialog, AttachPdfDialog } from './AttachPdf';
+import { imageExtension, imageSize } from '@/lib/images';
 
 type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf' | 'duplicate' | 'restored';
 export type UploadKind = 'bibliography' | 'source';
@@ -155,9 +156,13 @@ const READ_AT_ONCE = 3;
 
 const UploadContext = createContext<UploadApi | null>(null);
 const isPdf = (f: Incoming) => f.from === 'doc' || (f.from === 'device' && f.file.type === 'application/pdf') || /\.pdf$/i.test(f.name);
+/** A JPG, PNG or WebP from this computer: an Image source (spec §11; HEIC left out for now). */
+const isImage = (f: Incoming) => f.from === 'device' && !isPdf(f) && !!imageExtension({ name: f.name, type: f.file.type });
+/** What an upload takes: PDFs (and Google Docs) and images. */
+const canTake = (f: Incoming) => isPdf(f) || isImage(f);
 /** A row still to check and save in the upload dialog (not failed, not a duplicate left out). */
 const toCheck = (u: Upload) => u.status !== 'error' && u.status !== 'drive' && u.status !== 'duplicate' && u.status !== 'restored' && u.status !== 'notPdf';
-const titleFromFile = (name: string) => name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || name;
+const titleFromFile = (name: string) => name.replace(/\.(pdf|jpe?g|png|webp)$/i, '').replace(/[_]+/g, ' ').trim() || name;
 
 export function UploadProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('upload');
@@ -326,7 +331,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
       // One at a time: keeps the connection steady for large books.
       for (const { file: incoming, key } of jobs) {
-        if (!isPdf(incoming) || cancelledRef.current.has(key)) continue;
+        if (!canTake(incoming) || cancelledRef.current.has(key)) continue;
         let md5: string | null = null;
         if (!force && incoming.from === 'doc') {
           // A Doc's PDF is made anew each time, so it is recognised by the Doc it came from.
@@ -364,6 +369,24 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             ? await getData().storeFile(local, incoming.name, { onProgress: (p) => patch(key, { progress: p }) })
             : await getData().copyIntoStorage((incoming as { id: string }).id, incoming.name);
           const file = local;
+          if (isImage(incoming) && local) {
+            // An image stays an image: an Image source, its size noted, no text to read.
+            const size = await imageSize(local);
+            const image = await getData().createItem({
+              kind: 'source',
+              type: 'image',
+              title: titleFromFile(incoming.name),
+              contentSource: 'drive_image',
+              drive,
+              ...(size ? { metadata: { image: size } } : {}),
+            });
+            await getData().labelStoredFile(drive.fileId, 'pdf', image.id).catch(() => undefined);
+            if (md5) known.set(md5, image.id);
+            lib.upsertItem(image);
+            patch(key, (u) => ({ progress: 1, item: image, itemId: image.id, draft: u.draft ?? draftFromItem(image), status: 'done', lookup: 'idle' }));
+            if (cancelledRef.current.has(key)) await discard([image.id]).catch(() => undefined);
+            continue;
+          }
           const item = await getData().createItem({
             kind,
             type: kind === 'bibliography' ? 'article-journal' : 'document',
@@ -446,10 +469,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           key,
           name: file.name,
           progress: 0,
-          status: (isPdf(file) ? 'waiting' : 'notPdf') as UploadStatus,
+          status: (canTake(file) ? 'waiting' : 'notPdf') as UploadStatus,
         })),
       ]);
-      const keys = jobs.filter(({ file }) => isPdf(file)).map((j) => j.key);
+      const keys = jobs.filter(({ file }) => canTake(file)).map((j) => j.key);
       setReview({ files: [], kind, keys, selected: keys[0] ?? null, open: true });
       void run(jobs, kind);
     },
@@ -460,6 +483,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const begin = useCallback(
     (files: Incoming[], kind?: UploadKind) => {
       if (kind) launch(files, kind);
+      // Images are always sources: with nothing else, no need to ask.
+      else if (files.length && files.every(isImage)) launch(files, 'source');
       else setReview({ files, kind: null, keys: [], selected: null, open: true });
     },
     [launch],

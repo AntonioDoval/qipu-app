@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toaster';
 import { DEFAULT_PALETTE } from '@/components/reader/usePalette';
 import { exportAnnotations, noteAsComment } from '@/components/reader/annotationExport';
 import { storedFileName } from '@/lib/fileName';
+import { storedExtension } from '@/lib/images';
 import { noteDraft, pastedTextDraft } from '@/lib/markdownCopies';
 import { zip } from '@/lib/zip';
 import { useLibrary } from './LibraryProvider';
@@ -23,10 +24,12 @@ import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 const AT_ONCE = 4;
 
 const isPdf = (i: Item) => i.contentSource === 'drive_pdf' && !!i.drive?.fileId;
+/** An image is downloaded as it is (its annotated copy comes later, spec §11). */
+const isImage = (i: Item) => i.contentSource === 'drive_image' && !!i.drive?.fileId;
 const isText = (i: Item) => i.kind !== 'note' && i.contentSource === 'pasted';
 
 export function canDownload(item: Item): boolean {
-  return item.kind === 'note' || isText(item) || isPdf(item);
+  return item.kind === 'note' || isText(item) || isPdf(item) || isImage(item);
 }
 
 export function saveFile(blob: Blob, name: string) {
@@ -109,7 +112,7 @@ export function useDownload() {
           });
           return { name: d.name, data: encoder.encode(d.content) };
         }
-        const name = item.drive!.fileName || storedFileName(item, 'pdf').name;
+        const name = item.drive!.fileName || storedFileName(item, storedExtension(item)).name;
         const original = new Uint8Array(await (await getData().readFile(item.drive!)).arrayBuffer());
         if (!extra || !annotateIds.has(item.id)) return { name, data: original };
         const { annotatedPdf } = await import('@/lib/pdf/annotatedExport');

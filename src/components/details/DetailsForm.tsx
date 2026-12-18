@@ -72,6 +72,8 @@ export function DetailsForm(props: {
       ? t('authors')
       : draft.type === 'document' || draft.type === 'archival'
         ? t('issuer')
+        : draft.type === 'image'
+          ? t('photographer')
         : draft.type === 'webpage'
           ? t('authorOrOrganization')
           : draft.type === 'post'
@@ -308,7 +310,7 @@ function Field({ field: f, draft, set }: { field: FormField; draft: DetailsDraft
   const wide = f === 'container-title' || f === 'abstract' || f === 'collection-title';
   const postKind = draft.type === 'post' && f === 'genre';
   const suggestions = draft.type === 'post' && f === 'container-title' ? PLATFORMS : postKind ? t('postKinds').split(',') : null;
-  const placeholder = postKind ? t('postKindPlaceholder') : f === 'genre' ? t('genrePlaceholder') : f === 'URL' && isWebSource(draft) ? 'https://…' : undefined;
+  const placeholder = draft.type === 'image' && f === 'medium' ? t('mediumPlaceholder') : postKind ? t('postKindPlaceholder') : f === 'genre' ? t('genrePlaceholder') : f === 'URL' && isWebSource(draft) ? 'https://…' : undefined;
   return (
     <label className={`flex flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
       <span className={label}>{name}</span>

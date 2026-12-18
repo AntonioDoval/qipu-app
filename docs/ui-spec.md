@@ -613,7 +613,7 @@ Not a separate project, as long as the code follows four rules from the start:
 Quotes (highlighted text) are a key raw material. Later: search every quote to insert it into a note (with citation and link back), and a quote library to build matrices and qualitative-analysis tables or charts. Section 7 is the first step.
 
 ### New kinds of sources: images, web pages and social media posts (decided 2026-12-18)
-**Step 1 built 2026-12-18** (the general rule, the link check, canvas links as text); **step 2 built 2026-12-18** (*Web page* and *Post*); step 3 (images) not built, in the roadmap under *Later* (`docs/overview.md` §5). Replaces the old rule "text items only for now".
+**Step 1 built 2026-12-18** (the general rule, the link check, canvas links as text); **step 2 built 2026-12-18** (*Web page* and *Post*); **step 3 parts (a) and (b) built 2026-12-18** (adding images, the viewer, annotations); part (c) (notes, the library's annotated download, image cards on canvases) not built, in the roadmap under *Later* (`docs/overview.md` §5). Replaces the old rule "text items only for now".
 
 **General rule: one library, the same items everywhere.**
 - Every item lives in the **library**. Canvases, notes, matrices, search, Jump to and the browser extension only show or point to library items; none keeps a copy of its own.
@@ -625,11 +625,19 @@ Quotes (highlighted text) are a key raw material. Later: search every quote to i
 **Type vs. file.**
 - A source has a **type** (what it is) and a **file** (what it holds): a PDF, an image, or none yet.
 - **Every text source is a PDF** (pasted text already becomes one, §4). Texts pasted before 2026-12-17 and Google Docs added the old way keep the text reader (there are none with real data).
-- *Image*: an image file (JPG, PNG, WebP, HEIC to decide when building) — photos and screen captures. Document scans are *Document* (or *Archival*) sources, as PDFs.
+- *Image*: an image file (JPG, PNG, WebP; **HEIC left out for now**, decided by the user 2026-12-18: browsers can't show it) — photos and screen captures. Document scans are *Document* (or *Archival*) sources, as PDFs.
 - *Web page*: a PDF print of the page.
 - *Social media post*: a PDF print **or** a screenshot (image file).
 
 **Images.**
+- **Built 2026-12-18 (step 3, parts a and b; decided by the user: HEIC left out, privacy later):**
+  - **Adding:** JPG, PNG and WebP from this computer, in + Add → Source (the drop area says *PDFs or images*) or dropped anywhere; an image is always a **source of type *Image*** (dropping only images skips "Bibliography or Source?"), uploaded to the Qipu folder as it is (`content_source` `drive_image`, migration 018; its size in metadata `image`), with the same hidden label as a PDF ("this item's file"), so the same image is never added twice. Nothing is read from it (no text). Its file is renamed from its details like a PDF, keeping its extension (`Feria de Huancayo_2026.jpg`).
+  - **Its details** (CSL `graphic`): *Author or photographer*, the source date, **Place**, **Medium** (*Photograph, screenshot, drawing…*), archive and catalogue reference.
+  - **Viewer:** the reader itself. The image is wrapped, in the browser and in memory only, in a one-page PDF the size of the image (one point per pixel; `imageAsPdf` in `src/lib/images.ts`), which the reader shows like any PDF: zoom, Select, Square, Circle, Star, Pen, Text and Comment, Eraser, the five colors, Undo. No page number, no first-page setting, no Search tab (there is no text). The file in Drive is never changed.
+  - **Annotations:** the same table and the same tools as PDFs (colors, names, tags, Make note, copy with citation, matrices, canvases, comment words found by search), anchored on page 1 in the **image's own pixels** (origin at the bottom left, as in a PDF page). No locator ("p. N"); a note made from them cites the image without a place.
+  - **Download annotated** in the reader works already: the in-memory PDF with the marks as standard PDF annotations (named `…_anotado.pdf`). **Download** in the library gives the image as it is.
+  - **Info** says *Image (file name)*; the library's *Has* column shows an image icon; **Open in Drive** opens the image.
+  - **Not yet (part c):** an image in notes as `![caption](path)`, the library's annotated download of images, image cards on canvases showing the picture, a post's screenshot. A dropped image today becomes an item card on a canvas, and a citation in a note.
 - The file stays an image in the Qipu folder (named like PDFs, `Title_Year.jpg`), labelled with its item's id, never altered.
 - **Image viewer**, like the PDF reader: the same toolbar minus text tools — Select, Comment (icon or text), Square, Circle, Star, Pen, Eraser, the 5 colors; zoom and pan. Right panel Info · Annotations.
 - **The same annotations** as PDFs, in the same table: colors 1–5 and their names, tags, Make note, copy with citation, matrices, canvases, search of comment words. Anchored to the image in its own pixels (where a PDF uses PDF points); no text highlights (no text until OCR). Locator: none, or the image's own (e.g. a figure number) when set.

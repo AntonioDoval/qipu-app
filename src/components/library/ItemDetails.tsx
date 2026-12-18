@@ -107,7 +107,7 @@ export function ItemDetails({
   // File over app: the file behind this item in Drive (a note's Markdown copy, or the PDF).
   // A note's or a pasted text's Markdown copy, or the PDF itself.
   const copied = item.kind === 'note' || item.contentSource === 'pasted';
-  const fileId = copied ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' ? (item.drive?.fileId ?? null) : null;
+  const fileId = copied ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' || item.contentSource === 'drive_image' ? (item.drive?.fileId ?? null) : null;
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
@@ -161,6 +161,8 @@ export function ItemDetails({
                 : item.hasTextLayer === false
                 ? t('pdfNoText')
                 : t('pdfPages', { count: item.pageCount ?? 0 })
+              : item.contentSource === 'drive_image'
+                ? t('imageFile', { name: item.drive?.fileName ?? '' })
               : item.contentSource === 'pasted'
                 ? googleDocLink(item)
                   ? t('fromGoogleDoc')

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { citekeyFits, getData, type Item } from '@/data';
 import { citekeyBase, deriveFromCsl } from '@/data/derive';
 import { storedFileName } from '@/lib/fileName';
+import { storedExtension } from '@/lib/images';
 import type { Clues } from '@/lib/lookup';
 import type { DetectedDetails } from '@/lib/pdf/process';
 import { draftToInput, type DetailsDraft } from './detailsDraft';
@@ -54,5 +55,5 @@ export function previewFileName(item: Item, draft: DetailsDraft): string | null 
   const { year } = deriveFromCsl(input.csl);
   const base = citekeyBase(input.csl, input.title, year);
   const citekey = input.kind === 'bibliography' && item.kind === 'bibliography' && citekeyFits(item.citekey, base) ? item.citekey : null;
-  return storedFileName({ kind: input.kind, title: input.title, csl: input.csl, year, citekey }, 'pdf').name;
+  return storedFileName({ kind: input.kind, title: input.title, csl: input.csl, year, citekey }, storedExtension(item)).name;
 }

@@ -27,6 +27,8 @@ export const CSL_FIELDS = [
   'ISSN',
   'language',
   'abstract',
+  // An image's medium ("Photograph", "Screenshot"), CSL graphic.
+  'medium',
   // Not shown in the form; kept so document keywords survive editing and suggestions.
   'keyword',
 ] as const;
@@ -80,7 +82,8 @@ export const TYPE_FIELDS: Record<string, FormField[]> = {
   // comment, story…, CSL genre), link, date accessed (CSL post); its handle is in SOURCE_TYPE_META.
   webpage: ['container-title', 'URL', 'accessed'],
   post: ['container-title', 'genre', 'URL', 'accessed'],
-  image: ['archive', 'archive_location'],
+  // Image (CSL graphic): where it was taken, its medium, and the archive that holds it, if any.
+  image: ['publisher-place', 'medium', 'archive', 'archive_location'],
 };
 export const SOURCE_TYPE_META: Record<string, SourceField[]> = {
   interview: ['interviewee', 'interviewer', 'place', 'language', 'length'],
@@ -117,6 +120,7 @@ export function fieldLabel(type: string, field: FormField): string {
     report: { 'collection-number': 'reportNumber', publisher: 'institution' },
     webpage: { 'container-title': 'siteName' },
     post: { 'container-title': 'platform', genre: 'postKind' },
+    image: { 'publisher-place': 'imagePlace' },
   };
   return byType[type]?.[field] ?? field;
 }
