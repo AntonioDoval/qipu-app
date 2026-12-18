@@ -550,7 +550,23 @@
       "ISBN": "ISBN",
       "URL": "Link (URL)",
       "archive": "Archive",
-      "archive_location": "Reference"
+      "archive_location": "Reference",
+      "editor": "Editors",
+      "accessed": "Date accessed",
+      "genre": "Kind of thesis",
+      "collection-title": "Series",
+      "collection-number": "Number in the series",
+      "number-of-pages": "Number of pages",
+      "ISSN": "ISSN",
+      "language": "Language",
+      "abstract": "Abstract",
+      "journal": "Journal",
+      "bookTitle": "Book title",
+      "bookEditors": "Editors of the book",
+      "proceedings": "Proceedings",
+      "university": "University",
+      "reportNumber": "Report number",
+      "institution": "Institution"
     },
     "meta": {
       "interviewee": "Interviewee (alias)",
@@ -560,7 +576,11 @@
       "length": "Length",
       "accessed": "Date accessed"
     },
-    "fileWillBe": "File in Drive: {name}"
+    "fileWillBe": "File in Drive: {name}",
+    "moreFields": "More fields",
+    "addEditor": "Add editor",
+    "accessedPlaceholder": "2026-12-18",
+    "genrePlaceholder": "PhD thesis, MA thesis…"
   },
   "import": {
     "menu": "Import a library…",
@@ -642,7 +662,12 @@
     "fillNote": "{count, plural, one {# reference already in your library gets} other {# references already in your library get}} its Paperpile comment or star.",
     "fillButton": "Add comments and stars ({count})",
     "filledCount": "{count, plural, one {# reference already there got} other {# references already there got}} its comment or star.",
-    "readingInBackground": "The text of {count, plural, one {# PDF is} other {# PDFs is}} now being read in the background (bottom right). You can close this window and use the library; keep the tab open until it finishes."
+    "readingInBackground": "The text of {count, plural, one {# PDF is} other {# PDFs is}} now being read in the background (bottom right). You can close this window and use the library; keep the tab open until it finishes.",
+    "detailsTitle": "Reference details",
+    "detailsNote": "From the imported file. Check or correct them; they are used when you import.",
+    "useDetails": "Use these details",
+    "openDetails": "See and edit its details",
+    "edited": "edited"
   },
   "batch": {
     "toolbar": "Actions on the selection",

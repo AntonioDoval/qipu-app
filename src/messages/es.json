@@ -550,7 +550,23 @@
       "ISBN": "ISBN",
       "URL": "Enlace (URL)",
       "archive": "Archivo",
-      "archive_location": "Signatura"
+      "archive_location": "Signatura",
+      "editor": "Editores",
+      "accessed": "Fecha de consulta",
+      "genre": "Tipo de tesis",
+      "collection-title": "Serie / colección",
+      "collection-number": "Número en la serie",
+      "number-of-pages": "Cantidad de páginas",
+      "ISSN": "ISSN",
+      "language": "Idioma",
+      "abstract": "Resumen",
+      "journal": "Revista",
+      "bookTitle": "Título del libro",
+      "bookEditors": "Editores del libro",
+      "proceedings": "Actas",
+      "university": "Universidad",
+      "reportNumber": "Número de informe",
+      "institution": "Institución"
     },
     "meta": {
       "interviewee": "Entrevistado/a (alias)",
@@ -560,7 +576,11 @@
       "length": "Duración",
       "accessed": "Fecha de consulta"
     },
-    "fileWillBe": "Archivo en Drive: {name}"
+    "fileWillBe": "Archivo en Drive: {name}",
+    "moreFields": "Más campos",
+    "addEditor": "Agregar editor/a",
+    "accessedPlaceholder": "2026-12-18",
+    "genrePlaceholder": "Tesis doctoral, tesis de maestría…"
   },
   "import": {
     "menu": "Importar biblioteca…",
@@ -642,7 +662,12 @@
     "fillNote": "{count, plural, one {# referencia que ya está en tu biblioteca recibe} other {# referencias que ya están en tu biblioteca reciben}} su comentario o su estrella de Paperpile.",
     "fillButton": "Agregar comentarios y estrellas ({count})",
     "filledCount": "{count, plural, one {# referencia que ya estaba recibió} other {# referencias que ya estaban recibieron}} su comentario o su estrella.",
-    "readingInBackground": "Los textos de {count, plural, one {# PDF se leen} other {# PDFs se leen}} ahora en segundo plano (abajo a la derecha). Ya podés cerrar esta ventana y usar la biblioteca; dejá la pestaña abierta hasta que termine."
+    "readingInBackground": "Los textos de {count, plural, one {# PDF se leen} other {# PDFs se leen}} ahora en segundo plano (abajo a la derecha). Ya podés cerrar esta ventana y usar la biblioteca; dejá la pestaña abierta hasta que termine.",
+    "detailsTitle": "Datos de la referencia",
+    "detailsNote": "Vienen del archivo importado. Revisalos o corregilos; se usan al importar.",
+    "useDetails": "Usar estos datos",
+    "openDetails": "Ver y editar sus datos",
+    "edited": "editada"
   },
   "batch": {
     "toolbar": "Acciones con lo seleccionado",

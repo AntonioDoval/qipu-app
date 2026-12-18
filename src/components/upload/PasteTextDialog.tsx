@@ -13,8 +13,8 @@ import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { addPastedText, type PasteStage } from '@/lib/pdf/pastedSource';
 import { useTypeLabel } from '@/components/library/labels';
 import { useToast } from '@/components/ui/Toaster';
-import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
+import { DetailsScreen } from '@/components/details/DetailsScreen';
 import { DetailsForm } from '@/components/details/DetailsForm';
 import { draftToInput, type DetailsDraft } from '@/components/details/detailsDraft';
 import { useSourceTypes } from '@/components/details/useDetails';
@@ -61,11 +61,10 @@ export function PasteTextDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal
+    <DetailsScreen
       title={t('title')}
       onClose={onClose}
       busy={busy}
-      width="max-w-[680px]"
       footer={
         <>
           <button type="button" onClick={onClose} disabled={busy} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
@@ -100,6 +99,6 @@ export function PasteTextDialog({ onClose }: { onClose: () => void }) {
           {error}
         </p>
       )}
-    </Modal>
+    </DetailsScreen>
   );
 }

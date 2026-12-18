@@ -19,7 +19,7 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 
 1. **Sign in.** Online, with your Google account. The desktop version will need no account.
 2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
-3. **Bring in what you already have.** With **+ Add → Library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs.
+3. **Bring in what you already have.** With **+ Add → Library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes.
 4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen. While your library is still empty, it shows these three ways to start right in the middle: **Add PDFs**, **Import a library** and **Write a note**.
 
 ## Three kinds of things
@@ -41,6 +41,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 
 ## Adding literature and sources
 
+- **One details screen.** However a reference arrives (a PDF from your computer or Drive, a DOI or ISBN, by hand, or from an imported library), its details are checked on the same screen with the same fields. By hand it starts empty; otherwise it shows what is already known and you fill in or change the rest. The fields follow what citation styles ask for each type: a chapter has the book's title and editors, a thesis its kind (PhD, MA…) and university, and so on. Less used fields (ISSN, language, abstract, date accessed…) are under **More fields**.
 - **+ Add → Bibliography** or **Source:** choose PDFs from your computer or from Google Drive (Google Docs too). For a source you can also **paste a text**.
 - **Paste a text** (an interview, field notes, a document): fill in its details and paste the text, and Qipu turns it into a **PDF** in your Qipu folder, named like your other PDFs. It is made on your own computer; the text is never sent anywhere. From then on it is a PDF like any other: highlight it, annotate it, search it, cite it with page numbers, download it annotated. The PDF has your title, author or interviewee alias and date at the top, numbered pages, and keeps your paragraphs and line breaks; Markdown such as `# heading`, `**bold**`, `*italics*`, lists (`- `) and quotes (`> `) is shown formatted. Texts pasted before this change stay as they were, in the text view.
 - When a PDF arrives, Qipu **reads it** in your browser or computer: the text of every page (so you can search it), and any DOI or ISBN in it.

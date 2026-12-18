@@ -550,7 +550,23 @@
       "ISBN": "ISBN",
       "URL": "Link (URL)",
       "archive": "Arquivo",
-      "archive_location": "Referência"
+      "archive_location": "Referência",
+      "editor": "Organizadores",
+      "accessed": "Data de acesso",
+      "genre": "Tipo de tese",
+      "collection-title": "Série / coleção",
+      "collection-number": "Número na série",
+      "number-of-pages": "Número de páginas",
+      "ISSN": "ISSN",
+      "language": "Idioma",
+      "abstract": "Resumo",
+      "journal": "Revista",
+      "bookTitle": "Título do livro",
+      "bookEditors": "Organizadores do livro",
+      "proceedings": "Anais",
+      "university": "Universidade",
+      "reportNumber": "Número do relatório",
+      "institution": "Instituição"
     },
     "meta": {
       "interviewee": "Entrevistado/a (pseudônimo)",
@@ -560,7 +576,11 @@
       "length": "Duração",
       "accessed": "Data de acesso"
     },
-    "fileWillBe": "Arquivo no Drive: {name}"
+    "fileWillBe": "Arquivo no Drive: {name}",
+    "moreFields": "Mais campos",
+    "addEditor": "Adicionar organizador/a",
+    "accessedPlaceholder": "2026-12-18",
+    "genrePlaceholder": "Tese de doutorado, dissertação de mestrado…"
   },
   "import": {
     "menu": "Importar uma biblioteca…",
@@ -642,7 +662,12 @@
     "fillNote": "{count, plural, one {# referência que já está na sua biblioteca recebe} other {# referências que já estão na sua biblioteca recebem}} o comentário ou a estrela do Paperpile.",
     "fillButton": "Adicionar comentários e estrelas ({count})",
     "filledCount": "{count, plural, one {# referência que já estava lá recebeu} other {# referências que já estavam lá receberam}} o comentário ou a estrela.",
-    "readingInBackground": "O texto {count, plural, one {de # PDF está} other {de # PDFs está}} sendo lido em segundo plano (canto inferior direito). Você pode fechar esta janela e usar a biblioteca; mantenha a aba aberta até terminar."
+    "readingInBackground": "O texto {count, plural, one {de # PDF está} other {de # PDFs está}} sendo lido em segundo plano (canto inferior direito). Você pode fechar esta janela e usar a biblioteca; mantenha a aba aberta até terminar.",
+    "detailsTitle": "Dados da referência",
+    "detailsNote": "Vêm do arquivo importado. Confira ou corrija; eles são usados ao importar.",
+    "useDetails": "Usar estes dados",
+    "openDetails": "Ver e editar os dados",
+    "edited": "editada"
   },
   "batch": {
     "toolbar": "Ações sobre a seleção",

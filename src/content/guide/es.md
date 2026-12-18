@@ -19,7 +19,7 @@ Qipu es una manera de trabajar sobre esos archivos. Si algún día dejás de usa
 
 1. **Entrá.** Online, con tu cuenta de Google. La versión de escritorio no va a necesitar cuenta.
 2. **Elegí dónde van tus archivos.** Online, Qipu pide una carpeta de tu Google Drive (crea `Qipu/` de forma predeterminada). Qipu solo ve los archivos que crea ahí o los que le elegís, nunca el resto de tu Drive.
-3. **Traé lo que ya tenés.** Con **+ Agregar → Biblioteca** podés importar una biblioteca entera desde Paperpile (su exportación JSON, la más completa) o desde cualquier gestor de referencias en **BibTeX**, junto con los PDF.
+3. **Traé lo que ya tenés.** Con **+ Agregar → Biblioteca** podés importar una biblioteca entera desde Paperpile (su exportación JSON, la más completa) o desde cualquier gestor de referencias en **BibTeX**, junto con los PDF. Antes de importar, Qipu muestra lo que encontró; hacé clic en el título de una referencia para revisar o corregir sus datos en la pantalla de datos de siempre. Lo que no abrís se importa tal como viene.
 4. **O empezá a agregar de a uno** con **+ Agregar**, o soltando PDF en cualquier parte de la pantalla. Mientras tu biblioteca está vacía, te muestra estas tres formas de empezar en el medio: **Agregar PDFs**, **Importar una biblioteca** y **Escribir una nota**.
 
 ## Tres clases de cosas
@@ -41,6 +41,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 
 ## Agregar bibliografía y fuentes
 
+- **Una sola pantalla de datos.** Venga como venga una referencia (un PDF de tu computadora o de Drive, un DOI o ISBN, a mano, o de una biblioteca importada), sus datos se revisan en la misma pantalla y con los mismos campos. A mano empieza vacía; si no, muestra lo que ya se sabe y completás o cambiás el resto. Los campos siguen lo que piden los estilos de cita para cada tipo: un capítulo tiene el título y los editores del libro, una tesis su tipo (doctoral, de maestría…) y la universidad, etc. Los campos menos usados (ISSN, idioma, resumen, fecha de consulta…) están en **Más campos**.
 - **+ Agregar → Bibliografía** o **Fuente:** elegí PDF de tu computadora o de Google Drive (también Google Docs). Para una fuente también podés **pegar un texto**.
 - **Pegar un texto** (una entrevista, notas de campo, un documento): completá sus datos y pegá el texto, y Qipu lo convierte en un **PDF** en tu carpeta de Qipu, con el mismo tipo de nombre que tus otros PDF. Se arma en tu propia computadora; el texto no se manda a ningún lado. Desde ahí es un PDF como cualquier otro: lo podés resaltar, anotar, buscar, citar con número de página y descargar anotado. El PDF lleva arriba el título, el autor o el alias de la persona entrevistada y la fecha, tiene las páginas numeradas y respeta tus párrafos y saltos de línea; el Markdown, como `# título`, `**negrita**`, `*cursiva*`, listas (`- `) y citas (`> `), se ve con formato. Los textos que pegaste antes de este cambio quedan como estaban, en la vista de texto.
 - Cuando llega un PDF, Qipu **lo lee** en tu navegador o tu computadora: el texto de cada página (para poder buscarlo) y cualquier DOI o ISBN que tenga.

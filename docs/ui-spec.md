@@ -183,6 +183,22 @@ Trash
 
 New notes come from **+ New note**, ⌘⌥N or **Jump to** (⌘O → *New text note*).
 
+### One details screen (decided 2026-12-18)
+The details of a new or existing item are always checked and edited on **the same screen**: adding PDFs from this computer or Google Drive, a reference by DOI / ISBN / link, **Add by hand**, **Edit details**, **Paste text**, and a reference opened from an **import's review**. Same frame (`DetailsScreen`), same form (`DetailsForm`): a short notice on top when there is something to say (found online, nothing found, from the imported file), a list on the left **only when there are several items** (several PDFs at once), the form, and Cancel / Save at the foot. Added by hand, the form is empty; otherwise it shows what is already known (from the PDF, a lookup or the export) and everything else can be filled in or changed.
+
+**Standard fields** (decided 2026-12-18). The form follows the CSL fields that citation styles (APA, Chicago…) use for each type; everything is stored as CSL-JSON, so it travels to BibTeX, RIS and other managers. Besides type, title, authors and date:
+
+| Type | Fields | Under **More fields** |
+|---|---|---|
+| Article | Journal, volume, issue, pages, DOI, link | ISSN, language, abstract, date accessed |
+| Book | Editors, edition, publisher, place, ISBN, DOI | Series, number in the series, number of pages, link, language, abstract, date accessed |
+| Chapter | Book title, editors of the book, edition, publisher, place, pages, ISBN, DOI | Series, number in the series, link, language, abstract, date accessed |
+| Thesis | Kind of thesis (PhD, MA…), university, place, link, DOI | Number of pages, language, abstract, date accessed |
+| Report | Institution, place, series, report number, link, DOI | Editors, pages, language, abstract, date accessed |
+| Conference paper | Proceedings, editors, publisher, place, pages, DOI, link | Series, language, abstract, date accessed |
+
+*More fields* opens by itself when one of them already has something (e.g. an imported abstract). Sources keep their own fields (below). Fields the form doesn't show are kept as they are.
+
 ### Upload dialog
 - **Multiple files:** file list on the left, form for the selected file on the right. **Every file is set up individually.** Each shows complete / missing info and can be saved on its own. Optional "Copy settings from previous file" (it pre-fills only; nothing applies to all files at once).
 - **Per file:** Bibliography or Source · project(s) · tags.
@@ -212,7 +228,7 @@ The result is always shown for checking before saving. Only bibliographic clues 
 1. Give Qipu a **BibTeX/RIS export** (clean metadata).
 2. Give Qipu the **PDFs**: pick them in Google Drive, or drag a folder from the computer.
 3. Qipu **matches references to files**, most reliable clue first: file path in the BibTeX entry (if present), DOI inside the PDF, file name ("Author Year - Title"), title on page 1.
-4. **Review screen before saving:** ✓ matched · ? unsure (choose among suggestions) · files without a reference (become items with automatic details) · references without a file (become references without PDF) · **duplicates** flagged (same DOI or identical file).
+4. **Review screen before saving:** ✓ matched · ? unsure (choose among suggestions) · files without a reference (become items with automatic details) · references without a file (become references without PDF) · **duplicates** flagged (same DOI or identical file). **Clicking a reference's title** (matched, unsure or without PDF; decided 2026-12-18) opens it in the one details screen, filled in from the export, to check or correct it; **Use these details** keeps the changes for the import (the row says *edited*). References not opened are imported as they come.
 5. Paperpile labels/folders become **tags or projects**, if the export carries them. A folder path "A/B/C" becomes subfolders when "A" or "A/B" is itself a folder in the export (Paperpile can leave out an in-between folder that holds no references); otherwise the "/" is part of the folder's name.
 - **Re-importing after Clear all data** (decided 2026-12-09): references found in the trash are restored (ticked by default) and get the export's tags and folders again, added to what they have.
 - **Find the export's PDFs in Drive** (decided 2026-12-09): when the export names each PDF's Drive file (Paperpile JSON), the PDFs step offers **Find the N PDFs from your export in Drive** first. Qipu cannot search the Drive itself (it only sees files you pick), so it opens Google's picker showing **only those PDFs**, as a list, 100 per window (a longer list may not fit in one); you click the first, Shift-click the last and press Select, and the next window opens. Every file is paired with its reference by its Drive id. It shows "N of M chosen"; files not selected or no longer in Drive are counted as missing, and the button then finds the rest. The files are copied into the Qipu folder; the originals are not touched.

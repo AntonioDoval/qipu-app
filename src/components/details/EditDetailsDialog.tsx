@@ -10,7 +10,7 @@ import { getData, saveItemDetails, type Item } from '@/data';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useToast } from '@/components/ui/Toaster';
-import { Modal } from '@/components/ui/Modal';
+import { DetailsScreen } from './DetailsScreen';
 import { DetailsForm, type LookupState } from './DetailsForm';
 import { draftFromItem, draftToInput } from './detailsDraft';
 import { cluesFor, previewFileName, useSourceTypes } from './useDetails';
@@ -49,11 +49,10 @@ export function EditDetailsDialog({ item, onClose }: { item: Item; onClose: () =
   };
 
   return (
-    <Modal
+    <DetailsScreen
       title={t('editTitle')}
       onClose={onClose}
       busy={busy}
-      width="max-w-[620px]"
       footer={
         <>
           <button type="button" onClick={onClose} disabled={busy} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
@@ -85,6 +84,6 @@ export function EditDetailsDialog({ item, onClose }: { item: Item; onClose: () =
           {error}
         </p>
       )}
-    </Modal>
+    </DetailsScreen>
   );
 }

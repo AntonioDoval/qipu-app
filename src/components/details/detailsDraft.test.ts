@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '@/data';
-import { applyCandidate, applyKeepingTyped, cluesFromDraft, draftForIdentifier, draftFromItem, draftToInput, missing, parseDate } from './detailsDraft';
+import {
+  applyCandidate,
+  applyKeepingTyped,
+  cluesFromDraft,
+  draftForIdentifier,
+  draftFromItem,
+  draftToInput,
+  fieldLabel,
+  fieldsFor,
+  missing,
+  moreFieldsFor,
+  parseDate,
+} from './detailsDraft';
 import { identify } from '@/lib/lookup/identify';
 
 const item = {
@@ -57,12 +69,47 @@ describe('new reference without a PDF', () => {
     expect(draftForIdentifier(identify('10.1086/318444'))).toMatchObject({ type: 'article-journal', fields: { DOI: '10.1086/318444' } });
     expect(draftForIdentifier(identify('978-0-520-07603-7'))).toMatchObject({ type: 'book', fields: { ISBN: '9780520076037' } });
     expect(draftForIdentifier(identify('https://example.org/a'))).toMatchObject({ fields: { URL: 'https://example.org/a' } });
-    expect(draftForIdentifier({ kind: 'empty' })).toEqual({ kind: 'bibliography', type: 'article-journal', title: '', authors: [], date: '', fields: {}, meta: {} });
+    expect(draftForIdentifier({ kind: 'empty' })).toEqual({ kind: 'bibliography', type: 'article-journal', title: '', authors: [], date: '', editors: [], accessed: '', fields: {}, meta: {} });
   });
   it('keeps the typed link when a suggestion is applied, and sends only DOI, ISBN and title', () => {
     const draft = draftForIdentifier(identify('https://www.journals.uchicago.edu/doi/full/10.1086/318444'));
     const applied = applyKeepingTyped(draft, { title: 'Reciprocity', type: 'article-journal', csl: { DOI: '10.1086/318444', volume: '15' }, source: 'crossref', confidence: 'high' });
     expect(applied.fields).toEqual({ DOI: '10.1086/318444', volume: '15', URL: 'https://www.journals.uchicago.edu/doi/full/10.1086/318444' });
     expect(cluesFromDraft(applied)).toEqual({ dois: ['10.1086/318444'], isbns: [], titleGuess: 'Reciprocity', pdfTitle: null, pdfAuthor: null });
+  });
+});
+
+describe('standard fields', () => {
+  it('round-trips editors, the date accessed, thesis type, series and abstract', () => {
+    const chapter = {
+      kind: 'bibliography',
+      type: 'chapter',
+      title: 'Ayni',
+      csl: {
+        author: [{ family: 'Allen', given: 'Catherine' }],
+        editor: [{ family: 'Mayer', given: 'Enrique' }],
+        accessed: { 'date-parts': [[2026, 12, 18]] },
+        'collection-title': 'Andean Studies',
+        abstract: 'About reciprocity.',
+        genre: 'PhD thesis',
+      },
+      metadata: {},
+    } as unknown as Item;
+    const draft = draftFromItem(chapter);
+    expect(draft.editors).toEqual([{ family: 'Mayer', given: 'Enrique' }]);
+    expect(draft.accessed).toBe('2026-12-18');
+    expect(draft.fields).toMatchObject({ 'collection-title': 'Andean Studies', abstract: 'About reciprocity.', genre: 'PhD thesis' });
+    expect(draftToInput(draft, chapter).csl).toEqual(chapter.csl);
+    const cleared = draftToInput({ ...draft, editors: [{ family: ' ', given: '' }], accessed: '' }, chapter).csl;
+    expect(cleared.editor).toBeUndefined();
+    expect(cleared.accessed).toBeUndefined();
+  });
+  it('fields follow the type, with the less used ones under More fields', () => {
+    expect(fieldsFor({ kind: 'bibliography', type: 'chapter' })).toContain('editor');
+    expect(fieldsFor({ kind: 'bibliography', type: 'thesis' })).toContain('genre');
+    expect(moreFieldsFor({ kind: 'bibliography', type: 'article-journal' })).toEqual(['ISSN', 'language', 'abstract', 'accessed']);
+    expect(moreFieldsFor({ kind: 'source', type: 'interview' })).toEqual([]);
+    expect(fieldLabel('chapter', 'container-title')).toBe('bookTitle');
+    expect(fieldLabel('book', 'publisher')).toBe('publisher');
   });
 });

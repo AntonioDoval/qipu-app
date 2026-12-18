@@ -14,7 +14,7 @@ import { getData } from '@/data';
 import { lookupDetails, lookupIdentifier, type Candidate } from '@/lib/lookup';
 import { keysOf, type Identified } from '@/lib/lookup/identify';
 import { useLibrary } from '@/components/library/LibraryProvider';
-import { Modal } from '@/components/ui/Modal';
+import { DetailsScreen } from './DetailsScreen';
 import { DetailsForm, type LookupState } from './DetailsForm';
 import { applyKeepingTyped, cluesFromDraft, draftForIdentifier, draftToInput, type DetailsDraft } from './detailsDraft';
 import { useSourceTypes } from './useDetails';
@@ -66,7 +66,12 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
     setError(null);
     try {
       const input = draftToInput(draft, { csl: {} });
-      const item = await getData().createItem({ kind: 'bibliography', type: input.type, title: input.title, csl: input.csl });
+      const item = await getData().createItem({
+        kind: 'bibliography',
+        type: input.type,
+        title: input.title,
+        csl: input.csl,
+      });
       lib.upsertItem(item);
       onClose();
       router.push(`/item/${item.id}`);
@@ -76,14 +81,21 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
     }
   };
 
-  const typed = identified.kind === 'doi' ? identified.doi : identified.kind === 'isbn' ? identified.isbn : identified.kind === 'url' ? (identified.doi ?? identified.isbn ?? identified.url) : '';
+  const typed =
+    identified.kind === 'doi'
+      ? identified.doi
+      : identified.kind === 'isbn'
+        ? identified.isbn
+        : identified.kind === 'url'
+          ? (identified.doi ?? identified.isbn ?? identified.url)
+          : '';
 
   return (
-    <Modal
+    <DetailsScreen
       title={t(identified.kind === 'empty' ? 'titleByHand' : 'title')}
       onClose={onClose}
       busy={busy}
-      width="max-w-[620px]"
+      notice={notice ? t(notice, { id: typed }) : undefined}
       footer={
         <>
           <button type="button" onClick={onClose} disabled={busy} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
@@ -101,11 +113,6 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
         </>
       }
     >
-      {notice && (
-        <p role="status" className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-sage">
-          {t(notice, { id: typed })}
-        </p>
-      )}
       <DetailsForm
         draft={draft}
         onChange={(d) => {
@@ -125,6 +132,6 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
           {error}
         </p>
       )}
-    </Modal>
+    </DetailsScreen>
   );
 }

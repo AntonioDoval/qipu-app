@@ -19,6 +19,14 @@ export const CSL_FIELDS = [
   'URL',
   'archive',
   'archive_location',
+  // Standard CSL fields shown for some types (decided 2026-12-18), most under "More fields".
+  'genre',
+  'collection-title',
+  'collection-number',
+  'number-of-pages',
+  'ISSN',
+  'language',
+  'abstract',
   // Not shown in the form; kept so document keywords survive editing and suggestions.
   'keyword',
 ] as const;
@@ -40,18 +48,27 @@ export interface DetailsDraft {
   authors: PersonDraft[];
   /** "2002", "2019-03", "2026-03-14" */
   date: string;
+  /** Bibliography: editors (of the book a chapter is in, of an edited book, of proceedings). */
+  editors?: PersonDraft[];
+  /** Bibliography: when a link was consulted (CSL `accessed`), e.g. "2026-12-18". */
+  accessed?: string;
   fields: Partial<Record<CslField, string>>;
   meta: Partial<Record<SourceField, string>>;
 }
 
-/** Which form fields each type shows (besides title, authors, date). */
-export const TYPE_FIELDS: Record<string, CslField[]> = {
+/**
+ * Which form fields each type shows (besides title, authors, date), following what citation styles
+ * (CSL: APA, Chicago…) use for that type. `editor` and `accessed` are the editors and the date a
+ * link was consulted. Fields in MORE_FIELDS go under "More fields".
+ */
+export type FormField = CslField | 'editor' | 'accessed';
+export const TYPE_FIELDS: Record<string, FormField[]> = {
   'article-journal': ['container-title', 'volume', 'issue', 'page', 'DOI', 'URL'],
-  book: ['publisher', 'publisher-place', 'edition', 'ISBN', 'DOI'],
-  chapter: ['container-title', 'publisher', 'publisher-place', 'page', 'ISBN', 'DOI'],
-  thesis: ['publisher', 'publisher-place', 'URL'],
-  report: ['publisher', 'publisher-place', 'URL', 'DOI'],
-  'paper-conference': ['container-title', 'publisher-place', 'page', 'DOI', 'URL'],
+  book: ['editor', 'edition', 'publisher', 'publisher-place', 'ISBN', 'DOI'],
+  chapter: ['container-title', 'editor', 'edition', 'publisher', 'publisher-place', 'page', 'ISBN', 'DOI'],
+  thesis: ['genre', 'publisher', 'publisher-place', 'URL', 'DOI'],
+  report: ['publisher', 'publisher-place', 'collection-title', 'collection-number', 'URL', 'DOI'],
+  'paper-conference': ['container-title', 'editor', 'publisher', 'publisher-place', 'page', 'DOI', 'URL'],
   interview: [],
   document: ['archive', 'archive_location'],
   archival: ['archive', 'archive_location'],
@@ -62,11 +79,37 @@ export const SOURCE_TYPE_META: Record<string, SourceField[]> = {
   interview: ['interviewee', 'interviewer', 'place', 'language', 'length'],
   webpage: ['accessed'],
 };
-const FALLBACK_BIB_FIELDS: CslField[] = ['container-title', 'publisher', 'page', 'DOI', 'URL'];
-const FALLBACK_SOURCE_FIELDS: CslField[] = ['archive', 'archive_location'];
+/** Bibliography: the less used standard fields, under "More fields" (only those the type lacks above). */
+export const MORE_FIELDS: Record<string, FormField[]> = {
+  'article-journal': ['ISSN', 'language', 'abstract', 'accessed'],
+  book: ['collection-title', 'collection-number', 'number-of-pages', 'URL', 'language', 'abstract', 'accessed'],
+  chapter: ['collection-title', 'collection-number', 'URL', 'language', 'abstract', 'accessed'],
+  thesis: ['number-of-pages', 'language', 'abstract', 'accessed'],
+  report: ['editor', 'page', 'language', 'abstract', 'accessed'],
+  'paper-conference': ['collection-title', 'language', 'abstract', 'accessed'],
+};
+const FALLBACK_BIB_FIELDS: FormField[] = ['container-title', 'editor', 'publisher', 'page', 'DOI', 'URL'];
+const FALLBACK_BIB_MORE: FormField[] = ['language', 'abstract', 'accessed'];
+const FALLBACK_SOURCE_FIELDS: FormField[] = ['archive', 'archive_location'];
 
-export function fieldsFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): CslField[] {
+export function fieldsFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): FormField[] {
   return TYPE_FIELDS[draft.type] ?? (draft.kind === 'bibliography' ? FALLBACK_BIB_FIELDS : FALLBACK_SOURCE_FIELDS);
+}
+export function moreFieldsFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): FormField[] {
+  if (draft.kind !== 'bibliography') return [];
+  return MORE_FIELDS[draft.type] ?? FALLBACK_BIB_MORE;
+}
+
+/** Labels that change with the type: the container is a journal, a book or proceedings… (a key in form.fields). */
+export function fieldLabel(type: string, field: FormField): string {
+  const byType: Record<string, Partial<Record<FormField, string>>> = {
+    'article-journal': { 'container-title': 'journal' },
+    chapter: { 'container-title': 'bookTitle', editor: 'bookEditors' },
+    'paper-conference': { 'container-title': 'proceedings' },
+    thesis: { publisher: 'university' },
+    report: { 'collection-number': 'reportNumber', publisher: 'institution' },
+  };
+  return byType[type]?.[field] ?? field;
 }
 export function metaFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): SourceField[] {
   return draft.kind === 'source' ? SOURCE_TYPE_META[draft.type] ?? [] : [];
@@ -107,6 +150,8 @@ export function draftFromItem(item: Item): DetailsDraft {
     title: item.title,
     authors: (csl.author ?? []).map(toPerson),
     date: dateText(csl),
+    editors: (csl.editor ?? []).map(toPerson),
+    accessed: csl.accessed ? dateText({ issued: csl.accessed }) : '',
     fields,
     meta,
   };
@@ -121,21 +166,35 @@ export function applyCandidate(draft: DetailsDraft, c: Candidate): DetailsDraft 
     type: c.type,
     title: c.title || draft.title,
     authors: c.csl.author?.length ? c.csl.author.map(toPerson) : draft.authors,
+    editors: c.csl.editor?.length ? c.csl.editor.map(toPerson) : draft.editors,
     date: dateText(c.csl) || draft.date,
     fields: c.source === 'pdf' ? { ...draft.fields, ...fields } : { ...fields, keyword: fields.keyword || draft.fields.keyword },
   };
 }
 
-/** What to save. Fields the form does not show are kept from the item's CSL (e.g. editors, abstract). */
-export function draftToInput(draft: DetailsDraft, item: Pick<Item, 'csl'>): ItemDetailsInput {
-  const csl: CslData = { ...item.csl };
-  const authors = draft.authors
+const names = (list: PersonDraft[]): CslName[] =>
+  list
     .map((p) => ({ family: p.family.trim(), given: p.given.trim() }))
     .filter((p) => p.family || p.given)
     // Only one box filled in: keep it as the surname.
     .map((p): CslName => (p.family && p.given ? { family: p.family, given: p.given } : { family: p.family || p.given }));
+
+/** What to save. Fields the form does not show are kept from the item's CSL (e.g. editors, abstract). */
+export function draftToInput(draft: DetailsDraft, item: Pick<Item, 'csl'>): ItemDetailsInput {
+  const csl: CslData = { ...item.csl };
+  const authors = names(draft.authors);
   if (authors.length) csl.author = authors;
   else delete csl.author;
+  if (draft.editors) {
+    const editors = names(draft.editors);
+    if (editors.length) csl.editor = editors;
+    else delete csl.editor;
+  }
+  if (draft.accessed !== undefined) {
+    const accessed = parseDate(draft.accessed);
+    if (accessed) csl.accessed = accessed;
+    else delete csl.accessed;
+  }
   const issued = parseDate(draft.date);
   if (issued) csl.issued = issued;
   else delete csl.issued;
@@ -178,7 +237,7 @@ export function draftForIdentifier(id: Identified): DetailsDraft {
       type = 'book';
     }
   }
-  return { kind: 'bibliography', type, title: '', authors: [], date: '', fields, meta: {} };
+  return { kind: 'bibliography', type, title: '', authors: [], date: '', editors: [], accessed: '', fields, meta: {} };
 }
 
 /** A suggestion applied to a new reference: what was typed (DOI, ISBN, link) stays when the suggestion lacks it. */
