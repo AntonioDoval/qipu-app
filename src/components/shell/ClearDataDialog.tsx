@@ -5,7 +5,7 @@
 // Files in Drive are not touched; items can come back from the trash (projects and tags cannot).
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
@@ -17,7 +17,7 @@ export function ClearDataDialog({ onClose }: { onClose: () => void }) {
   const t = useTranslations('settings');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const [step, setStep] = useState<1 | 2>(1);
   const [typed, setTyped] = useState('');
@@ -33,7 +33,7 @@ export function ClearDataDialog({ onClose }: { onClose: () => void }) {
     try {
       const done = await getData().clearLibrary();
       await lib.reload();
-      router.push('/library');
+      nav.go('/library');
       onClose();
       toast(t('cleared', { items: done.items, projects: done.projects, tags: done.tags }));
     } catch (e) {

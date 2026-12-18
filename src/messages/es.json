@@ -24,6 +24,14 @@
     "resize": "Arrastrá para cambiar el ancho · doble clic: tamaño original",
     "working": "Actualizando…"
   },
+  "pending": {
+    "opening": "Abriendo…",
+    "openingLibrary": "Abriendo la biblioteca…",
+    "creatingNote": "Creando nota…",
+    "creatingCanvas": "Creando pizarra…",
+    "creatingMatrix": "Creando matriz…",
+    "restoring": "Restaurando…"
+  },
   "jump": {
     "title": "Ir a",
     "placeholder": "Escribí un título, autor o citekey…",

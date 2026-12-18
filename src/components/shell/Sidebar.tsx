@@ -10,7 +10,8 @@
 // project can be dragged from here, onto the sidebar or onto the library list.
 
 import { useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, LibraryIcon, Plus, ProjectIcon, ProjectOpenIcon, TrashIcon } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -59,7 +60,7 @@ export function Sidebar() {
   const { closeSidebarIfNarrow } = useShell();
   const ui = useLibraryUI();
   const { open, openProjects, toggleSection, toggleProject } = useOpenSections();
-  const router = useRouter();
+  const nav = useNavigation();
   const pathname = usePathname();
   const currentId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
 
@@ -90,7 +91,7 @@ export function Sidebar() {
   }, [tags, itemTags]);
 
   const go = (href: string) => {
-    router.push(href);
+    nav.go(href);
     closeSidebarIfNarrow();
   };
   const showProject = (id: string) => {

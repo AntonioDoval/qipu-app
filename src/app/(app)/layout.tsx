@@ -7,6 +7,7 @@ import { CitationProvider } from '@/components/citation/CitationProvider';
 import { DriveSyncProvider } from '@/components/backup/DriveSyncProvider';
 import { LibraryBackupProvider } from '@/components/backup/LibraryBackupProvider';
 import { ShellProvider } from '@/components/shell/ShellProvider';
+import { NavigationProvider } from '@/components/shell/NavigationProvider';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
 import { createClient } from '@/lib/supabase/server';
 
@@ -15,26 +16,27 @@ import { createClient } from '@/lib/supabase/server';
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!SAMPLE_MODE) {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) redirect('/');
+    // getClaims checks the sign-in key on the server itself (no call to Supabase, see src/proxy.ts).
+    const { data } = await supabase.auth.getClaims();
+    if (!data?.claims) redirect('/');
   }
 
   return (
     <ShellProvider>
       <LibraryProvider>
-        <LibraryUIProvider>
-          <UploadProvider>
-            <CitationProvider>
-              <DriveSyncProvider>
-                <LibraryBackupProvider>
-                  <AppShell>{children}</AppShell>
-                </LibraryBackupProvider>
-              </DriveSyncProvider>
-            </CitationProvider>
-          </UploadProvider>
-        </LibraryUIProvider>
+        <NavigationProvider>
+          <LibraryUIProvider>
+            <UploadProvider>
+              <CitationProvider>
+                <DriveSyncProvider>
+                  <LibraryBackupProvider>
+                    <AppShell>{children}</AppShell>
+                  </LibraryBackupProvider>
+                </DriveSyncProvider>
+              </CitationProvider>
+            </UploadProvider>
+          </LibraryUIProvider>
+        </NavigationProvider>
       </LibraryProvider>
     </ShellProvider>
   );

@@ -7,7 +7,8 @@
 // (spec §2). What it offers besides items is set in lib/jump.ts (JUMP_SHOWS).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { getData, type Item, type Profile } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -117,7 +118,7 @@ interface Entry {
 function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; onImport: () => void; onSettings: () => void }) {
   const t = useTranslations('jump');
   const tLib = useTranslations('library');
-  const router = useRouter();
+  const nav = useNavigation();
   const lib = useLibrary();
   const ui = useLibraryUI();
   const uploads = useUploads();
@@ -150,10 +151,10 @@ function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; on
         icon: <KindIcon kind={item.kind} type={item.type} size={16} />,
         label: item.title || tLib('untitledNote'),
         meta,
-        run: () => router.push(`/item/${item.id}`),
+        run: () => nav.go(`/item/${item.id}`),
       };
     },
-    [router, typeLabel, tLib],
+    [nav, typeLabel, tLib],
   );
 
   const actions = useMemo(() => {
@@ -175,10 +176,10 @@ function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; on
       action('settings', Settings, 'text-sage', onSettings),
       action('trash', TrashIcon, 'text-sage', () => {
         void ui.showTrash();
-        router.push('/library');
+        nav.go('/library');
       }),
     ];
-  }, [t, newNote, newMatrix, newCanvas, uploads, onImport, onSettings, ui, router]);
+  }, [t, newNote, newMatrix, newCanvas, uploads, onImport, onSettings, ui, nav]);
 
   const entries = useMemo((): Entry[] => {
     if (!text.trim()) {
@@ -201,7 +202,7 @@ function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; on
           meta: pathOf(p.parentId).join(' / ') || undefined,
           run: () => {
             ui.setProject(p.id);
-            router.push('/library');
+            nav.go('/library');
           },
         });
       }
@@ -214,13 +215,13 @@ function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; on
           label: tagLabel(path),
           run: () => {
             ui.pickTag(path);
-            router.push('/library');
+            nav.go('/library');
           },
         });
       }
     }
     return [...found, ...places, ...actions.filter((a) => labelMatches(a.label, text))];
-  }, [text, recent, lib.itemById, lib.items, lib.projects, lib.tags, itemEntry, actions, ui, router]);
+  }, [text, recent, lib.itemById, lib.items, lib.projects, lib.tags, itemEntry, actions, ui, nav]);
 
   const index = Math.min(active, Math.max(entries.length - 1, 0));
 

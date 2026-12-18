@@ -6,7 +6,7 @@
 // note or canvas above LIMIT is not made.
 
 import { useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, CanvasIcon, MatrixIcon, NoteIcon, Plus } from '@/components/ui/icons';
 import { Popover } from '@/components/ui/Popover';
@@ -33,7 +33,7 @@ export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEn
   const tM = useTranslations('matrix');
   const lib = useLibrary();
   const { query } = useLibraryUI();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const newMatrix = useNewMatrix();
   const addSearchColumn = useAddSearchColumn();
@@ -64,36 +64,42 @@ export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEn
     return freeTitle(words || tags || fallback, noteTitles(lib.items));
   };
 
-  const create = async (work: () => Promise<Item>) => {
+  const create = async (doing: 'creatingNote' | 'creatingCanvas', title: string, work: () => Promise<Item>) => {
     if (busy.current) return;
     busy.current = true;
+    nav.start(doing, title);
     try {
       const made = await lib.track(work());
       lib.upsertItem(made);
       void lib.reloadLinks().catch(() => undefined);
-      router.push(`/item/${made.id}`);
+      nav.go(`/item/${made.id}`);
     } catch (e) {
+      nav.stop();
       toast(e instanceof Error ? e.message : String(e));
     } finally {
       busy.current = false;
     }
   };
 
-  const makeNote = () =>
-    create(async () => {
+  const makeNote = () => {
+    const title = titleFor(tLib('untitledNote'));
+    return create('creatingNote', title, async () => {
       const { body, annotationIds } = noteFromList(entries, pageLabel);
-      const made = await getData().createItem({ kind: 'note', type: 'note', title: titleFor(tLib('untitledNote')), body });
+      const made = await getData().createItem({ kind: 'note', type: 'note', title, body });
       if (annotationIds.length) await getData().attachNoteToAnnotations(made.id, annotationIds);
       return made;
     });
+  };
 
-  const makeCanvas = () =>
-    create(() => {
+  const makeCanvas = () => {
+    const title = titleFor(tCanvas('untitled'));
+    return create('creatingCanvas', title, () => {
       const canvas = canvasFromList(entries, { ...canvasFiles, pageLabel });
       // Its text (the cards' text) at once, so the items on it count as cited right away.
       const body = canvasText(canvas, lib.itemById);
-      return getData().createItem({ kind: 'note', type: CANVAS_TYPE, title: titleFor(tCanvas('untitled')), body, metadata: { canvas } });
+      return getData().createItem({ kind: 'note', type: CANVAS_TYPE, title, body, metadata: { canvas } });
     });
+  };
 
   const makeMatrix = () => void newMatrix(matrixFromQuery(query, lib, ticked ? rowIds : undefined));
 

@@ -24,6 +24,14 @@
     "resize": "Drag to change the width · double-click: original size",
     "working": "Updating…"
   },
+  "pending": {
+    "opening": "Opening…",
+    "openingLibrary": "Opening the library…",
+    "creatingNote": "Creating note…",
+    "creatingCanvas": "Creating canvas…",
+    "creatingMatrix": "Creating matrix…",
+    "restoring": "Restoring…"
+  },
   "jump": {
     "title": "Jump to",
     "placeholder": "Type a title, author or citekey…",

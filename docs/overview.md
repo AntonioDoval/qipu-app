@@ -126,6 +126,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 
 ### 4.1 The frame — **Built**
 - **One view at a time:** the Library is home; opening an item replaces it in the same place (reader for bibliography and sources, editor for notes). The logo (always), **← Library** (on the first item opened; **← Back** after that) or the browser's back button return, and the library keeps its search, filters, sort, scroll and selection. Every item has its own address (`/item/<id>`), so it can open in a new browser tab.
+- **Moving between screens** (2026-12-18): a small card says **Opening… / the item's title** (or *Creating note…*, *Restoring…*, *Opening the library…*) when a move or a creation takes more than 0.3 s, so the screen never looks stuck. Visited pages stay in the browser for 30 minutes and the library page is fetched in the background, so going back to the library is instant; the sign-in check on each page no longer calls Supabase (`getClaims`).
 - **Top bar:** left panel toggle, logo (always the library home), and while something is open **← Back** (to the item opened before, step by step; **← Library** on the first one), the item's type and short name; right panel toggle at the far right. Shortcuts ⌃⌘S / ⌃⌘I (Ctrl+Alt+S / I on Windows), by physical key so they work on Latin American keyboards.
 - **Left sidebar:** **Library** (with the count), **Projects** (tree with their items), **Tags** (colored badges, tree), **Trash**, and at the bottom your **Google picture and first name**, which open Settings.
 - **Drag and drop** (built 2026-12-17): a tag onto library rows tags them (all the checked rows, when the row is one of them); rows (or the checked ones) onto a tag or a project in the sidebar tag them or add them to it, **⌥ Option** moves them out of the project being shown; a project onto another nests it, a tag onto another nests it (`andes/ayni`), their section heading brings them back to the top; items onto **Trash** go to the trash (asked twice), items from the Trash onto **Library** come back. Each drop says what it did, with **Undo**. Buttons and menus still do all of it (touch screens can't drag).
@@ -296,7 +297,7 @@ Full rules in the spec (§11, *New kinds of sources*).
 ```
 src/
   app/                    pages: / (home), /privacy, /guide, /admin, /library, /item/[id], /auth/callback, /api/google/token
-  proxy.ts                route protection (session)
+  proxy.ts                route protection (session; checked with getClaims, no call to Supabase)
   data/                   THE DATA LAYER
     repository.ts         the QipuData contract (every operation)
     types.ts              domain types (Item, Annotation, Tag, Project, CslData…)

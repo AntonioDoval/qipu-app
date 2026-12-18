@@ -5,7 +5,7 @@
 // and opened in the note editor.
 
 import { useCallback, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -13,7 +13,7 @@ import { citationFor, freeTitle, noteBody, noteTitles, plainTitle, type NotePart
 
 export function useNewNote() {
   const lib = useLibrary();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const { items, upsertItem, reloadLinks, track } = lib;
   // One note at a time: a second click while the first is being made does nothing.
@@ -25,6 +25,7 @@ export function useNewNote() {
       creating.current = true;
       const taken = noteTitles(items);
       const title = freeTitle(plainTitle(citationFor(opts.item, opts.locator ?? null)), taken);
+      nav.start('creatingNote', title);
       try {
         const note = await track(
           (async () => {
@@ -35,33 +36,39 @@ export function useNewNote() {
         );
         upsertItem(note);
         void reloadLinks().catch(() => undefined);
-        router.push(`/item/${note.id}`);
+        nav.go(`/item/${note.id}`);
         return note;
       } catch (e) {
+        nav.stop();
         toast(e instanceof Error ? e.message : String(e));
         return null;
       } finally {
         creating.current = false;
       }
     },
-    [items, upsertItem, reloadLinks, track, router, toast],
+    [items, upsertItem, reloadLinks, track, nav, toast],
   );
 }
 
 /** A new, empty note, opened in the editor (⌘⌥N, and "New note" in the Jump to box). */
 export function useNewEmptyNote(title: string) {
   const lib = useLibrary();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const { upsertItem, items, track } = lib;
   return useCallback(() => {
-    track(getData().createItem({ kind: 'note', type: 'note', title: freeTitle(title, noteTitles(items)), body: '' }))
+    const name = freeTitle(title, noteTitles(items));
+    nav.start('creatingNote', name);
+    track(getData().createItem({ kind: 'note', type: 'note', title: name, body: '' }))
       .then((note) => {
         upsertItem(note);
-        router.push(`/item/${note.id}`);
+        nav.go(`/item/${note.id}`);
       })
-      .catch((err: unknown) => toast(err instanceof Error ? err.message : String(err)));
-  }, [title, items, upsertItem, track, router, toast]);
+      .catch((err: unknown) => {
+        nav.stop();
+        toast(err instanceof Error ? err.message : String(err));
+      });
+  }, [title, items, upsertItem, track, nav, toast]);
 }
 
 /** ⌘⌥N (Ctrl+Alt+N): a new, empty note from anywhere in the app. */

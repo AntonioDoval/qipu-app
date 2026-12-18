@@ -7,7 +7,7 @@
 
 import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { ArrowEndIcon, ClipboardPaste, DriveIcon, Link2, Loader2, Pencil, Upload } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -54,7 +54,7 @@ export function AddFilesDialog(props: {
   const [over, setOver] = useState(false);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const nav = useNavigation();
   const lib = useLibrary();
   const [typed, setTyped] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -88,12 +88,14 @@ export function AddFilesDialog(props: {
   };
 
   const restore = async (item: Item) => {
+    nav.start('restoring', item.title);
     try {
       await getData().restoreItems([item.id]);
       await lib.reload();
       props.onClose();
-      router.push(`/item/${item.id}`);
+      nav.go(`/item/${item.id}`);
     } catch (e) {
+      nav.stop();
       setNote(e instanceof Error ? e.message : String(e));
     }
   };
@@ -248,7 +250,7 @@ export function AddFilesDialog(props: {
                   type="button"
                   onClick={() => {
                     props.onClose();
-                    router.push(`/item/${same.item.id}`);
+                    nav.go(`/item/${same.item.id}`);
                   }}
                   className="text-accent hover:underline"
                 >

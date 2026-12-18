@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useLocale, useTranslations } from 'next-intl';
 import { AtSign, Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
 import type { EditorView } from '@codemirror/view';
@@ -47,7 +47,7 @@ export function NoteEditor({ id }: { id: string }) {
   const locale = useLocale();
   const lib = useLibrary();
   const ui = useLibraryUI();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const uploads = useUploads();
   const tagColor = useTagColor();
@@ -256,20 +256,22 @@ export function NoteEditor({ id }: { id: string }) {
       window.open(target.href, '_blank', 'noopener,noreferrer');
     } else if (target.kind === 'tag') {
       ui.setTag(target.path);
-      router.push('/library');
+      nav.go('/library');
     } else if (target.kind === 'passage') {
       const a = lib.annotations.find((x) => x.id === target.annotationId);
-      if (a) router.push(`/item/${a.itemId}?a=${a.id}`);
+      if (a) nav.go(`/item/${a.itemId}?a=${a.id}`);
       else toast(t('passageMissing'));
     } else {
       const found = lib.items.find((i) => !i.deletedAt && foldText(i.title) === foldText(target.title));
-      if (found) return router.push(`/item/${found.id}`);
+      if (found) return nav.go(`/item/${found.id}`);
       // A link to a note that does not exist yet creates it.
+      nav.start('creatingNote', target.title);
       try {
         const created = await getData().createItem({ kind: 'note', type: 'note', title: target.title, body: '' });
         lib.upsertItem(created);
-        router.push(`/item/${created.id}`);
+        nav.go(`/item/${created.id}`);
       } catch (e) {
+        nav.stop();
         toast(e instanceof Error ? e.message : String(e));
       }
     }
@@ -292,9 +294,9 @@ export function NoteEditor({ id }: { id: string }) {
     // The highlight this note quotes at that place, else any highlight of the text at that place.
     const quoted =
       mine.find((a) => linked.includes(a.id) && same(a.locator)) ?? (part.suffix ? mine.find((a) => same(a.locator)) : undefined);
-    if (quoted) return router.push(`/item/${item.id}?a=${quoted.id}`);
+    if (quoted) return nav.go(`/item/${item.id}?a=${quoted.id}`);
     const page = /\d+/.exec(part.suffix)?.[0];
-    router.push(page && /^(p|pp|pág|págs)?\.?\s*\d/i.test(part.suffix) ? `/item/${item.id}?p=${page}` : `/item/${item.id}`);
+    nav.go(page && /^(p|pp|pág|págs)?\.?\s*\d/i.test(part.suffix) ? `/item/${item.id}?p=${page}` : `/item/${item.id}`);
   };
 
   // ── The [[link]] / @citation / #tag picker ──
@@ -642,7 +644,7 @@ export function NoteEditor({ id }: { id: string }) {
           onOpen={(item, part) => void openCited(item, part)}
           onDetails={(item) => {
             ui.select(item.id);
-            router.push('/library');
+            nav.go('/library');
           }}
           onClose={() => setCard(null)}
         />

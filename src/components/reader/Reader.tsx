@@ -5,7 +5,7 @@
 // (Info · Annotations · Search).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
@@ -76,7 +76,7 @@ export function Reader({ item }: { item: Item }) {
   const { palette, save: savePalette } = usePalette();
   const colors = useMemo(() => palette.map((p) => p.color), [palette]);
   const pdf = useRef<PdfHandle>(null);
-  const router = useRouter();
+  const nav = useNavigation();
   const createNote = useNewNote();
 
   // An image (spec §11) is shown through a one-page PDF made in memory, the size of the image
@@ -1167,7 +1167,7 @@ export function Reader({ item }: { item: Item }) {
           onNewNote={() => void newNote([openAnnotation.id])}
           onOpenNote={(id) => {
             setOpen(null);
-            router.push(`/item/${id}`);
+            nav.go(`/item/${id}`);
           }}
           onDelete={() => setAskDelete([openAnnotation])}
           onClose={closeOpen}

@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import {
   ArrowDown,
@@ -112,7 +112,7 @@ export function LibraryView() {
   const ui = useLibraryUI();
   const [density, setDensity] = useStored<number>('qipu.library.density', DEFAULT_DENSITY);
   const rows = DENSITY[Math.min(DENSITY.length - 1, Math.max(0, Math.round(density)))] ?? DENSITY[DEFAULT_DENSITY];
-  const router = useRouter();
+  const nav = useNavigation();
   const typeLabel = useTypeLabel();
   const dates = useDates();
   const { query } = ui;
@@ -135,13 +135,14 @@ export function LibraryView() {
   const markTagOver = useCallback((id: string, on: boolean) => setTagOver((cur) => (on ? id : cur === id ? null : cur)), []);
 
   const newNote = async () => {
+    const title = freeTitle(t('untitledNote'), noteTitles(lib.items));
+    nav.start('creatingNote', title);
     try {
-      const note = await lib.track(
-        getData().createItem({ kind: 'note', type: 'note', title: freeTitle(t('untitledNote'), noteTitles(lib.items)), body: '' }),
-      );
+      const note = await lib.track(getData().createItem({ kind: 'note', type: 'note', title, body: '' }));
       lib.upsertItem(note);
-      router.push(`/item/${note.id}`);
+      nav.go(`/item/${note.id}`);
     } catch (e) {
+      nav.stop();
       toast(e instanceof Error ? e.message : String(e));
     }
   };
@@ -703,7 +704,7 @@ export function LibraryView() {
                   onAttachFile={!ui.trash && canAttachPdf(item) ? (file) => void uploads.attachPdf(item, file) : undefined}
                   onTagOver={markTagOver}
                   tagLit={tagOver !== null && (tagOver === item.id || (checked.has(tagOver) && checked.has(item.id)))}
-                  onOpen={() => !ui.trash && router.push(`/item/${item.id}`)}
+                  onOpen={() => !ui.trash && nav.go(`/item/${item.id}`)}
                   trash={ui.trash}
                   typeLabel={typeLabel(item)}
                   smartDate={dates.smart}

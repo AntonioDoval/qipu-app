@@ -5,7 +5,7 @@
 // note of type matrix, named "Matriz", "Matriz (1)"… It opens on its Info panel.
 
 import { useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { getData } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -16,7 +16,7 @@ import { freeTitle, noteTitles } from '@/lib/noteFrom';
 export function useNewMatrix() {
   const t = useTranslations('matrix');
   const lib = useLibrary();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const { items, upsertItem, track } = lib;
   const creating = useRef(false);
@@ -27,18 +27,20 @@ export function useNewMatrix() {
       creating.current = true;
       try {
         const title = freeTitle(t('untitled'), noteTitles(items));
+        nav.start('creatingMatrix', title);
         const note = await track(getData().createItem({ kind: 'note', type: MATRIX_TYPE, title, body: '', metadata: { matrix: settings } }));
         upsertItem(note);
-        router.push(`/item/${note.id}`);
+        nav.go(`/item/${note.id}`);
         return note;
       } catch (e) {
+        nav.stop();
         toast(e instanceof Error ? e.message : String(e));
         return null;
       } finally {
         creating.current = false;
       }
     },
-    [t, items, upsertItem, track, router, toast],
+    [t, items, upsertItem, track, nav, toast],
   );
 }
 
@@ -48,7 +50,7 @@ export function useNewMatrix() {
  */
 export function useAddSearchColumn() {
   const lib = useLibrary();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const newMatrix = useNewMatrix();
   const { upsertItem, track } = lib;
@@ -56,6 +58,7 @@ export function useAddSearchColumn() {
   return useCallback(
     async (matrixId: string | null, search: MatrixSearch, forNew: MatrixSettings) => {
       if (!matrixId) return newMatrix(addSearchColumn(forNew, search).settings);
+      nav.start('opening', lib.itemById(matrixId)?.title);
       try {
         const updated = await track(
           (async () => {
@@ -66,13 +69,14 @@ export function useAddSearchColumn() {
           })(),
         );
         upsertItem(updated);
-        router.push(`/item/${matrixId}`);
+        nav.go(`/item/${matrixId}`);
         return updated;
       } catch (e) {
+        nav.stop();
         toast(e instanceof Error ? e.message : String(e));
         return null;
       }
     },
-    [newMatrix, track, upsertItem, router, toast, lib.items],
+    [newMatrix, track, upsertItem, nav, toast, lib],
   );
 }

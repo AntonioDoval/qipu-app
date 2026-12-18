@@ -14,7 +14,8 @@
 // its DOI / ISBN agree with the reference's.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -201,7 +202,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [colorsFor, setColorsFor] = useState<{ key?: string; item?: Item; found?: FoundAnnotation[]; items?: Item[] } | null>(null);
   const { palette } = usePalette();
   const tHighlights = useTranslations('pdfHighlights');
-  const router = useRouter();
+  const nav = useNavigation();
   // What each row was started with, to add it anyway after a duplicate warning.
   const jobsRef = useRef(new Map<string, { file: Incoming; kind: UploadKind }>());
   // Rows cancelled in the upload dialog while still uploading or reading: removed once they get there.
@@ -457,9 +458,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       const dup = queueRef.current.find((u) => u.key === key)?.duplicateOf;
       if (!dup) return;
       setReview((r) => (r ? { ...r, open: false } : r));
-      router.push(`/item/${dup.itemId}`);
+      nav.go(`/item/${dup.itemId}`);
     },
-    [router],
+    [nav],
   );
 
   /** Upload these files as this kind, and open the review. */
@@ -928,7 +929,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             markAttaching(attachCheck.item.id, false);
             setQueue((q) => q.filter((u) => u.key !== attachCheck.key));
             setAttachCheck(null);
-            router.push(`/item/${id}`);
+            nav.go(`/item/${id}`);
           }}
           onAttach={() => {
             const check = attachCheck;

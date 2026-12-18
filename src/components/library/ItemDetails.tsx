@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { AttachIcon, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import { canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
@@ -65,14 +65,14 @@ export function ItemDetails({
   const { toast } = useToast();
   const tCommon = useTranslations('common');
   const ui = useLibraryUI();
-  const router = useRouter();
+  const nav = useNavigation();
   const uploads = useUploads();
   const actions = useItemActions();
   const tagColor = useTagColor();
   const keywords = itemKeywords(item);
   const showKeyword = (k: string) => {
     ui.setKeyword(k);
-    router.push('/library');
+    nav.go('/library');
   };
   // Notes get their tags from their text (#tag), so only other items have a remove button.
   const removeTag = async (path: string) => {
@@ -173,7 +173,7 @@ export function ItemDetails({
 
   const moveToTrash = async () => {
     await actions.trash(item);
-    router.push('/library');
+    nav.go('/library');
   };
 
   const restore = () => actions.restore(item);
