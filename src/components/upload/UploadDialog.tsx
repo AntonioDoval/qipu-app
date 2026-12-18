@@ -22,6 +22,9 @@ export function UploadDialog(props: {
   onDraftChange: (key: string, draft: NonNullable<Upload['draft']>) => void;
   onLookup: (key: string) => void;
   onSave: (key: string) => void;
+  /** Cancel: the PDFs just added and not saved are removed. */
+  onCancel: () => void;
+  /** ×: keep them, to finish later. */
   onClose: () => void;
   duplicateActions: DuplicateActions;
 }) {
@@ -87,8 +90,8 @@ export function UploadDialog(props: {
       footer={
         <div className="flex w-full flex-wrap items-center justify-end gap-2">
           <p className="mr-auto max-w-[460px] text-[12px] text-stone">{t('unsavedNote')}</p>
-          <button type="button" onClick={props.onClose} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
-            {tCommon('close')}
+          <button type="button" onClick={props.onCancel} title={t('cancelHint')} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
+            {tCommon('cancel')}
           </button>
           {entry && entry.status !== 'duplicate' && entry.status !== 'restored' && (
             <button

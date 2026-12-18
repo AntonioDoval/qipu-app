@@ -488,7 +488,7 @@
     "saveNext": "Save and next",
     "saveLast": "Save",
     "waitForFile": "Wait until the file has finished uploading and reading.",
-    "unsavedNote": "Anything you don’t save stays in the library under its file name; you can complete it later with ⋯ → Edit details.",
+    "unsavedNote": "Cancel removes the PDFs you just added and haven’t saved (their files go to your Drive’s trash). To keep them and finish later, close with ×.",
     "review": "Review details",
     "pending": "{count, plural, one {# to review} other {# to review}}",
     "duplicateInLibrary": "This PDF is already in your library: “{title}”",
@@ -506,7 +506,9 @@
     "batchDone": "{count, plural, one {# PDF read} other {# PDFs read}}",
     "batchFailed": "{count, plural, one {# could not be read} other {# could not be read}}: select them in the library and use “Process”.",
     "attachHasFile": "This reference already has a PDF.",
-    "attached": "PDF attached to “{title}”."
+    "attached": "PDF attached to “{title}”.",
+    "cancelled": "{count, plural, one {The PDF you just added was removed.} other {The # PDFs you just added were removed.}}",
+    "cancelHint": "Remove the PDFs you just added and haven’t saved"
   },
   "form": {
     "kind": "What is it",

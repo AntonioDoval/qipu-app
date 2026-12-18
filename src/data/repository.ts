@@ -152,6 +152,11 @@ export interface QipuData {
    */
   emptyTrash(onProgress?: (done: number, total: number) => void): Promise<{ removed: number; filesLeft: number }>;
   /**
+   * Undo an upload, only when the user asks (Cancel in the upload dialog): these items leave Qipu for
+   * good, as when emptying the trash, and their files in the Qipu folder go to Drive's own trash.
+   */
+  discardItems(ids: string[]): Promise<{ removed: number; filesLeft: number }>;
+  /**
    * Start over (for testing, while Qipu holds no real data): deletes every project and tag and moves
    * every item to the trash (nothing is deleted for good; files in Drive are not touched).
    */

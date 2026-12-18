@@ -488,7 +488,7 @@
     "saveNext": "Guardar y seguir",
     "saveLast": "Guardar",
     "waitForFile": "Esperá a que termine de subir y leer el archivo.",
-    "unsavedNote": "Lo que no guardes queda en la biblioteca con el nombre del archivo; podés completarlo después con ⋯ → Editar datos.",
+    "unsavedNote": "Cancelar quita los PDF que acabás de agregar y no guardaste (sus archivos van a la papelera de tu Drive). Para conservarlos y terminarlos después, cerrá con ×.",
     "review": "Revisar datos",
     "pending": "{count, plural, one {# por revisar} other {# por revisar}}",
     "duplicateInLibrary": "Este PDF ya está en tu biblioteca: «{title}»",
@@ -506,7 +506,9 @@
     "batchDone": "{count, plural, one {# PDF leído} other {# PDFs leídos}}",
     "batchFailed": "{count, plural, one {# no se pudo leer} other {# no se pudieron leer}}: elegilos en la biblioteca y tocá «Procesar».",
     "attachHasFile": "Esta referencia ya tiene un PDF.",
-    "attached": "PDF adjuntado a «{title}»."
+    "attached": "PDF adjuntado a «{title}».",
+    "cancelled": "{count, plural, one {Se quitó el PDF que acabás de agregar.} other {Se quitaron los # PDF que acabás de agregar.}}",
+    "cancelHint": "Quitar los PDF que acabás de agregar y no guardaste"
   },
   "form": {
     "kind": "Qué es",

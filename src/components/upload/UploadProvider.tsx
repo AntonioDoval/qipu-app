@@ -147,6 +147,8 @@ const READ_AT_ONCE = 3;
 
 const UploadContext = createContext<UploadApi | null>(null);
 const isPdf = (f: Incoming) => f.from === 'doc' || (f.from === 'device' && f.file.type === 'application/pdf') || /\.pdf$/i.test(f.name);
+/** A row still to check and save in the upload dialog (not failed, not a duplicate left out). */
+const toCheck = (u: Upload) => u.status !== 'error' && u.status !== 'drive' && u.status !== 'duplicate' && u.status !== 'restored' && u.status !== 'notPdf';
 const titleFromFile = (name: string) => name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || name;
 
 export function UploadProvider({ children }: { children: React.ReactNode }) {
@@ -187,6 +189,17 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   // What each row was started with, to add it anyway after a duplicate warning.
   const jobsRef = useRef(new Map<string, { file: Incoming; kind: UploadKind }>());
+  // Rows cancelled in the upload dialog while still uploading or reading: removed once they get there.
+  const cancelledRef = useRef(new Set<string>());
+  /** Remove these just-uploaded items for good (Cancel in the upload dialog); their files go to Drive's trash. */
+  const discard = useCallback(
+    async (ids: string[]) => {
+      if (!ids.length) return;
+      await getData().discardItems(ids);
+      lib.dropItems(ids); // after: the Trash count is read again then, and must not see them
+    },
+    [lib],
+  );
   const textFolderName = tStorage('textFolder');
 
   useEffect(() => {
@@ -303,7 +316,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
       // One at a time: keeps the connection steady for large books.
       for (const { file: incoming, key } of jobs) {
-        if (!isPdf(incoming)) continue;
+        if (!isPdf(incoming) || cancelledRef.current.has(key)) continue;
         let md5: string | null = null;
         if (!force && incoming.from === 'doc') {
           // A Doc's PDF is made anew each time, so it is recognised by the Doc it came from.
@@ -353,7 +366,16 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           if (md5) known.set(md5, item.id); // the same file twice in one batch
           lib.upsertItem(item);
           patch(key, (u) => ({ progress: 1, item, itemId: item.id, draft: u.draft ?? draftFromItem(item) }));
+          if (cancelledRef.current.has(key)) {
+            await discard([item.id]).catch(() => undefined);
+            continue;
+          }
           const processed = await processInto(key, item, file);
+          if (cancelledRef.current.has(key)) {
+            // Cancelled while it was being read: remove it now that nothing more is written for it.
+            await discard([item.id]).catch(() => undefined);
+            continue;
+          }
           // Only Bibliography is looked up online; the current choice in the form decides.
           const current = queueRef.current.find((u) => u.key === key);
           const wantsLookup = (current?.draft?.kind ?? kind) === 'bibliography';
@@ -366,7 +388,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [lib, patch, processInto, lookupFor],
+    [lib, patch, processInto, lookupFor, discard],
   );
 
   /** After a duplicate warning: add this file anyway. */
@@ -536,11 +558,14 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         lib.upsertItem(item);
         patch(key, { saving: false, saved: true, item, dirty: false });
         if (renameFailed) toast(tDetails('renameFailed'));
-        // Move on to the next file still to review.
+        // Move on to the next file still to review; after the last one, the dialog closes.
         setReview((r) => {
           if (!r) return r;
-          const next = r.keys.find((k) => k !== key && !queueRef.current.find((u) => u.key === k)?.saved);
-          return { ...r, selected: next ?? r.selected };
+          const next = r.keys.find((k) => {
+            const u = queueRef.current.find((q) => q.key === k);
+            return k !== key && !!u && !u.saved && toCheck(u);
+          });
+          return next ? { ...r, selected: next } : null;
         });
       } catch (e) {
         patch(key, { saving: false, saveError: e instanceof Error ? e.message : String(e) });
@@ -548,6 +573,31 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     },
     [lib, patch, toast, tDetails],
   );
+
+  /**
+   * Cancel in the upload dialog: the PDFs of this batch not saved yet are removed, item and files
+   * (they go to Drive's trash). Ones still uploading or being read are removed as soon as they arrive.
+   */
+  const cancelReview = useCallback(async () => {
+    const r = review;
+    if (!r) return;
+    const entries = r.keys.map((k) => queueRef.current.find((u) => u.key === k)).filter((u): u is Upload => !!u && !u.saved);
+    const now: string[] = [];
+    for (const u of entries) {
+      if (u.status === 'done' && u.item) now.push(u.item.id);
+      else if (u.status === 'waiting' || u.status === 'uploading' || u.status === 'processing') cancelledRef.current.add(u.key);
+    }
+    const gone = new Set(entries.map((u) => u.key));
+    setQueue((q) => q.filter((u) => !gone.has(u.key)));
+    setReview(null);
+    try {
+      await discard(now);
+      if (entries.length) toast(t('cancelled', { count: entries.length }));
+    } catch (e) {
+      await lib.reload();
+      toast(e instanceof DriveNotConnectedError ? t('driveNotConnected') : e instanceof Error ? e.message : String(e));
+    }
+  }, [review, discard, lib, toast, t]);
 
   const process = useCallback(
     async (item: Item) => {
@@ -747,7 +797,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   );
 
   const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
-  const toReview = reviewEntries.filter((u) => !u.saved && u.status !== 'error' && u.status !== 'drive' && u.status !== 'duplicate' && u.status !== 'restored').length;
+  const toReview = reviewEntries.filter((u) => !u.saved && toCheck(u)).length;
   const duplicateActions = { onOpen: openDuplicate, onRestore: (key: string) => void restoreDuplicate(key), onAddAnyway: addAnyway };
   const dialogOpen = !!review?.open;
   const active = queue.length > 0 && !dialogOpen;
@@ -882,6 +932,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           onDraftChange={changeDraft}
           onLookup={(key) => void lookupAgain(key)}
           onSave={(key) => void saveEntry(key)}
+          onCancel={() => void cancelReview()}
           duplicateActions={duplicateActions}
           onClose={() => setReview((r) => (r && r.kind ? { ...r, open: false } : null))}
         />

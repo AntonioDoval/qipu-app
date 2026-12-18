@@ -45,3 +45,20 @@ describe('attachStoredPdf', () => {
     expect((await data.listLabelledFiles()).find((f) => f.fileId === drive.fileId)?.itemId).toBe(item.id);
   });
 });
+
+describe('discardItems', () => {
+  it('removes just these items and their files, leaving the rest', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.createStorageFolder('Qipu', null);
+    const drive = await data.storeFile(new Blob(['%PDF']), 'a.pdf');
+    const a = await data.createItem({ kind: 'bibliography', type: 'book', title: 'A', contentSource: 'drive_pdf', drive });
+    await data.labelStoredFile(drive.fileId, 'pdf', a.id);
+    const b = await data.createItem({ kind: 'bibliography', type: 'book', title: 'B' });
+    const other = await data.createItem({ kind: 'bibliography', type: 'book', title: 'Already in the trash' });
+    await data.trashItems([other.id]);
+    expect(await data.discardItems([a.id])).toEqual({ removed: 1, filesLeft: 0 });
+    expect((await data.listItems()).map((i) => i.id)).toEqual([b.id]);
+    expect((await data.listItems({ trash: true })).map((i) => i.id)).toEqual([other.id]);
+    expect(await data.listLabelledFiles()).toEqual([]);
+  });
+});

@@ -201,6 +201,7 @@ The details of a new or existing item are always checked and edited on **the sam
 
 ### Upload dialog
 - **Multiple files:** file list on the left, form for the selected file on the right. **Every file is set up individually.** Each shows complete / missing info and can be saved on its own. Optional "Copy settings from previous file" (it pre-fills only; nothing applies to all files at once).
+- **Footer: Cancel · Save** (decided 2026-12-18 by the user). **Save** saves the file shown (*Save and next* while others are still to check) and, after the last one, **closes the dialog**. **Cancel** undoes the upload: the PDFs of this batch not saved yet are removed for good (item, page text, annotations) and their files in the Qipu folder go to Drive's own trash (recoverable there 30 days); ones still uploading or being read are removed as soon as they arrive; already saved ones stay. A message says how many were removed. The **×** (or Escape) keeps them, to finish later from the uploads panel's *Review*. Data layer: `discardItems(ids)` (both backends; shares the empty-trash code).
 - **Per file:** Bibliography or Source · project(s) · tags.
 - **Bibliography:** details **detected automatically** (§5), shown for checking.
 - **Source:**

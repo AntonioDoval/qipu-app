@@ -440,29 +440,13 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       annotationTags = [];
       return counts;
     },
+    async discardItems(ids) {
+      if (!ids.length) return { removed: 0, filesLeft: 0 };
+      await api.trashItems(ids);
+      return purge(new Set(ids));
+    },
     async emptyTrash(onProgress) {
-      const gone = new Set(items.filter((i) => i.deletedAt).map((i) => i.id));
-      if (!gone.size) return { removed: 0, filesLeft: 0 };
-      const inUse = new Set(items.filter((i) => !gone.has(i.id)).flatMap(storedFileIds));
-      const todo = items.filter((i) => gone.has(i.id)).flatMap(storedFileIds).filter((id) => !inUse.has(id));
-      onProgress?.(0, todo.length);
-      for (const [n, fileId] of todo.entries()) {
-        onProgress?.(n + 1, todo.length);
-        files.delete(fileId);
-        labels.delete(fileId);
-        trashFolder.delete(fileId);
-      }
-      for (const [fileId, copy] of noteFiles) if (gone.has(copy.itemId)) noteFiles.delete(fileId);
-      const goneAnnotations = new Set(annotations.filter((a) => gone.has(a.itemId)).map((a) => a.id));
-      items = items.filter((i) => !gone.has(i.id));
-      itemTags = itemTags.filter((x) => !gone.has(x.itemId));
-      itemProjects = itemProjects.filter((x) => !gone.has(x.itemId));
-      links = links.filter((x) => !gone.has(x.fromItemId) && !gone.has(x.toItemId));
-      annotations = annotations.filter((a) => !goneAnnotations.has(a.id));
-      annotationTags = annotationTags.filter((x) => !goneAnnotations.has(x.annotationId));
-      noteAnnotations = noteAnnotations.filter((x) => !gone.has(x.itemId) && !goneAnnotations.has(x.annotationId));
-      for (const id of gone) pages.delete(id);
-      return { removed: gone.size, filesLeft: 0 };
+      return purge(null, onProgress);
     },
 
     async saveNote(id, content, expectedRevision) {
@@ -708,6 +692,32 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       feedback = feedback.filter((f) => f.id !== id);
     },
   };
+
+  /** Items in the trash (all, or only `only`) leave Qipu for good, with their files. */
+  async function purge(only: Set<string> | null, onProgress?: (done: number, total: number) => void) {
+    const gone = new Set(items.filter((i) => i.deletedAt && (!only || only.has(i.id))).map((i) => i.id));
+    if (!gone.size) return { removed: 0, filesLeft: 0 };
+    const inUse = new Set(items.filter((i) => !gone.has(i.id)).flatMap(storedFileIds));
+    const todo = items.filter((i) => gone.has(i.id)).flatMap(storedFileIds).filter((id) => !inUse.has(id));
+    onProgress?.(0, todo.length);
+    for (const [n, fileId] of todo.entries()) {
+      onProgress?.(n + 1, todo.length);
+      files.delete(fileId);
+      labels.delete(fileId);
+      trashFolder.delete(fileId);
+    }
+    for (const [fileId, copy] of noteFiles) if (gone.has(copy.itemId)) noteFiles.delete(fileId);
+    const goneAnnotations = new Set(annotations.filter((a) => gone.has(a.itemId)).map((a) => a.id));
+    items = items.filter((i) => !gone.has(i.id));
+    itemTags = itemTags.filter((x) => !gone.has(x.itemId));
+    itemProjects = itemProjects.filter((x) => !gone.has(x.itemId));
+    links = links.filter((x) => !gone.has(x.fromItemId) && !gone.has(x.toItemId));
+    annotations = annotations.filter((a) => !goneAnnotations.has(a.id));
+    annotationTags = annotationTags.filter((x) => !goneAnnotations.has(x.annotationId));
+    noteAnnotations = noteAnnotations.filter((x) => !gone.has(x.itemId) && !goneAnnotations.has(x.annotationId));
+    for (const id of gone) pages.delete(id);
+    return { removed: gone.size, filesLeft: 0 };
+  }
 
   return api;
 }
