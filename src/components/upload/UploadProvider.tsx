@@ -80,11 +80,15 @@ export interface Upload {
 }
 
 /** A file to add: from this computer, or one the user picked in their Google Drive (copied, not downloaded). */
-export type Incoming =
+export type Incoming = (
   | { from: 'device'; file: File; name: string }
   | { from: 'drive'; id: string; name: string }
   /** A Google Doc: Drive converts it into a PDF, which is stored like one from this computer. */
-  | { from: 'doc'; id: string; name: string; title: string };
+  | { from: 'doc'; id: string; name: string; title: string }
+) & {
+  /** Dropped onto a canvas or into a note: once its details are saved, the item is shown there. */
+  onSaved?: (item: Item) => void;
+};
 /** A file picked in Drive (a PDF, or a Google Doc). */
 export interface DrivePick {
   id: string;
@@ -93,7 +97,7 @@ export interface DrivePick {
 }
 const fromPick = (d: DrivePick): Incoming =>
   d.mimeType === GOOGLE_DOC_MIME ? { from: 'doc', id: d.id, name: `${d.name.replace(/[\\/:*?"<>|]/g, '-')}.pdf`, title: d.name } : { from: 'drive', id: d.id, name: d.name };
-const fromDevice = (file: File): Incoming => ({ from: 'device', file, name: file.name });
+const fromDevice = (file: File, onSaved?: (item: Item) => void): Incoming => ({ from: 'device', file, name: file.name, ...(onSaved ? { onSaved } : {}) });
 
 interface Review {
   files: Incoming[];
@@ -106,8 +110,12 @@ interface Review {
 interface UploadApi {
   /** "+ Add → Source / Bibliography": from this computer or from Google Drive (sources: or pasted text). */
   addFiles: (kind?: UploadKind) => void;
-  /** Start adding files from this computer (chooser or drag & drop); asks the kind when not given. */
-  upload: (files: File[], kind?: UploadKind) => Promise<void>;
+  /**
+   * Start adding files from this computer (chooser or drag & drop); asks the kind when not given.
+   * `onSaved` runs for each file once its details are saved (a canvas puts its card where it was
+   * dropped, a note its citation): every item goes through the library first.
+   */
+  upload: (files: File[], kind?: UploadKind, onSaved?: (item: Item) => void) => Promise<void>;
   /** Start adding PDFs and Google Docs picked in Google Drive. */
   uploadFromDrive: (docs: DrivePick[], kind?: UploadKind) => Promise<void>;
   /** Choose or change the Qipu folder. */
@@ -480,7 +488,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     },
     [storage, refreshStorage, begin],
   );
-  const upload = useCallback((files: File[], kind?: UploadKind) => start(files.map(fromDevice), kind), [start]);
+  const upload = useCallback(
+    (files: File[], kind?: UploadKind, onSaved?: (item: Item) => void) => start(files.map((f) => fromDevice(f, onSaved)), kind),
+    [start],
+  );
   const uploadFromDrive = useCallback((docs: DrivePick[], kind?: UploadKind) => start(docs.map(fromPick), kind), [start]);
 
   // Files dropped anywhere on the screen (not on a dialog's own drop area): add them, asking the kind.
@@ -557,6 +568,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         const { item, renameFailed } = await saveItemDetails(getData(), entry.item, draftToInput(entry.draft, entry.item));
         lib.upsertItem(item);
         patch(key, { saving: false, saved: true, item, dirty: false });
+        jobsRef.current.get(key)?.file.onSaved?.(item);
         if (renameFailed) toast(tDetails('renameFailed'));
         // Move on to the next file still to review; after the last one, the dialog closes.
         setReview((r) => {

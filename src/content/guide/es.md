@@ -48,7 +48,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - **Solo para la bibliografía,** Qipu busca los datos a partir de ese DOI, ISBN o título y te muestra un formulario para revisarlos antes de guardar. Revisalos: las citas y los nombres de archivo se arman con ellos.
 - Abajo en esa ventana, **Guardar** guarda el PDF y cierra la ventana (con varios PDF, primero pasa al siguiente). Si salís antes de guardarlos todos (**Cancelar**, **×** o un clic afuera), Qipu te pregunta: **Conservar, completar después** los deja en tu biblioteca para terminarlos con ⋯ → Editar datos; **Quitarlos** los saca de tu biblioteca, y sus copias en tu carpeta de Qipu van a la papelera de tu Drive.
 - **Una referencia sin PDF:** en **+ Agregar → Bibliografía**, escribí o pegá un **DOI, ISBN o enlace** en la caja que está bajo *O agregá una referencia sin PDF*. Una etiqueta chiquita dice qué reconoció Qipu (DOI, ISBN, ISSN, Enlace…). Apretá **Enter**: Qipu busca los datos y abre el formulario de siempre, ya completo, para revisarlo y guardarlo. A los catálogos públicos solo se manda el DOI o el ISBN.
-  - El enlace a la página de un artículo suele tener su DOI, y Qipu lo usa. Para cualquier otra página web, el formulario se abre con el enlace puesto y completás el resto (leer páginas web llegará con la extensión del navegador).
+  - El enlace a la página de un artículo suele tener su DOI, y Qipu lo usa. Para cualquier otra página web, el formulario se abre con el enlace puesto y completás el resto (leer páginas web llegará con la extensión del navegador). Si la página ya está en tu biblioteca, Qipu te avisa, aunque el enlace esté escrito un poco distinto (con o sin `www.` o `https`, una `/` al final, o agregados de seguimiento como `?utm_source=…`).
   - Un **ISSN** identifica una revista, no un artículo ni un libro: escribí el DOI del artículo o el ISBN del libro.
   - Si no se encuentra nada (o no tenés conexión), el formulario conserva lo que escribiste; completá el resto a mano.
   - Si la referencia **ya está en tu biblioteca**, Qipu te avisa y te ofrece abrirla o agregarla igual.
@@ -79,6 +79,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - Una nota es **Markdown** que se lee como texto con formato: los símbolos se esconden salvo en la línea que estás escribiendo.
 - **Listas:** empezá una línea con `- ` o `1. ` (o usá los botones). Un ítem largo que ocupa varias líneas queda alineado bajo su propio texto, también en los niveles anidados; el Markdown no cambia.
 - Escribí `#` para agregar una **etiqueta** (`#andes/ayni`) y `[[` para **enlazar** otra nota. Si renombrás una nota, se actualizan todos los enlaces a ella.
+- **Soltá un PDF en una nota** y primero se agrega a tu biblioteca, con el formulario de datos de siempre; cuando lo guardás, su cita (`[@clave]`) aparece donde lo soltaste. Una nota nunca guarda una copia de un archivo: todo vive en tu biblioteca.
 - **Hacer una nota con resaltados:** marcalos en la pestaña *Anotaciones* y elegí **Nota**, o hacé clic en uno y elegí *Hacer nota*: cada cita llega con su referencia, enlazada a su lugar en el texto.
 - **Exportá** una nota a **Word** o **Google Docs** (con citas y lista de referencias), o descargá su Markdown.
 
@@ -113,9 +114,10 @@ Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unid
 - En el archivo `.canvas`, una tarjeta de resaltado guarda la cita y su referencia (`[@clave, p. 12]`), y una tarjeta de referencia apunta a su archivo `@clave.md`, así Obsidian también las muestra.
 - Las tarjetas de referencias, fuentes y notas son breves: ícono, tipo, título, autor y año, con un tinte del color de su clase. Mantienen su tamaño y su color. Las tarjetas de resaltado muestran la cita entera; si es larga, muestran el comienzo y **Mostrar todo**.
 - **Grupos:** elegí algunas tarjetas (**Mayúscula** + clic suma una más, o Mayúscula + arrastrar un recuadro alrededor) y hacé clic en **Grupo**: aparece un marco alrededor; escribí su nombre. Al arrastrar el grupo se mueven las tarjetas que tiene adentro. Sin nada elegido, **Grupo** hace uno vacío. Borrar un grupo deja sus tarjetas.
-- **Colores:** elegí una tarjeta de texto, un texto libre, un grupo, un enlace o una flecha y hacé clic en la paleta de su barrita. Las tarjetas de resaltado mantienen el color de su resaltado.
+- **Colores:** elegí una tarjeta de texto, un texto libre, un grupo o una flecha y hacé clic en la paleta de su barrita. Las tarjetas de resaltado mantienen el color de su resaltado.
 - **Puntas de flecha:** una flecha elegida tiene un botón que pasa de un sentido a ambos sentidos y a ninguna punta.
-- **Enlaces web:** hacé clic en **Enlace** y escribí la dirección, o simplemente **pegá** una dirección en la pizarra. Hacé doble clic en una tarjeta de enlace para abrir la página en una pestaña nueva. Si pegás cualquier otro texto, se hace una tarjeta de texto.
+- **Enlaces web:** **pegá** una dirección en la pizarra y se hace una tarjeta de texto con el enlace, que abrís con un clic en una pestaña nueva (como un enlace en un Google Doc). También podés escribir un enlace en cualquier tarjeta de texto. Si esa página ya está en tu biblioteca, Qipu te avisa y te ofrece **Usar su tarjeta**, para mostrar el ítem de la biblioteca en su lugar. Si pegás cualquier otro texto, se hace una tarjeta de texto. (Las tarjetas de enlace hechas en Obsidian aparecen como tarjetas de texto con su enlace.)
+- **Soltá un archivo en la pizarra** (un PDF) y primero se agrega a tu biblioteca, con el formulario de datos de siempre; cuando lo guardás, su tarjeta aparece donde lo soltaste.
 
 ## Ordenar: etiquetas, proyectos y palabras clave
 

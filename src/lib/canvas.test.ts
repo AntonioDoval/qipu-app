@@ -12,6 +12,7 @@ import {
   insideGroup,
   isCanvas,
   itemCard,
+  linkCardText,
   newCanvasId,
   parseCanvas,
   refreshCards,
@@ -187,5 +188,11 @@ describe('item and highlight cards', () => {
       ],
     });
     expect(canvasText(data)).toBe('Feria\n\nhttps://example.org/\n\nDeuda');
+  });
+
+  it('shows a link card (from Obsidian) as a text card holding its link', () => {
+    expect(linkCardText('https://example.org/news?id=1')).toBe('<https://example.org/news?id=1>');
+    expect(linkCardText('javascript:alert(1)')).toBe('javascript:alert(1)'); // shown as words, never a link
+    expect(linkCardText(undefined)).toBe('');
   });
 });

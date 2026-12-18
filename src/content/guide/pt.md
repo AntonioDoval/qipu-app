@@ -48,7 +48,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 - **Só para a bibliografia,** o Qipu busca os detalhes a partir desse DOI, ISBN ou título e mostra um formulário para você conferi-los antes de salvar. Confira: as citações e os nomes dos arquivos são feitos com eles.
 - Embaixo nessa janela, **Salvar** salva o PDF e fecha a janela (com vários PDFs, primeiro passa para o próximo). Se você sair antes de salvar todos (**Cancelar**, **×** ou um clique fora), o Qipu pergunta: **Manter, completar depois** os deixa na sua biblioteca para terminar com ⋯ → Editar detalhes; **Remover** os tira da sua biblioteca, e as cópias na sua pasta do Qipu vão para a lixeira do seu Drive.
 - **Uma referência sem PDF:** em **+ Adicionar → Bibliografia**, digite ou cole um **DOI, ISBN ou link** na caixa abaixo de *Ou adicione uma referência sem PDF*. Uma pequena etiqueta diz o que o Qipu reconheceu (DOI, ISBN, ISSN, Link…). Aperte **Enter**: o Qipu busca os detalhes e abre o formulário de sempre, já preenchido, para você conferir e salvar. Só o DOI ou o ISBN é enviado aos catálogos públicos.
-  - O link da página de um artigo costuma conter o DOI, e o Qipu o usa. Para qualquer outra página web, o formulário abre com o link preenchido e você completa o resto (ler páginas web virá com a extensão do navegador).
+  - O link da página de um artigo costuma conter o DOI, e o Qipu o usa. Para qualquer outra página web, o formulário abre com o link preenchido e você completa o resto (ler páginas web virá com a extensão do navegador). Se a página já está na sua biblioteca, o Qipu avisa, mesmo quando o link está escrito um pouco diferente (com ou sem `www.` ou `https`, uma `/` no final, ou trechos de rastreamento como `?utm_source=…`).
   - Um **ISSN** identifica uma revista, não um artigo nem um livro: digite o DOI do artigo ou o ISBN do livro.
   - Se nada for encontrado (ou você estiver sem conexão), o formulário mantém o que você digitou; complete o resto à mão.
   - Se a referência **já estiver na sua biblioteca**, o Qipu avisa e oferece abri-la ou adicioná-la mesmo assim.
@@ -79,6 +79,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 - Uma nota é **Markdown** que se lê como texto formatado: os símbolos ficam ocultos, menos na linha em que você está escrevendo.
 - **Listas:** comece uma linha com `- ` ou `1. ` (ou use os botões). Um item longo que ocupa várias linhas fica alinhado sob o próprio texto, também nos níveis aninhados; o Markdown não muda.
 - Digite `#` para adicionar uma **tag** (`#andes/ayni`) e `[[` para **vincular** outra nota. Renomear uma nota atualiza todos os vínculos para ela.
+- **Solte um PDF em uma nota** e ele é adicionado primeiro à sua biblioteca, com o formulário de detalhes de sempre; quando você salva, a citação dele (`[@chave]`) aparece onde você o soltou. Uma nota nunca guarda uma cópia de um arquivo: tudo vive na sua biblioteca.
 - **Crie uma nota a partir de destaques:** marque-os na aba *Anotações* e escolha **Nota**, ou clique em um e escolha *Criar nota*: cada trecho chega com a sua citação, vinculado ao seu lugar no texto.
 - **Exporte** uma nota para **Word** ou **Google Docs** (com citações e lista de referências), ou baixe o Markdown dela.
 
@@ -113,9 +114,10 @@ Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados p
 - No arquivo `.canvas`, um cartão de destaque guarda a citação e sua referência (`[@chave, p. 12]`), e um cartão de referência aponta para o arquivo `@chave.md`, então o Obsidian também os mostra.
 - Os cartões de referências, fontes e notas são curtos: ícone, tipo, título, autor e ano, com um tom da cor do seu tipo. Mantêm seu tamanho e sua cor. Os cartões de destaque mostram a citação inteira; se for longa, mostram o começo e **Mostrar tudo**.
 - **Grupos:** escolha alguns cartões (**Shift** + clique adiciona mais um, ou Shift + arrastar uma caixa em volta deles) e clique em **Grupo**: aparece uma moldura em volta; digite o nome. Arrastar o grupo move os cartões dentro dele. Sem nada escolhido, **Grupo** cria um vazio. Excluir um grupo deixa os seus cartões.
-- **Cores:** escolha um cartão de texto, um texto livre, um grupo, um link ou uma seta e clique na paleta da sua pequena barra. Os cartões de destaque mantêm a cor do seu destaque.
+- **Cores:** escolha um cartão de texto, um texto livre, um grupo ou uma seta e clique na paleta da sua pequena barra. Os cartões de destaque mantêm a cor do seu destaque.
 - **Pontas de seta:** uma seta escolhida tem um botão que passa de um sentido para os dois sentidos e para nenhuma ponta.
-- **Links da web:** clique em **Link** e digite o endereço, ou simplesmente **cole** um endereço no quadro. Dê um duplo clique em um cartão de link para abrir a página em uma nova aba. Colar qualquer outro texto cria um cartão de texto.
+- **Links da web:** **cole** um endereço no quadro e ele vira um cartão de texto com o link, que você abre com um clique em uma nova aba (como um link em um Google Doc). Você também pode escrever um link em qualquer cartão de texto. Se essa página já está na sua biblioteca, o Qipu avisa e oferece **Usar o cartão dela**, para mostrar o item da biblioteca no lugar. Colar qualquer outro texto cria um cartão de texto. (Cartões de link feitos no Obsidian aparecem como cartões de texto com o link.)
+- **Solte um arquivo no quadro** (um PDF) e ele é adicionado primeiro à sua biblioteca, com o formulário de detalhes de sempre; quando você salva, o cartão dele aparece onde você o soltou.
 
 ## Organizar: tags, projetos e palavras-chave
 

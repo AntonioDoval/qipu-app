@@ -1,11 +1,12 @@
 'use client';
 
-// The board of a canvas (spec §7D): cards (text, free text, items, highlights, web links) joined by
+// The board of a canvas (spec §7D): cards (text, free text, items, highlights) joined by
 // arrows with an optional label, and groups (labelled frames) behind them. Double-click the board to
 // choose a new card (free text, a text card, or something from the library);
 // drag from the dot on a card's edge to another card for an arrow (or to empty space, for a new card
-// at its end). Pasting a web address makes a link card, other text a text card. Dragging a group
-// moves the cards inside it. Deleting shows Undo. Drawn with React Flow; what it shows is turned
+// at its end). Pasting makes a text card (a web address in it is a link; if the page is in the
+// library, Qipu offers its card instead). A file dropped on the board goes to the library first,
+// then its card appears where it was dropped. Dragging a group moves the cards inside it. Deleting shows Undo. Drawn with React Flow; what it shows is turned
 // back into JSON Canvas (flow.ts) whenever it changes.
 
 import '@xyflow/react/dist/base.css';
@@ -25,7 +26,9 @@ import {
   type OnNodesChange,
   type OnDelete,
 } from '@xyflow/react';
-import { FitView, GroupIcon, Link2, Plus, ZoomIn, ZoomOut } from '@/components/ui/icons';
+import { FitView, GroupIcon, Plus, ZoomIn, ZoomOut } from '@/components/ui/icons';
+import { useUploads } from '@/components/upload/UploadProvider';
+import { sameLink } from '@/lib/links';
 import { useToast } from '@/components/ui/Toaster';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import {
@@ -36,7 +39,9 @@ import {
   GROUP,
   groupAround,
   insideGroup,
-  LINK_CARD,
+  itemCard,
+  LINK_TEXT,
+  linkCardText,
   newCanvasId,
   QIPU_FREE,
   TEXT_CARD,
@@ -50,12 +55,14 @@ import { LibraryList } from './LibraryList';
 import { Arrow, ArrowMarkers } from './arrows';
 import { BoardContext, type BoardApi } from './boardContext';
 import { NewCardDialog } from './NewCardDialog';
-import { FreeTextCard, GroupCard, HighlightCard, ItemCard, LinkCard, openLink, OtherCard, TextCard, useCardMaker, type CardSource } from './cards';
+import { FreeTextCard, GroupCard, HighlightCard, ItemCard, OtherCard, TextCard, useCardMaker, type CardSource } from './cards';
+import { useCanvasFiles } from './useCanvasFiles';
+import type { Item } from '@/data';
 import { fromFlow, oppositeSide, toArrowEdge, toCardNode, toFlow, type ArrowEdge, type CardNode } from './flow';
 
 const asSide = (v: string | null | undefined): CanvasSide | undefined => (CANVAS_SIDES.includes(v as CanvasSide) ? (v as CanvasSide) : undefined);
 
-const nodeTypes = { text: TextCard, free: FreeTextCard, other: OtherCard, item: ItemCard, highlight: HighlightCard, group: GroupCard, link: LinkCard };
+const nodeTypes = { text: TextCard, free: FreeTextCard, other: OtherCard, item: ItemCard, highlight: HighlightCard, group: GroupCard, link: TextCard };
 const edgeTypes = { arrow: Arrow };
 
 /** A card's place and size as the board has them now. */
@@ -90,6 +97,8 @@ export function Board(props: {
   const tCommon = useTranslations('common');
   const { toast } = useToast();
   const lib = useLibrary();
+  const uploads = useUploads();
+  const canvasFiles = useCanvasFiles();
   const flow = useReactFlow<CardNode, ArrowEdge>();
   const [start] = useState(() => toFlow(props.initial));
   const [nodes, setNodes] = useState<CardNode[]>(start.nodes);
@@ -181,21 +190,34 @@ export function Board(props: {
     });
   };
 
+  /**
+   * Write in a card. A link card from Obsidian becomes a text card holding its link first (Qipu
+   * has no link cards); its place, size, color and arrows stay.
+   */
+  const edit = useCallback((id: string) => {
+    setNodes((ns) =>
+      ns.map((n) => {
+        if (n.id !== id || n.data.card.type !== 'link') return n;
+        const { url, ...rest } = n.data.card;
+        return { ...toCardNode({ ...rest, type: 'text', text: linkCardText(url) }), selected: n.selected };
+      }),
+    );
+    setEditing(id);
+  }, []);
+
   const api = useMemo<BoardApi>(
     () => ({
       editing,
-      startEditing: setEditing,
+      startEditing: edit,
       stopEditing: (id) => {
         setEditing((e) => (e === id ? null : e));
         // A card left empty, with no arrows, goes away (a double-click by mistake leaves nothing behind).
-        // So does a link card left without an address.
         // (Checked on the latest cards: a change made just before, such as the address, counts.)
         const joined = current.current.edges.some((e) => e.source === id || e.target === id);
         if (joined) return;
         setNodes((ns) => {
           const card = ns.find((n) => n.id === id);
-          const empty =
-            ((card?.type === 'text' || card?.type === 'free') && !(card.data.card.text ?? '').trim()) || (card?.type === 'link' && !webAddress(String(card.data.card.url ?? '')));
+          const empty = (card?.type === 'text' || card?.type === 'free') && !(card.data.card.text ?? '').trim();
           return empty ? ns.filter((n) => n.id !== id) : ns;
         });
       },
@@ -215,7 +237,7 @@ export function Board(props: {
         ),
       remove: ({ nodes: n = [], edges: e = [] }) => void flow.deleteElements({ nodes: n.map((id) => ({ id })), edges: e.map((id) => ({ id })) }),
     }),
-    [editing, flow],
+    [editing, edit, flow],
   );
 
   const wrapper = useRef<HTMLDivElement>(null);
@@ -246,21 +268,56 @@ export function Board(props: {
     addNode(card, true);
   };
 
-  /** A link card in the view (or at this place), with this address, or ready to type one. */
-  const addLink = (url = '', at?: { x: number; y: number }) => {
-    const corner = at ?? inView(LINK_CARD);
-    const card: CanvasNode = { id: newCanvasId(takenIds()), type: 'link', x: Math.round(corner.x), y: Math.round(corner.y), ...LINK_CARD, url };
-    addNode(card, !url);
-  };
+  /**
+   * A library item's card, centred on this place and chosen: a file dropped on the board, once its
+   * details are saved; or the card taking a pasted link's place (`replaces`: its arrows move to it).
+   * Made from the item itself, as the library may not show the new item yet.
+   */
+  // (The upload calls back later, so through a ref: always the latest.)
+  const placeItemRef = useRef<(item: Item, center: { x: number; y: number }, replaces?: string) => void>(() => undefined);
+  useLayoutEffect(() => {
+    placeItemRef.current = (item, center, replaces) => {
+      const id = newCanvasId(takenIds());
+      const sized = itemCard(id, item, { x: 0, y: 0 }, canvasFiles.folders, canvasFiles.untitled);
+      const card = { ...sized, x: Math.round(center.x - sized.width / 2), y: Math.round(center.y - sized.height / 2) };
+      setNodes((ns) => [...ns.filter((n) => n.id !== replaces).map((n) => (n.selected ? { ...n, selected: false } : n)), { ...toCardNode(card), selected: true }]);
+      setEdges((es) =>
+        es.map((e) => {
+          const from = e.source === replaces && e.data;
+          const to = e.target === replaces && e.data;
+          if (!e.data || (!from && !to)) return e.selected ? { ...e, selected: false } : e;
+          return toArrowEdge({ ...e.data.arrow, ...(from ? { fromNode: id } : {}), ...(to ? { toNode: id } : {}) });
+        }),
+      );
+    };
+  });
 
-  // Pasting on the board (not while writing): a web address makes a link card, other text a text card.
+  // Pasting on the board (not while writing) makes a text card. A web address in it is a link (as
+  // in a Google Doc); if that page is in the library, a message offers its card instead.
   const pasteRef = useRef<(text: string) => void>(() => undefined);
   useLayoutEffect(() => {
     pasteRef.current = (text) => {
       const url = webAddress(text);
-      if (url) return addLink(url);
-      const at = inView(TEXT_CARD);
-      addCard(at.x, at.y, text.trim());
+      if (!url) {
+        const at = inView(TEXT_CARD);
+        addCard(at.x, at.y, text.trim());
+        return;
+      }
+      const at = inView(LINK_TEXT);
+      const card: CanvasNode = { id: newCanvasId(takenIds()), type: 'text', x: Math.round(at.x), y: Math.round(at.y), ...LINK_TEXT, text: linkCardText(url) };
+      addNode(card, false);
+      const saved = lib.items.find((i) => !i.deletedAt && i.kind !== 'note' && sameLink(i.csl.URL, url));
+      if (!saved) return;
+      toast(t('linkInLibrary', { title: saved.title || url }), {
+        label: t('useLibraryCard'),
+        onClick: () => {
+          // The text card gives way to the item's card, in the same place (if it is still there).
+          const still = current.current.nodes.find((n) => n.id === card.id);
+          if (!still) return;
+          const box = boxOf(still);
+          placeItemRef.current(saved, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, card.id);
+        },
+      });
     };
   });
   useEffect(() => {
@@ -320,6 +377,19 @@ export function Board(props: {
     place(what, at);
   };
 
+  /** Files dropped on the board go to the library first (its details form); each saved one appears where it was dropped. */
+  const onFileDrop = (e: React.DragEvent) => {
+    const files = [...e.dataTransfer.files];
+    if (!files.length) return;
+    e.preventDefault(); // Qipu's drop anywhere else would add them without placing them
+    const at = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+    let n = 0;
+    void uploads.upload(files, undefined, (item) => {
+      const shift = n++ * 32;
+      placeItemRef.current(item, { x: at.x + shift, y: at.y + shift });
+    });
+  };
+
   /** Show a card: chosen alone, and in view (zoomed in up to 100 %). */
   const focus = useCallback(
     (id: string) => {
@@ -340,11 +410,10 @@ export function Board(props: {
 
   /**
    * Double-click: write in a text card or free text; open an item card's item, a highlight in its
-   * text, a link in a new tab; on a group's empty space, the new-card dialog.
+   * text; on a group's empty space, the new-card dialog. (A link in a card opens with a click on it.)
    */
   const open = (node: CardNode, event: React.MouseEvent) => {
-    if (node.type === 'text' || node.type === 'free') return setEditing(node.id);
-    if (node.type === 'link') return webAddress(String(node.data.card.url ?? '')) ? openLink(String(node.data.card.url)) : setEditing(node.id);
+    if (node.type === 'text' || node.type === 'free' || node.type === 'link') return edit(node.id);
     if (node.type === 'group') {
       return setNewCardAt(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
     }
@@ -366,9 +435,6 @@ export function Board(props: {
         <button type="button" onClick={addGroup} title={t('addGroupHint')} className={toolButton}>
           <GroupIcon size={14} /> {t('addGroup')}
         </button>
-        <button type="button" onClick={() => addLink()} title={t('addLinkHint')} className={toolButton}>
-          <Link2 size={14} /> {t('addLink')}
-        </button>
         <span aria-hidden className="mx-1 h-4 w-px bg-dust" />
         <button type="button" onClick={() => void flow.zoomOut()} title={t('zoomOut')} aria-label={t('zoomOut')} className={toolButton}>
           <ZoomOut size={15} />
@@ -385,18 +451,19 @@ export function Board(props: {
       <div
         ref={wrapper}
         className="qipu-canvas relative min-h-[420px] flex-1"
+        onDrop={onFileDrop}
         onDoubleClick={(e) => {
           if (!(e.target as Element).classList.contains('react-flow__pane')) return;
           setNewCardAt(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
         }}
         onKeyDown={(e) => {
-          // Enter on one chosen card writes in it (a group: its label; a link: its address).
+          // Enter on one chosen card writes in it (a group: its label).
           const target = e.target as Element;
           if (e.key !== 'Enter' || editing || target.closest('input, textarea, button')) return;
           const chosen = nodes.filter((n) => n.selected && (n.type === 'text' || n.type === 'free' || n.type === 'group' || n.type === 'link'));
           if (chosen.length !== 1) return;
           e.preventDefault();
-          setEditing(chosen[0].id);
+          edit(chosen[0].id);
         }}
       >
         <ArrowMarkers />

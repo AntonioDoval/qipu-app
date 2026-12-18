@@ -89,10 +89,18 @@ export const MarkdownEditor = forwardRef<
     /** Remembers which headings and lists are collapsed in this note. */
     noteId?: string;
     foldLabels: { fold: string; unfold: string; folded: string };
+    /**
+     * Files dropped into the text. They never go into the note as they are (every item lives in
+     * the library): the note sends them to the library, and `insert` later puts text (its
+     * citation) where they were dropped, following any writing done meanwhile.
+     */
+    onFiles?: (files: File[], insert: (text: string) => void) => void;
   }
 >(function MarkdownEditor(props, ref) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  /** Where files were dropped, kept in step with the text until their item is saved. */
+  const drops = useRef(new Set<{ pos: number }>());
   // Latest props for CodeMirror's callbacks (registered once).
   const latest = useRef(props);
   useEffect(() => {
@@ -127,6 +135,7 @@ export const MarkdownEditor = forwardRef<
           EditorView.contentAttributes.of({ 'aria-label': latest.current.label, spellcheck: 'true' }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) latest.current.onChange(u.state.doc.toString());
+            if (u.docChanged) for (const d of drops.current) d.pos = u.changes.mapPos(d.pos);
             if (u.docChanged || u.selectionSet || u.focusChanged) {
               const trigger = u.view.hasFocus ? findTrigger(u.state) : null;
               const at = trigger ? u.view.coordsAtPos(trigger.from) : null;
@@ -134,6 +143,28 @@ export const MarkdownEditor = forwardRef<
             }
           }),
           EditorView.domEventHandlers({
+            // CodeMirror would paste a dropped file's text into the note (and drop a PDF silently).
+            // Instead it goes to the library, like a file dropped anywhere else in Qipu.
+            drop: (e, v) => {
+              const files = [...(e.dataTransfer?.files ?? [])];
+              if (!files.length) return false;
+              e.preventDefault();
+              const onFiles = latest.current.onFiles;
+              if (!onFiles) return true;
+              const drop = { pos: v.posAtCoords({ x: e.clientX, y: e.clientY }, false) };
+              drops.current.add(drop);
+              onFiles(files, (text) => {
+                const ed = view.current;
+                if (!ed) return;
+                const pos = Math.min(drop.pos, ed.state.doc.length);
+                const before = pos > 0 ? ed.state.sliceDoc(pos - 1, pos) : '';
+                const after = ed.state.sliceDoc(pos, pos + 1);
+                const insert = `${before && !/\s/.test(before) ? ' ' : ''}${text}${after && !/[\s.,;:)\]]/.test(after) ? ' ' : ''}`;
+                ed.dispatch({ changes: { from: pos, insert } });
+                drop.pos = pos + insert.length; // a second file dropped together follows the first
+              });
+              return true;
+            },
             mousedown: (e, v) => {
               const cite = (e.target as HTMLElement | null)?.closest?.('.cm-cite') as HTMLElement | null;
               if (cite && e.button === 0) {

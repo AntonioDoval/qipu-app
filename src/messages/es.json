@@ -1350,15 +1350,9 @@
     "highlightGone": "Resaltado borrado",
     "addGroup": "Grupo",
     "addGroupHint": "Poné las tarjetas elegidas en un grupo (un marco con nombre), o agregá uno vacío",
-    "addLink": "Enlace",
-    "addLinkHint": "Agregá una tarjeta para una dirección web (o pegala en el tablero)",
     "groupPlaceholder": "Nombre del grupo",
     "groupHint": "Al arrastrar el grupo se mueven las tarjetas que tiene adentro. Doble clic en su espacio para una tarjeta nueva ahí.",
     "rename": "Cambiar nombre",
-    "linkPlaceholder": "Dirección web (https://…)",
-    "editLink": "Cambiar dirección",
-    "openLink": "Abrir en una pestaña nueva",
-    "openLinkHint": "Doble clic para abrir en una pestaña nueva",
     "color": "Color",
     "noColor": "Sin color",
     "color1": "Rojo",
@@ -1382,7 +1376,9 @@
     "showAll": "Mostrar todo",
     "showLess": "Mostrar menos",
     "searchPlaceholder": "Buscar en esta pizarra",
-    "searchHint": "Escribí al menos dos letras. Hacé clic en un resultado (o Enter / Mayúscula+Enter) para ver su tarjeta."
+    "searchHint": "Escribí al menos dos letras. Hacé clic en un resultado (o Enter / Mayúscula+Enter) para ver su tarjeta.",
+    "linkInLibrary": "Esta página ya está en tu biblioteca: «{title}»",
+    "useLibraryCard": "Usar su tarjeta"
   },
   "filters": {
     "withTag": "Con la etiqueta",

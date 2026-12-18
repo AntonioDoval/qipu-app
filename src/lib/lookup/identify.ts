@@ -3,6 +3,7 @@
 // here goes online.
 
 import { validIsbn10, validIsbn13 } from '@/lib/pdf/identifiers';
+import { sameLink } from '@/lib/links';
 
 export type Identified =
   | { kind: 'empty' }
@@ -121,9 +122,7 @@ export function keysOf(id: Identified): { doi?: string; isbn?: string; url?: str
   return {};
 }
 
-const normUrl = (u: string) => u.trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/[/#?]+$/, '').toLowerCase();
-
-/** A reference already in the library with this DOI, ISBN (10 or 13) or, for a plain link, this URL. */
+/** A reference already in the library with this DOI, ISBN (10 or 13) or, for a plain link, the same page (`sameLink`). */
 export function findSameReference<T extends { kind: string; csl: { DOI?: string; ISBN?: string; URL?: string } }>(
   items: T[],
   id: Identified,
@@ -133,7 +132,7 @@ export function findSameReference<T extends { kind: string; csl: { DOI?: string;
     if (it.kind !== 'bibliography') return false;
     if (doi && it.csl.DOI && (cleanDoi(it.csl.DOI) ?? it.csl.DOI).toLowerCase() === doi.toLowerCase()) return true;
     if (isbn && it.csl.ISBN && it.csl.ISBN.split(/[,;]|\s{2,}/).some((x) => x.trim() && isbn13(x) === isbn13(isbn))) return true;
-    if (url && !doi && !isbn && it.csl.URL && normUrl(it.csl.URL) === normUrl(url)) return true;
+    if (url && !doi && !isbn && sameLink(it.csl.URL, url)) return true;
     return false;
   });
 }

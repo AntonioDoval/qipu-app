@@ -21,6 +21,7 @@ import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useTagColor } from '@/components/tags/TagBadge';
 import { useToast } from '@/components/ui/Toaster';
+import { useUploads } from '@/components/upload/UploadProvider';
 import { ConflictError, getData, type Item } from '@/data';
 import { readableOn } from '@/lib/color';
 import { foldText, timeAgo } from '@/lib/format';
@@ -47,6 +48,7 @@ export function NoteEditor({ id }: { id: string }) {
   const ui = useLibraryUI();
   const router = useRouter();
   const { toast } = useToast();
+  const uploads = useUploads();
   const tagColor = useTagColor();
   const { palette } = usePalette();
   const citations = useCitations();
@@ -581,6 +583,9 @@ export function NoteEditor({ id }: { id: string }) {
               label={t('bodyLabel')}
               noteId={id}
               foldLabels={{ fold: t('fold'), unfold: t('unfold'), folded: t('folded') }}
+              // A file dropped into the note goes to the library first (its details form); once
+              // saved, its citation goes where it was dropped.
+              onFiles={(files, insert) => void uploads.upload(files, undefined, (item) => item.citekey && insert(`[@${item.citekey}]`))}
             />
           </div>
         </div>

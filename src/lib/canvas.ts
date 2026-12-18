@@ -10,8 +10,9 @@
 // - a highlight card is a "text" card holding the quote and its citation ("> … [@mayer2002, p. 12]"),
 //   colored like the highlight; `qipu-annotation` keeps which highlight it is. Qipu shows the
 //   highlight as it is now, and writes it again into the card whenever the canvas is saved.
-// Cards and arrows of other kinds (link, group; from a later step or another app) are kept as they
-// are, never dropped.
+// Cards and arrows of other kinds (group; a link card or file card from another app) are kept as
+// they are, never dropped. A link card from Obsidian is shown as a text card with its link, and
+// becomes one if written in.
 
 import type { Annotation, Item } from '@/data/types';
 import { CANVAS_COLORS } from './tokens';
@@ -67,7 +68,8 @@ export const ITEM_CARD = { width: 260, height: 76 } as const;
 export const HIGHLIGHT_CARD = { width: 300, height: 150 } as const;
 /** Free text: words on the board, without a card around them. */
 export const FREE_TEXT = { width: 240, height: 60 } as const;
-export const LINK_CARD = { width: 280, height: 72 } as const;
+/** A text card made by pasting a web address: one line. */
+export const LINK_TEXT = { width: 280, height: 56 } as const;
 export const GROUP = { width: 480, height: 320, padding: 32, labelRoom: 28 } as const;
 
 /** A card's or arrow's color as shown: a preset ("1"–"6") or a hex color; null without one. */
@@ -78,7 +80,7 @@ export function canvasColor(color: unknown): string | null {
 }
 export const CANVAS_COLOR_KEYS = Object.keys(CANVAS_COLORS) as (keyof typeof CANVAS_COLORS)[];
 
-/** A web address a link card can hold (http or https only). */
+/** A web address that pasting turns into a link, and that opens (http or https only). */
 export function webAddress(text: string): string | null {
   const t = text.trim();
   if (!/^https?:\/\/\S+$/i.test(t)) return null;
@@ -87,6 +89,16 @@ export function webAddress(text: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * A web address as a text card's Markdown: a link, shown clickable (`<https://…>`, which Obsidian,
+ * Pandoc and any Markdown reader show as a link). Also how a JSON Canvas link card (from Obsidian)
+ * is shown: there are no link cards in Qipu (decided 2026-12-18), only text cards with links.
+ */
+export function linkCardText(url: unknown): string {
+  const safe = typeof url === 'string' ? webAddress(url) : null;
+  return safe ? `<${safe}>` : typeof url === 'string' ? url : '';
 }
 
 /** A group around these cards (with room for its label above them), or null for none. */

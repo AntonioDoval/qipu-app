@@ -60,6 +60,8 @@ describe('findSameReference', () => {
     expect(findSameReference(items, identify('https://doi.org/10.1086/318444'))?.id).toBe('a');
     expect(findSameReference(items, identify('0-306-40615-2'))?.id).toBe('b');
     expect(findSameReference(items, identify('http://example.org/page'))?.id).toBe('d');
+    expect(findSameReference(items, identify('https://example.org/page?utm_source=newsletter&fbclid=x'))?.id).toBe('d');
+    expect(findSameReference(items, identify('https://example.org/other'))).toBeUndefined();
     expect(findSameReference(items, identify('10.5555/SOURCE'))).toBeUndefined();
     expect(findSameReference(items, identify('0094-0496'))).toBeUndefined();
   });

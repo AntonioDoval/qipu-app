@@ -1350,15 +1350,9 @@
     "highlightGone": "Highlight deleted",
     "addGroup": "Group",
     "addGroupHint": "Put the chosen cards in a group (a labelled frame), or add an empty one",
-    "addLink": "Link",
-    "addLinkHint": "Add a card for a web address (or paste one on the board)",
     "groupPlaceholder": "Group name",
     "groupHint": "Dragging the group moves the cards inside it. Double-click its space for a new card there.",
     "rename": "Rename",
-    "linkPlaceholder": "Web address (https://…)",
-    "editLink": "Change address",
-    "openLink": "Open in a new tab",
-    "openLinkHint": "Double-click to open in a new tab",
     "color": "Color",
     "noColor": "No color",
     "color1": "Red",
@@ -1382,7 +1376,9 @@
     "showAll": "Show all",
     "showLess": "Show less",
     "searchPlaceholder": "Search this canvas",
-    "searchHint": "Type at least two letters. Click a result (or Enter / Shift+Enter) to show its card."
+    "searchHint": "Type at least two letters. Click a result (or Enter / Shift+Enter) to show its card.",
+    "linkInLibrary": "This page is already in your library: “{title}”",
+    "useLibraryCard": "Use its card"
   },
   "filters": {
     "withTag": "With the tag",

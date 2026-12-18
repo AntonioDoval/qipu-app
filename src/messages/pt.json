@@ -1350,15 +1350,9 @@
     "highlightGone": "Destaque excluído",
     "addGroup": "Grupo",
     "addGroupHint": "Ponha os cartões escolhidos em um grupo (uma moldura com nome), ou adicione um vazio",
-    "addLink": "Link",
-    "addLinkHint": "Adicione um cartão para um endereço da web (ou cole um no quadro)",
     "groupPlaceholder": "Nome do grupo",
     "groupHint": "Arrastar o grupo move os cartões dentro dele. Duplo clique no seu espaço para um novo cartão ali.",
     "rename": "Renomear",
-    "linkPlaceholder": "Endereço da web (https://…)",
-    "editLink": "Mudar endereço",
-    "openLink": "Abrir em uma nova aba",
-    "openLinkHint": "Duplo clique para abrir em uma nova aba",
     "color": "Cor",
     "noColor": "Sem cor",
     "color1": "Vermelho",
@@ -1382,7 +1376,9 @@
     "showAll": "Mostrar tudo",
     "showLess": "Mostrar menos",
     "searchPlaceholder": "Buscar neste quadro",
-    "searchHint": "Digite pelo menos duas letras. Clique em um resultado (ou Enter / Shift+Enter) para ver seu cartão."
+    "searchHint": "Digite pelo menos duas letras. Clique em um resultado (ou Enter / Shift+Enter) para ver seu cartão.",
+    "linkInLibrary": "Esta página já está na sua biblioteca: “{title}”",
+    "useLibraryCard": "Usar o cartão dela"
   },
   "filters": {
     "withTag": "Com a tag",

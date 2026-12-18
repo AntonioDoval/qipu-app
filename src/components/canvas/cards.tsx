@@ -1,11 +1,12 @@
 'use client';
 
 // The cards of a canvas (spec §7D):
-// - text: Markdown written on the board, in a card or as free text (no card around it);
+// - text: Markdown written on the board, in a card or as free text (no card around it); a web
+//   address is a link in a text card (a JSON Canvas link card from Obsidian is shown as one, and
+//   becomes a text card when written in);
 // - item: a reference, source or note from the library (icon, type, title, author and year, in its kind's color);
 // - highlight: a highlight as it is now (its color, whole quote and place);
 // - group: a labelled frame; dragging it moves the cards inside it (Board.tsx);
-// - link: a web address, opened in a new tab;
 // - other: any other kind (from Obsidian), kept and shown as a frame.
 // Item and highlight cards are placed from the new-card dialog (double-click on the board).
 
@@ -14,12 +15,12 @@ import { useTranslations } from 'next-intl';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { MarkdownPage } from '@/components/textReader/MarkdownPage';
-import { Link2, OpenExternalIcon, Pencil, X } from '@/components/ui/icons';
+import { Pencil, X } from '@/components/ui/icons';
 import { usePalette } from '@/components/reader/usePalette';
 import type { NodeProps } from '@xyflow/react';
 import type { Annotation, Item } from '@/data';
 import { authorsShort } from '@/lib/format';
-import { canvasColor, cardAnnotationId, cardItemId, highlightCard, itemCard, QIPU_EXPANDED, webAddress, type CanvasNode } from '@/lib/canvas';
+import { canvasColor, cardAnnotationId, cardItemId, highlightCard, itemCard, linkCardText, QIPU_EXPANDED, type CanvasNode } from '@/lib/canvas';
 import { useTypeLabel } from '@/components/library/labels';
 import { useBoard } from './boardContext';
 import type { CardNode } from './flow';
@@ -80,7 +81,8 @@ export function TextCard({ id, data, selected }: NodeProps<CardNode>) {
   const t = useTranslations('canvas');
   const board = useBoard();
   const editing = board.editing === id;
-  const text = data.card.text ?? '';
+  // A link card from Obsidian shows as a text card holding its link.
+  const text = data.card.type === 'link' ? linkCardText(data.card.url) : (data.card.text ?? '');
   return (
     <>
       <CardFrame
@@ -334,71 +336,6 @@ export function GroupCard({ id, data, selected }: NodeProps<CardNode>) {
         </div>
       </div>
     </>
-  );
-}
-
-// ── Links ────────────────────────────────────────────────────────────────────
-
-/** A web address: its site and address; double-click (or its button) opens it in a new tab. */
-export function LinkCard({ id, data, selected }: NodeProps<CardNode>) {
-  const t = useTranslations('canvas');
-  const board = useBoard();
-  const editing = board.editing === id;
-  const url = typeof data.card.url === 'string' ? data.card.url : '';
-  const safe = webAddress(url);
-  const host = safe ? new URL(safe).hostname.replace(/^www\./, '') : url;
-  return (
-    <>
-      <CardFrame
-        selected={!!selected}
-        showToolbar={!editing}
-        toolbar={
-          <CardTools id={id} color={data.card.color}>
-            {safe && (
-              <ToolButton label={t('openLink')} onClick={() => openLink(safe)}>
-                <OpenExternalIcon size={14} />
-              </ToolButton>
-            )}
-            <ToolButton label={t('editLink')} onClick={() => board.startEditing(id)}>
-              <Pencil size={14} />
-            </ToolButton>
-          </CardTools>
-        }
-      />
-      <div className={`${cardClass(!!selected)} flex flex-col justify-center gap-0.5 px-3 py-2`} style={tinted(data.card.color)} title={safe ? t('openLinkHint') : undefined}>
-        {editing ? (
-          <LinkEditor url={url} placeholder={t('linkPlaceholder')} onUrl={(v) => board.patchCard(id, { url: v })} onDone={() => board.stopEditing(id)} />
-        ) : (
-          <>
-            <p className="flex items-center gap-1.5 text-[13.5px] font-medium">
-              <Link2 size={14} className="shrink-0 text-accent" />
-              <span className="truncate">{host || t('linkPlaceholder')}</span>
-            </p>
-            {url && <p className="truncate text-[11.5px] text-sage">{url}</p>}
-          </>
-        )}
-      </div>
-    </>
-  );
-}
-
-/** Only http and https addresses open, in a new tab that cannot reach back to Qipu. */
-export function openLink(url: string) {
-  const safe = webAddress(url);
-  if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
-}
-
-/** The address as typed; a full address (https://…) is kept as written, a bare one gets https://. */
-function LinkEditor(props: { url: string; placeholder: string; onUrl: (url: string) => void; onDone: () => void }) {
-  const [text, setText] = useState(props.url);
-  const finish = () => {
-    const typed = text.trim();
-    const url = webAddress(typed) ?? (typed && !/^[a-z]+:/i.test(typed) ? webAddress(`https://${typed}`) : null);
-    props.onUrl(url ?? '');
-    props.onDone();
-  };
-  return (
-    <InlineInput value={text} placeholder={props.placeholder} onValue={setText} onDone={finish} className="w-full text-[12.5px]" />
   );
 }
 

@@ -48,7 +48,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **For bibliography only,** Qipu looks up the details from that DOI, ISBN or title and shows you a form to check them before saving. Check them: citations and file names are built from them.
 - At the bottom of that window, **Save** saves the PDF and closes the window (with several PDFs, it goes to the next one first). If you leave before saving them all (**Cancel**, **×** or a click outside), Qipu asks: **Keep, complete later** leaves them in your library to finish with ⋯ → Edit details; **Remove them** takes them out of your library, and their copies in your Qipu folder go to your Drive's trash.
 - **A reference without a PDF:** in **+ Add → Bibliography**, type or paste a **DOI, ISBN or link** in the box under *Or add a reference without a PDF*. A small label says what Qipu recognised (DOI, ISBN, ISSN, Link…). Press **Enter**: Qipu looks up the details and opens the usual form, filled in, to check and save. Only the DOI or ISBN is sent to the public catalogues.
-  - A link to an article page usually contains its DOI, and Qipu uses it. For any other web page, the form opens with the link filled in and you complete the rest (reading web pages will come with the browser extension).
+  - A link to an article page usually contains its DOI, and Qipu uses it. For any other web page, the form opens with the link filled in and you complete the rest (reading web pages will come with the browser extension). If the page is already in your library, Qipu tells you, even when the link is written a little differently (with or without `www.` or `https`, a final `/`, or tracking bits like `?utm_source=…`).
   - An **ISSN** identifies a journal, not an article or a book: type the article's DOI or the book's ISBN instead.
   - If nothing is found (or you are offline), the form keeps what you typed; complete the rest by hand.
   - If the reference is **already in your library**, Qipu says so and offers to open it or add it anyway.
@@ -79,6 +79,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - A note is **Markdown** that reads as formatted text: the symbols hide except on the line you are writing.
 - **Lists:** start a line with `- ` or `1. ` (or use the buttons). A long item that wraps onto more lines stays lined up under its own text, nested levels too; the Markdown itself doesn't change.
 - Type `#` to add a **tag** (`#andes/ayni`) and `[[` to **link** to another note. Renaming a note updates every link to it.
+- **Drop a PDF into a note** and it is added to your library first, with the usual details form; once you save, its citation (`[@key]`) appears where you dropped it. A note never keeps a copy of a file: everything lives in your library.
 - **Make a note from highlights:** tick them in the *Annotations* tab and choose **Note**, or click one and choose *Make note*: each quote arrives with its citation, linked to its place in the text.
 - **Export** a note to **Word** or **Google Docs** (with citations and reference list), or download its Markdown.
 
@@ -113,9 +114,10 @@ A canvas is a board for thinking with space: **cards** of text joined by **arrow
 - In the `.canvas` file, a highlight card holds the quote and its citation (`[@key, p. 12]`), and a reference card points to its `@citekey.md` file, so Obsidian shows them too.
 - Cards for references, sources and notes are kept short: icon, type, title, author and year, tinted in their kind's color. They keep their size and color. Highlight cards show the whole quote; a long one shows its start and **Show all**.
 - **Groups:** choose some cards (**Shift**-click adds one more, or Shift + drag a box around them) and click **Group**: a frame goes around them; type its name. Dragging the group moves the cards inside it. With nothing chosen, **Group** makes an empty one. Deleting a group leaves its cards.
-- **Colors:** choose a text card, free text, a group, a link or an arrow and click the palette in its small toolbar. Highlight cards keep their highlight's color.
+- **Colors:** choose a text card, free text, a group or an arrow and click the palette in its small toolbar. Highlight cards keep their highlight's color.
 - **Arrowheads:** a chosen arrow has a button that goes from one way to both ways to none.
-- **Web links:** click **Link** and type the address, or simply **paste** an address on the board. Double-click a link card to open the page in a new tab. Pasting any other text makes a text card.
+- **Web links:** **paste** an address on the board and it becomes a text card with the link, which you click to open the page in a new tab (as a link in a Google Doc). You can also write a link in any text card. If that page is already in your library, Qipu says so and offers **Use its card**, to show the library item instead. Pasting any other text makes a text card. (Link cards made in Obsidian show up as text cards with their link.)
+- **Drop a file on the board** (a PDF) and it is added to your library first, with the usual details form; once you save, its card appears where you dropped it.
 
 ## Organizing: tags, projects and keywords
 
