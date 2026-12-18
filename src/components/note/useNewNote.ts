@@ -48,25 +48,33 @@ export function useNewNote() {
   );
 }
 
-/** ⌘⌥N (Ctrl+Alt+N): a new, empty note from anywhere in the app. */
-export function useNewNoteShortcut(title: string) {
+/** A new, empty note, opened in the editor (⌘⌥N, and "New note" in the Jump to box). */
+export function useNewEmptyNote(title: string) {
   const lib = useLibrary();
   const router = useRouter();
   const { toast } = useToast();
   const { upsertItem, items, track } = lib;
+  return useCallback(() => {
+    track(getData().createItem({ kind: 'note', type: 'note', title: freeTitle(title, noteTitles(items)), body: '' }))
+      .then((note) => {
+        upsertItem(note);
+        router.push(`/item/${note.id}`);
+      })
+      .catch((err: unknown) => toast(err instanceof Error ? err.message : String(err)));
+  }, [title, items, upsertItem, track, router, toast]);
+}
+
+/** ⌘⌥N (Ctrl+Alt+N): a new, empty note from anywhere in the app. */
+export function useNewNoteShortcut(title: string) {
+  const newNote = useNewEmptyNote(title);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // e.code: on a Mac, Option changes the letter itself (⌥N types "˜").
       if (!(e.metaKey || e.ctrlKey) || !e.altKey || e.shiftKey || e.code !== 'KeyN') return;
       e.preventDefault();
-      track(getData().createItem({ kind: 'note', type: 'note', title: freeTitle(title, noteTitles(items)), body: '' }))
-        .then((note) => {
-          upsertItem(note);
-          router.push(`/item/${note.id}`);
-        })
-        .catch((err: unknown) => toast(err instanceof Error ? err.message : String(err)));
+      newNote();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [title, items, upsertItem, track, router, toast]);
+  }, [newNote]);
 }

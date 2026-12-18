@@ -12,6 +12,7 @@ import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
 import { toTsQuery } from '@/lib/searchWords';
 import { docsUrl } from '@/lib/googleDocs';
+import { defaultLocale, isLocale } from '@/i18n/locales';
 import {
   copyFile,
   createFolder,
@@ -449,7 +450,7 @@ export function createSupabaseData(
         email: r.email,
         fullName: r.full_name,
         avatarUrl: r.avatar_url,
-        locale: r.locale === 'en' ? 'en' : 'es',
+        locale: isLocale(r.locale) ? r.locale : defaultLocale,
         palette: (r.palette as unknown as PaletteSlot[]) ?? [],
         sourceTypes: r.source_types ?? [],
         storage: r.drive_folder_id ? { folderId: r.drive_folder_id, folderName: r.drive_folder_name ?? 'Qipu' } : null,
@@ -858,46 +859,14 @@ export function createSupabaseData(
       return { items: items.data?.length ?? 0, projects: projects.data?.length ?? 0, tags: tags.data?.length ?? 0 };
     },
 
+    async discardItems(ids) {
+      if (!ids.length) return { removed: 0, filesLeft: 0 };
+      await api.trashItems(ids);
+      return purge(new Set(ids));
+    },
+
     async emptyTrash(onProgress) {
-      const [trashed, live] = await Promise.all([api.listItems({ trash: true }), api.listItems()]);
-      if (!trashed.length) return { removed: 0, filesLeft: 0 };
-      const ids = new Set(trashed.map((i) => i.id));
-      const inUse = new Set(live.flatMap(storedFileIds));
-      const fileIds = new Set(trashed.flatMap(storedFileIds));
-      const profile = await api.getProfile();
-      let filesLeft = 0;
-      if (profile.storage || fileIds.size) {
-        // Files first: if Drive is not connected, nothing is removed and the user can connect and retry.
-        const token = await driveToken();
-        if (profile.storage) for (const c of await listDriveCopies(token)) if (ids.has(c.itemId)) fileIds.add(c.id);
-        const todo = [...fileIds].filter((id) => !inUse.has(id));
-        let done = 0;
-        onProgress?.(0, todo.length);
-        // A few at a time: much faster than one by one, and gentle enough for Drive's limits.
-        // A file already deleted in Drive counts as done; one Drive refuses is left where it is.
-        await eachLimited(todo, 6, async (fileId) => {
-          try {
-            await trashFile(token, fileId);
-          } catch {
-            filesLeft++;
-          }
-          onProgress?.(++done, todo.length);
-        });
-      }
-      // Removing an item also removes its page text, annotations and links, so a batch can be heavy.
-      // Small batches; one that still runs out of time ("statement timeout") is split in half.
-      const remove = async (part: string[]): Promise<void> => {
-        const res = await client.from('items').delete().in('id', part).not('deleted_at', 'is', null);
-        if (res.error?.code === '57014' && part.length > 1) {
-          const half = Math.ceil(part.length / 2);
-          await remove(part.slice(0, half));
-          await remove(part.slice(half));
-          return;
-        }
-        check(res.error, 'empty the trash');
-      };
-      for (const part of chunks([...ids], 10)) await remove(part);
-      return { removed: ids.size, filesLeft };
+      return purge(null, onProgress);
     },
 
     // ── Notes ────────────────────────────────────────────────────────────────
@@ -1392,6 +1361,51 @@ export function createSupabaseData(
       check(error, 'delete the message');
     },
   };
+
+
+  /** Items in the trash (all of them, or only `only`) leave Qipu for good; their files go to Drive's trash. */
+  async function purge(only: Set<string> | null, onProgress?: (done: number, total: number) => void) {
+    const [all, live] = await Promise.all([api.listItems({ trash: true }), api.listItems()]);
+    const trashed = only ? all.filter((i) => only.has(i.id)) : all;
+    if (!trashed.length) return { removed: 0, filesLeft: 0 };
+    const ids = new Set(trashed.map((i) => i.id));
+    const inUse = new Set(live.flatMap(storedFileIds));
+    const fileIds = new Set(trashed.flatMap(storedFileIds));
+    const profile = await api.getProfile();
+    let filesLeft = 0;
+    if (profile.storage || fileIds.size) {
+      // Files first: if Drive is not connected, nothing is removed and the user can connect and retry.
+      const token = await driveToken();
+      if (profile.storage) for (const c of await listDriveCopies(token)) if (ids.has(c.itemId)) fileIds.add(c.id);
+      const todo = [...fileIds].filter((id) => !inUse.has(id));
+      let done = 0;
+      onProgress?.(0, todo.length);
+      // A few at a time: much faster than one by one, and gentle enough for Drive's limits.
+      // A file already deleted in Drive counts as done; one Drive refuses is left where it is.
+      await eachLimited(todo, 6, async (fileId) => {
+        try {
+          await trashFile(token, fileId);
+        } catch {
+          filesLeft++;
+        }
+        onProgress?.(++done, todo.length);
+      });
+    }
+    // Removing an item also removes its page text, annotations and links, so a batch can be heavy.
+    // Small batches; one that still runs out of time ("statement timeout") is split in half.
+    const remove = async (part: string[]): Promise<void> => {
+      const res = await client.from('items').delete().in('id', part).not('deleted_at', 'is', null);
+      if (res.error?.code === '57014' && part.length > 1) {
+        const half = Math.ceil(part.length / 2);
+        await remove(part.slice(0, half));
+        await remove(part.slice(half));
+        return;
+      }
+      check(res.error, 'empty the trash');
+    };
+    for (const part of chunks([...ids], 10)) await remove(part);
+    return { removed: ids.size, filesLeft };
+  }
 
   return api;
 }

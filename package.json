@@ -21,9 +21,11 @@
     "@codemirror/view": "6.43.15",
     "@lezer/highlight": "1.2.5",
     "@lezer/markdown": "1.8.1",
+    "@pdf-lib/fontkit": "1.1.1",
     "@supabase/ssr": "0.12.4",
     "@supabase/supabase-js": "2.112.2",
     "@tabler/icons-react": "3.59.0",
+    "@xyflow/react": "13.1.0",
     "citeproc": "2.4.63",
     "docx": "9.16.2",
     "next": "16.4.6",
@@ -37,6 +39,7 @@
     "@parcel/watcher-darwin-arm64": "^2.6.0"
   },
   "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@types/node": "20.19.25",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

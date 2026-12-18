@@ -50,8 +50,11 @@ function cslFile(name: string): Promise<string> {
 }
 
 async function buildCiter(styleXml: string, appLocale: string): Promise<Citer> {
-  const [{ makeCiter }, es, en] = await Promise.all([import('@/lib/citations'), cslFile('locales-es-ES.xml'), cslFile('locales-en-US.xml')]);
-  return makeCiter(styleXml, { 'es-ES': es, 'en-US': en }, cslLocaleFor(appLocale));
+  // citeproc always needs en-US (its fallback) besides the app language's own file.
+  const lang = cslLocaleFor(appLocale);
+  const wanted = [...new Set<string>(['en-US', lang])];
+  const [{ makeCiter }, ...files] = await Promise.all([import('@/lib/citations'), ...wanted.map((l) => cslFile(`locales-${l}.xml`))]);
+  return makeCiter(styleXml, Object.fromEntries(wanted.map((l, i) => [l, files[i]])), lang);
 }
 
 async function styleXml(style: string): Promise<string> {

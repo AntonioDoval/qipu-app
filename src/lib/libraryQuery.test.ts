@@ -63,7 +63,7 @@ describe('filters', () => {
     expect(inThesis).not.toContain('The Mushroom at the End of the World'); // only in the seminar
   });
   it('a tag includes its child tags, and notes carry the tags written in them', () => {
-    const exchange = titles(filterItems(items, query({ tag: 'exchange' }), facts));
+    const exchange = titles(filterItems(items, query({ tags: ['exchange'] }), facts));
     expect(exchange).toContain('Argonauts of the Western Pacific'); // exchange/kula
     expect(exchange).toContain('Kula as circulation, not exchange'); // note with #exchange/kula
     expect(exchange).not.toContain('The Articulated Peasant');
@@ -103,6 +103,21 @@ describe('filters', () => {
   it('after Enter, the words no longer filter here (searchResults does)', () => {
     expect(filterItems(items, query({ text: 'zzz', fullText: 'zzz' }), facts)).toHaveLength(items.length);
     expect(filterItems(items, query({ text: 'zzz' }), facts)).toHaveLength(0);
+  });
+  it('several tags: any of them, or all at once', () => {
+    const tagged = [...facts.tagPathsByItem].filter(([, paths]) => paths.length > 0);
+    const [id, paths] = tagged[0];
+    const other = tagged.flatMap(([, p]) => p).find((p) => !paths.includes(p)) ?? 'zz-no-such-tag';
+    const ids = (patch: Partial<LibraryQuery>) => filterItems(items, query(patch), facts).map((i) => i.id);
+    expect(ids({ tags: [paths[0], other] })).toContain(id);
+    expect(ids({ tags: [paths[0], other], tagMode: 'all' })).not.toContain(id);
+  });
+  it('searching in annotations: the tags choose annotations (searchResults), and typing does not filter', () => {
+    expect(filterItems(items, query({ scope: 'annotations', tags: ['exchange'] }), facts)).toHaveLength(items.length);
+    expect(filterItems(items, query({ scope: 'all', tags: ['exchange'] }), facts)).toHaveLength(items.length);
+    expect(filterItems(items, query({ scope: 'annotations', text: 'zzz' }), facts)).toHaveLength(items.length);
+    // "Without the tags" leaves out the items with them, whatever the scope.
+    expect(titles(filterItems(items, query({ scope: 'annotations', excludedTags: ['exchange'] }), facts))).not.toContain('Argonauts of the Western Pacific');
   });
 });
 

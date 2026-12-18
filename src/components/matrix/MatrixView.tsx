@@ -4,36 +4,36 @@
 // what that column finds in that source: annotations first, then (with "annotations + text") passages
 // of the text. Dynamic: computed from the library each time. The settings live in the note's
 // metadata; its text is the table in Markdown (kept current here and in the .md copy in Drive), so
-// other apps can read it. The right panel holds the Filters (which sources are rows, and whether
-// cells show text); each column is changed from its heading.
+// other apps can read it. The right panel holds the matrix's Info. Which sources are rows is changed
+// from the first column's heading (Edit rows), each column from its own heading, and whether cells
+// show text in the toolbar (each column can choose its own way). The title and properties stay in
+// place when the table scrolls sideways.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
-import { ArrowLeft, Download, MessageSquare, Plus, Search, X } from '@/components/ui/icons';
+import { ArrowLeft, Download, MessageSquare, Plus, Search, SlidersHorizontal, X } from '@/components/ui/icons';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
-import { PassageFilters, SourceFilters } from '@/components/library/FilterPanel';
+import { SourceFilters, TagFilter, TagsChoice } from '@/components/library/FilterPanel';
 import { Passages } from '@/components/library/Passages';
 import { saveFile } from '@/components/library/useDownload';
 import { NoteProperties } from '@/components/note/NoteProperties';
 import { annotationTop } from '@/components/reader/geometry';
 import { usePalette } from '@/components/reader/usePalette';
 import { KindIcon } from '@/components/shell/KindIcon';
-import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Loading } from '@/components/ui/Loading';
 import { Popover } from '@/components/ui/Popover';
 import { SearchPick } from '@/components/ui/SearchPick';
 import { ConflictError, getData, type Item, type ItemKind, type PagePassage } from '@/data';
 import { timeAgo } from '@/lib/format';
-import { annotationFiltersOn } from '@/lib/libraryQuery';
 import { noteDraft, noteFileName } from '@/lib/markdownCopies';
 import {
   addSearchColumn,
   columnLabel,
-  columnQuery,
+  columnTextToo,
   EMPTY_SEARCH,
   matrixCells,
   matrixRowLabel,
@@ -49,6 +49,7 @@ import {
   tagColumns,
   tagSearch,
   typeKeysOf,
+  type ColumnCells,
   type MatrixComment,
   type MatrixSearch,
   type MatrixSettings,
@@ -81,7 +82,6 @@ export function MatrixView({ id }: { id: string }) {
   const [settings, setSettings] = useState<MatrixSettings | null>(null);
   const [askComment, setAskComment] = useState<MatrixComment | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
-  const [tab, setTab] = useState<'filters' | 'info'>('filters');
   const [now, setNow] = useState(() => new Date());
 
   // What the database has, and what is shown now (readable from timers and when leaving).
@@ -220,15 +220,6 @@ export function MatrixView({ id }: { id: string }) {
     [],
   );
 
-  // A new matrix opens with its Filters panel showing.
-  const shell = useShell();
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!note || opened.current) return;
-    opened.current = true;
-    if (Date.now() - new Date(note.createdAt).getTime() < 15_000 && !shell.panelOpen) shell.togglePanel();
-  }, [note, shell]);
-
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(timer);
@@ -303,35 +294,27 @@ export function MatrixView({ id }: { id: string }) {
           ? tNote('saveError')
           : tNote('saved', { ago: timeAgo(note.updatedAt, locale, now) });
 
-  const tabButton = (which: 'filters' | 'info', label: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === which}
-      onClick={() => setTab(which)}
-      className="flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded px-1.5 py-1 text-[12.5px] text-sage aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-sm"
-    >
-      {label}
-    </button>
-  );
-
-  const panel = (
-    <div className="flex flex-col gap-4">
-      <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
-        {tabButton('filters', t('tabFilters'))}
-        {tabButton('info', tNote('tabInfo'))}
-      </div>
-      {tab === 'filters' ? (
-        <MatrixFilters settings={settings} rows={rows} onRows={patchRows} onSettings={change} />
-      ) : (
-        <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
-      )}
-    </div>
-  );
+  const panel = <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />;
+  const rowsButton = <RowsButton settings={settings} rows={rows} onRows={patchRows} />;
 
   return (
     <ViewWithPanel panelLabel={t('panel')} panel={panel}>
       <div role="toolbar" aria-label={t('toolbar')} className="flex flex-wrap items-center gap-1 border-b border-dust px-4 py-1.5 text-[12.5px]">
+        <div role="radiogroup" aria-label={t('cellsTitle')} title={t('cellsTitle')} className="mr-1 flex gap-0.5 rounded-md bg-sand p-0.5">
+          {([false, true] as const).map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              role="radio"
+              aria-checked={settings.textToo === on}
+              onClick={() => change({ ...settings, textToo: on })}
+              title={t(on ? 'cellsTextTooHint' : 'cellsAnnotationsHint')}
+              className="whitespace-nowrap rounded px-2 py-0.5 text-[12px] text-sage hover:text-ink aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+            >
+              {t(on ? 'cellsTextToo' : 'cellsAnnotations')}
+            </button>
+          ))}
+        </div>
         <Switch on={settings.showComments} label={t('showComments')} onClick={() => change({ ...settings, showComments: !settings.showComments })} />
         <Switch on={settings.rows.hideEmpty} label={t('hideEmpty')} onClick={() => patchRows({ hideEmpty: !settings.rows.hideEmpty })} />
         <label className="flex items-center gap-1.5 px-1.5 text-sage">
@@ -381,7 +364,8 @@ export function MatrixView({ id }: { id: string }) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="flex flex-col gap-2 px-5 pt-8 md:px-8">
+        {/* Pinned: stays in place when the table scrolls sideways. */}
+        <div className="sticky left-0 flex flex-col gap-2 px-5 pt-8 md:px-8">
           {saveState === 'conflict' && (
             <div role="alert" className="mb-2 flex flex-wrap items-center gap-3 rounded-lg border border-dust bg-cream px-4 py-3 text-[13.5px]">
               <span className="flex-1">{tNote('conflict')}</span>
@@ -415,24 +399,24 @@ export function MatrixView({ id }: { id: string }) {
           <NoteProperties note={note} />
           <p className="flex flex-wrap gap-x-2 text-[12.5px] text-sage">
             <span>{t('summary', { rows: visible.length, columns: settings.columns.length })}</span>
-            <span>· {t(settings.textToo ? 'cellsTextToo' : 'cellsAnnotations')}</span>
             {!pages && <span aria-live="polite">· {t('searchingText')}</span>}
             {textError && <span className="text-danger">· {t('textError')}</span>}
           </p>
         </div>
 
         {!rows.length ? (
-          <div className="mx-5 my-6 max-w-[560px] rounded-lg border border-dashed border-dust px-5 py-6 text-[13.5px] text-sage md:mx-8">
+          <div className="sticky left-0 mx-5 my-6 max-w-[560px] rounded-lg border border-dashed border-dust px-5 py-6 text-[13.5px] text-sage md:mx-8">
             <p className="text-ink">{t('emptyRows')}</p>
             <p className="mt-1">{t('emptyRowsHint')}</p>
+            <div className="mt-3 w-fit">{rowsButton}</div>
           </div>
         ) : (
           <div className="px-5 pb-10 pt-3 md:px-8">
             <table className="border-separate border-spacing-0 text-[13px]">
               <thead>
                 <tr>
-                  <th className="sticky left-0 top-0 z-40 min-w-[180px] max-w-[220px] border-b border-r border-dust bg-paper px-3 py-2 text-left font-mono text-[10.5px] font-normal uppercase tracking-wider text-sage">
-                    {t('source')}
+                  <th className="sticky left-0 top-0 z-40 min-w-[180px] max-w-[220px] border-b border-r border-dust bg-paper px-2 py-1.5 text-left font-normal">
+                    {rowsButton}
                   </th>
                   {settings.columns.map((col, i) => (
                     <th key={col} className="sticky top-0 z-30 min-w-[240px] max-w-[320px] border-b border-r border-dust bg-paper px-2 py-1.5 text-left font-normal">
@@ -486,7 +470,7 @@ export function MatrixView({ id }: { id: string }) {
         )}
 
         {orphans.length > 0 && (
-          <section className="mx-5 mb-10 max-w-[720px] md:mx-8">
+          <section className="sticky left-0 mx-5 mb-10 max-w-[720px] md:mx-8">
             <h2 className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('orphans')}</h2>
             <p className="mb-2 text-[12px] text-stone">{t('orphansHint')}</p>
             <ul className="flex flex-col gap-1.5">
@@ -615,12 +599,37 @@ function MatrixCell(props: { passages: SearchPassage[]; colors: string[]; commen
   );
 }
 
-/** The Filters panel: what cells show (for every column), which sources are rows, and the ones added or taken out by hand. */
-function MatrixFilters(props: { settings: MatrixSettings; rows: Item[]; onRows: (patch: Partial<MatrixSettings['rows']>) => void; onSettings: (s: MatrixSettings) => void }) {
+/**
+ * The first column's heading: "Sources" and Edit rows, which opens the filters that choose the rows
+ * (the library's), the sources added by hand and the ones taken out. The rows keep following them.
+ */
+function RowsButton(props: { settings: MatrixSettings; rows: Item[]; onRows: (patch: Partial<MatrixSettings['rows']>) => void }) {
+  const t = useTranslations('matrix');
+  return (
+    <Popover
+      buttonLabel={t('editRows')}
+      title={t('editRows')}
+      buttonClassName="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-sand"
+      button={() => (
+        <>
+          <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('source')}</span>
+          <span className="flex shrink-0 items-center gap-1 text-[12px] text-accent">
+            <SlidersHorizontal size={12} /> {t('editRows')}
+          </span>
+        </>
+      )}
+      panelClassName="max-h-[75vh] w-[22rem] overflow-y-auto"
+    >
+      <RowsEditor {...props} />
+    </Popover>
+  );
+}
+
+function RowsEditor(props: { settings: MatrixSettings; rows: Item[]; onRows: (patch: Partial<MatrixSettings['rows']>) => void }) {
   const t = useTranslations('matrix');
   const tA = useTranslations('annotationsMode');
   const lib = useLibrary();
-  const { settings, rows, onRows, onSettings } = props;
+  const { settings, rows, onRows } = props;
   const r = settings.rows;
   const [addingRow, setAddingRow] = useState(false);
   const live = lib.items.filter((i) => !i.deletedAt && i.kind !== 'note');
@@ -637,28 +646,8 @@ function MatrixFilters(props: { settings: MatrixSettings; rows: Item[]; onRows: 
 
   return (
     <div className="flex flex-col gap-4 text-[13px]">
-      <section className="flex flex-col gap-1.5">
-        <h3 className="font-mono text-[10.5px] font-normal uppercase tracking-wider text-sage">{t('cellsTitle')}</h3>
-        <div role="radiogroup" aria-label={t('cellsTitle')} className="flex gap-0.5 rounded-md bg-sand p-0.5">
-          {([false, true] as const).map((on) => (
-            <button
-              key={String(on)}
-              type="button"
-              role="radio"
-              aria-checked={settings.textToo === on}
-              onClick={() => onSettings({ ...settings, textToo: on })}
-              className="flex-1 rounded px-2 py-1 text-[12.5px] text-sage aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
-            >
-              {t(on ? 'cellsTextToo' : 'cellsAnnotations')}
-            </button>
-          ))}
-        </div>
-        <p className="text-[11.5px] leading-snug text-stone">{t(settings.textToo ? 'cellsTextTooHint' : 'cellsAnnotationsHint')}</p>
-      </section>
-
-      <div className="border-t border-dust pt-3">
-        <SourceFilters value={r} onChange={onRows} kinds={ROW_KINDS} />
-      </div>
+      <p className="text-[12px] leading-snug text-stone">{t('editRowsHint')}</p>
+      <SourceFilters value={r} onChange={onRows} kinds={ROW_KINDS} />
 
       <section className="flex flex-col gap-1.5 border-t border-dust pt-3">
         <div className="flex items-center justify-between">
@@ -849,20 +838,22 @@ function AddColumn(props: { settings: MatrixSettings; rows: Item[]; onSettings: 
   );
 }
 
-/** A column's search: words, a name, and the passage filters (as in the library), with what it finds. */
+/** A column's search: words, a name, the tags of its annotations, and how its cells show; with what it finds. */
 function ColumnEditor(props: { settings: MatrixSettings; rows: Item[]; initial: MatrixSearch; isNew: boolean; onSave: (s: MatrixSearch) => void; onCancel: () => void }) {
   const t = useTranslations('matrix');
+  const tA = useTranslations('annotationsMode');
+  const tF = useTranslations('filters');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const [draft, setDraft] = useState<MatrixSearch>(props.initial);
   const set = (patch: Partial<MatrixSearch>) => setDraft((d) => ({ ...d, ...patch }));
   const empty = searchIsEmpty(draft);
-  const textToo = props.settings.textToo && parseSearch(draft.text).length > 0 && !annotationFiltersOn(columnQuery(props.settings, draft));
+  const textToo = columnTextToo(props.settings, draft);
 
   // How many annotations in these rows it takes.
   const found = useMemo(() => {
     if (empty) return 0;
-    const preview: MatrixSettings = { ...props.settings, textToo: false, columns: ['draft'], searches: { draft } };
+    const preview: MatrixSettings = { ...props.settings, textToo: false, columns: ['draft'], searches: { draft: { ...draft, cells: 'annotations' } } };
     const cells = matrixCells(preview, props.rows, lib);
     return [...cells.values()].reduce((n, row) => n + (row.get('draft')?.length ?? 0), 0);
   }, [empty, draft, props.settings, props.rows, lib]);
@@ -896,7 +887,28 @@ function ColumnEditor(props: { settings: MatrixSettings; rows: Item[]; initial: 
           className="rounded-md border border-dust bg-surface px-2 py-1 outline-none focus:border-accent2"
         />
       </label>
-      <PassageFilters value={draft} onChange={set} heading={false} />
+      <TagsChoice
+        title={tA('annotationTags')}
+        paths={draft.annotationTags}
+        mode={draft.annotationTagMode}
+        onChange={(patch) => set({ ...(patch.paths ? { annotationTags: patch.paths } : {}), ...(patch.mode ? { annotationTagMode: patch.mode } : {}) })}
+      />
+      <TagFilter title={tF('withoutTags')} paths={draft.excludedAnnotationTags} onChange={(excludedAnnotationTags) => set({ excludedAnnotationTags })} several />
+      <label className="flex flex-col gap-0.5">
+        <span className="text-sage">{t('columnCells')}</span>
+        <select
+          value={draft.cells}
+          onChange={(e) => set({ cells: e.target.value as ColumnCells })}
+          className="w-full rounded-md border border-dust bg-surface px-1.5 py-1 text-[12.5px]"
+        >
+          <option value="matrix">{t('columnCellsMatrix', { cells: t(props.settings.textToo ? 'cellsTextToo' : 'cellsAnnotations') })}</option>
+          <option value="annotations">{t('cellsAnnotations')}</option>
+          <option value="text">{t('cellsTextToo')}</option>
+        </select>
+      </label>
+      {(draft.annotationTags.length > 0 || draft.excludedAnnotationTags.length > 0) && (draft.cells === 'text' || (draft.cells === 'matrix' && props.settings.textToo)) && (
+        <p className="-mt-1 text-[11.5px] leading-snug text-stone">{t('columnTagsAnnotations')}</p>
+      )}
       <p aria-live="polite" className="pt-1 text-[11.5px] text-stone">
         {empty ? t('searchEmpty') : t('searchFound', { count: found })}
         {!empty && textToo && ` · ${t('searchFoundText')}`}

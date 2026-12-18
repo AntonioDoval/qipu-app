@@ -8,6 +8,7 @@
 import { getDriveAccessToken } from './driveAuth';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
 import { GOOGLE_DOC_MIME } from '@/data/drive';
+import { localeTag } from '@/i18n/locales';
 
 export interface PickerDoc { id: string; name: string; sizeBytes?: number; mimeType?: string }
 interface PickerData { action: string; docs?: PickerDoc[] }
@@ -91,7 +92,7 @@ export async function pickDriveFolder(options: { title: string; locale: string }
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED && data.docs?.[0]) resolve({ id: data.docs[0].id, name: data.docs[0].name });
         else if (data.action === g.picker.Action.CANCEL) resolve(null);
@@ -106,10 +107,10 @@ export async function pickDriveFolder(options: { title: string; locale: string }
  * `docs` also Google Docs (Qipu turns those into PDFs). Picking them is what gives Qipu access to
  * those files (drive.file permission). In the sample preview, the sample's Docs are offered.
  */
-export async function pickDrivePdfs(options: { title: string; locale: string; docs?: boolean }): Promise<PickerDoc[] | null> {
+export async function pickDrivePdfs(options: { title: string; locale: string; docs?: boolean; single?: boolean }): Promise<PickerDoc[] | null> {
   if (SAMPLE_MODE && options.docs) {
     const { SAMPLE_GOOGLE_DOCS } = await import('@/data/sample');
-    return SAMPLE_GOOGLE_DOCS.map((d) => ({ id: d.fileId, name: d.name, mimeType: GOOGLE_DOC_MIME }));
+    return SAMPLE_GOOGLE_DOCS.slice(0, options.single ? 1 : undefined).map((d) => ({ id: d.fileId, name: d.name, mimeType: GOOGLE_DOC_MIME }));
   }
   const mimeTypes = options.docs ? `application/pdf,${GOOGLE_DOC_MIME}` : 'application/pdf';
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
@@ -127,16 +128,14 @@ export async function pickDrivePdfs(options: { title: string; locale: string; do
   const all = new g.picker.DocsView(g.picker.ViewId.DOCS);
   all.setMimeTypes(mimeTypes);
   return new Promise((resolve) => {
-    new g.picker.PickerBuilder()
-      .addView(browse)
-      .addView(all)
-      .enableFeature(g.picker.Feature.MULTISELECT_ENABLED)
-      .setMaxItems(1000)
+    const builder = new g.picker.PickerBuilder().addView(browse).addView(all);
+    // One file (Attach PDF), or many at once.
+    (options.single ? builder.setMaxItems(1) : builder.enableFeature(g.picker.Feature.MULTISELECT_ENABLED).setMaxItems(1000))
       .setOAuthToken(token)
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
         else if (data.action === g.picker.Action.CANCEL) resolve(null);
@@ -177,7 +176,7 @@ export async function pickGoogleDocs(options: { title: string; locale: string })
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
         else if (data.action === g.picker.Action.CANCEL) resolve(null);
@@ -212,7 +211,7 @@ export async function pickDriveFilesById(options: { title: string; locale: strin
       .setDeveloperKey(apiKey)
       .setAppId(appId)
       .setTitle(options.title)
-      .setLocale(options.locale)
+      .setLocale(localeTag(options.locale))
       .setCallback((data) => {
         if (data.action === g.picker.Action.PICKED) resolve(data.docs ?? []);
         else if (data.action === g.picker.Action.CANCEL) resolve(null);

@@ -109,6 +109,21 @@ export const GOOGLE_BUTTON = {
 /** The Argentine flag ("Hecho en Argentina", next to the name on the public pages). */
 export const ARGENTINA_FLAG = { celeste: '#74ACDF', white: '#FFFFFF', sun: '#F6B40E', sunEdge: '#85340A' } as const;
 
+/**
+ * Card and arrow colors on a canvas (spec §7D): JSON Canvas's six presets, "1" red · "2" orange ·
+ * "3" yellow · "4" green · "5" cyan · "6" purple, saved as their number so Obsidian shows its own
+ * shade of the same color. Muted to sit with Qipu's paper; read on light and dark (cards tint
+ * their background with it, lightly).
+ */
+export const CANVAS_COLORS = {
+  '1': '#c8574d',
+  '2': '#d08a3c',
+  '3': '#c4a52a',
+  '4': '#4f9a5a',
+  '5': '#3f9aa3',
+  '6': '#8a65c4',
+} as const;
+
 /** CSS variable name for a token: paper → --paper, kindNote → --kind-note. */
 export const cssVar = (token: ColorToken) => `--${token.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;
 

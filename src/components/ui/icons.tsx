@@ -65,7 +65,17 @@ import {
   IconPencil,
   IconPencilFilled,
   IconPhotoFilled,
+  IconThumbUpFilled,
   IconPlus,
+  IconFocusCentered,
+  IconArrowRight,
+  IconArrowsHorizontal,
+  IconBooks,
+  IconChevronLeft,
+  IconNote,
+  IconBoxMargin,
+  IconZoomIn,
+  IconZoomOut,
   IconPointer,
   IconPresentationFilled,
   IconQuoteFilled,
@@ -83,6 +93,7 @@ import {
   IconTagFilled,
   IconTrashFilled,
   IconUpload,
+  IconPaperclip,
   IconWorld,
   IconWorldFilled,
   IconX,
@@ -114,7 +125,7 @@ export const NoteIcon: ItemIcon = IconPencilFilled;
 export const BookIcon: ItemIcon = IconBookFilled;
 /** A matrix: a note of type matrix (§7C). */
 export const MatrixIcon: ItemIcon = IconTableFilled;
-/** A canvas: a note of type canvas (§7D, coming later). */
+/** A canvas: a note of type canvas (§7D). */
 export const CanvasIcon: ItemIcon = IconLayoutDashboardFilled;
 
 /**
@@ -135,6 +146,7 @@ const TYPE_ICONS: Record<ItemKind, Record<string, ItemIcon>> = {
     document: IconFileDescriptionFilled,
     archival: IconArchiveFilled,
     webpage: IconWorldFilled,
+    post: IconThumbUpFilled,
     image: IconPhotoFilled,
   },
   note: { note: NoteIcon, matrix: MatrixIcon, canvas: CanvasIcon },
@@ -237,4 +249,18 @@ export const AtSign = outline(IconAt);
 export const Info = outline(IconInfoCircle);
 export const Type = outline(IconLetterT);
 export const Upload = outline(IconUpload);
+/** Attach PDF (a reference without a file). */
+export const AttachIcon = outline(IconPaperclip);
 export const X = outline(IconX);
+// zoom on a canvas
+export const ZoomIn = outline(IconZoomIn);
+export const ZoomOut = outline(IconZoomOut);
+export const FitView = outline(IconFocusCentered);
+// a canvas's groups and arrow ends
+export const GroupIcon = outline(IconBoxMargin);
+export const ArrowEndIcon = outline(IconArrowRight);
+export const ArrowBothIcon = outline(IconArrowsHorizontal);
+// the new-card dialog: free text, a text card, something from the library
+export const ChevronLeft = outline(IconChevronLeft);
+export const TextCardIcon = outline(IconNote);
+export const FromLibraryIcon = outline(IconBooks);

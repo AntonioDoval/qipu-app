@@ -1,21 +1,28 @@
 // Which items the library list shows, and in what order. Pure functions (no screen, no
 // database), so the rules are tested on their own (libraryQuery.test.ts).
 //
-// Two kinds of filters (spec §7): the SOURCE filters choose where to look (the items; a matrix's
-// rows), the PASSAGE filters choose which passages to show under them (annotations and text; a
-// matrix's cells). Annotations have only their own tags (no inheritance from their item). What a
+// The filters choose where to look (the items; a matrix's rows). The search's SCOPE (spec §4,
+// decided 2026-12-18) chooses what the words are looked for in: the items' details, their text
+// (with the details), their annotations, or all of it. Tags reach what they are on: an item's tags
+// its details and text, an annotation's tags that annotation (no inheritance either way). What a
 // search finds inside the items is worked out in searchResults.ts.
 
-import { itemComment, type Annotation, type AnnotationKind, type ColorSlot, type Item, type ItemKind, type Project } from '@/data/types';
+import { itemComment, type Item, type ItemKind, type Project } from '@/data/types';
 import { foldText } from './format';
 import { isTagUnder, tagLabel } from './tags';
 import { hasKeyword, itemKeywords } from './keywords';
 
 export type HasFilter = 'pdf' | 'annotations';
-/** Annotation types as the filter groups them: highlights, comments, and shapes (square, circle, star, pen). */
-export type AnnotationGroup = 'highlight' | 'comment' | 'shape';
-export const ANNOTATION_GROUPS: AnnotationGroup[] = ['highlight', 'comment', 'shape'];
-export const annotationGroup = (kind: AnnotationKind): AnnotationGroup => (kind === 'highlight' || kind === 'comment' ? kind : 'shape');
+/**
+ * What the search looks in: an item's details (title, authors, citekey, keywords, comment), its
+ * text with its details (PDF pages, notes and pasted texts), its annotations, or all of it.
+ */
+export type SearchScope = 'details' | 'text' | 'annotations' | 'all';
+export const SEARCH_SCOPES: SearchScope[] = ['details', 'text', 'annotations', 'all'];
+export const scopeHasText = (s: SearchScope) => s === 'text' || s === 'all';
+export const scopeHasAnnotations = (s: SearchScope) => s === 'annotations' || s === 'all';
+/** Several tags: any of them, or all of them at once (where codes overlap). */
+export type TagMode = 'any' | 'all';
 /** "With" or "without" (a PDF, annotations); not set = either. */
 export type HasState = 'yes' | 'no';
 
@@ -27,15 +34,22 @@ export type SortDir = 'asc' | 'desc';
 export interface LibraryQuery {
   /** What is typed in the search bar. */
   text: string;
-  /** Set when Enter was pressed: the words searched inside everything (searchWords.ts syntax). */
+  /** Set when Enter was pressed: the words searched (searchWords.ts syntax), in `scope`. */
   fullText: string | null;
+  /** What the words are looked for in (not a filter: kept when the filters are cleared). */
+  scope: SearchScope;
   /** Kinds turned off in the filter (all three are shown by default). */
   hiddenKinds: ItemKind[];
   /** Types turned off within a kind (`typeKey`); all are shown by default. */
   hiddenTypes: string[];
   projectId: string | null;
-  tag: string | null;
-  /** Sources without these tags (a tag includes its child tags). */
+  /**
+   * With these tags (a tag includes its child tags): items with them (Details, Text), annotations
+   * with them (Annotations), or both (All).
+   */
+  tags: string[];
+  tagMode: TagMode;
+  /** Without these tags: items with one are left out (with their annotations), and so are annotations with one. */
   excludedTags: string[];
   /** A document keyword (the quiet layer under tags). */
   keyword: string | null;
@@ -43,39 +57,23 @@ export interface LibraryQuery {
   yearFrom: number | null;
   yearTo: number | null;
   has: Partial<Record<HasFilter, HasState>>;
-  /** Passages: only annotations, no plain text. */
-  onlyAnnotations: boolean;
-  /** Passages: annotations with these tags (a tag includes its child tags); none = all. */
-  annotationTags: string[];
-  /** Several annotation tags: any of them, or all of them (where codes overlap). */
-  annotationTagMode: 'any' | 'all';
-  /** Passages: annotations without these tags. */
-  excludedAnnotationTags: string[];
-  /** Passages: only these colors; none = all. */
-  colors: ColorSlot[];
-  /** Passages: annotation types turned off. */
-  hiddenAnnotationGroups: AnnotationGroup[];
   sort: { key: SortKey; dir: SortDir };
 }
 
 export const DEFAULT_QUERY: LibraryQuery = {
   text: '',
   fullText: null,
+  scope: 'details',
   hiddenKinds: [],
   hiddenTypes: [],
   projectId: null,
-  tag: null,
+  tags: [],
+  tagMode: 'any',
   excludedTags: [],
   keyword: null,
   yearFrom: null,
   yearTo: null,
   has: {},
-  onlyAnnotations: false,
-  annotationTags: [],
-  annotationTagMode: 'any',
-  excludedAnnotationTags: [],
-  colors: [],
-  hiddenAnnotationGroups: [],
   sort: { key: 'created', dir: 'desc' },
 };
 
@@ -113,25 +111,38 @@ export function quickMatch(item: Item, text: string): boolean {
   return words.every((w) => haystack.includes(w));
 }
 
+/** Do these tag paths (an item's or an annotation's) have the wanted tags (any or all of them)? */
+export function hasTags(paths: string[], wanted: string[], mode: TagMode): boolean {
+  if (!wanted.length) return true;
+  const has = (t: string) => paths.some((path) => isTagUnder(path, t));
+  return mode === 'all' ? wanted.every(has) : wanted.some(has);
+}
+
+/** Do these tag paths have one of the unwanted tags? */
+export const hasAnyTag = (paths: string[], unwanted: string[]) => unwanted.some((t) => paths.some((path) => isTagUnder(path, t)));
+
 /**
- * The items that pass the source filters. While typing (before Enter) the words also filter titles,
- * authors and the like (`quickMatch`); after Enter, searchResults.ts decides what the words find.
+ * The items that pass the filters. The wanted tags choose items only when the search looks in
+ * items alone (Details, Text); with Annotations or All, searchResults.ts applies them. While typing
+ * (before Enter) the words also filter titles, authors and the like (`quickMatch`), except when the
+ * search looks in annotations only; after Enter, searchResults.ts decides what the words find.
  */
 export function filterItems(items: Item[], q: LibraryQuery, facts: LibraryFacts): Item[] {
   const inProject = q.projectId ? projectAndDescendants(facts.projects, q.projectId) : null;
+  const itemTags = !scopeHasAnnotations(q.scope);
   return items.filter((item) => {
     if (q.hiddenKinds.includes(item.kind)) return false;
     if (inProject && ![...(facts.projectIdsByItem.get(item.id) ?? [])].some((p) => inProject.has(p))) return false;
     const tags = facts.tagPathsByItem.get(item.id) ?? [];
-    if (q.tag && !tags.some((path) => isTagUnder(path, q.tag!))) return false;
-    if (q.excludedTags.length && tags.some((path) => q.excludedTags.some((t) => isTagUnder(path, t)))) return false;
+    if (itemTags && !hasTags(tags, q.tags, q.tagMode)) return false;
+    if (hasAnyTag(tags, q.excludedTags)) return false;
     if (q.yearFrom != null && (item.year == null || item.year < q.yearFrom)) return false;
     if (q.yearTo != null && (item.year == null || item.year > q.yearTo)) return false;
     if (q.keyword && !hasKeyword(item, q.keyword)) return false;
     if (q.hiddenTypes.length && q.hiddenTypes.includes(typeKey(item.kind, item.type))) return false;
     if (q.has.pdf && (item.contentSource === 'drive_pdf') !== (q.has.pdf === 'yes')) return false;
     if (q.has.annotations && !!facts.annotationCount.get(item.id) !== (q.has.annotations === 'yes')) return false;
-    if (q.fullText) return true;
+    if (q.fullText || q.scope === 'annotations') return true;
     return quickMatch(item, q.text);
   });
 }
@@ -210,37 +221,16 @@ export function searchSuggestions(text: string, tagPaths: string[], projects: Pr
   return [...tags, ...projs];
 }
 
-/** The passage filters in use (any of them limits the passages to annotations). */
-export function annotationFiltersOn(q: LibraryQuery): boolean {
-  return !!(q.onlyAnnotations || q.annotationTags.length || q.excludedAnnotationTags.length || q.colors.length || q.hiddenAnnotationGroups.length);
-}
-
-/** The source filters in use (besides the words). */
+/** The filters in use (besides the words and the scope). */
 export function sourceFilterCount(q: LibraryQuery): number {
   return (
     q.hiddenKinds.length +
     q.hiddenTypes.length +
     (q.projectId ? 1 : 0) +
-    (q.tag ? 1 : 0) +
+    q.tags.length +
     q.excludedTags.length +
     (q.keyword ? 1 : 0) +
     (q.yearFrom != null || q.yearTo != null ? 1 : 0) +
     Object.keys(q.has).length
   );
-}
-
-/** The passage filters in use. */
-export function passageFilterCount(q: LibraryQuery): number {
-  return (q.onlyAnnotations ? 1 : 0) + q.annotationTags.length + q.excludedAnnotationTags.length + q.colors.length + q.hiddenAnnotationGroups.length;
-}
-
-/** Does an annotation pass the passage filters (type, color, tags any/all, excluded tags)? */
-export function annotationPasses(a: Annotation, q: LibraryQuery, tags: string[]): boolean {
-  if (a.deletedAt) return false;
-  if (q.hiddenAnnotationGroups.includes(annotationGroup(a.kind))) return false;
-  if (q.colors.length && !q.colors.includes(a.color)) return false;
-  const has = (t: string) => tags.some((path) => isTagUnder(path, t));
-  if (q.annotationTags.length && !(q.annotationTagMode === 'all' ? q.annotationTags.every(has) : q.annotationTags.some(has))) return false;
-  if (q.excludedAnnotationTags.some(has)) return false;
-  return true;
 }

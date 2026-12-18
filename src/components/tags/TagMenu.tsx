@@ -59,14 +59,16 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
       if (!path) throw new Error(t('invalid'));
       if (path.toLowerCase() === props.path.toLowerCase()) return;
       await getData().renameTag(props.path, path);
-      if (ui.query.tag && isTagUnder(ui.query.tag, props.path)) ui.setTag(path + ui.query.tag.slice(props.path.length));
+      const moved = (list: string[]) => list.map((tag) => (isTagUnder(tag, props.path) ? path + tag.slice(props.path.length) : tag));
+      if ([...ui.query.tags, ...ui.query.excludedTags].some((tag) => isTagUnder(tag, props.path))) ui.patch({ tags: moved(ui.query.tags), excludedTags: moved(ui.query.excludedTags) });
       toast(t('moved', { tag: tagLabel(path) }));
     });
 
   const remove = () =>
     act(async () => {
       await getData().deleteTag(props.path);
-      if (ui.query.tag && isTagUnder(ui.query.tag, props.path)) ui.setTag(null);
+      const kept = (list: string[]) => list.filter((tag) => !isTagUnder(tag, props.path));
+      if ([...ui.query.tags, ...ui.query.excludedTags].some((tag) => isTagUnder(tag, props.path))) ui.patch({ tags: kept(ui.query.tags), excludedTags: kept(ui.query.excludedTags) });
       toast(t('deleted', { tag: tagLabel(props.path) }));
     });
 

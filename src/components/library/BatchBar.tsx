@@ -1,17 +1,21 @@
 'use client';
 
-// Actions on several selected items (checkboxes in the library list): add a tag, add to a
-// project, process PDFs, copy their references in the citation style, download their files, export BibTeX, move to trash (or restore, in the trash).
+// The selection bar above the library list: always shown, greyed out while nothing is checked.
+// Icon buttons (named on hover): make a note, matrix or canvas (`make`, the pencil), add a tag, add
+// to a project, export (copy references in the citation style, download the files with or without
+// annotations, BibTeX, RIS), delete (to the trash, asks twice); process PDFs when some are unread;
+// restore, in the trash. On the right, `filters`: the search's filters as badges (one line).
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Download, Highlighter, TextQuote, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
+import { Download, Loader2, PdfIcon, ProjectIcon, RotateCcw, TagIcon, TrashIcon, X } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { SearchPick } from '@/components/ui/SearchPick';
 import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { toBibtex } from '@/lib/export/bibtex';
+import { toRis } from '@/lib/export/ris';
 import { copyRich } from '@/lib/clipboard';
 import { builtInStyle } from '@/lib/citationStyles';
 import { useCitations } from '@/components/citation/CitationProvider';
@@ -19,7 +23,7 @@ import { isProcessed } from '@/lib/pdf/process';
 import { tagLabel, toTagPath } from '@/lib/tags';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
-import { DownloadButton } from './DownloadButton';
+import { canDownload, useDownload } from './useDownload';
 import { ConfirmTrash } from './ConfirmTrash';
 
 function download(name: string, text: string, type: string) {
@@ -31,7 +35,18 @@ function download(name: string, text: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => void }) {
+export function BatchBar({
+  items,
+  onClear,
+  make,
+  filters,
+}: {
+  items: Item[];
+  onClear: () => void;
+  /** The pencil, given the icon's class. */
+  make?: (className: string) => React.ReactNode;
+  filters?: React.ReactNode;
+}) {
   const t = useTranslations('batch');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
@@ -44,8 +59,11 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
   const tStyle = useTranslations('citationStyles');
 
   const ids = items.map((i) => i.id);
-  const pdfs = items.filter((i) => i.contentSource === 'drive_pdf' && !!i.drive);
-  const tHighlights = useTranslations('pdfHighlights');
+  const tDownload = useTranslations('download');
+  const files = useDownload();
+  const downloadable = items.filter(canDownload).length;
+  const annotatable = files.annotatable(items).length > 0;
+  const none = items.length === 0;
   const toProcess = items.filter((i) => i.contentSource === 'drive_pdf' && i.drive && !isProcessed(i));
   const exportable = items.filter((i) => i.kind !== 'note');
   const tagOptions = [...new Set([...[...lib.facts.tagPathsByItem.values()].flat(), ...lib.tags.map((tg) => tg.path)])]
@@ -121,6 +139,11 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
     toast(t('exported', { count: exportable.length }));
   };
 
+  const exportRis = () => {
+    download('qipu.ris', toRis(exportable), 'application/x-research-info-systems;charset=utf-8');
+    toast(t('exportedRis', { count: exportable.length }));
+  };
+
   /** The references' entries in the citation style, ready to paste into a paper's reference list. */
   const copyReferences = () =>
     run(async () => {
@@ -135,19 +158,38 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
       toast(left > 0 ? t('referencesCopiedSome', { count: list.count, style, left }) : t('referencesCopied', { count: list.count, style }));
     });
 
-  const button =
-    'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] text-ink hover:bg-sand disabled:opacity-40 aria-expanded:bg-sand';
+  // Icon only; its name shows on hover (and is read out by screen readers).
+  const iconBase = 'flex items-center rounded-md p-1.5 hover:bg-sand disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-sand';
+  const icon = `${iconBase} text-ink`;
+  const labelled = 'flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] text-ink hover:bg-sand disabled:opacity-40';
+  const option = 'flex w-full flex-col items-start rounded-md px-2.5 py-1.5 text-left hover:bg-sand disabled:opacity-40 disabled:hover:bg-transparent';
+  const choose = (close: () => void, work: () => void) => () => {
+    close();
+    work();
+  };
 
   return (
-    <div role="toolbar" aria-label={t('toolbar')} className="flex flex-wrap items-center gap-1 border-b border-sand bg-soft px-5 py-1.5 md:px-6">
-      <span className="mr-2 text-[13px] font-medium text-accent">{t('selected', { count: items.length })}</span>
+    <div
+      role="toolbar"
+      aria-label={t('toolbar')}
+      className={`flex min-h-[38px] items-center gap-1 whitespace-nowrap border-b border-sand px-5 py-1 md:px-6 ${none ? 'bg-paper' : 'bg-soft'}`}
+    >
+      <span className={`text-[13px] ${none ? 'mr-2 text-stone' : 'font-medium text-accent'}`}>
+        {none ? t('nothingSelected') : t('selected', { count: items.length })}
+      </span>
+      {!none && (
+        <button type="button" onClick={onClear} aria-label={t('clear')} title={t('clear')} className="mr-1 rounded-md p-1 text-sage hover:bg-sand hover:text-ink">
+          <X size={14} />
+        </button>
+      )}
       {ui.trash ? (
-        <button type="button" disabled={busy} onClick={() => void restore()} className={button}>
+        <button type="button" disabled={busy || none} onClick={() => void restore()} className={labelled}>
           <RotateCcw size={14} /> {t('restore')}
         </button>
       ) : (
         <>
-          <Popover button={() => <><TagIcon size={14} /> {t('tag')}</>} buttonClassName={button} panelClassName="w-72">
+          {make?.(icon)}
+          <Popover button={() => <TagIcon size={15} />} buttonLabel={t('tag')} title={t('tag')} disabled={none} buttonClassName={icon} panelClassName="w-72 whitespace-normal">
             {(close) => (
               <SearchPick
                 options={tagOptions}
@@ -162,7 +204,14 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
             )}
           </Popover>
 
-          <Popover button={() => <><ProjectIcon size={14} /> {t('project')}</>} buttonClassName={button} panelClassName="w-72">
+          <Popover
+            button={() => <ProjectIcon size={15} />}
+            buttonLabel={t('project')}
+            title={t('project')}
+            disabled={none}
+            buttonClassName={icon}
+            panelClassName="w-72"
+          >
             {(close) => (
               <SearchPick
                 options={projectOptions}
@@ -177,36 +226,67 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
             )}
           </Popover>
 
-          {pdfs.length > 0 && (
-            <button type="button" disabled={busy} onClick={() => uploads.importHighlights(pdfs)} title={tHighlights('intro')} className={button}>
-              <Highlighter size={14} /> {tHighlights('importBatch', { count: pdfs.length })}
-            </button>
-          )}
+          <Popover
+            button={() => (files.busy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />)}
+            buttonLabel={t('export')}
+            title={t('export')}
+            disabled={none}
+            buttonClassName={icon}
+            panelClassName="w-80 whitespace-normal p-1"
+          >
+            {(close) => (
+              <div className="flex flex-col">
+                <button type="button" disabled={busy || exportable.length === 0} className={option} onClick={choose(close, () => void copyReferences())}>
+                  <span className="text-[13px]">{t('copyReferences')}</span>
+                  <span className="text-[12px] text-sage">{t('copyReferencesHint')}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={files.busy || downloadable === 0}
+                  title={downloadable ? undefined : tDownload('nothing')}
+                  className={option}
+                  onClick={choose(close, () => void files.run(items, false))}
+                >
+                  <span className="text-[13px]">{annotatable ? `${t('downloadFiles')}: ${tDownload('original').toLowerCase()}` : t('downloadFiles')}</span>
+                  <span className="text-[12px] text-sage">{tDownload('originalHint')}</span>
+                </button>
+                {annotatable && (
+                  <button type="button" disabled={files.busy} className={option} onClick={choose(close, () => void files.run(items, true))}>
+                    <span className="text-[13px]">{`${t('downloadFiles')}: ${tDownload('annotated').toLowerCase()}`}</span>
+                    <span className="text-[12px] text-sage">{tDownload('annotatedHint')}</span>
+                  </button>
+                )}
+                <button type="button" disabled={exportable.length === 0} className={option} onClick={choose(close, exportBib)}>
+                  <span className="text-[13px]">{t('exportBibtex')}</span>
+                  <span className="text-[12px] text-sage">{t('bibtexHint')}</span>
+                </button>
+                <button type="button" disabled={exportable.length === 0} className={option} onClick={choose(close, exportRis)}>
+                  <span className="text-[13px]">{t('exportRis')}</span>
+                  <span className="text-[12px] text-sage">{t('risHint')}</span>
+                </button>
+              </div>
+            )}
+          </Popover>
+
+          <button
+            type="button"
+            disabled={busy || none}
+            onClick={() => setAskTrash(true)}
+            aria-label={t('trash')}
+            title={t('trash')}
+            className={`${iconBase} text-danger`}
+          >
+            <TrashIcon size={15} />
+          </button>
 
           {toProcess.length > 0 && (
-            <button type="button" disabled={busy} onClick={processAll} className={button}>
+            <button type="button" disabled={busy} onClick={processAll} className={`${labelled} ml-1`}>
               <PdfIcon size={14} /> {t('process', { count: toProcess.length })}
             </button>
           )}
-
-          <button type="button" disabled={busy || exportable.length === 0} onClick={() => void copyReferences()} className={button}>
-            <TextQuote size={14} /> {t('copyReferences')}
-          </button>
-
-          <DownloadButton items={items} className={button} />
-
-          <button type="button" disabled={exportable.length === 0} onClick={exportBib} className={button}>
-            <Download size={14} /> {t('exportBibtex')}
-          </button>
-
-          <button type="button" disabled={busy} onClick={() => setAskTrash(true)} className={`${button} text-danger`}>
-            <TrashIcon size={14} /> {t('trash')}
-          </button>
         </>
       )}
-      <button type="button" onClick={onClear} aria-label={t('clear')} title={t('clear')} className="ml-auto rounded-md p-1 text-sage hover:bg-sand hover:text-ink">
-        <X size={15} />
-      </button>
+      {filters && <div className="ml-3 flex min-w-0 flex-1">{filters}</div>}
       {askTrash && <ConfirmTrash items={items} onConfirm={trash} onClose={() => setAskTrash(false)} />}
     </div>
   );

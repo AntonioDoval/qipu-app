@@ -21,6 +21,7 @@ import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
 import { defaultChoice, type HighlightColorChoice } from '@/lib/pdfColors';
 import { usePalette } from '@/components/reader/usePalette';
 import { HighlightColorsChoice } from '@/components/upload/HighlightColors';
+import { ImportEntryDialog } from './ImportEntryDialog';
 
 /** How many files Google's picker is asked to show at once when finding an export's PDFs. */
 const FIND_BATCH = 100;
@@ -77,7 +78,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const bibInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const filesInput = useRef<HTMLInputElement>(null);
-  const entries = useMemo(() => bib?.entries ?? [], [bib]);
+  /** References whose details were checked or changed in the details screen (by their place in the export). */
+  const [edited, setEdited] = useState<Map<number, BibEntry>>(new Map());
+  const [opened, setOpened] = useState<number | null>(null);
+  const entries = useMemo(() => (bib?.entries ?? []).map((e, i) => edited.get(i) ?? e), [bib, edited]);
   const folderPaths = useMemo(() => [...new Set(entries.flatMap((e) => e.folders ?? []))].sort((a, b) => a.localeCompare(b)), [entries]);
 
   // ── Step 1: the BibTeX file ──
@@ -90,6 +94,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       return;
     }
     setBib({ ...parsed, name: file.name });
+    setEdited(new Map());
     setFolderNames(guessFolderNames([...new Set(parsed.entries.flatMap((e) => e.folders ?? []))]));
   };
 
@@ -448,12 +453,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           )}
           <Section label={t('secMatched')} count={groups.matched.length} open={false}>
             {groups.matched.map((i) => (
-              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title} detail={`${fileName(chosenFile.get(i))} · ${reasonLabel(matches.get(i)!)}`} />
+              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} onOpen={() => setOpened(i)} edited={edited.has(i)} title={entries[i].title} detail={`${fileName(chosenFile.get(i))} · ${reasonLabel(matches.get(i)!)}`} />
             ))}
           </Section>
           <Section label={t('secUnsure')} count={groups.unsure.length} open>
             {groups.unsure.map((i) => (
-              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title}>
+              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} onOpen={() => setOpened(i)} edited={edited.has(i)} title={entries[i].title}>
                 <select
                   value={chosenFile.get(i) ?? ''}
                   onChange={(e) => setChosenFile(new Map(chosenFile).set(i, e.target.value || null))}
@@ -469,7 +474,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           </Section>
           <Section label={t('secNoFile')} count={groups.noFile.length} open={false}>
             {groups.noFile.map((i) => (
-              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} title={entries[i].title} />
+              <Row key={i} checked={!skipEntries.has(i)} onToggle={() => setSkipEntries(toggle(skipEntries, i))} onOpen={() => setOpened(i)} edited={edited.has(i)} title={entries[i].title} />
             ))}
           </Section>
           <Section label={t('secOrphans')} count={orphans.filter((f) => !samePdf.has(f.id) && !extraPdfs.has(f.id)).length} open={orphans.length <= 20} note={t('orphanNote')}>
@@ -559,6 +564,9 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       )}
 
       {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
+      {opened !== null && entries[opened] && (
+        <ImportEntryDialog entry={entries[opened]} onUse={(e) => setEdited(new Map(edited).set(opened, e))} onClose={() => setOpened(null)} />
+      )}
     </Modal>
   );
 }
@@ -616,7 +624,8 @@ function Section(props: { label: string; count: number; open: boolean; note?: st
   );
 }
 
-function Row(props: { checked?: boolean; onToggle?: () => void; title: string; detail?: string; children?: React.ReactNode }) {
+function Row(props: { checked?: boolean; onToggle?: () => void; onOpen?: () => void; edited?: boolean; title: string; detail?: string; children?: React.ReactNode }) {
+  const t = useTranslations('import');
   return (
     <li className="flex items-start gap-2 border-b border-sand py-1.5 last:border-b-0">
       {props.onToggle ? (
@@ -625,7 +634,14 @@ function Row(props: { checked?: boolean; onToggle?: () => void; title: string; d
         <span className="mt-1 w-[13px] shrink-0" />
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13px]" title={props.title}>{props.title || '—'}</span>
+        {props.onOpen ? (
+          <button type="button" onClick={props.onOpen} title={t('openDetails')} className="truncate text-left text-[13px] hover:text-accent hover:underline">
+            {props.title || '—'}
+            {props.edited && <span className="ml-1.5 font-mono text-[10.5px] uppercase tracking-wider text-kind-source">{t('edited')}</span>}
+          </button>
+        ) : (
+          <span className="truncate text-[13px]" title={props.title}>{props.title || '—'}</span>
+        )}
         {props.detail && <span className="truncate text-[12px] text-stone" title={props.detail}>{props.detail}</span>}
         {props.children}
       </span>

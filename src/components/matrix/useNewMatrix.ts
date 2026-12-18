@@ -2,7 +2,7 @@
 
 // A new matrix (spec §7C): empty, from the library's search, or from chosen annotations; and a
 // search added as a column to a matrix. It is a
-// note of type matrix, named "Matriz", "Matriz (1)"… and opens with its Filters panel.
+// note of type matrix, named "Matriz", "Matriz (1)"… It opens on its Info panel.
 
 import { useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';

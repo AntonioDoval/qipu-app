@@ -1,0 +1,209 @@
+# Guia de uso
+
+O Qipu é um só lugar para todo o trabalho de ler e escrever na pesquisa: guardar bibliografia, lê-la e destacá-la, trabalhar com o seu próprio material (cadernos de campo, entrevistas, documentos), fazer anotações e escrever. Este guia explica como cada parte funciona e sugere boas maneiras de usá-la.
+
+> O Qipu tem duas versões. A **versão online** funciona no navegador e guarda seus arquivos no seu Google Drive. A **versão para computador** (em breve) funciona no seu computador, sem internet, e guarda seus arquivos em uma pasta dele. Tudo neste guia funciona igual nas duas, exceto onde se diz o contrário.
+
+## A ideia: seus arquivos são seus
+
+Tudo o que você faz no Qipu existe também como um arquivo comum e aberto, que é seu e que você pode abrir com outros programas, mesmo sem o Qipu:
+
+- seus **PDFs** ficam como estão, nunca são alterados;
+- suas **notas** são arquivos **Markdown** (`.md`), que qualquer editor de texto, Obsidian, Zettlr ou Pandoc abre;
+- seus **destaques** podem ser gravados em uma cópia do PDF como anotações padrão, que Acrobat, Pré-Visualização ou Zotero leem;
+- sua **biblioteca** é salva em **CSL-JSON** e **BibTeX**, os formatos que todo gerenciador de referências entende.
+
+O Qipu é uma maneira de trabalhar sobre esses arquivos. Se um dia você deixar de usá-lo, seu trabalho continua com você.
+
+## Para começar
+
+1. **Entre.** Online, com a sua conta do Google. A versão para computador não vai precisar de conta.
+2. **Escolha para onde vão seus arquivos.** Online, o Qipu pede uma pasta do seu Google Drive (por padrão, ele cria `Qipu/`). O Qipu só vê os arquivos que cria ali ou os que você escolhe para ele, nunca o resto do seu Drive.
+3. **Traga o que você já tem.** Com **+ Adicionar → Biblioteca** você pode importar uma biblioteca inteira do Paperpile (a exportação JSON dele, a mais completa) ou de qualquer gerenciador de referências em **BibTeX**, junto com os PDFs. Antes de importar, o Qipu mostra o que encontrou; clique no título de uma referência para conferir ou corrigir os dados dela na tela de dados de sempre. O que você não abrir é importado como vem.
+4. **Ou comece a adicionar um por um** com **+ Adicionar**, ou soltando PDFs em qualquer parte da tela. Enquanto a sua biblioteca está vazia, ela mostra essas três formas de começar bem no meio: **Adicionar PDFs**, **Importar uma biblioteca** e **Escrever uma nota**.
+
+## Três tipos de coisas
+
+Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um com a sua cor:
+
+- **Bibliografia:** o que foi publicado (artigos, livros, capítulos, teses, relatórios…). O Qipu preenche os detalhes (autores, ano, periódico…) a partir de catálogos públicos.
+- **Fontes:** o seu próprio material de pesquisa: cadernos de campo, entrevistas, documentos de arquivo, páginas web, publicações em redes sociais. Você pode criar seus próprios tipos (por exemplo "Lista de preços"). **As fontes nunca são enviadas a nenhum serviço externo.**
+- **Notas:** o que você escreve: notas de texto, **matrizes** (tabelas para a análise) e **quadros** (espaços de cartões e setas).
+
+## Sua biblioteca
+
+- **A lista** mostra tudo junto. Escolha as colunas, clique no título de uma coluna para ordenar e clique em qualquer tag, projeto ou item para filtrar por ele ou abri-lo.
+- **Selecione** itens com as caixinhas (Shift seleciona um intervalo; a caixinha de cima seleciona todos). A barra acima da lista age sobre todos de uma vez; os botões são ícones, e o nome aparece quando você passa o ponteiro por cima: **Fazer** (o lápis), **Tag**, **Adicionar a um projeto**, **Exportar** (copiar as referências, baixar os arquivos, com ou sem anotações, ou um arquivo BibTeX ou RIS, para outros gerenciadores de referências) e **Excluir** (vão para a lixeira, depois de perguntar duas vezes). Enquanto nada está selecionado, a barra continua ali, em cinza. À direita ficam os filtros e a busca que você está usando, como pequenas etiquetas que você pode tirar uma a uma; quando não cabem, **+N** mostra as outras.
+- **Fazer uma nota, matriz ou quadro com a lista:** o lápis dessa barra faz um com os itens marcados ou, se nenhum estiver marcado, com tudo o que a lista mostra, e as passagens que aparecem abaixo de cada item. Uma **nota** cita cada item e copia suas passagens, cada uma com sua página; um **quadro** tem um cartão por item com suas passagens abaixo; uma **matriz** tem os itens como linhas e a busca como coluna (ou adiciona a busca como coluna de uma matriz que você já tem). Com mais de 50 itens, pergunta antes; uma nota ou quadro de mais de 300 não é feito (restrinja a busca ou marque menos).
+- **O painel direito** mostra os detalhes do que está selecionado: informações, comentário, tags, palavras-chave, projetos e as notas que o usam. Abaixo do título, pequenos botões com ícone editam os detalhes e baixam o item (exportam, se for uma nota); passe o ponteiro por cima para ver o nome.
+- **O menu ⋯** de cada linha edita os detalhes, abre o item ou o manda para a lixeira.
+- **Navegar:** o que você abre substitui a lista no mesmo lugar. **← Voltar**, na barra de cima, volta ao que você abriu antes, passo a passo (uma nota → o texto que ela cita → outra nota…); no primeiro item aparece **← Biblioteca**. O **logo do Qipu** sempre leva você à biblioteca, que mantém sua busca, filtros e seleção.
+- **A lixeira** guarda o que você exclui até você esvaziá-la, e dali você pode restaurar qualquer coisa. Ao esvaziá-la, os arquivos vão para a lixeira do seu Drive, onde ficam 30 dias.
+
+## Adicionar bibliografia e fontes
+
+- **Uma só tela de dados.** Venha como vier uma referência (um PDF do seu computador ou do Drive, um DOI ou ISBN, à mão, ou de uma biblioteca importada), os dados dela são conferidos na mesma tela e com os mesmos campos. À mão ela começa vazia; senão, mostra o que já se sabe e você completa ou muda o resto. Os campos seguem o que os estilos de citação pedem para cada tipo: um capítulo tem o título e os organizadores do livro, uma tese o seu tipo (doutorado, mestrado…) e a universidade, etc. Os campos menos usados (ISSN, idioma, resumo, data de acesso…) ficam em **Mais campos**.
+- **+ Adicionar → Bibliografia** ou **Fonte:** escolha PDFs do seu computador ou do Google Drive (Google Docs também). Para uma fonte, você também pode **colar um texto**, ou salvar **uma página web ou publicação pelo link**.
+- **Páginas web e publicações em redes sociais:** para guardar uma página como está hoje, abra-a no seu navegador e escolha **Imprimir → Salvar como PDF**. Depois adicione esse PDF como fonte e escolha o tipo *Página web* ou *Publicação em rede social*. O formulário pede o site (ou a plataforma: Facebook, Instagram, TikTok…), o link e a data em que você a consultou (hoje, já preenchida); uma publicação também pede o usuário de quem a escreveu (@…) e o que é (publicação, comentário, story, reel…). Se você ainda não tem o PDF, use **+ Adicionar → Fonte → Uma página web ou publicação, pelo link**: ela é salva com os dados e o link, e você anexa o PDF depois com **Anexar PDF**. Se o link já está na sua biblioteca, o formulário avisa. Por enquanto as publicações levam um PDF; as capturas de tela virão com as imagens. Nas citações, uma publicação fica assim em APA: *Gates, B. [@BillGates]. (2020, May 3). … [Post]. X.*, e (Gates, 2020) no texto.
+- **Colar um texto** (uma entrevista, notas de campo, um documento): preencha os dados e cole o texto, e o Qipu o transforma em um **PDF** na sua pasta do Qipu, com o mesmo tipo de nome dos seus outros PDFs. Ele é feito no seu próprio computador; o texto não é enviado a lugar nenhum. A partir daí é um PDF como qualquer outro: você pode destacar, anotar, buscar, citar com número de página e baixar anotado. O PDF traz no topo o título, o autor ou o alias da pessoa entrevistada e a data, tem as páginas numeradas e mantém seus parágrafos e quebras de linha; Markdown como `# título`, `**negrito**`, `*itálico*`, listas (`- `) e citações (`> `) aparece formatado. Os textos colados antes desta mudança ficam como estavam, na visualização de texto.
+- Quando um PDF chega, o Qipu **o lê** no seu navegador ou computador: o texto de cada página (para que você possa buscar nele) e qualquer DOI ou ISBN que ele tenha.
+- **Só para a bibliografia,** o Qipu busca os detalhes a partir desse DOI, ISBN ou título e mostra um formulário para você conferi-los antes de salvar. Confira: as citações e os nomes dos arquivos são feitos com eles.
+- Embaixo nessa janela, **Salvar** salva o PDF e fecha a janela (com vários PDFs, primeiro passa para o próximo). Se você sair antes de salvar todos (**Cancelar**, **×** ou um clique fora), o Qipu pergunta: **Manter, completar depois** os deixa na sua biblioteca para terminar com ⋯ → Editar detalhes; **Remover** os tira da sua biblioteca, e as cópias na sua pasta do Qipu vão para a lixeira do seu Drive.
+- **Uma referência sem PDF:** em **+ Adicionar → Bibliografia**, digite ou cole um **DOI, ISBN ou link** na caixa abaixo de *Ou adicione uma referência sem PDF*. Uma pequena etiqueta diz o que o Qipu reconheceu (DOI, ISBN, ISSN, Link…). Aperte **Enter**: o Qipu busca os detalhes e abre o formulário de sempre, já preenchido, para você conferir e salvar. Só o DOI ou o ISBN é enviado aos catálogos públicos.
+  - O link da página de um artigo costuma conter o DOI, e o Qipu o usa. Para qualquer outra página web, o formulário abre com o link preenchido e você completa o resto (ler páginas web virá com a extensão do navegador). Se a página já está na sua biblioteca, o Qipu avisa, mesmo quando o link está escrito um pouco diferente (com ou sem `www.` ou `https`, uma `/` no final, ou trechos de rastreamento como `?utm_source=…`).
+  - Um **ISSN** identifica uma revista, não um artigo nem um livro: digite o DOI do artigo ou o ISBN do livro.
+  - Se nada for encontrado (ou você estiver sem conexão), o formulário mantém o que você digitou; complete o resto à mão.
+  - Se a referência **já estiver na sua biblioteca**, o Qipu avisa e oferece abri-la ou adicioná-la mesmo assim.
+  - **Adicionar à mão** abre o mesmo formulário vazio, uma ficha bibliográfica em branco.
+  - Funciona igual on-line e na versão para computador; buscar os detalhes precisa de conexão com a internet.
+- Os arquivos são renomeados `Sobrenome_Ano.pdf` na sua pasta.
+- Se você adicionar **o mesmo PDF duas vezes**, o Qipu percebe e oferece abrir o que você já tem.
+- **Anexar um PDF depois** a uma referência que não tem (uma adicionada por DOI, ISBN ou à mão, ou importada sem o arquivo): abra-a e **solte o PDF** na área da página dela, clique para **escolhê-lo do seu computador**, ou use **Escolher do Google Drive**. Você também pode usar **Anexar PDF…** no menu ⋯ da linha ou no painel Info, ou simplesmente **soltar o PDF sobre a linha da referência** na biblioteca. O PDF vai para a sua pasta do Qipu com o nome da referência (`Sobrenome_Ano.pdf`), é lido para a pesquisa, e se já tiver destaques o Qipu oferece importá-los escolhendo as cores. A referência mantém tudo: dados, chave de citação, etiquetas, projetos, notas e citações; a página dela passa a ser o leitor.
+  - Se o DOI ou o ISBN do PDF não for o da referência, o Qipu avisa: *Este PDF parece ser outra obra*; se o mesmo PDF já for outro item, ele diz e oferece abri-lo. Você pode **Anexar mesmo assim** ou **Cancelar**.
+  - O arquivo original não é alterado: o Qipu o copia para a pasta dele. Funciona do mesmo jeito na versão online e na versão para computador.
+
+## Ler e destacar
+
+- **Destacar:** selecione um texto e aperte uma tecla de **1 a 5** (ou clique em um ponto de cor). Cada número é uma cor.
+- **Dê nomes às suas cores** ("1 = argumento central", "2 = discordância"…) em *Editar cores*: elas viram uma forma leve de codificar o que você lê. Mudar uma cor muda todos os destaques que a usam.
+- **Continue um destaque** em outra linha ou página: ele vira uma só citação, unida com "(…)".
+- **Formas e caneta** (quadrado, círculo, estrela, à mão livre) e **comentários** na página ficam na barra de ferramentas. **⌘Z** (Ctrl+Z) desfaz.
+- **Clique em um destaque** (ou no seu **⋯** na aba *Anotações*) para mudar a cor, adicionar tags, copiá-lo com a citação, criar uma nota a partir dele ou excluí-lo.
+- **Vários destaques de uma vez:** marque-os na aba *Anotações* (a caixinha no início da barra marca todos os que aparecem, depois da busca e do filtro de cor) e use a barra que fica abaixo dos filtros de cor: **Nota**, **Tag** ou **Excluir**. Excluir destaques pergunta uma só vez.
+- **Números de página:** as citações usam a página **impressa** ("p. 17"), não o número de página do PDF. Se não coincidirem, clique no número da página no leitor e diga em que página impressa o PDF começa.
+- **Onde você parou:** ao reabrir um PDF, você volta para a página em que estava, e num texto colado ou Google Doc, para onde tinha rolado. Isso fica guardado em cada computador ou navegador separadamente (na versão online, limpar os dados do navegador apaga). Se você abre um destaque, um resultado de busca ou uma citação, vai para esse lugar.
+- **O painel da direita** abre em *Info* (sempre a primeira aba, aqui e em notas e quadros; uma matriz tem só *Info*); ao lado ficam *Anotações* e *Buscar*.
+- **Destaques feitos em outros lugares** (Acrobat, Pré-Visualização, Zotero…) são encontrados quando você adiciona o PDF: o Qipu diz quantos há e deixa você escolher as cores antes de trazê-los. O PDF em si nunca muda.
+- **Baixar o PDF anotado** dá a você uma cópia com todos os seus destaques como anotações de PDF padrão. O original nunca é tocado.
+
+## Notas
+
+- Uma nota é **Markdown** que se lê como texto formatado: os símbolos ficam ocultos, menos na linha em que você está escrevendo.
+- **Listas:** comece uma linha com `- ` ou `1. ` (ou use os botões). Um item longo que ocupa várias linhas fica alinhado sob o próprio texto, também nos níveis aninhados; o Markdown não muda.
+- Digite `#` para adicionar uma **tag** (`#andes/ayni`) e `[[` para **vincular** outra nota. Renomear uma nota atualiza todos os vínculos para ela.
+- **Solte um PDF em uma nota** e ele é adicionado primeiro à sua biblioteca, com o formulário de detalhes de sempre; quando você salva, a citação dele (`[@chave]`) aparece onde você o soltou. Uma nota nunca guarda uma cópia de um arquivo: tudo vive na sua biblioteca.
+- **Crie uma nota a partir de destaques:** marque-os na aba *Anotações* e escolha **Nota**, ou clique em um e escolha *Criar nota*: cada trecho chega com a sua citação, vinculado ao seu lugar no texto.
+- **Exporte** uma nota para **Word** ou **Google Docs** (com citações e lista de referências), ou baixe o Markdown dela.
+
+## Citar enquanto você escreve
+
+- Digite `@` em uma nota (ou use o botão @) e busque por autor, título ou chave. **Enter** insere a citação; para um destaque, insere o trecho com a citação. **Shift+Enter** insere a **referência completa** da obra, como em uma lista de referências (útil para um programa de disciplina ou uma lista de leituras); para um destaque, insere só a citação.
+- As citações são escritas na forma padrão do Pandoc, `[@mauss1925, p. 81]`, então seus arquivos `.md` também funcionam no Pandoc, Quarto, Zettlr e Obsidian. No Qipu elas aparecem no seu estilo: "(Mauss, 1925, p. 81)".
+- Clique em uma citação para ver a referência completa, mudar a página, abrir o texto naquele lugar ou mudar como ela aparece: **(Mauss, 1925)**, **Mauss (1925)**, **(1925)** ou a **Referência completa**. Uma referência completa é salva como `[@mauss1925]{.full}`; outros apps a leem como uma citação comum. Ao exportar, ela aparece completa no texto, e a obra também entra na lista de referências.
+- Escolha seu **estilo de citação** em *Configurações → Citações*: APA, Chicago, MLA, Harvard, AAA, ou qualquer outro estilo como arquivo `.csl`. As citações seguem o idioma que você escolher em *Configurações → Idioma* (espanhol, inglês ou português): “y”, “and” ou “e”, “comunicação pessoal” e assim por diante.
+
+## Matrizes
+
+Uma matriz mostra um tema ao longo das suas fontes: **uma linha por fonte** e **uma coluna por busca** (palavras, tags de destaques, ou as duas). Cada célula guarda os destaques que correspondem, e cada um abre o texto no seu lugar. Ela se atualiza sozinha: marque um novo destaque com uma tag e ele aparece. As células vazias continuam visíveis, porque a ausência também é um dado.
+
+Crie uma a partir de uma busca na biblioteca (o lápis acima da lista → **Matriz**; marque fontes antes para que sejam as linhas) ou em **+ Adicionar → Nota → Matriz**.
+
+- **Quais fontes são linhas:** clique em **Editar linhas**, no cabeçalho da primeira coluna. Ali estão os filtros da biblioteca (tipos, projeto, tags, anos…), as fontes que você adicionou à mão e as que tirou. As linhas continuam seguindo esses filtros: uma fonte nova que passa por eles aparece sozinha.
+- **Colunas:** clique no cabeçalho de uma coluna para mudar suas palavras ou tags, movê-la ou removê-la; **+ coluna** adiciona uma. Com várias tags, escolha **qualquer uma** ou **todas ao mesmo tempo** (onde os códigos se cruzam).
+- **As células mostram** *Só anotações* ou *Anotações + texto*: a escolha no começo da barra vale para a matriz toda, e uma coluna pode escolher do seu jeito (no cabeçalho dela). Uma coluna com tags fica nas anotações.
+- O título e as propriedades ficam no lugar quando você rola a tabela para os lados.
+
+## Quadros
+
+Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados por **setas**. Use-o para mapear conceitos, esboçar a estrutura de um capítulo ou mostrar como suas fontes se relacionam.
+
+- Crie um em **+ Adicionar → Nota → Quadro**.
+- Dê um **duplo clique** em qualquer lugar do quadro para adicionar algo ali: **texto livre** (palavras no quadro, sem cartão em volta), um **cartão de texto**, ou algo **da sua biblioteca** (busque e clique). **+ Cartão** adiciona um cartão de texto direto. Escreva em Markdown. Dê um duplo clique em um cartão (ou escolha-o e aperte **Enter**) para voltar a escrever nele; **Esc** termina.
+- **Setas:** arraste do ponto na borda de um cartão até outro. Se soltar em um espaço vazio, aparece um cartão novo no fim da seta. Dê um duplo clique em uma seta para dar a ela um **rótulo**.
+- Arraste os cartões para movê-los, e os cantos para mudar o tamanho. Role para se mover pelo quadro; faça pinça (ou ⌘/Ctrl + rolagem) e use os botões de zoom para aproximar e afastar.
+- Escolha um cartão ou uma seta e aperte **Delete** (ou o ×) para removê-lo; **Desfazer** o traz de volta.
+- A busca da biblioteca encontra as palavras escritas nos cartões.
+- É salvo como arquivo **`.canvas`** em `Notas/` ([JSON Canvas](https://jsoncanvas.org), o formato aberto que o Obsidian usa), então o Obsidian também o abre. *Baixar*, no painel da direita, dá o mesmo arquivo.
+- **Sua biblioteca no quadro:** dê um duplo clique no quadro e escolha **Da sua biblioteca**. Digite para buscar em títulos, autores e no texto dos seus destaques; **›** mostra os destaques de um item. Clique em um para colocá-lo onde você deu o duplo clique. Um sinal de visto mostra o que já está no quadro.
+- O painel da direita tem **Info** e **Buscar**. Buscar encontra palavras nos cartões (e os títulos e autores dos itens); clique em um resultado, ou aperte Enter, para ver o cartão.
+- Um **cartão de destaque** mostra o destaque na sua cor, com "Autor Ano, p. N", e sempre como ele está agora: se você mudar o destaque no leitor, o cartão acompanha. Dê um **duplo clique** em um cartão para abrir a referência, fonte ou nota, ou o texto nesse destaque; o botão Voltar do navegador leva de volta ao quadro.
+- Uma referência, fonte ou nota que está em um quadro mostra isso nas suas **Informações**, em *Em quadros*.
+- No arquivo `.canvas`, um cartão de destaque guarda a citação e sua referência (`[@chave, p. 12]`), e um cartão de referência aponta para o arquivo `@chave.md`, então o Obsidian também os mostra.
+- Os cartões de referências, fontes e notas são curtos: ícone, tipo, título, autor e ano, com um tom da cor do seu tipo. Mantêm seu tamanho e sua cor. Os cartões de destaque mostram a citação inteira; se for longa, mostram o começo e **Mostrar tudo**.
+- **Grupos:** escolha alguns cartões (**Shift** + clique adiciona mais um, ou Shift + arrastar uma caixa em volta deles) e clique em **Grupo**: aparece uma moldura em volta; digite o nome. Arrastar o grupo move os cartões dentro dele. Sem nada escolhido, **Grupo** cria um vazio. Excluir um grupo deixa os seus cartões.
+- **Cores:** escolha um cartão de texto, um texto livre, um grupo ou uma seta e clique na paleta da sua pequena barra. Os cartões de destaque mantêm a cor do seu destaque.
+- **Pontas de seta:** uma seta escolhida tem um botão que passa de um sentido para os dois sentidos e para nenhuma ponta.
+- **Links da web:** **cole** um endereço no quadro e ele vira um cartão de texto com o link, que você abre com um clique em uma nova aba (como um link em um Google Doc). Você também pode escrever um link em qualquer cartão de texto. Se essa página já está na sua biblioteca, o Qipu avisa e oferece **Usar o cartão dela**, para mostrar o item da biblioteca no lugar. Colar qualquer outro texto cria um cartão de texto. (Cartões de link feitos no Obsidian aparecem como cartões de texto com o link.)
+- **Solte um arquivo no quadro** (um PDF) e ele é adicionado primeiro à sua biblioteca, com o formulário de detalhes de sempre; quando você salva, o cartão dele aparece onde você o soltou.
+
+## Organizar: tags, projetos e palavras-chave
+
+- **Projetos** são aquilo em que você está trabalhando (um capítulo da tese, um artigo, uma disciplina). São pastas que podem ter subprojetos, e um item pode estar em vários projetos ao mesmo tempo.
+- **Tags** dizem do que as coisas tratam (temas, conceitos, lugares, pessoas). Podem ser aninhadas com `/` (`andes/ayni`), cada uma tem uma cor, e os destaques também têm suas próprias tags.
+- **Palavras-chave** pertencem ao próprio documento (vêm da editora ou do PDF), não a você. Podem ser buscadas, e um clique transforma uma palavra-chave em tag.
+
+**Arrastar e soltar** (com mouse ou trackpad): arraste uma tag sobre itens da lista para marcá-los; arraste itens sobre uma tag ou projeto no painel esquerdo; arraste um projeto ou tag sobre outro para colocá-lo dentro; arraste itens para a lixeira. Segure **⌥ Option** (Alt) ao soltar em um projeto para *mover* os itens para fora do projeto que você está vendo. Tudo o que você solta pode ser desfeito.
+
+## Buscar
+
+- **Escolha onde buscar**, ao lado da caixa de busca:
+  - **Dados** (o padrão): títulos, autores, citekeys, palavras-chave e comentários.
+  - **Texto**: os dados e o texto de dentro: cada página dos PDFs, as notas e os textos colados.
+  - **Anotações**: só seus destaques, comentários e formas. Sem palavras, mostra todos (ou os que têm as tags que você escolher).
+  - **Tudo**: dados, texto e anotações.
+- **Digitar** na caixa de busca filtra por título e autor enquanto você digita (não quando você busca em Anotações). **Enter** busca no que você escolheu. Cada resultado mostra seus trechos embaixo; clique em um para abrir o texto ali mesmo.
+- Acentos e maiúsculas não importam. Use `"frase exata"`, `dívid*` para qualquer terminação, `;` entre alternativas e `-palavra` para deixar uma palavra de fora.
+- Os **filtros** limitam em quais itens procurar (tipos, projetos, tags, anos, com ou sem PDF ou anotações). Você pode escolher várias tags: **qualquer uma** ou **todas ao mesmo tempo**.
+- **As tags escolhem aquilo em que estão:** buscando em Dados ou Texto, escolhem itens (pelas tags que você deu aos itens); buscando em Anotações, escolhem anotações (pelas tags de cada anotação); buscando em Tudo, as duas coisas. Por exemplo: escolha *Anotações* e a tag *dívida* para ver cada trecho que você codificou como dívida. *Sem as tags* deixa de fora os itens e as anotações que as têm.
+
+## Ir para qualquer coisa
+
+Aperte **⌘O** (Ctrl+O no Windows e no Linux) em qualquer tela, mesmo enquanto você escreve uma nota, para abrir **Ir para**:
+
+- Sem digitar nada, mostra os **últimos itens que você abriu**, então voltar a um texto leva duas teclas.
+- Digite parte de um **título, autor ou citekey** (acentos e maiúsculas não importam) para encontrar qualquer item; os **projetos** e **tags** que coincidem mostram a biblioteca filtrada por eles.
+- Também faz algumas **ações**: nova nota, matriz ou quadro, adicionar uma fonte ou bibliografia, importar uma biblioteca, Configurações e Lixeira.
+- **↑ ↓** para se mover, **Enter** para abrir, **⌘Enter** (Ctrl+Enter) para abrir em uma nova aba do navegador, **Escape** para fechar e voltar ao que você estava fazendo.
+
+Dentro de uma nota, **⌘K** continua criando um link. Na versão online, ⌘O substitui o "Abrir arquivo" do navegador enquanto o Qipu está na frente; a versão para desktop funciona do mesmo jeito.
+
+## Onde ficam seus arquivos
+
+Online, na sua pasta do Google Drive (no computador: em uma pasta do seu computador):
+
+- os **PDFs**, renomeados `Sobrenome_Ano.pdf`;
+- `Notas/`: cada nota como arquivo Markdown (um quadro, como arquivo `.canvas`);
+- `Referências/`: um arquivo Markdown por referência ou fonte, com seus destaques e comentários;
+- `textosimples/`: o texto de cada PDF;
+- `library.json`: a biblioteca inteira em CSL-JSON;
+- `Backup/`: cópias de segurança diárias;
+- `Exportações/` e `Lixeira/`.
+
+Online, você pode mover arquivos para outras pastas dentro do Drive: o Qipu os encontra por uma etiqueta invisível. Exclua as coisas pela lixeira do Qipu, não diretamente no Drive.
+
+## Cópias de segurança e mudar sua biblioteca de lugar
+
+- Todo dia, na primeira vez que você abre o Qipu, ele salva uma **cópia de segurança** em `Backup/`: a biblioteca inteira (`qipu.json`), mais `library.json` e `library.bib`. As 14 mais recentes são mantidas. Você também pode escolher *Fazer uma cópia agora* em *Configurações → Sincronização*.
+- **Restaurar** traz de volta o que falta a partir de uma cópia de segurança, sem mudar nada do que já está lá.
+- Uma cópia de segurança também é como você vai **levar uma biblioteca** da versão online para a versão para computador e vice-versa.
+
+## Configurações
+
+Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações têm: **Conta** (sair), **Idioma** (Español, English ou Português), **Tema** (**Claro**, **Escuro** ou **Sistema**, que segue o seu computador; lembrado em cada dispositivo), **Sincronização** (sua pasta do Drive e as cópias de segurança), **Citações** (seu estilo de citação), **Atalhos de teclado** e **Ajuda e sugestões**.
+
+## Atalhos de teclado
+
+- **1–5:** destacar o texto selecionado com essa cor.
+- **⌘Z** (Ctrl+Z): desfazer no leitor.
+- **⌘O** (Ctrl+O): ir para qualquer item, projeto, tag ou ação.
+- **⌃⌘S** (Ctrl+Alt+S): mostrar ou ocultar o painel esquerdo.
+- **⌃⌘I** (Ctrl+Alt+I): mostrar ou ocultar o painel direito.
+- **Enter** na caixa de busca: buscar no que você escolheu (Dados, Texto, Anotações ou Tudo).
+- Na busca **@** de uma nota: **Enter** insere a citação, **Shift+Enter** a referência completa.
+- **Escape:** fechar uma janela ou menu.
+
+## Boas práticas
+
+- **Projetos para o que você está fazendo, tags para aquilo de que se trata.** Um texto pode servir a vários capítulos; ele continua tratando das mesmas coisas.
+- **Tenha poucas tags e aninhe-as.** Combine consigo mesmo uma forma (singular, minúsculas, um só idioma) para que a mesma ideia não acabe com três nomes.
+- **Dê um significado às suas cores e mantenha-o** em todos os textos que você lê. Escreva o significado como nome da cor.
+- **Confira os detalhes ao adicionar uma referência.** O autor e o ano formam a chave dela, o nome do arquivo e cada citação.
+- **Defina a página impressa** quando a numeração de um PDF não coincidir, antes de começar a destacar, para que cada trecho cite a página certa.
+- **Use pseudônimos em entrevistas e cadernos de campo**, nunca nomes reais. As fontes continuam privadas, mas suas notas e exportações podem circular.
+- **Cite enquanto escreve** com `@`: assim suas notas são exportadas para Word ou Google Docs com a lista de referências já pronta.
+- **Uma ideia por nota, vinculada com `[[ ]]`**: notas pequenas são mais fáceis de encontrar, reutilizar e recombinar do que as longas.
+- **Faça uma cópia de segurança antes de grandes mudanças** (uma importação, uma restauração, uma grande reorganização).
+
+## Ajuda e sugestões
+
+Encontrou um problema ou tem uma ideia? Escreva para nós em *Configurações → Ajuda e sugestões*. Nome e e-mail são opcionais.

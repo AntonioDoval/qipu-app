@@ -3,18 +3,23 @@
 // The details form, shared by the upload dialog and "Edit details".
 // Bibliography: type, title, authors, date and the fields of that type, with suggestions found
 // online. Source: type (built-in or the user's own), title, creator, source date, type fields.
+// A web page or post (spec §11, New kinds of sources) has its site or platform, link and date
+// accessed, a line on how to keep the page as a PDF, and the one link check: a link already on
+// another item says so, with Open it.
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Loader2, Plus, Search, X } from '@/components/ui/icons';
+import { useLibrary } from '@/components/library/LibraryProvider';
+import { sameLink } from '@/lib/links';
+import { ChevronDown, ChevronRight, Loader2, Plus, Search, X } from '@/components/ui/icons';
 import { BIBLIOGRAPHY_TYPES, BUILTIN_SOURCE_TYPES } from '@/data';
 import type { Candidate } from '@/lib/lookup';
-import { applyCandidate, fieldsFor, metaFor, type DetailsDraft } from './detailsDraft';
+import { applyCandidate, fieldLabel, fieldsFor, isWebSource, metaFor, moreFieldsFor, withType, type DetailsDraft, type FormField, type PersonDraft } from './detailsDraft';
 
 export type LookupState = 'idle' | 'searching' | 'done';
 
-const input =
-  'w-full min-w-0 rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[13.5px] outline-none placeholder:text-stone focus:border-accent2';
+const input = 'w-full min-w-0 rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[13.5px] outline-none placeholder:text-stone focus:border-accent2';
 const label = 'font-mono text-[10.5px] uppercase tracking-wider text-sage';
 
 export function DetailsForm(props: {
@@ -31,6 +36,10 @@ export function DetailsForm(props: {
   fileName?: string | null;
   /** The kind cannot change here (e.g. a pasted text is always a source): its switch is hidden. */
   fixedKind?: boolean;
+  /** The item being edited (or just uploaded), left out of "already in your library". */
+  selfId?: string;
+  /** No file goes with this form (a web page or post saved from its link): its hint says so. */
+  noFile?: boolean;
 }) {
   const t = useTranslations('form');
   const tTypes = useTranslations('types');
@@ -38,6 +47,10 @@ export function DetailsForm(props: {
   const set = (patch: Partial<DetailsDraft>) => onChange({ ...draft, ...patch });
   const [newType, setNewType] = useState<string | null>(null);
   const [applied, setApplied] = useState<Candidate | null>(null);
+  const [showMore, setShowMore] = useState<boolean | null>(null);
+  const more = moreFieldsFor(draft);
+  // "More fields" opens by itself when one of them already has something (e.g. an imported abstract).
+  const moreOpen = showMore ?? more.some((f) => hasValue(draft, f));
 
   const typeLabel = (type: string) => (tTypes.has(type) ? tTypes(type) : type);
   const types: string[] =
@@ -48,11 +61,25 @@ export function DetailsForm(props: {
 
   const switchKind = (kind: DetailsDraft['kind']) => {
     if (kind === draft.kind) return;
-    set({ kind, type: kind === 'bibliography' ? 'article-journal' : 'document' });
+    set({
+      kind,
+      type: kind === 'bibliography' ? 'article-journal' : 'document',
+    });
   };
 
   const authorsLabel =
-    draft.kind === 'bibliography' ? t('authors') : draft.type === 'document' || draft.type === 'archival' ? t('issuer') : t('creator');
+    draft.kind === 'bibliography'
+      ? t('authors')
+      : draft.type === 'document' || draft.type === 'archival'
+        ? t('issuer')
+        : draft.type === 'webpage'
+          ? t('authorOrOrganization')
+          : draft.type === 'post'
+            ? t('postAuthor')
+            : t('creator');
+  const dateLabel =
+    draft.kind === 'bibliography' ? t('date') : draft.type === 'webpage' ? t('datePublished') : draft.type === 'post' ? t('postDate') : t('sourceDate');
+  const web = isWebSource(draft);
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -83,7 +110,7 @@ export function DetailsForm(props: {
               if (e.target.value === '__new') setNewType('');
               else {
                 setNewType(null);
-                set({ type: e.target.value });
+                onChange(withType(draft, e.target.value));
               }
             }}
             className={input}
@@ -105,7 +132,7 @@ export function DetailsForm(props: {
             const name = newType.trim();
             if (!name) return;
             props.onAddSourceType(name);
-            set({ type: name });
+            onChange(withType(draft, name));
             setNewType(null);
           }}
         >
@@ -133,9 +160,7 @@ export function DetailsForm(props: {
                 </button>
               )}
             </div>
-            {props.lookup === 'done' && !props.candidates?.some((c) => c.source !== 'pdf') && (
-              <p className="text-[12.5px] text-sage">{t('noSuggestions')}</p>
-            )}
+            {props.lookup === 'done' && !props.candidates?.some((c) => c.source !== 'pdf') && <p className="text-[12.5px] text-sage">{t('noSuggestions')}</p>}
             {props.candidates
               // The PDF's own guess is offered only when it says something the form does not have yet.
               ?.filter((c) => c.source !== 'pdf' || (c.title && c.title !== draft.title) || !!c.csl.author?.length)
@@ -170,7 +195,10 @@ export function DetailsForm(props: {
           </div>
         )
       ) : (
-        <p className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-sage">{t('sourcesPrivate')}</p>
+        <>
+          <p className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-sage">{t('sourcesPrivate')}</p>
+          {web && <p className="text-[12.5px] text-sage">{t(props.noFile ? 'webHintNoFile' : 'webHint')}</p>}
+        </>
       )}
 
       <label className="flex flex-col gap-1">
@@ -179,70 +207,192 @@ export function DetailsForm(props: {
       </label>
 
       {/* Authors */}
-      <div className="flex flex-col gap-1">
-        <span className={label}>{authorsLabel}</span>
-        {draft.authors.map((a, i) => (
-          <div key={i} className="flex gap-1.5">
-            <input
-              value={a.family}
-              onChange={(e) => set({ authors: draft.authors.map((x, k) => (k === i ? { ...x, family: e.target.value } : x)) })}
-              placeholder={t('family')}
-              aria-label={t('family')}
-              className={input}
-            />
-            {draft.kind === 'bibliography' && (
-              <input
-                value={a.given}
-                onChange={(e) => set({ authors: draft.authors.map((x, k) => (k === i ? { ...x, given: e.target.value } : x)) })}
-                placeholder={t('given')}
-                aria-label={t('given')}
-                className={input}
-              />
-            )}
-            <button
-              type="button"
-              onClick={() => set({ authors: draft.authors.filter((_, k) => k !== i) })}
-              aria-label={t('removeAuthor')}
-              className="shrink-0 rounded-md px-1.5 text-stone hover:bg-sand hover:text-ink"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          onClick={() => set({ authors: [...draft.authors, { family: '', given: '' }] })}
-          className="flex items-center gap-1 self-start text-[12.5px] text-accent hover:underline"
-        >
-          <Plus size={13} /> {t('addAuthor')}
-        </button>
-      </div>
+      <People
+        label={authorsLabel}
+        list={draft.authors}
+        onChange={(authors) => set({ authors })}
+        // A post's author is usually a person (APA: "Gates, B."); other sources have one box.
+        given={draft.kind === 'bibliography' || draft.type === 'post'}
+        addLabel={t('addAuthor')}
+      />
 
       <label className="flex flex-col gap-1">
-        <span className={label}>{draft.kind === 'bibliography' ? t('date') : t('sourceDate')}</span>
+        <span className={label}>{dateLabel}</span>
         <input value={draft.date} onChange={(e) => set({ date: e.target.value })} placeholder={t('datePlaceholder')} className={`${input} max-w-[220px]`} />
       </label>
 
-      {/* Fields of this type */}
+      {/* Fields of this type (standard CSL fields; the less used ones under "More fields") */}
       {(fieldsFor(draft).length > 0 || metaFor(draft).length > 0) && (
         <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
           {metaFor(draft).map((f) => (
             <label key={f} className="flex flex-col gap-1">
               <span className={label}>{t(`meta.${f}`)}</span>
-              <input value={draft.meta[f] ?? ''} onChange={(e) => set({ meta: { ...draft.meta, [f]: e.target.value } })} className={input} />
+              <input
+                value={draft.meta[f] ?? ''}
+                onChange={(e) => set({ meta: { ...draft.meta, [f]: e.target.value } })}
+                placeholder={f === 'handle' ? t('handlePlaceholder') : undefined}
+                className={input}
+              />
               {f === 'interviewee' && <span className="text-[11.5px] text-stone">{t('aliasOnly')}</span>}
             </label>
           ))}
           {fieldsFor(draft).map((f) => (
-            <label key={f} className={`flex flex-col gap-1 ${f === 'container-title' ? 'sm:col-span-2' : ''}`}>
-              <span className={label}>{t(`fields.${f}`)}</span>
-              <input value={draft.fields[f] ?? ''} onChange={(e) => set({ fields: { ...draft.fields, [f]: e.target.value } })} className={input} />
-            </label>
+            <Field key={f} field={f} draft={draft} set={set} />
           ))}
         </div>
       )}
+      {more.length > 0 && (
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowMore(!moreOpen)}
+            aria-expanded={moreOpen}
+            className="flex items-center gap-1 self-start text-[12.5px] text-accent hover:underline"
+          >
+            {moreOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />} {t('moreFields')}
+          </button>
+          {moreOpen && (
+            <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
+              {more.map((f) => (
+                <Field key={f} field={f} draft={draft} set={set} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <SameLink url={draft.fields.URL} selfId={props.selfId} />
 
       {props.fileName && <p className="truncate font-mono text-[11.5px] text-stone">{t('fileWillBe', { name: props.fileName })}</p>}
+    </div>
+  );
+}
+
+function hasValue(draft: DetailsDraft, f: FormField): boolean {
+  if (f === 'editor') return !!draft.editors?.some((p) => p.family.trim() || p.given.trim());
+  if (f === 'accessed') return !!draft.accessed?.trim();
+  return !!draft.fields[f]?.trim();
+}
+
+/** One standard field: a text box, a list of editors, a date, or the abstract (a larger box). */
+function Field({ field: f, draft, set }: { field: FormField; draft: DetailsDraft; set: (patch: Partial<DetailsDraft>) => void }) {
+  const t = useTranslations('form');
+  const name = t(`fields.${fieldLabel(draft.type, f)}`);
+  if (f === 'editor') {
+    return (
+      <div className="sm:col-span-2">
+        <People label={name} list={draft.editors ?? []} onChange={(editors) => set({ editors })} given addLabel={t('addEditor')} />
+      </div>
+    );
+  }
+  if (f === 'accessed') {
+    return (
+      <label className="flex flex-col gap-1">
+        <span className={label}>{name}</span>
+        <input value={draft.accessed ?? ''} onChange={(e) => set({ accessed: e.target.value })} placeholder={t('accessedPlaceholder')} className={input} />
+      </label>
+    );
+  }
+  const wide = f === 'container-title' || f === 'abstract' || f === 'collection-title';
+  const postKind = draft.type === 'post' && f === 'genre';
+  const suggestions = draft.type === 'post' && f === 'container-title' ? PLATFORMS : postKind ? t('postKinds').split(',') : null;
+  const placeholder = postKind ? t('postKindPlaceholder') : f === 'genre' ? t('genrePlaceholder') : f === 'URL' && isWebSource(draft) ? 'https://…' : undefined;
+  return (
+    <label className={`flex flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
+      <span className={label}>{name}</span>
+      {f === 'abstract' ? (
+        <textarea
+          value={draft.fields[f] ?? ''}
+          onChange={(e) => set({ fields: { ...draft.fields, [f]: e.target.value } })}
+          rows={4}
+          className={`${input} resize-y`}
+        />
+      ) : (
+        <input
+          value={draft.fields[f] ?? ''}
+          onChange={(e) => set({ fields: { ...draft.fields, [f]: e.target.value } })}
+          placeholder={placeholder}
+          list={suggestions ? `form-${f}-${draft.type}` : undefined}
+          className={input}
+        />
+      )}
+      {suggestions && (
+        <datalist id={`form-${f}-${draft.type}`}>
+          {suggestions.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+      )}
+    </label>
+  );
+}
+
+/** Platforms offered for a post (any other can be typed). Names of products, the same in every language. */
+const PLATFORMS = ['Facebook', 'Instagram', 'TikTok', 'X (Twitter)', 'YouTube', 'WhatsApp', 'Telegram', 'Threads', 'Bluesky', 'Mastodon', 'Reddit', 'LinkedIn'];
+
+/**
+ * "Already in your library": another reference or source with the same link (the one link check).
+ * Saving anyway is allowed (a second copy of a page, taken another day).
+ */
+function SameLink({ url, selfId }: { url?: string; selfId?: string }) {
+  const t = useTranslations('form');
+  const lib = useLibrary();
+  const typed = url?.trim();
+  if (!typed) return null;
+  const same = lib.items.find((i) => i.id !== selfId && !i.deletedAt && i.kind !== 'note' && sameLink(i.csl.URL, typed));
+  if (!same) return null;
+  return (
+    <p role="status" className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-accent2">
+      {t('sameLink', { title: same.title || typed })}{' '}
+      <Link href={`/item/${same.id}`} target="_blank" className="text-accent hover:underline">
+        {t('openIt')}
+      </Link>
+    </p>
+  );
+}
+
+/** Authors or editors: surname and given names, one person per line. */
+function People(props: { label: string; list: PersonDraft[]; onChange: (list: PersonDraft[]) => void; given: boolean; addLabel: string }) {
+  const t = useTranslations('form');
+  const { list, onChange } = props;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className={label}>{props.label}</span>
+      {list.map((a, i) => (
+        <div key={i} className="flex gap-1.5">
+          <input
+            value={a.family}
+            onChange={(e) => onChange(list.map((x, k) => (k === i ? { ...x, family: e.target.value } : x)))}
+            placeholder={t('family')}
+            aria-label={t('family')}
+            className={input}
+          />
+          {props.given && (
+            <input
+              value={a.given}
+              onChange={(e) => onChange(list.map((x, k) => (k === i ? { ...x, given: e.target.value } : x)))}
+              placeholder={t('given')}
+              aria-label={t('given')}
+              className={input}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => onChange(list.filter((_, k) => k !== i))}
+            aria-label={t('removeAuthor')}
+            className="shrink-0 rounded-md px-1.5 text-stone hover:bg-sand hover:text-ink"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange([...list, { family: '', given: '' }])}
+        className="flex items-center gap-1 self-start text-[12.5px] text-accent hover:underline"
+      >
+        <Plus size={13} /> {props.addLabel}
+      </button>
     </div>
   );
 }

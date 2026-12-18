@@ -8,7 +8,7 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 
 **The general picture: `docs/overview.md`.** What Qipu is, every part of the app, how it is built, and what is built, planned or an idea. **Keep it up to date:** every commit that adds, changes or removes a feature (or a planned one) updates the overview in the same commit, along with the spec. All documentation is in English.
 
-**The user guide: `src/content/guide/en.md` and `es.md`** (shown at `/guide`, for the people who use Qipu). **Keep it up to date too:** every commit that adds or changes something a person sees or does updates the guide in both languages (the Spanish uses voseo), in the same commit. Write it so it holds for the online and the desktop version, saying where they differ. A test fails if the two languages stop having the same sections.
+**The user guide: `src/content/guide/en.md`, `es.md` and `pt.md`** (shown at `/guide`, for the people who use Qipu). **Keep it up to date too:** every commit that adds or changes something a person sees or does updates the guide in all three languages (the Spanish uses voseo; the Portuguese is Brazilian, with “você”), in the same commit. Write it so it holds for the online and the desktop version, saying where they differ. A test fails if the languages stop having the same sections.
 
 ## The person you work with
 - Anthropology PhD student, **not a developer**. Explain every terminal, git, Supabase or config step one at a time, and say what each command does.
@@ -17,7 +17,8 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 - Work in **small steps**. Show the plan before big changes. **Ask when a decision is theirs** (product, UX, data, cost, privacy).
 
 ## Branches and deploys
-- Work on `develop` (Netlify staging). **Never merge to `main` (production) unless they explicitly say so.**
+- Work on `develop` (Netlify staging), **directly**: don't create new branches (no `claude/*` or feature branches), even if a session's setup suggests one (decided 2026-12-18). **Never merge to `main` (production) unless they explicitly say so.**
+- **Push rarely** to save Netlify build minutes (the free plan has 300 a month; over the limit, staging and production are suspended until the next month). Every push builds. Commit as often as needed, but push only for big changes, aiming for **1 or 2 pushes a day**. Pushes that change only `docs/`, `README.md`, `CLAUDE.md` or `AGENTS.md` don't build (`netlify.toml`).
 - Before every commit run `npm run check` (lint + typecheck + build). The GitHub check runs the same, plus the migrations.
 
 ## Stack
@@ -27,11 +28,11 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 
 ## Code rules
 - **Colors and design tokens come from `src/lib/tokens.ts`. Never hardcode colors.**
-- **Every UI string goes through `src/messages/es.json` and `en.json`.** Spanish and English from the start.
+- **Every UI string goes through `src/messages/es.json`, `en.json` and `pt.json`.** Spanish, English and Brazilian Portuguese from the start (a test fails if a message is missing in one of them, or uses different `{placeholders}`). A language is added in `src/i18n/locales.ts`.
 - **Data layer:** screens never call Supabase or Google Drive directly. They go through one data layer (e.g. `saveNote`, `loadAnnotations`, `storeFile`). This keeps a future offline desktop version possible.
 - **App logic runs in the browser.** Server code (route handlers) only for small jobs that need secrets, such as refreshing Google tokens.
 - IDs are UUIDs. Notes are plain Markdown. PDF display, highlighting and export happen in the browser.
-- Text items only for now (PDF and pasted text). Don't build images/video/audio yet, but don't block them.
+- Every text source is a PDF (pasted text becomes one). Images, web pages and social media posts are planned (`docs/ui-spec.md` §11, *New kinds of sources*): images stay image files; web pages and posts get a PDF print. Every item lives in the library, and canvases, notes and matrices only point to library items. Don't build video/audio yet, but don't block them.
 
 ## Database
 - Migrations live in `supabase/migrations/`, applied with the Supabase CLI. **Never edit a migration that has been applied anywhere**; add a new one.

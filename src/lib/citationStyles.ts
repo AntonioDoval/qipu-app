@@ -27,9 +27,14 @@ export function builtInStyle(id: string) {
   return CITATION_STYLES.find((s) => s.id === id) ?? null;
 }
 
+/** The CSL locale files Qipu ships (in public/csl/), one per app language. */
+export const CSL_LOCALES = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' } as const;
+export type CslLocale = (typeof CSL_LOCALES)[keyof typeof CSL_LOCALES];
+
 /** The CSL locale file for the app language (citations follow the app language). */
-export function cslLocaleFor(appLocale: string): 'es-ES' | 'en-US' {
-  return appLocale.startsWith('es') ? 'es-ES' : 'en-US';
+export function cslLocaleFor(appLocale: string): CslLocale {
+  const lang = appLocale.slice(0, 2).toLowerCase();
+  return lang in CSL_LOCALES ? CSL_LOCALES[lang as keyof typeof CSL_LOCALES] : 'en-US';
 }
 
 export type CustomStyleProblem = 'notXml' | 'notStyle' | 'dependent' | 'tooLong';

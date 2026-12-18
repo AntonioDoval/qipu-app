@@ -296,3 +296,16 @@ export async function lookupDetails(clues: Clues, f: Fetch = fetch): Promise<Can
 
   return [fromPdf(clues)];
 }
+
+/**
+ * "+ Add → Bibliography" with a DOI or ISBN typed in: what CrossRef, OpenLibrary or Google Books
+ * know about it (nothing else is sent). Empty when nothing is found, or offline.
+ */
+export async function lookupIdentifier(keys: { doi?: string; isbn?: string }, f: Fetch = fetch): Promise<Candidate[]> {
+  if (!keys.doi && !keys.isbn) return [];
+  const found = await lookupDetails(
+    { dois: keys.doi ? [keys.doi] : [], isbns: keys.isbn ? [keys.isbn] : [], titleGuess: null, pdfTitle: null, pdfAuthor: null },
+    f,
+  );
+  return found.filter((c) => c.source !== 'pdf').map((c) => ({ ...c, confidence: 'high' }));
+}

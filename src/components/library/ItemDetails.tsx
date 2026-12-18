@@ -6,8 +6,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Highlighter, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
-import { getData, itemComment, storedFileUrl, type CslName, type Item } from '@/data';
+import { AttachIcon, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
+import { canAttachPdf, getData, itemComment, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
@@ -28,6 +28,9 @@ import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
 import { NoteExport } from '@/components/note/NoteExport';
 import { isMatrix } from '@/lib/matrix';
+import { isCanvas, webAddress } from '@/lib/canvas';
+import { handleText } from '@/lib/export/csl';
+import { dateText } from '@/components/details/detailsDraft';
 
 const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
 
@@ -54,7 +57,6 @@ export function ItemDetails({
 }) {
   const t = useTranslations('details');
   const tLib = useTranslations('library');
-  const tHighlights = useTranslations('pdfHighlights');
   const typeLabel = useTypeLabel();
   const dates = useDates();
   const { facts, projects, reloadTags, track, notesAbout } = useLibrary();
@@ -110,18 +112,26 @@ export function ItemDetails({
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
   // Notes about this item: every note that mentions it with [[…]].
-  const notesOn = notesAbout(item.id);
+  // Canvases that hold the item (or one of its highlights) are listed apart from the notes (spec §7D).
+  const notesOn = notesAbout(item.id).filter((n) => !isCanvas(n));
+  const canvasesOn = notesAbout(item.id).filter(isCanvas);
   const csl = item.csl;
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
-  const rows: [string, string | null | undefined][] =
+  // A web page's site, a post's platform; otherwise a journal (or book, proceedings…).
+  const containerLabel = item.kind === 'source' && item.type === 'webpage' ? t('siteName') : item.kind === 'source' && item.type === 'post' ? t('platform') : t('journal');
+  const link = typeof csl.URL === 'string' ? csl.URL.trim() : '';
+  const safeLink = link ? webAddress(link) : null;
+  const rows: [string, React.ReactNode][] =
     item.kind === 'note'
       ? []
       : [
           [t('citekey'), item.citekey],
           [t('authors'), people.join('; ')],
           [t('date'), cslDate(item)],
-          [t('journal'), csl['container-title']],
+          [t('handle'), item.kind === 'source' && item.type === 'post' ? handleText(item.metadata.handle) : null],
+          [containerLabel, csl['container-title']],
+          [t('postKind'), item.kind === 'source' && item.type === 'post' && typeof csl.genre === 'string' ? csl.genre : null],
           [t('volume'), csl.volume],
           [t('pages'), csl.page],
           [t('publisher'), csl.publisher],
@@ -129,6 +139,17 @@ export function ItemDetails({
           [t('archive'), csl.archive],
           [t('reference'), csl.archive_location],
           [t('doi'), csl.DOI],
+          [
+            t('link'),
+            safeLink ? (
+              <a href={safeLink} target="_blank" rel="noopener noreferrer" className="text-accent underline decoration-dust underline-offset-2 hover:decoration-accent">
+                {link}
+              </a>
+            ) : (
+              link
+            ),
+          ],
+          [t('accessed'), csl.accessed ? dateText({ issued: csl.accessed }) : null],
           [
             t('content'),
             item.contentSource === 'drive_pdf'
@@ -153,7 +174,8 @@ export function ItemDetails({
   const restore = () => actions.restore(item);
 
   const isNote = item.kind === 'note';
-  const buttonClass = 'flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
+  // Icon-only buttons (Edit details, Download / Export): their name shows on hover.
+  const iconClass = 'flex items-center rounded-md border border-dust bg-surface p-1.5 hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
   // When it was made and changed: right below the buttons for a note, at the end for other items.
   const datesList = (
     <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
@@ -197,26 +219,17 @@ export function ItemDetails({
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
+                aria-label={tLib('editDetails')}
+                title={tLib('editDetails')}
+                className={iconClass}
               >
-                <Pencil size={13} /> {tLib('editDetails')}
+                <Pencil size={14} />
               </button>
             )}
-            {isNote && !isMatrix(item) ? (
-              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={buttonClass} />
+            {isNote && !isMatrix(item) && !isCanvas(item) ? (
+              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={iconClass} />
             ) : (
-              canDownload(item) && <DownloadButton items={[item]} align="right" className={buttonClass} />
-            )}
-            {item.contentSource === 'drive_pdf' && item.drive && !inTrash && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => uploads.importHighlights([item])}
-                title={tHighlights('intro')}
-                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-40"
-              >
-                <Highlighter size={13} /> {tHighlights('importAction')}
-              </button>
+              canDownload(item) && <DownloadButton items={[item]} align="right" className={iconClass} />
             )}
             {fileId ? (
               <a
@@ -266,6 +279,21 @@ export function ItemDetails({
               </div>
             ))}
         </dl>
+      )}
+
+      {canAttachPdf(item) && !inTrash && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-paper p-3">
+          <p className="text-[12.5px] text-sage">{t('attachHint')}</p>
+          <button
+            type="button"
+            disabled={uploads.attaching.has(item.id)}
+            onClick={() => uploads.chooseAttach(item)}
+            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-60"
+          >
+            {uploads.attaching.has(item.id) ? <Loader2 size={14} className="animate-spin" /> : <AttachIcon size={14} />}
+            {t('attachPdf')}
+          </button>
+        </div>
       )}
 
       {needsProcessing && !inTrash && (
@@ -372,7 +400,18 @@ export function ItemDetails({
           )}
           {notesOn.map((n) => (
             <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind="note" size={13} />
+              <KindIcon kind="note" type={n.type} size={13} />
+              <span className="truncate">{n.title}</span>
+            </Link>
+          ))}
+        </Section>
+      )}
+
+      {canvasesOn.length > 0 && (
+        <Section label={t('onCanvases')}>
+          {canvasesOn.map((n) => (
+            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
+              <KindIcon kind="note" type={n.type} size={13} />
               <span className="truncate">{n.title}</span>
             </Link>
           ))}

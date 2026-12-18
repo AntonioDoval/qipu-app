@@ -185,7 +185,8 @@ body.qipu-resizing * { cursor: col-resize !important; }
 .qipu-md .cm-mark, .qipu-md .cm-url { color: var(--stone); }
 .qipu-md .cm-quote { border-left: 3px solid var(--dust); padding-left: 14px !important; color: var(--sage); }
 .qipu-md .cm-hr { border-bottom: 1px solid var(--dust); line-height: 0.9; }
-.qipu-md .cm-bullet { color: var(--sage); display: inline-block; width: 1.1em; }
+.qipu-md .cm-bullet { color: var(--sage); display: inline-block; width: 1.1em; text-indent: 0; }
+/* Wrapped list items hang under their text: the line gets padding-left + a negative text-indent (livePreview.ts). Inline blocks inside a line inherit text-indent, hence the 0 above. */
 .qipu-md .cm-wikilink { color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent); text-underline-offset: 3px; }
 .qipu-md .cm-wikilink-missing { color: var(--sage); text-decoration-style: dashed; }
 .qipu-md .cm-passage { color: var(--accent2); cursor: pointer; font-family: var(--font-mono), monospace; font-size: 0.78em; }
@@ -294,3 +295,42 @@ body.qipu-resizing * { cursor: col-resize !important; }
 @keyframes qh-fade  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes qh-flow  { to { stroke-dashoffset: -16; } }
 @keyframes qh-stream { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--qh-tile))); } }
+
+/* ── Canvases (src/components/canvas): React Flow's board in Qipu's colours (light and dark) ── */
+.qipu-canvas .react-flow {
+  --xy-background-color: var(--paper);
+  --xy-background-pattern-color: var(--dust);
+  --xy-edge-stroke: var(--stone);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-connectionline-stroke: var(--accent);
+  --xy-connectionline-stroke-width: 1.5;
+  --xy-selection-background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+  --xy-selection-border: 1px dotted var(--accent);
+  --xy-attribution-background-color: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+.qipu-canvas .react-flow__attribution a { color: var(--stone); }
+/* the dots to draw arrows from: shown on the card under the pointer or chosen, and while drawing */
+.qipu-canvas .qipu-canvas-handle {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--accent);
+  border-radius: 9999px;
+  background: var(--surface);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.qipu-canvas .react-flow__node:hover .qipu-canvas-handle,
+.qipu-canvas .react-flow__node.selected .qipu-canvas-handle,
+.qipu-canvas .react-flow.connecting .qipu-canvas-handle,
+.qipu-canvas .qipu-canvas-handle.connectingto { opacity: 1; }
+.qipu-canvas .qipu-canvas-resize-line { border-color: var(--accent); }
+.qipu-canvas .qipu-canvas-resize-handle {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--surface);
+  border-radius: 2px;
+  background: var(--accent);
+}
+/* Markdown on a card: no space above its first line, smaller headings */
+.qipu-canvas-card > :first-child { margin-top: 0; }
+.qipu-canvas-card > :last-child { margin-bottom: 0; }

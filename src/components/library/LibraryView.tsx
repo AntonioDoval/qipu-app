@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   BibliographyIcon,
   CanvasIcon,
@@ -31,21 +30,23 @@ import {
   X,
 } from '@/components/ui/icons';
 import { Loading } from '@/components/ui/Loading';
+import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { getData, storedFolderUrl, type Item } from '@/data';
+import { canAttachPdf, getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
-import { filterItems, passageFilterCount, searchSuggestions, sortItems, typeKey, type SortKey, type Suggestion } from '@/lib/libraryQuery';
+import { filterItems, scopeHasText, searchSuggestions, SEARCH_SCOPES, sortItems, typeKey, type SearchScope, type SortKey, type Suggestion } from '@/lib/libraryQuery';
 import { parseSearch } from '@/lib/searchWords';
 import { searchResults, type ItemResult } from '@/lib/searchResults';
 import { annotationTop } from '@/components/reader/geometry';
 import { Passages } from './Passages';
 import { usePalette } from '@/components/reader/usePalette';
 import { useUploads } from '@/components/upload/UploadProvider';
+import { draggingFiles } from '@/components/upload/AttachPdf';
 import { useStored } from '@/lib/useStored';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
@@ -64,8 +65,10 @@ import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
-import { isMatrix, matrixFromQuery, newFromQuery, searchFromQuery } from '@/lib/matrix';
-import { useAddSearchColumn, useNewMatrix } from '@/components/matrix/useNewMatrix';
+import { useNewMatrix } from '@/components/matrix/useNewMatrix';
+import { MakeMenu } from './MakeMenu';
+import { FitRow } from './FitRow';
+import { useNewCanvas } from '@/components/canvas/useNewCanvas';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
 const COLUMN_WIDTH: Record<Column, string> = {
@@ -102,7 +105,6 @@ export function LibraryView() {
   const t = useTranslations('library');
   const tCol = useTranslations('columns');
   const tKinds = useTranslations('kinds');
-  const tA = useTranslations('annotationsMode');
   const tF = useTranslations('filters');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
@@ -120,6 +122,7 @@ export function LibraryView() {
   const [editing, setEditing] = useState<Item | null>(null);
   const [trashing, setTrashing] = useState<Item | null>(null);
   const [importing, setImporting] = useState(false);
+  const [choosingNote, setChoosingNote] = useState(false);
   // Checked rows (batch actions). Only rows still visible count as selected.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [lastChecked, setLastChecked] = useState<string | null>(null);
@@ -143,10 +146,9 @@ export function LibraryView() {
   };
 
   const newMatrix = useNewMatrix();
-  const addSearchColumn = useAddSearchColumn();
-  const tM = useTranslations('matrix');
+  const newCanvas = useNewCanvas();
 
-  // Spec §7: the source filters choose the items; the words and passage filters what shows under them.
+  // Spec §4 and §7: the filters choose the items; the words, in the search's scope, what shows under them.
   const sources = useMemo(() => {
     if (ui.trash) return sortItems(ui.trashItems, query.sort);
     return sortItems(filterItems(lib.items, query, lib.facts), query.sort);
@@ -166,18 +168,19 @@ export function LibraryView() {
       sources,
       annotations: lib.annotations,
       tagPathsByAnnotation: lib.tagPathsByAnnotation,
+      tagPathsByItem: lib.facts.tagPathsByItem,
       q: query,
       search: parseSearch(query.fullText ?? ''),
       pagePassages: ui.pagePassages,
       topOf: annotationTop,
     });
-  }, [ui.trash, sources, lib.annotations, lib.tagPathsByAnnotation, query, ui.pagePassages]);
+  }, [ui.trash, sources, lib.annotations, lib.tagPathsByAnnotation, lib.facts.tagPathsByItem, query, ui.pagePassages]);
   const visible = useMemo(() => (results ? sources.filter((i) => results.has(i.id)) : sources), [sources, results]);
   const { palette } = usePalette();
   const paletteColors = useMemo(() => palette.map((p) => p.color), [palette]);
   const passageCount = useMemo(() => (results ? [...results.values()].reduce((n, r) => n + r.passages.length, 0) : 0), [results]);
 
-  const checkedItems = visible.filter((i) => checked.has(i.id));
+  const checkedItems = useMemo(() => visible.filter((i) => checked.has(i.id)), [visible, checked]);
   // What a drag from this row (or a tag dropped on it) covers: every checked row when it is one of them.
   const group = (id: string) => (checked.has(id) ? checkedItems.map((i) => i.id) : [id]);
   const allChecked = visible.length > 0 && checkedItems.length === visible.length;
@@ -225,11 +228,10 @@ export function LibraryView() {
     narrowed.length +
     hasSet.length +
     (query.projectId ? 1 : 0) +
-    (query.tag ? 1 : 0) +
+    query.tags.length +
     query.excludedTags.length +
     (query.keyword ? 1 : 0) +
-    (hasYears ? 1 : 0) +
-    passageFilterCount(query);
+    (hasYears ? 1 : 0);
   const activeFilters = filterCount > 0;
 
   // Suggestions under the search bar: tags and projects whose name matches, to use as filters.
@@ -241,12 +243,69 @@ export function LibraryView() {
   );
   const showSuggestions = suggestOpen && suggestions.length > 0;
   const pickSuggestion = (s: Suggestion) => {
-    if (s.kind === 'tag') ui.pickTag(s.path);
+    if (s.kind === 'tag') ui.addTag(s.path);
     else ui.setProject(s.id);
     ui.setText('');
     setSuggestIndex(-1);
     setSuggestOpen(false);
   };
+  // The filters as removable badges, on the selection bar's right (one line; the rest under "+N").
+  const badges: { key: string; node: React.ReactNode }[] = [
+    ...query.hiddenKinds.map((k) => ({ key: `kind-${k}`, node: <Badge onRemove={() => ui.toggleKind(k)}>{t('kindHidden', { kind: tKinds(k) })}</Badge> })),
+    ...(project ? [{ key: 'project', node: <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge> }] : []),
+    ...query.tags.map((p) => ({
+      key: `tag-${p}`,
+      node: <Badge onRemove={() => ui.patch({ tags: query.tags.filter((x) => x !== p) })}>{`#${tagLabel(p)}`}</Badge>,
+    })),
+    ...(query.tags.length > 1
+      ? [
+          {
+            key: 'tag-mode',
+            node: (
+              <button
+                type="button"
+                onClick={() => ui.patch({ tagMode: query.tagMode === 'all' ? 'any' : 'all' })}
+                title={tF('tagMode')}
+                className="whitespace-nowrap rounded-full border border-dust px-2 py-px text-[12px] text-sage hover:border-stone hover:text-ink"
+              >
+                {tF(query.tagMode === 'all' ? 'tagModeAll' : 'tagModeAny')}
+              </button>
+            ),
+          },
+        ]
+      : []),
+    ...query.excludedTags.map((p) => ({
+      key: `not-${p}`,
+      node: <Badge onRemove={() => ui.patch({ excludedTags: query.excludedTags.filter((x) => x !== p) })}>{tF('notTagBadge', { tag: tagLabel(p) })}</Badge>,
+    })),
+    ...(query.keyword ? [{ key: 'keyword', node: <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge> }] : []),
+    ...(hasYears
+      ? [
+          {
+            key: 'years',
+            node: (
+              <Badge onRemove={() => ui.patch({ yearFrom: null, yearTo: null })}>
+                {tF('yearsBadge', { from: query.yearFrom ?? '…', to: query.yearTo ?? '…' })}
+              </Badge>
+            ),
+          },
+        ]
+      : []),
+    ...narrowed.map((n) => ({
+      key: `types-${n.kind}`,
+      node: <Badge onRemove={() => ui.setShownTypes(n.kind, n.types, n.types)}>{t('typesBadge', { kind: tKinds(n.kind), shown: n.shown, total: n.total })}</Badge>,
+    })),
+    ...hasSet.map(([h, v]) => ({
+      key: `has-${h}`,
+      node: <Badge onRemove={() => ui.setHas(h, null)}>{t(`${h === 'pdf' ? 'pdf' : 'annotations'}${v === 'yes' ? 'With' : 'Without'}`)}</Badge>,
+    })),
+    ...(query.fullText ? [{ key: 'search', node: <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge> }] : []),
+  ];
+  // What the pencil makes things from: the ticked items, else every item shown; with their passages.
+  const makeFrom = useMemo(
+    () => (checkedItems.length ? checkedItems : visible).map((item) => ({ item, passages: results?.get(item.id)?.passages ?? [] })),
+    [checkedItems, visible, results],
+  );
   const heading = ui.trash ? t('trashTitle') : t('title');
   const show = (c: Column) => ui.columns.includes(c);
 
@@ -261,7 +320,7 @@ export function LibraryView() {
       if (showSuggestions && suggestIndex >= 0) pickSuggestion(suggestions[suggestIndex]);
       else {
         setSuggestOpen(false);
-        void ui.runFullText();
+        ui.runFullText();
       }
     }
     if (e.key === 'Escape') {
@@ -306,14 +365,13 @@ export function LibraryView() {
             >
               {(close) => (
                 <div role="menu" className="flex flex-col">
-                  <NoteChoice
-                    onText={() => {
+                  <MenuItem
+                    icon={<NoteIcon size={15} className="text-kind-note" />}
+                    label={t('addNote')}
+                    hint={`${t('noteText')} · ${t('noteMatrix')} · ${t('noteCanvas')}`}
+                    onClick={() => {
                       close();
-                      void newNote();
-                    }}
-                    onMatrix={() => {
-                      close();
-                      void newMatrix();
+                      setChoosingNote(true);
                     }}
                   />
                   <MenuItem
@@ -370,8 +428,8 @@ export function LibraryView() {
                 aria-controls="qipu-search-suggestions"
                 aria-activedescendant={showSuggestions && suggestIndex >= 0 ? `qipu-suggestion-${suggestIndex}` : undefined}
                 onKeyDown={onSearchKey}
-                placeholder={t('searchPlaceholder')}
-                aria-label={t('searchPlaceholder')}
+                placeholder={t('searchPlaceholder', { scope: query.scope })}
+                aria-label={t('searchPlaceholder', { scope: query.scope })}
                 title={t('searchSyntax')}
                 className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
               />
@@ -417,6 +475,8 @@ export function LibraryView() {
               </ul>
             )}
           </div>
+
+          <ScopeChoice value={query.scope} onChange={ui.setScope} />
 
           <Popover
             button={() => (
@@ -474,132 +534,25 @@ export function LibraryView() {
         </div>
       )}
 
-      {checkedItems.length > 0 && <BatchBar items={checkedItems} onClear={() => setChecked(new Set())} />}
-
-      {/* Active filters as removable badges */}
-      {!ui.trash && (activeFilters || query.fullText) && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
-          {query.hiddenKinds.map((k) => (
-            <Badge key={k} onRemove={() => ui.toggleKind(k)}>
-              {t('kindHidden', { kind: tKinds(k) })}
-            </Badge>
-          ))}
-          {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
-          {query.tag && <Badge onRemove={() => ui.setTag(null)}>{`#${tagLabel(query.tag)}`}</Badge>}
-          {query.excludedTags.map((p) => (
-            <Badge key={p} onRemove={() => ui.patch({ excludedTags: query.excludedTags.filter((x) => x !== p) })}>
-              {tF('notTagBadge', { tag: tagLabel(p) })}
-            </Badge>
-          ))}
-          {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
-          {hasYears && (
-            <Badge onRemove={() => ui.patch({ yearFrom: null, yearTo: null })}>
-              {tF('yearsBadge', { from: query.yearFrom ?? '…', to: query.yearTo ?? '…' })}
-            </Badge>
-          )}
-          {narrowed.map((n) => (
-            <Badge key={n.kind} onRemove={() => ui.setShownTypes(n.kind, n.types, n.types)}>
-              {t('typesBadge', { kind: tKinds(n.kind), shown: n.shown, total: n.total })}
-            </Badge>
-          ))}
-          {hasSet.map(([h, v]) => (
-            <Badge key={h} onRemove={() => ui.setHas(h, null)}>
-              {t(`${h === 'pdf' ? 'pdf' : 'annotations'}${v === 'yes' ? 'With' : 'Without'}`)}
-            </Badge>
-          ))}
-          {query.onlyAnnotations && <Badge onRemove={() => ui.patch({ onlyAnnotations: false })}>{tF('onlyAnnotations')}</Badge>}
-          {query.annotationTags.length > 0 && (
-            <Badge onRemove={() => ui.setAnnotationTags([])}>
-              {tF(query.annotationTagMode === 'all' && query.annotationTags.length > 1 ? 'annotationTagsAllBadge' : 'annotationTagsBadge', {
-                tags: query.annotationTags.map(tagLabel).join(', '),
-              })}
-            </Badge>
-          )}
-          {query.excludedAnnotationTags.map((p) => (
-            <Badge key={p} onRemove={() => ui.patch({ excludedAnnotationTags: query.excludedAnnotationTags.filter((x) => x !== p) })}>
-              {tF('notAnnotationTagBadge', { tag: tagLabel(p) })}
-            </Badge>
-          ))}
-          {query.colors.length > 0 && (
-            <Badge onRemove={() => ui.patch({ colors: [] })}>{t('colorsBadge', { count: query.colors.length })}</Badge>
-          )}
-          {query.hiddenAnnotationGroups.map((g) => (
-            <Badge key={g} onRemove={() => ui.toggleAnnotationGroup(g)}>
-              {t('groupHidden', { group: tA(`group_${g}`) })}
-            </Badge>
-          ))}
-          {query.fullText && <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge>}
-          {activeFilters && (
-            <button type="button" onClick={ui.clearFilters} className="ml-1 text-[12px] text-accent hover:underline">
-              {t('clearFilters')}
-            </button>
-          )}
-          <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-            {query.fullText && !ui.trash && (
-              <label className="flex items-center gap-1.5 whitespace-nowrap text-[12.5px] text-sage" title={tF('onlyAnnotationsHint')}>
-                <input
-                  type="checkbox"
-                  checked={query.onlyAnnotations}
-                  onChange={(e) => ui.patch({ onlyAnnotations: e.target.checked })}
-                  className="accent-accent"
-                />
-                {tF('onlyAnnotations')}
-              </label>
-            )}
-            {results && lib.status === 'ready' && (
-              <button
-                type="button"
-                onClick={() => void newMatrix(matrixFromQuery(query, lib))}
-                title={tM('fromSearchHint')}
-                className="flex items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-softer"
-              >
-                <MatrixIcon size={14} /> {tM('fromSearch')}
-              </button>
-            )}
-            {results && lib.status === 'ready' && (
-              <Popover
-                buttonLabel={tM('asColumn')}
-                buttonClassName="flex items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-softer"
-                button={() => (
-                  <>
-                    <Search size={13} /> {tM('asColumn')}
-                  </>
-                )}
-                panelClassName="w-72 p-1.5"
-              >
-                {(close) => (
-                  <div role="menu" className="flex max-h-80 flex-col overflow-y-auto">
-                    <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] text-stone">{tM('asColumnHint')}</p>
-                    {lib.items
-                      .filter((i) => isMatrix(i) && !i.deletedAt)
-                      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-                      .map((m) => (
-                        <MenuItem
-                          key={m.id}
-                          icon={<MatrixIcon size={15} className="text-kind-note" />}
-                          label={m.title}
-                          onClick={() => {
-                            close();
-                            void addSearchColumn(m.id, searchFromQuery(query), newFromQuery(query));
-                          }}
-                        />
-                      ))}
-                    <MenuItem
-                      icon={<Plus size={15} className="text-accent" />}
-                      label={tM('asColumnNew')}
-                      hint={tM('asColumnNewHint')}
-                      onClick={() => {
-                        close();
-                        void addSearchColumn(null, searchFromQuery(query), newFromQuery(query));
-                      }}
-                    />
-                  </div>
-                )}
-              </Popover>
-            )}
-          </div>
-        </div>
-      )}
+      <BatchBar
+        items={checkedItems}
+        onClear={() => setChecked(new Set())}
+        make={(className) => <MakeMenu entries={makeFrom} ticked={checkedItems.length > 0} buttonClassName={className} />}
+        filters={
+          !ui.trash && badges.length > 0 ? (
+            <FitRow
+              badges={badges}
+              tail={
+                activeFilters && (
+                  <button type="button" onClick={ui.clearFilters} className="whitespace-nowrap text-[12px] text-accent hover:underline">
+                    {t('clearFilters')}
+                  </button>
+                )
+              }
+            />
+          ) : undefined
+        }
+      />
 
       {/* The list */}
       <div ref={scroller} onScroll={(e) => ui.rememberScroll(e.currentTarget.scrollTop)} className="qipu-list min-h-0 flex-1 overflow-auto">
@@ -619,26 +572,48 @@ export function LibraryView() {
           </div>
         )}
 
-        {query.fullText && ui.searchStatus === 'searching' && (
+        {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'searching' && (
           <p className="flex items-center gap-2 px-6 py-3 text-[13px] text-sage">
             <Loader2 size={15} className="animate-spin" /> {t('searching')}
           </p>
         )}
-        {query.fullText && ui.searchStatus === 'error' && (
+        {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'error' && (
           <p className="px-6 py-3 text-[13px] text-danger">
             {t('searchError')} {ui.searchError && <span className="block text-[12px] text-stone">{ui.searchError}</span>}
           </p>
         )}
 
+        {/* First run (spec §1, Empty library): nothing in the library at all, not a search that found nothing. */}
         {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
-          <div className="mx-auto mt-16 flex max-w-md flex-col items-center gap-3 px-6 text-center">
+          <div className="mx-auto mt-14 flex w-full max-w-[640px] flex-col items-center gap-3 px-6 pb-10 text-center">
             <Inbox size={36} className="text-stone" />
-            <h2 className="font-display text-[19px] font-medium">{t('emptyTitle')}</h2>
+            <h2 className="font-display text-[21px] font-medium">{t('emptyTitle')}</h2>
             <p className="text-[14px] text-sage">{t('emptyBody')}</p>
+            <div className="mt-4 grid w-full gap-2.5 sm:grid-cols-3">
+              <FirstStep
+                icon={<BibliographyIcon size={20} className="text-kind-bibliography" />}
+                label={t('emptyAddPdfs')}
+                hint={t('emptyAddPdfsHint')}
+                onClick={() => uploads.addFiles('bibliography')}
+              />
+              <FirstStep
+                icon={<LibraryIcon size={20} className="text-kind-bibliography" />}
+                label={t('emptyImport')}
+                hint={t('emptyImportHint')}
+                onClick={() => setImporting(true)}
+              />
+              <FirstStep
+                icon={<NoteIcon size={20} className="text-kind-note" />}
+                label={t('emptyNote')}
+                hint={t('emptyNoteHint')}
+                onClick={() => void newNote()}
+              />
+            </div>
+            <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>
           </div>
         )}
 
-        {lib.status === 'ready' && visible.length === 0 && (ui.trash || lib.items.length > 0) && ui.searchStatus !== 'searching' && (
+        {lib.status === 'ready' && visible.length === 0 && (ui.trash || lib.items.length > 0) && !(scopeHasText(query.scope) && ui.searchStatus === 'searching') && (
           <div className="mx-auto mt-12 flex max-w-md flex-col items-center gap-3 px-6 text-center text-[14px] text-sage">
             <p className="italic">{ui.trash ? t('trashEmpty') : t('noMatches')}</p>
             {!ui.trash && (activeFilters || query.text) && (
@@ -724,6 +699,7 @@ export function LibraryView() {
                   }}
                   acceptTag={!ui.trash}
                   onTagDrop={(path) => void drops.tagItems(path, group(item.id))}
+                  onAttachFile={!ui.trash && canAttachPdf(item) ? (file) => void uploads.attachPdf(item, file) : undefined}
                   onTagOver={markTagOver}
                   tagLit={tagOver !== null && (tagOver === item.id || (checked.has(tagOver) && checked.has(item.id)))}
                   onOpen={() => !ui.trash && router.push(`/item/${item.id}`)}
@@ -745,6 +721,7 @@ export function LibraryView() {
                       trash={ui.trash}
                       onEdit={() => setEditing(item)}
                       onProcess={() => void uploads.process(item)}
+                      onAttach={() => uploads.chooseAttach(item)}
                       onTrash={() => setTrashing(item)}
                       onRestore={() => void actions.restore(item)}
                     />
@@ -755,6 +732,9 @@ export function LibraryView() {
           </table>
         )}
       </div>
+      {choosingNote && (
+        <NoteChoice onClose={() => setChoosingNote(false)} onText={() => void newNote()} onMatrix={() => void newMatrix()} onCanvas={() => void newCanvas()} />
+      )}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
       {trashing && <ConfirmTrash items={[trashing]} onConfirm={() => actions.trash(trashing)} onClose={() => setTrashing(null)} />}
@@ -762,43 +742,37 @@ export function LibraryView() {
   );
 }
 
-/** "Note" in the Add menu asks which kind: a text note, a matrix or (later) a canvas. */
-function NoteChoice({ onText, onMatrix }: { onText: () => void; onMatrix: () => void }) {
+/** "Note" in the Add menu asks which kind: a text note, a matrix or a canvas. */
+/** + Add → Note: which kind of note, in a dialog of its own (like the other kinds of item). */
+function NoteChoice({ onClose, onText, onMatrix, onCanvas }: { onClose: () => void; onText: () => void; onMatrix: () => void; onCanvas: () => void }) {
   const t = useTranslations('library');
-  const [asking, setAsking] = useState(false);
-  if (!asking)
-    return (
-      <MenuItem
-        icon={<NoteIcon size={15} className="text-kind-note" />}
-        label={t('addNote')}
-        hint={`${t('noteText')} · ${t('noteMatrix')} · ${t('noteCanvas')}`}
-        onClick={() => setAsking(true)}
-      />
-    );
+  const pick = (make: () => void) => () => {
+    onClose();
+    make();
+  };
   return (
-    <div className="flex flex-col rounded-md bg-cream pb-1">
-      <button
-        type="button"
-        onClick={() => setAsking(false)}
-        className="flex items-center gap-1 px-2.5 pb-1 pt-2 text-[11.5px] text-sage hover:text-ink"
-      >
-        <ArrowLeft size={12} /> {t('noteBack')}
-      </button>
-      <MenuItem icon={<NoteIcon size={15} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={onText} />
-      <MenuItem
-        icon={<MatrixIcon size={15} className="text-kind-note" />}
-        label={t('noteMatrix')}
-        hint={t('noteMatrixHint')}
-        onClick={onMatrix}
-      />
-      <MenuItem
-        icon={<CanvasIcon size={15} className="text-stone" />}
-        label={t('noteCanvas')}
-        hint={t('noteCanvasHint')}
-        disabled
-        onClick={() => undefined}
-      />
-    </div>
+    <Modal title={t('newNoteTitle')} onClose={onClose} width="max-w-[620px]">
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <FirstStep icon={<NoteIcon size={20} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={pick(onText)} />
+        <FirstStep icon={<MatrixIcon size={20} className="text-kind-note" />} label={t('noteMatrix')} hint={t('noteMatrixHint')} onClick={pick(onMatrix)} />
+        <FirstStep icon={<CanvasIcon size={20} className="text-kind-note" />} label={t('noteCanvas')} hint={t('noteCanvasHint')} onClick={pick(onCanvas)} />
+      </div>
+    </Modal>
+  );
+}
+
+/** One of the first-run screen's three ways to start. */
+function FirstStep(props: { icon: React.ReactNode; label: string; hint: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      className="flex flex-col items-start gap-2 rounded-lg border border-sand bg-surface px-4 py-3.5 text-left transition-colors hover:border-dust hover:bg-softer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent2"
+    >
+      {props.icon}
+      <span className="text-[14px] font-medium text-ink">{props.label}</span>
+      <span className="text-[12px] leading-snug text-sage">{props.hint}</span>
+    </button>
   );
 }
 
@@ -817,6 +791,28 @@ function MenuItem(props: { icon: React.ReactNode; label: string; hint?: string; 
         {props.hint && <span className="text-[11.5px] text-stone">{props.hint}</span>}
       </span>
     </button>
+  );
+}
+
+/** What the search looks in (spec §4): one of four, Details first (the default). */
+function ScopeChoice({ value, onChange }: { value: SearchScope; onChange: (scope: SearchScope) => void }) {
+  const t = useTranslations('library');
+  return (
+    <div role="radiogroup" aria-label={t('scopeLabel')} title={t('scopeLabel')} className="flex shrink-0 gap-0.5 rounded-md bg-sand p-0.5">
+      {SEARCH_SCOPES.map((scope) => (
+        <button
+          key={scope}
+          type="button"
+          role="radio"
+          aria-checked={value === scope}
+          onClick={() => onChange(scope)}
+          title={t('scopeHint', { scope })}
+          className="whitespace-nowrap rounded px-2 py-0.5 text-[12px] text-sage hover:text-ink aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+        >
+          {t('scope', { scope })}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -843,6 +839,8 @@ function Row(props: {
   /** Tags can be dropped on the row (not in the trash). */
   acceptTag: boolean;
   onTagDrop: (path: string) => void;
+  /** A reference without a PDF: a PDF dropped on its row is attached to it. */
+  onAttachFile?: (file: File) => void;
   onTagOver: (id: string, on: boolean) => void;
   /** Lit up: a tag held over it (or over another checked row, when this one is checked) would tag it. */
   tagLit: boolean;
@@ -995,16 +993,30 @@ function Row(props: {
   });
   useEffect(() => onTagOver(item.id, drop.over), [drop.over, item.id, onTagOver]);
   const { onDragEnter, onDragOver, onDragLeave, onDrop } = drop.props;
+  // Files from the computer dragged over a reference without a PDF: the row lights up and takes it.
+  const [fileOver, setFileOver] = useState(false);
+  const attachFile = props.onAttachFile;
+  const fileDrop = (e: React.DragEvent) => !!attachFile && draggingFiles(e);
 
   return (
     <tr
       draggable
       onDragStart={props.onDragStart}
-      onDragEnter={onDragEnter}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-      data-drop-over={props.tagLit || undefined}
+      onDragEnter={(e) => (fileDrop(e) ? (e.preventDefault(), setFileOver(true)) : onDragEnter(e))}
+      onDragOver={(e) => (fileDrop(e) ? e.preventDefault() : onDragOver(e))}
+      onDragLeave={(e) => {
+        if (!fileDrop(e)) return onDragLeave(e);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFileOver(false);
+      }}
+      onDrop={(e) => {
+        if (!fileDrop(e)) return onDrop(e);
+        e.preventDefault(); // attached here, not added as a new item
+        setFileOver(false);
+        const pdf = [...e.dataTransfer.files].find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+        if (pdf) attachFile?.(pdf);
+      }}
+      data-attach-drop={attachFile ? item.title : undefined}
+      data-drop-over={props.tagLit || fileOver || undefined}
       onClick={(e) => {
         // Cmd/Ctrl-click or Shift-click checks rows, like in a file manager.
         if (e.metaKey || e.ctrlKey || e.shiftKey) {

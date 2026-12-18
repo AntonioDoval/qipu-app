@@ -22,17 +22,20 @@ async function sample() {
   const facts = { tagPathsByItem, projectIdsByItem: new Map(), projects: [], annotationCount: new Map(), noteCount: new Map() };
   const argonauts = all.find((i) => i.id === kula.itemId)!;
   const run = (patch: Partial<LibraryQuery>, pages: { itemId: string; page: number; snippet: string; pageCount?: number; pending?: boolean }[] = []) => {
-    const q = { ...DEFAULT_QUERY, ...patch };
+    // "All" unless the test says otherwise: it looks everywhere.
+    const q: LibraryQuery = { ...DEFAULT_QUERY, scope: 'all', ...patch };
     const sources = sortItems(filterItems(all, q, facts), q.sort);
-    return searchResults({ sources, annotations, tagPathsByAnnotation: byAnnotation, q, search: parseSearch(q.fullText ?? ''), pagePassages: pages.map((p) => ({ pageCount: 1, ...p })) });
+    return searchResults({ sources, annotations, tagPathsByAnnotation: byAnnotation, tagPathsByItem, q, search: parseSearch(q.fullText ?? ''), pagePassages: pages.map((p) => ({ pageCount: 1, ...p })) });
   };
-  return { all, kula, articles, rosa, argonauts, run };
+  return { all, kula, articles, rosa, argonauts, tagPathsByItem, run };
 }
 
 describe('search results', () => {
-  it('nothing to look for: just the sources', async () => {
+  it('nothing to look for: just the items', async () => {
     const { run } = await sample();
     expect(run({})).toBeNull();
+    expect(run({ scope: 'details' })).toBeNull();
+    expect(run({ scope: 'text', tags: ['debt'] })).toBeNull();
   });
 
   it('annotations first, then page text, without repeating what an annotation already holds', async () => {
@@ -61,19 +64,53 @@ describe('search results', () => {
     expect(found.passages.some((p) => p.annotation == null && p.page == null)).toBe(true);
   });
 
-  it('passage filters: annotations only, tags any/all and excluded, colors', async () => {
+  it('the scope: details, text (with details), annotations, all', async () => {
+    const { kula, rosa, argonauts, run } = await sample();
+    const pages = [{ itemId: argonauts.id, page: 81, snippet: 'The ⟦Kula⟧ is a form of exchange' }];
+    const what = (patch: Partial<LibraryQuery>) =>
+      (run({ text: 'kula', fullText: 'kula', ...patch }, pages)!.get(argonauts.id)?.passages ?? []).map((p) => p.annotation?.id ?? `p${p.page}`);
+    expect(what({ scope: 'details' })).toEqual([]); // items only, no passages
+    expect(what({ scope: 'text' })).toEqual(['p81']); // the page, now that no annotation holds it
+    expect(what({ scope: 'annotations' })).toEqual([kula.id]);
+    expect(what({ scope: 'all' })).toEqual([kula.id]); // the page is inside the annotation
+    // Details: an item found by its author; Annotations: never by its details.
+    expect(run({ scope: 'details', text: 'malinowski', fullText: 'malinowski' })!.get(argonauts.id)?.passages).toEqual([]);
+    expect(run({ scope: 'annotations', text: 'malinowski', fullText: 'malinowski' })!.size).toBe(0);
+    const fia = run({ scope: 'annotations', text: 'fia', fullText: 'fia' })!;
+    expect([...fia.values()].flatMap((r) => r.passages.map((p) => p.annotation?.id))).toEqual([rosa.id]);
+    // Text also finds the words in notes and pasted texts; Details and Annotations don't.
+    const inNotes = (scope: LibraryQuery['scope']) => [...run({ scope, text: 'kula', fullText: 'kula' })!.values()].some((r) => r.passages.some((p) => !p.annotation && p.page == null));
+    expect(inNotes('text')).toBe(true);
+    expect(inNotes('details')).toBe(false);
+    expect(inNotes('annotations')).toBe(false);
+  });
+
+  it('annotations without words: every annotation, or those with the tags (any or all; without some)', async () => {
     const { kula, articles, rosa, run } = await sample();
     const ids = (patch: Partial<LibraryQuery>) =>
-      [...run(patch)!.values()].flatMap((r) => r.passages.map((p) => p.annotation?.id ?? 'text')).sort();
-    expect(ids({ annotationTags: ['exchange'] })).toEqual([kula.id]);
-    expect(ids({ annotationTags: ['exchange', 'debt'] })).toEqual([kula.id, rosa.id].sort());
-    expect(ids({ annotationTags: ['exchange', 'debt'], annotationTagMode: 'all' })).toEqual([kula.id]);
-    expect(ids({ annotationTags: ['debt'], excludedAnnotationTags: ['exchange'] })).toEqual([rosa.id]);
-    expect(ids({ colors: [3] })).toEqual([articles.id, rosa.id].sort());
-    expect(ids({ annotationTags: ['debt'], hiddenKinds: ['source'] })).toEqual([kula.id]);
-    // Words with "only in annotations": no plain text, no items found by their details alone.
-    expect(ids({ text: 'fia', fullText: 'fia', onlyAnnotations: true })).toEqual([rosa.id]);
-    expect(run({ text: 'malinowski', fullText: 'malinowski', onlyAnnotations: true })!.size).toBe(0);
+      [...run({ scope: 'annotations', ...patch })!.values()].flatMap((r) => r.passages.map((p) => p.annotation?.id ?? 'text')).sort();
+    expect(ids({})).toEqual(expect.arrayContaining([kula.id, articles.id, rosa.id]));
+    expect(ids({ tags: ['exchange'] })).toEqual([kula.id]);
+    expect(ids({ tags: ['exchange', 'debt'] })).toEqual([kula.id, rosa.id].sort());
+    expect(ids({ tags: ['exchange', 'debt'], tagMode: 'all' })).toEqual([kula.id]);
+    expect(ids({ tags: ['debt'], hiddenKinds: ['source'] })).toEqual([kula.id]);
+    // The item's own tags don't choose its annotations: Argonauts is tagged exchange/kula, its other annotation is not.
+    expect(ids({ tags: ['exchange'] })).not.toContain(articles.id);
+  });
+
+  it('All with tags: items with them, and annotations with them; an item’s text counts only when it has them', async () => {
+    const { kula, articles, argonauts, tagPathsByItem, run } = await sample();
+    expect(tagPathsByItem.get(argonauts.id)).toContain('exchange/kula');
+    // No words: Argonauts (its tag) with just its annotation that has the tag.
+    const tagged = run({ tags: ['exchange'] })!.get(argonauts.id)!;
+    expect(tagged.passages.map((p) => p.annotation?.id)).toEqual([kula.id]);
+    expect(tagged.passages.map((p) => p.annotation?.id)).not.toContain(articles.id);
+    // "debt" is on the Kula annotation, not on Argonauts: the annotation shows, the page does not.
+    const pages = [{ itemId: argonauts.id, page: 90, snippet: 'the ⟦Kula⟧ ring' }];
+    const debt = run({ tags: ['debt'], text: 'kula', fullText: 'kula' }, pages)!.get(argonauts.id)!;
+    expect(debt.passages.map((p) => p.annotation?.id ?? `p${p.page}`)).toEqual([kula.id]);
+    const exchange = run({ tags: ['exchange'], text: 'kula', fullText: 'kula' }, pages)!.get(argonauts.id)!;
+    expect(exchange.passages.map((p) => p.annotation?.id ?? `p${p.page}`)).toEqual([kula.id, 'p90']);
   });
 
   it('a large search: pages without passages count as other pages, and the item still shows', async () => {

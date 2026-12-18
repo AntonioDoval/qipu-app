@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lookupDetails, overlap, splitName, type Clues } from './index';
+import { lookupDetails, lookupIdentifier, overlap, splitName, type Clues } from './index';
 
 const clues = (over: Partial<Clues>): Clues => ({ dois: [], isbns: [], titleGuess: null, pdfTitle: null, pdfAuthor: null, ...over });
 
@@ -115,5 +115,31 @@ describe('helpers', () => {
   });
   it('overlap ignores accents and case', () => {
     expect(overlap('Reciprocidad andina', 'RECIPROCIDAD ANDINA y otras cosas')).toBe(1);
+  });
+});
+
+describe('lookupIdentifier', () => {
+  it('a typed DOI → CrossRef, only the DOI is sent', async () => {
+    const { f, asked } = fakeFetch({ 'https://api.crossref.org/works/10.1086': { message: work } });
+    const found = await lookupIdentifier({ doi: '10.1086/318444' }, f);
+    expect(asked).toEqual(['https://api.crossref.org/works/10.1086%2F318444']);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ title: 'Reciprocity and Exchange: in the Peruvian Andes', source: 'crossref', confidence: 'high' });
+  });
+  it('a typed ISBN → OpenLibrary, then Google Books', async () => {
+    const { f, asked } = fakeFetch({
+      'https://www.googleapis.com/books': { items: [{ volumeInfo: { title: 'The Articulated Peasant', authors: ['Enrique Mayer'], publishedDate: '2002' } }] },
+    });
+    const [book] = await lookupIdentifier({ isbn: '9780813339764' }, f);
+    expect(asked[0]).toContain('openlibrary.org');
+    expect(book).toMatchObject({ title: 'The Articulated Peasant', type: 'book', source: 'googlebooks' });
+    expect(book.csl.ISBN).toBe('9780813339764');
+  });
+  it('nothing found, or offline: no suggestions', async () => {
+    const offline = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as typeof fetch;
+    expect(await lookupIdentifier({ doi: '10.9999/nothing' }, offline)).toEqual([]);
+    expect(await lookupIdentifier({}, offline)).toEqual([]);
   });
 });

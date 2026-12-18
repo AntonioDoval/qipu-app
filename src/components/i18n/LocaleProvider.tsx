@@ -1,6 +1,6 @@
 'use client';
 
-// Interface language, switched instantly in the browser: both message files ship with the app,
+// Interface language, switched instantly in the browser: all the message files ship with the app,
 // so changing language does not need a round trip to the server. The cookie makes the server
 // use the same language on the next visit.
 
@@ -10,8 +10,9 @@ import type { Locale } from '@/i18n/locales';
 import { setLocaleCookie } from '@/lib/locale';
 import en from '@/messages/en.json';
 import es from '@/messages/es.json';
+import pt from '@/messages/pt.json';
 
-export const MESSAGES = { es, en } as const;
+export const MESSAGES = { es, en, pt } as const;
 
 interface LocaleApi {
   locale: Locale;

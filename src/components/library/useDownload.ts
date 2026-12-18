@@ -17,6 +17,7 @@ import { zip } from '@/lib/zip';
 import { useLibrary } from './LibraryProvider';
 import { useTypeLabel } from './labels';
 import { useMatrixFiles } from '@/components/matrix/useMatrixFiles';
+import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 
 /** How many files are fetched from Drive at once. */
 const AT_ONCE = 4;
@@ -50,6 +51,7 @@ export function useDownload() {
   const lib = useLibrary();
   const typeLabel = useTypeLabel();
   const matrixFiles = useMatrixFiles();
+  const canvasFiles = useCanvasFiles();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -96,7 +98,7 @@ export function useDownload() {
 
       const fileOf = async (item: Item): Promise<{ name: string; data: Uint8Array }> => {
         if (item.kind === 'note') {
-          const d = noteDraft(item, projectsOf(item.id), tBackup('untitled'), matrixFiles);
+          const d = noteDraft(item, projectsOf(item.id), tBackup('untitled'), { ...matrixFiles, canvas: canvasFiles });
           return { name: d.name, data: encoder.encode(d.content) };
         }
         if (isText(item)) {

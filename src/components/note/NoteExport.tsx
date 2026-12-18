@@ -80,13 +80,10 @@ export function NoteExport({ note, className, align = 'left' }: { note: Item; cl
   const option = 'flex w-full flex-col items-start rounded-md px-2.5 py-1.5 text-left hover:bg-sand disabled:opacity-50';
   return (
     <Popover
-      buttonLabel={t('export')}
+      buttonLabel={busy ? t('exporting') : t('export')}
+      title={busy ? t('exporting') : t('export')}
       buttonClassName={className}
-      button={() => (
-        <>
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {busy ? t('exporting') : t('export')}
-        </>
-      )}
+      button={() => (busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />)}
       panelClassName="w-72 p-1"
       align={align}
     >

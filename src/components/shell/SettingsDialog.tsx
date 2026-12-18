@@ -214,6 +214,10 @@ function ShortcutsPanel() {
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13.5px]">
       <dt>
+        <Kbd>{keys.jump}</Kbd>
+      </dt>
+      <dd>{t('shortcutJump')}</dd>
+      <dt>
         <Kbd>{keys.toggleSidebar}</Kbd>
       </dt>
       <dd>{t('shortcutSidebar')}</dd>

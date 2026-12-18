@@ -24,7 +24,7 @@ function Inlines({ list }: { list: Inline[] }) {
             return <code key={i} className="rounded bg-paper px-1 font-mono text-[0.85em]">{x.v}</code>;
           case 'link':
             return SAFE_LINK.test(x.href) ? (
-              <a key={i} href={x.href} target="_blank" rel="noreferrer" className="text-accent underline decoration-dust underline-offset-2 hover:decoration-accent">
+              <a key={i} href={x.href} target="_blank" rel="noopener noreferrer" className="text-accent underline decoration-dust underline-offset-2 hover:decoration-accent">
                 <Inlines list={x.c} />
               </a>
             ) : (

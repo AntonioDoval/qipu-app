@@ -117,9 +117,7 @@ describe('matrices', () => {
     expect(texts(cells, rosa.id, 'c0')).toEqual(['Acá nadie fía, dicen, pero todos deben.']);
     expect(cells.get(rosa.id)!.get('c1')).toEqual([]);
     expect(columnLabel(s, 'c0')).toBe('familia');
-    // Colors and tags "all" are the column's own.
-    const yellow = withColumns(s, { ...tagSearch('familia'), colors: [1] });
-    expect(matrixCells(yellow, rows, lib()).get(malinowski.id)!.get('c0')).toHaveLength(1);
+    // Tags "all" are the column's own.
     const both = withColumns(s, { ...EMPTY_SEARCH, annotationTags: ['familia', 'trabajo'], annotationTagMode: 'all' });
     expect(matrixCells(both, rows, lib()).get(malinowski.id)!.get('c0')).toHaveLength(1);
     expect(columnLabel(both, 'c0')).toBe('familia + trabajo');
@@ -150,6 +148,10 @@ describe('matrices', () => {
     expect(matrixCells(tagged, rows, lib(), pages).get(malinowski.id)!.get('c0')).toHaveLength(1);
     const wrongTag = withColumns(t, { ...EMPTY_SEARCH, text: 'kula', annotationTags: ['trabajo'] });
     expect(matrixCells(wrongTag, rows, lib(), pages).get(malinowski.id)!.get('c0')).toHaveLength(0);
+    // A column can show its cells its own way: annotations only in a matrix with text, or text in one without.
+    expect(textColumns(withColumns(t, { ...EMPTY_SEARCH, text: 'kula', cells: 'annotations' }))).toEqual([]);
+    expect(textColumns(withColumns(base, { ...EMPTY_SEARCH, text: 'kula', cells: 'text' })).map((c) => c.key)).toEqual(['c0']);
+    expect(matrixCells(withColumns(base, { ...EMPTY_SEARCH, text: 'kula', cells: 'text' }), rows, lib(), pages).get(malinowski.id)!.get('c0')!.map((p) => p.page)).toEqual([81, 92]);
     // A row with nothing in any column.
     expect(rowIsEmpty(matrixCells(withColumns(base, { ...EMPTY_SEARCH, text: 'zzz' }), rows, lib()), rosa.id)).toBe(true);
   });
@@ -196,9 +198,14 @@ describe('matrices', () => {
     const m = matrixSettings({ metadata: { matrix: { version: 2, columns: ['#search-a'], searches: { '#search-a': { text: 'x' } } } } });
     expect(m).toMatchObject({ columns: ['#search-a'], rows: { hiddenKinds: [], hideEmpty: false }, comments: [], textToo: false });
     expect(m.searches['#search-a']).toEqual({ ...EMPTY_SEARCH, text: 'x' });
+    // Before 2026-12-18: one row tag, and columns with colors and types (left out now).
+    const old = matrixSettings({ metadata: { matrix: { version: 2, rows: { tag: 'feria' }, columns: ['#search-a'], searches: { '#search-a': { text: 'x', colors: [2], hiddenAnnotationGroups: ['shape'] } } } } });
+    expect(old.rows.tags).toEqual(['feria']);
+    expect(old.rows).not.toHaveProperty('tag');
+    expect(old.searches['#search-a']).toEqual({ ...EMPTY_SEARCH, text: 'x' });
   });
 
-  it('converts a matrix of the first version: tag columns become searches, cell filters go into every column', () => {
+  it('converts a matrix of the first version: tag columns become searches, the cells’ words go into every column', () => {
     const v1 = {
       rows: { kinds: ['source'], types: ['source:interview'], projectId: 'p1', sourceTags: ['feria'], added: ['x'], excluded: [], hideEmpty: true, sort: 'year' },
       columns: ['familia', '#search-1'],
@@ -210,16 +217,14 @@ describe('matrices', () => {
     const keys = new Map([['source' as const, ['source:interview', 'source:document']]]);
     const m = matrixSettings({ metadata: { matrix: v1 } }, keys);
     expect(m.version).toBe(2);
-    expect(m.rows).toMatchObject({ hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], projectId: 'p1', tag: 'feria', added: ['x'], hideEmpty: true, sort: 'year' });
+    expect(m.rows).toMatchObject({ hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], projectId: 'p1', tags: ['feria'], added: ['x'], hideEmpty: true, sort: 'year' });
     expect(m.columns).toEqual(['#search-tag-familia', '#search-1']);
-    expect(m.searches['#search-tag-familia']).toEqual({ ...EMPTY_SEARCH, text: 'mamá', annotationTags: ['familia'], colors: [2], hiddenAnnotationGroups: ['comment'] });
+    expect(m.searches['#search-tag-familia']).toEqual({ ...EMPTY_SEARCH, text: 'mamá', annotationTags: ['familia'] });
     expect(m.searches['#search-1']).toEqual({
       ...EMPTY_SEARCH,
       name: 'Deuda',
       text: 'deuda mamá; "fiar, prestar" mamá',
       annotationTags: ['trabajo'],
-      colors: [2],
-      hiddenAnnotationGroups: ['shape', 'comment'],
     });
     expect(m.comments).toEqual([{ row: 'r1', column: '#search-tag-familia', text: 'ver' }]);
     expect(m.textToo).toBe(false);
@@ -233,23 +238,35 @@ describe('matrices', () => {
     expect(bothSearches('', 'x; y')).toBe('x; y');
   });
 
-  it('is made from a search: source filters become rows, the search the first column', () => {
-    const fromTags = matrixFromQuery({ ...DEFAULT_QUERY, hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], yearFrom: 1990, annotationTags: ['familia'], colors: [2] }, lib());
-    expect(fromTags.rows).toMatchObject({ hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], yearFrom: 1990 });
+  it('is made from a search: the filters become rows, the search the first column', () => {
+    const fromTags = matrixFromQuery({ ...DEFAULT_QUERY, scope: 'annotations', hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], yearFrom: 1990, tags: ['familia'] }, lib());
+    expect(fromTags.rows).toMatchObject({ hiddenKinds: ['bibliography'], hiddenTypes: ['source:document'], yearFrom: 1990, tags: [] });
     expect(fromTags.columns).toHaveLength(1);
-    expect(fromTags.searches[fromTags.columns[0]]).toEqual({ ...EMPTY_SEARCH, annotationTags: ['familia'], colors: [2] });
+    expect(fromTags.searches[fromTags.columns[0]]).toEqual({ ...EMPTY_SEARCH, annotationTags: ['familia'] });
     expect(fromTags.textToo).toBe(false);
+    // Searching items (Details, Text), the tags choose the rows instead.
+    expect(matrixFromQuery({ ...DEFAULT_QUERY, scope: 'text', tags: ['feria'], text: 'deuda', fullText: 'deuda' }, lib()).rows.tags).toEqual(['feria']);
     // Several tags ("any") and no words: a column each.
-    const twoTags = matrixFromQuery({ ...DEFAULT_QUERY, annotationTags: ['familia', 'trabajo'] }, lib());
+    const twoTags = matrixFromQuery({ ...DEFAULT_QUERY, scope: 'annotations', tags: ['familia', 'trabajo'] }, lib());
     expect(twoTags.columns.map((c) => columnLabel(twoTags, c))).toEqual(['familia', 'trabajo']);
-    // Words after Enter, nothing else: one column, and cells show the text too.
-    const fromWords = matrixFromQuery({ ...DEFAULT_QUERY, text: 'deuda', fullText: ' deuda ' }, lib());
+    // Words after Enter, nothing else: one column, and cells show the text too when the search looked in it.
+    const fromWords = matrixFromQuery({ ...DEFAULT_QUERY, scope: 'all', text: 'deuda', fullText: ' deuda ' }, lib());
     expect(fromWords.searches[fromWords.columns[0]].text).toBe('deuda');
     expect(fromWords.textToo).toBe(true);
-    expect(matrixFromQuery({ ...DEFAULT_QUERY, text: 'deuda', fullText: 'deuda', onlyAnnotations: true }, lib()).textToo).toBe(false);
+    expect(matrixFromQuery({ ...DEFAULT_QUERY, scope: 'text', text: 'deuda', fullText: 'deuda' }, lib()).textToo).toBe(true);
+    expect(matrixFromQuery({ ...DEFAULT_QUERY, scope: 'annotations', text: 'deuda', fullText: 'deuda' }, lib()).textToo).toBe(false);
     // Nothing: the most used tags.
     const none = matrixFromQuery(DEFAULT_QUERY, lib());
     expect(columnLabel(none, none.columns[0])).toBe('familia');
+  });
+
+  it('is made from ticked items: they are the rows, added by hand; the suggested tags are theirs', () => {
+    const ticked = matrixFromQuery({ ...DEFAULT_QUERY, scope: 'details', text: 'kula', fullText: 'kula' }, lib(), [rosa.id]);
+    expect(matrixRows(ticked, items, facts()).map((i) => i.id)).toEqual([rosa.id]);
+    expect(ticked.searches[ticked.columns[0]].text).toBe('kula');
+    // Nothing searched: the tags most used in the ticked rows (Doña R.'s only annotation is familia/deuda).
+    const none = matrixFromQuery(DEFAULT_QUERY, lib(), [rosa.id]);
+    expect(none.columns.map((c) => columnLabel(none, c))).toEqual(['familia/deuda']);
   });
 
   it('writes its settings into the .md copy, with the table as text', () => {
@@ -280,13 +297,14 @@ describe('matrices', () => {
   });
 
   it('turns the library search into a column', () => {
-    expect(searchFromQuery({ ...DEFAULT_QUERY, text: ' fiar ', annotationTags: ['familia'], annotationTagMode: 'all', colors: [1], hiddenAnnotationGroups: ['shape'] })).toEqual({
+    expect(searchFromQuery({ ...DEFAULT_QUERY, scope: 'annotations', text: ' fiar ', tags: ['familia'], tagMode: 'all', excludedTags: ['x'] })).toEqual({
       ...EMPTY_SEARCH,
       text: 'fiar',
       annotationTags: ['familia'],
       annotationTagMode: 'all',
-      colors: [1],
-      hiddenAnnotationGroups: ['shape'],
+      excludedAnnotationTags: ['x'],
     });
+    // Searching items, the tags stay with the rows.
+    expect(searchFromQuery({ ...DEFAULT_QUERY, scope: 'details', text: 'fiar', tags: ['familia'] }).annotationTags).toEqual([]);
   });
 });

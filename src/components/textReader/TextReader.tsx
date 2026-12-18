@@ -16,7 +16,9 @@ import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useToast } from '@/components/ui/Toaster';
 import { dateText } from '@/components/details/detailsDraft';
 import { authorsFull } from '@/lib/format';
+import { localeTag } from '@/i18n/locales';
 import { changedSince, cleanDocMarkdown, docsUrl, googleDocLink } from '@/lib/googleDocs';
+import { linkPointsSomewhere, loadReadingPlace, saveReadingPlace } from '@/lib/readingPlace';
 import { markWord } from './markWord';
 import { MarkdownPage } from './MarkdownPage';
 
@@ -40,6 +42,8 @@ export function TextReader({ item }: { item: Item }) {
   const { toast } = useToast();
   const typeLabel = useTypeLabel();
   const [zoom, setZoom] = useState(1);
+  /** True once the saved zoom is in place, so the remembered place is found at the right size. */
+  const [zoomReady, setZoomReady] = useState(false);
   const link = googleDocLink(item);
   /** The Doc as it is now in Google (undefined while checking, null when Qipu cannot open it). */
   const [doc, setDoc] = useState<GoogleDocInfo | null | undefined>(undefined);
@@ -49,6 +53,7 @@ export function TextReader({ item }: { item: Item }) {
     // Reading browser storage after the first render keeps the server and browser pages the same.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setZoom(savedZoom());
+    setZoomReady(true);
   }, []);
   const zoomTo = (z: number) => {
     setZoom(z);
@@ -107,10 +112,37 @@ export function TextReader({ item }: { item: Item }) {
     if (!word || !page.current) return;
     return markWord(page.current, word);
   }, [text]);
+  // Reopening the text returns to where the person was on this device (how far down, 0–1), unless
+  // the link points somewhere. The place is remembered as they scroll, once it has been restored.
+  const desk = useRef<HTMLDivElement>(null);
+  const placeRestored = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!zoomReady || placeRestored.current) return;
+    const el = desk.current;
+    const last = linkPointsSomewhere(window.location.search) ? null : loadReadingPlace(item.id);
+    if (el && last && last > 0 && last <= 1) el.scrollTop = last * (el.scrollHeight - el.clientHeight);
+    placeRestored.current = true;
+  }, [zoomReady, item.id]);
+  useEffect(
+    () => () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    },
+    [],
+  );
+  const onScroll = () => {
+    const el = desk.current;
+    if (!el || !placeRestored.current) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      const room = el.scrollHeight - el.clientHeight;
+      saveReadingPlace(item.id, room > 0 ? Math.round((el.scrollTop / room) * 1000) / 1000 : 0);
+    }, 300);
+  };
   const words = useMemo(() => (text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length, [text]);
   const authors = authorsFull(item.csl);
   const date = dateText(item.csl);
-  const dayFormat = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const dayFormat = new Intl.DateTimeFormat(localeTag(locale), { day: 'numeric', month: 'short', year: 'numeric' });
   const changed = link && doc ? changedSince(link, doc) : false;
 
   return (
@@ -151,7 +183,7 @@ export function TextReader({ item }: { item: Item }) {
       </div>
 
       {/* The page: white in the dark theme too, like a PDF page (decided 2026-12-16) */}
-      <div className="min-h-[60vh] flex-1 overflow-y-auto bg-sand px-3 py-6 sm:px-6 sm:py-8">
+      <div ref={desk} onScroll={onScroll} className="min-h-[60vh] flex-1 overflow-y-auto bg-sand px-3 py-6 sm:px-6 sm:py-8">
         <article
           ref={page}
           data-theme="light"

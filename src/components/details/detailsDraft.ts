@@ -2,7 +2,8 @@
 // item → form, suggestion → form, form → what saveItemDetails stores. No React here, so it is tested.
 
 import type { CslData, CslName, Item, ItemDetailsInput } from '@/data';
-import type { Candidate } from '@/lib/lookup';
+import type { Candidate, Clues } from '@/lib/lookup';
+import type { Identified } from '@/lib/lookup/identify';
 
 /** CSL text fields the form edits directly. */
 export const CSL_FIELDS = [
@@ -18,13 +19,23 @@ export const CSL_FIELDS = [
   'URL',
   'archive',
   'archive_location',
+  // Standard CSL fields shown for some types (decided 2026-12-18), most under "More fields".
+  'genre',
+  'collection-title',
+  'collection-number',
+  'number-of-pages',
+  'ISSN',
+  'language',
+  'abstract',
   // Not shown in the form; kept so document keywords survive editing and suggestions.
   'keyword',
 ] as const;
 export type CslField = (typeof CSL_FIELDS)[number];
 
 /** Source fields kept in item.metadata (interview data: alias only, never real names). */
-export const SOURCE_FIELDS = ['interviewee', 'interviewer', 'place', 'language', 'length', 'accessed'] as const;
+// `handle`: a social media post's author handle (@…). `accessed`: only read, from web pages saved
+// before 2026-12-18 (it is CSL's `accessed` now, so citations show it).
+export const SOURCE_FIELDS = ['interviewee', 'interviewer', 'place', 'language', 'length', 'handle', 'accessed'] as const;
 export type SourceField = (typeof SOURCE_FIELDS)[number];
 
 export interface PersonDraft {
@@ -39,33 +50,73 @@ export interface DetailsDraft {
   authors: PersonDraft[];
   /** "2002", "2019-03", "2026-03-14" */
   date: string;
+  /** Bibliography: editors (of the book a chapter is in, of an edited book, of proceedings). */
+  editors?: PersonDraft[];
+  /** Bibliography: when a link was consulted (CSL `accessed`), e.g. "2026-12-18". */
+  accessed?: string;
   fields: Partial<Record<CslField, string>>;
   meta: Partial<Record<SourceField, string>>;
 }
 
-/** Which form fields each type shows (besides title, authors, date). */
-export const TYPE_FIELDS: Record<string, CslField[]> = {
+/**
+ * Which form fields each type shows (besides title, authors, date), following what citation styles
+ * (CSL: APA, Chicago…) use for that type. `editor` and `accessed` are the editors and the date a
+ * link was consulted. Fields in MORE_FIELDS go under "More fields".
+ */
+export type FormField = CslField | 'editor' | 'accessed';
+export const TYPE_FIELDS: Record<string, FormField[]> = {
   'article-journal': ['container-title', 'volume', 'issue', 'page', 'DOI', 'URL'],
-  book: ['publisher', 'publisher-place', 'edition', 'ISBN', 'DOI'],
-  chapter: ['container-title', 'publisher', 'publisher-place', 'page', 'ISBN', 'DOI'],
-  thesis: ['publisher', 'publisher-place', 'URL'],
-  report: ['publisher', 'publisher-place', 'URL', 'DOI'],
-  'paper-conference': ['container-title', 'publisher-place', 'page', 'DOI', 'URL'],
+  book: ['editor', 'edition', 'publisher', 'publisher-place', 'ISBN', 'DOI'],
+  chapter: ['container-title', 'editor', 'edition', 'publisher', 'publisher-place', 'page', 'ISBN', 'DOI'],
+  thesis: ['genre', 'publisher', 'publisher-place', 'URL', 'DOI'],
+  report: ['publisher', 'publisher-place', 'collection-title', 'collection-number', 'URL', 'DOI'],
+  'paper-conference': ['container-title', 'editor', 'publisher', 'publisher-place', 'page', 'DOI', 'URL'],
   interview: [],
   document: ['archive', 'archive_location'],
   archival: ['archive', 'archive_location'],
-  webpage: ['URL'],
+  // Web page: site name, link, date accessed (CSL webpage). Post: platform, what it is (post,
+  // comment, story…, CSL genre), link, date accessed (CSL post); its handle is in SOURCE_TYPE_META.
+  webpage: ['container-title', 'URL', 'accessed'],
+  post: ['container-title', 'genre', 'URL', 'accessed'],
   image: ['archive', 'archive_location'],
 };
 export const SOURCE_TYPE_META: Record<string, SourceField[]> = {
   interview: ['interviewee', 'interviewer', 'place', 'language', 'length'],
-  webpage: ['accessed'],
+  post: ['handle'],
 };
-const FALLBACK_BIB_FIELDS: CslField[] = ['container-title', 'publisher', 'page', 'DOI', 'URL'];
-const FALLBACK_SOURCE_FIELDS: CslField[] = ['archive', 'archive_location'];
+/** Bibliography: the less used standard fields, under "More fields" (only those the type lacks above). */
+export const MORE_FIELDS: Record<string, FormField[]> = {
+  'article-journal': ['ISSN', 'language', 'abstract', 'accessed'],
+  book: ['collection-title', 'collection-number', 'number-of-pages', 'URL', 'language', 'abstract', 'accessed'],
+  chapter: ['collection-title', 'collection-number', 'URL', 'language', 'abstract', 'accessed'],
+  thesis: ['number-of-pages', 'language', 'abstract', 'accessed'],
+  report: ['editor', 'page', 'language', 'abstract', 'accessed'],
+  'paper-conference': ['collection-title', 'language', 'abstract', 'accessed'],
+};
+const FALLBACK_BIB_FIELDS: FormField[] = ['container-title', 'editor', 'publisher', 'page', 'DOI', 'URL'];
+const FALLBACK_BIB_MORE: FormField[] = ['language', 'abstract', 'accessed'];
+const FALLBACK_SOURCE_FIELDS: FormField[] = ['archive', 'archive_location'];
 
-export function fieldsFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): CslField[] {
+export function fieldsFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): FormField[] {
   return TYPE_FIELDS[draft.type] ?? (draft.kind === 'bibliography' ? FALLBACK_BIB_FIELDS : FALLBACK_SOURCE_FIELDS);
+}
+export function moreFieldsFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): FormField[] {
+  if (draft.kind !== 'bibliography') return [];
+  return MORE_FIELDS[draft.type] ?? FALLBACK_BIB_MORE;
+}
+
+/** Labels that change with the type: the container is a journal, a book or proceedings… (a key in form.fields). */
+export function fieldLabel(type: string, field: FormField): string {
+  const byType: Record<string, Partial<Record<FormField, string>>> = {
+    'article-journal': { 'container-title': 'journal' },
+    chapter: { 'container-title': 'bookTitle', editor: 'bookEditors' },
+    'paper-conference': { 'container-title': 'proceedings' },
+    thesis: { publisher: 'university' },
+    report: { 'collection-number': 'reportNumber', publisher: 'institution' },
+    webpage: { 'container-title': 'siteName' },
+    post: { 'container-title': 'platform', genre: 'postKind' },
+  };
+  return byType[type]?.[field] ?? field;
 }
 export function metaFor(draft: Pick<DetailsDraft, 'kind' | 'type'>): SourceField[] {
   return draft.kind === 'source' ? SOURCE_TYPE_META[draft.type] ?? [] : [];
@@ -100,12 +151,18 @@ export function draftFromItem(item: Item): DetailsDraft {
   for (const f of CSL_FIELDS) if (typeof csl[f] === 'string' && csl[f]) fields[f] = csl[f] as string;
   const meta: DetailsDraft['meta'] = {};
   for (const f of SOURCE_FIELDS) if (typeof item.metadata[f] === 'string' && item.metadata[f]) meta[f] = item.metadata[f] as string;
+  // A web page saved before 2026-12-18 kept its date accessed in metadata: it moves to CSL's, and
+  // leaves metadata when saved.
+  const oldAccessed = meta.accessed;
+  delete meta.accessed;
   return {
     kind: item.kind === 'source' ? 'source' : 'bibliography',
     type: item.type,
     title: item.title,
     authors: (csl.author ?? []).map(toPerson),
     date: dateText(csl),
+    editors: (csl.editor ?? []).map(toPerson),
+    accessed: csl.accessed ? dateText({ issued: csl.accessed }) : (oldAccessed ?? ''),
     fields,
     meta,
   };
@@ -120,21 +177,35 @@ export function applyCandidate(draft: DetailsDraft, c: Candidate): DetailsDraft 
     type: c.type,
     title: c.title || draft.title,
     authors: c.csl.author?.length ? c.csl.author.map(toPerson) : draft.authors,
+    editors: c.csl.editor?.length ? c.csl.editor.map(toPerson) : draft.editors,
     date: dateText(c.csl) || draft.date,
     fields: c.source === 'pdf' ? { ...draft.fields, ...fields } : { ...fields, keyword: fields.keyword || draft.fields.keyword },
   };
 }
 
-/** What to save. Fields the form does not show are kept from the item's CSL (e.g. editors, abstract). */
-export function draftToInput(draft: DetailsDraft, item: Pick<Item, 'csl'>): ItemDetailsInput {
-  const csl: CslData = { ...item.csl };
-  const authors = draft.authors
+const names = (list: PersonDraft[]): CslName[] =>
+  list
     .map((p) => ({ family: p.family.trim(), given: p.given.trim() }))
     .filter((p) => p.family || p.given)
     // Only one box filled in: keep it as the surname.
     .map((p): CslName => (p.family && p.given ? { family: p.family, given: p.given } : { family: p.family || p.given }));
+
+/** What to save. Fields the form does not show are kept from the item's CSL (e.g. editors, abstract). */
+export function draftToInput(draft: DetailsDraft, item: Pick<Item, 'csl'>): ItemDetailsInput {
+  const csl: CslData = { ...item.csl };
+  const authors = names(draft.authors);
   if (authors.length) csl.author = authors;
   else delete csl.author;
+  if (draft.editors) {
+    const editors = names(draft.editors);
+    if (editors.length) csl.editor = editors;
+    else delete csl.editor;
+  }
+  if (draft.accessed !== undefined) {
+    const accessed = parseDate(draft.accessed);
+    if (accessed) csl.accessed = accessed;
+    else delete csl.accessed;
+  }
   const issued = parseDate(draft.date);
   if (issued) csl.issued = issued;
   else delete csl.issued;
@@ -155,4 +226,65 @@ export function missing(draft: DetailsDraft): ('title' | 'authors' | 'date')[] {
   if (draft.kind === 'bibliography' && !draft.authors.some((a) => a.family.trim() || a.given.trim())) out.push('authors');
   if (!draft.date.trim()) out.push('date');
   return out;
+}
+
+/**
+ * The form for a new reference without a PDF ("+ Add → Bibliography"): empty ("Add by hand"), or
+ * with what was typed in the box already in place (a DOI, an ISBN, a link).
+ */
+export function draftForIdentifier(id: Identified): DetailsDraft {
+  const fields: DetailsDraft['fields'] = {};
+  let type = 'article-journal';
+  if (id.kind === 'doi') fields.DOI = id.doi;
+  if (id.kind === 'isbn') {
+    fields.ISBN = id.isbn;
+    type = 'book';
+  }
+  if (id.kind === 'url') {
+    fields.URL = id.url;
+    if (id.doi) fields.DOI = id.doi;
+    if (id.isbn) {
+      fields.ISBN = id.isbn;
+      type = 'book';
+    }
+  }
+  return { kind: 'bibliography', type, title: '', authors: [], date: '', editors: [], accessed: '', fields, meta: {} };
+}
+
+/** Today as a form date ("2026-12-18"), in the person's own time zone. */
+export function today(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Is this a source kept from the web (a web page or a social media post)? */
+export const isWebSource = (draft: Pick<DetailsDraft, 'kind' | 'type'>) => draft.kind === 'source' && (draft.type === 'webpage' || draft.type === 'post');
+
+/**
+ * The form for a web page or post saved from its link ("+ Add → Source → A web page or post"),
+ * with no PDF yet: the date accessed is today.
+ */
+export function draftForLink(url = ''): DetailsDraft {
+  return { kind: 'source', type: 'webpage', title: '', authors: [], date: '', editors: [], accessed: today(), fields: url ? { URL: url } : {}, meta: {} };
+}
+
+/** A new type chosen in the form: a web page or post gets today as its date accessed when it has none. */
+export function withType(draft: DetailsDraft, type: string): DetailsDraft {
+  const next = { ...draft, type };
+  return isWebSource(next) && !draft.accessed?.trim() ? { ...next, accessed: today() } : next;
+}
+
+/** A suggestion applied to a new reference: what was typed (DOI, ISBN, link) stays when the suggestion lacks it. */
+export function applyKeepingTyped(draft: DetailsDraft, c: Candidate): DetailsDraft {
+  const next = applyCandidate(draft, c);
+  const fields = { ...next.fields };
+  for (const f of ['DOI', 'ISBN', 'URL'] as const) if (!fields[f] && draft.fields[f]) fields[f] = draft.fields[f];
+  return { ...next, fields };
+}
+
+/** What a new reference's form can send to look up details: its DOI, ISBN and title. */
+export function cluesFromDraft(draft: DetailsDraft): Clues {
+  const doi = draft.fields.DOI?.trim();
+  const isbn = draft.fields.ISBN?.trim();
+  return { dois: doi ? [doi] : [], isbns: isbn ? [isbn] : [], titleGuess: draft.title.trim() || null, pdfTitle: null, pdfAuthor: null };
 }

@@ -603,6 +603,12 @@ export type Database = {
           message: string
           name: string | null
         }[]
+        SetofOptions: {
+          from: "*"
+          to: "feedback"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       forget_google_credentials: {
         Args: Record<PropertyKey, never>
