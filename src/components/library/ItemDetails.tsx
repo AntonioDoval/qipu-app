@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { AttachIcon, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
-import { canAttachPdf, getData, itemComment, storedFileUrl, type CslName, type Item } from '@/data';
+import { canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
@@ -119,6 +119,7 @@ export function ItemDetails({
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
   // A web page's site, a post's platform; otherwise a journal (or book, proceedings…).
+  const isPost = item.kind === 'source' && item.type === 'post';
   const containerLabel = item.kind === 'source' && item.type === 'webpage' ? t('siteName') : item.kind === 'source' && item.type === 'post' ? t('platform') : t('journal');
   const link = typeof csl.URL === 'string' ? csl.URL.trim() : '';
   const safeLink = link ? webAddress(link) : null;
@@ -129,9 +130,11 @@ export function ItemDetails({
           [t('citekey'), item.citekey],
           [t('authors'), people.join('; ')],
           [t('date'), cslDate(item)],
-          [t('handle'), item.kind === 'source' && item.type === 'post' ? handleText(item.metadata.handle) : null],
+          [t('postTime'), isPost && typeof item.metadata.postTime === 'string' ? item.metadata.postTime : null],
+          [t('handle'), isPost ? handleText(item.metadata.handle) : null],
           [containerLabel, csl['container-title']],
-          [t('postKind'), item.kind === 'source' && item.type === 'post' && typeof csl.genre === 'string' ? csl.genre : null],
+          [t('postKind'), isPost && typeof csl.genre === 'string' ? csl.genre : null],
+          [t('postText'), isPost && postText(item) ? <span className="whitespace-pre-line">{postText(item)}</span> : null],
           [t('volume'), csl.volume],
           [t('pages'), csl.page],
           [t('publisher'), csl.publisher],

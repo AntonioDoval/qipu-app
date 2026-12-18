@@ -46,6 +46,13 @@ describe('quick search', () => {
     expect(quickMatch(argonauts, 'argonauts pacific')).toBe(true);
     expect(quickMatch(argonauts, 'argonauts gift')).toBe(false);
   });
+
+  it('finds a post by the words of its text', () => {
+    const argonauts = items.find((i) => i.title.startsWith('Argonauts'))!;
+    const post = { ...argonauts, kind: 'source', type: 'post', metadata: { postText: 'Cambiamos papas por queso en la feria' } } as Item;
+    expect(quickMatch(post, 'queso feria')).toBe(true);
+    expect(quickMatch(argonauts, 'queso')).toBe(false);
+  });
 });
 
 describe('filters', () => {

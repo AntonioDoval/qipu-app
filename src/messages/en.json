@@ -344,7 +344,9 @@
     "handle": "Handle",
     "postKind": "What it is",
     "link": "Link",
-    "accessed": "Accessed"
+    "accessed": "Accessed",
+    "postTime": "Time",
+    "postText": "Text of the post"
   },
   "types": {
     "book": "Book",
@@ -594,7 +596,9 @@
       "language": "Language",
       "length": "Length",
       "accessed": "Date accessed",
-      "handle": "Handle"
+      "handle": "Handle",
+      "postText": "Text of the post",
+      "postTime": "Time posted"
     },
     "fileWillBe": "File in Drive: {name}",
     "moreFields": "More fields",
@@ -608,10 +612,13 @@
     "webHint": "Keep the page as it was today: in your browser, Print → Save as PDF, and add that PDF here with its link.",
     "webHintNoFile": "Saved with its link for now. To keep the page as it is today, save it as a PDF from your browser (Print → Save as PDF) and attach it to this source later.",
     "handlePlaceholder": "@account",
-    "postKindPlaceholder": "Post, comment, story, reel…",
-    "postKinds": "Post,Comment,Story,Reel,Video,Thread,Message",
+    "postKindPlaceholder": "Photo, Video, Status update…",
+    "postKinds": "Photo,Video,Status update,Post,Comment,Story,Reel,Thread,Message",
     "sameLink": "This page is already in your library: “{title}”.",
-    "openIt": "Open it"
+    "openIt": "Open it",
+    "postTitleHint": "As citation styles ask: the post’s first 20 words, exactly as written. Filled in from the text of the post below.",
+    "postTextPlaceholder": "Copy the post exactly: spelling, hashtags, links and emojis as they are.",
+    "postTimePlaceholder": "14:05"
   },
   "import": {
     "menu": "Import a library…",
@@ -1151,6 +1158,7 @@
     "trashFolder": "Trash",
     "referencesFolder": "References",
     "refComment": "Comment",
+    "refPostText": "Text of the post",
     "refHighlights": "Highlights",
     "refNotes": "Notes that cite it",
     "colorN": "Color {n}",

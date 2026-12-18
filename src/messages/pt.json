@@ -344,7 +344,9 @@
     "handle": "Usuário",
     "postKind": "O que é",
     "link": "Link",
-    "accessed": "Acessado"
+    "accessed": "Acessado",
+    "postTime": "Hora",
+    "postText": "Texto da publicação"
   },
   "types": {
     "book": "Livro",
@@ -594,7 +596,9 @@
       "language": "Idioma",
       "length": "Duração",
       "accessed": "Data de acesso",
-      "handle": "Usuário (@)"
+      "handle": "Usuário (@)",
+      "postText": "Texto da publicação",
+      "postTime": "Hora da publicação"
     },
     "fileWillBe": "Arquivo no Drive: {name}",
     "moreFields": "Mais campos",
@@ -608,10 +612,13 @@
     "webHint": "Guarde a página como estava hoje: no seu navegador, Imprimir → Salvar como PDF, e adicione esse PDF aqui com o link.",
     "webHintNoFile": "Por enquanto é salva com o link. Para guardar a página como está hoje, salve-a como PDF no seu navegador (Imprimir → Salvar como PDF) e anexe-a a esta fonte depois.",
     "handlePlaceholder": "@conta",
-    "postKindPlaceholder": "Publicação, comentário, story, reel…",
-    "postKinds": "Publicação,Comentário,Story,Reel,Vídeo,Thread,Mensagem",
+    "postKindPlaceholder": "Foto, Vídeo, Atualização de status…",
+    "postKinds": "Foto,Vídeo,Atualização de status,Publicação,Comentário,Story,Reel,Thread,Mensagem",
     "sameLink": "Esta página já está na sua biblioteca: “{title}”.",
-    "openIt": "Abrir"
+    "openIt": "Abrir",
+    "postTitleHint": "Como pedem os estilos de citação: as primeiras 20 palavras da publicação, exatamente como estão escritas. É preenchido com o texto da publicação, mais abaixo.",
+    "postTextPlaceholder": "Copie a publicação exatamente: ortografia, hashtags, links e emojis como estão.",
+    "postTimePlaceholder": "14:05"
   },
   "import": {
     "menu": "Importar uma biblioteca…",
@@ -1151,6 +1158,7 @@
     "trashFolder": "Lixeira",
     "referencesFolder": "Referências",
     "refComment": "Comentário",
+    "refPostText": "Texto da publicação",
     "refHighlights": "Destaques",
     "refNotes": "Notas que a citam",
     "colorN": "Cor {n}",

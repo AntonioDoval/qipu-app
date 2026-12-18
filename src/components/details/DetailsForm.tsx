@@ -15,7 +15,7 @@ import { sameLink } from '@/lib/links';
 import { ChevronDown, ChevronRight, Loader2, Plus, Search, X } from '@/components/ui/icons';
 import { BIBLIOGRAPHY_TYPES, BUILTIN_SOURCE_TYPES } from '@/data';
 import type { Candidate } from '@/lib/lookup';
-import { applyCandidate, fieldLabel, fieldsFor, isWebSource, metaFor, moreFieldsFor, withType, type DetailsDraft, type FormField, type PersonDraft } from './detailsDraft';
+import { applyCandidate, fieldLabel, fieldsFor, isWebSource, metaFor, moreFieldsFor, withPostText, withType, type DetailsDraft, type FormField, type PersonDraft } from './detailsDraft';
 
 export type LookupState = 'idle' | 'searching' | 'done';
 
@@ -204,6 +204,7 @@ export function DetailsForm(props: {
       <label className="flex flex-col gap-1">
         <span className={label}>{t('title')}</span>
         <textarea value={draft.title} onChange={(e) => set({ title: e.target.value })} rows={2} className={`${input} resize-y`} />
+        {draft.kind === 'source' && draft.type === 'post' && <span className="text-[11.5px] text-stone">{t('postTitleHint')}</span>}
       </label>
 
       {/* Authors */}
@@ -225,14 +226,25 @@ export function DetailsForm(props: {
       {(fieldsFor(draft).length > 0 || metaFor(draft).length > 0) && (
         <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
           {metaFor(draft).map((f) => (
-            <label key={f} className="flex flex-col gap-1">
+            <label key={f} className={`flex flex-col gap-1 ${f === 'postText' ? 'sm:col-span-2' : ''}`}>
               <span className={label}>{t(`meta.${f}`)}</span>
-              <input
-                value={draft.meta[f] ?? ''}
-                onChange={(e) => set({ meta: { ...draft.meta, [f]: e.target.value } })}
-                placeholder={f === 'handle' ? t('handlePlaceholder') : undefined}
-                className={input}
-              />
+              {f === 'postText' ? (
+                // The post's own words: the title follows its first 20 words (APA).
+                <textarea
+                  value={draft.meta.postText ?? ''}
+                  onChange={(e) => onChange(withPostText(draft, e.target.value))}
+                  rows={4}
+                  placeholder={t('postTextPlaceholder')}
+                  className={`${input} resize-y`}
+                />
+              ) : (
+                <input
+                  value={draft.meta[f] ?? ''}
+                  onChange={(e) => set({ meta: { ...draft.meta, [f]: e.target.value } })}
+                  placeholder={f === 'handle' ? t('handlePlaceholder') : f === 'postTime' ? t('postTimePlaceholder') : undefined}
+                  className={input}
+                />
+              )}
               {f === 'interviewee' && <span className="text-[11.5px] text-stone">{t('aliasOnly')}</span>}
             </label>
           ))}

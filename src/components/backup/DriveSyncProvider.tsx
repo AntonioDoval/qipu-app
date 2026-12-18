@@ -90,7 +90,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     untitled: t('untitled'),
     typeLabel: (type: string) => (tTypes.has(type) ? tTypes(type) : type),
     matrix: { ...matrixFiles, canvas: canvasFiles },
-    headings: { comment: t('refComment'), highlights: t('refHighlights'), notes: t('refNotes') },
+    headings: { comment: t('refComment'), highlights: t('refHighlights'), notes: t('refNotes'), postText: t('refPostText') },
     colorName: (slot: number) => palette[slot - 1]?.name?.trim() || t('colorN', { n: slot }),
     // Until the style has loaded, reference files wait (a run follows once it has).
     reference: citations.ready

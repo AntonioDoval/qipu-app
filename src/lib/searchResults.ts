@@ -10,7 +10,7 @@
 //     All and tags, the items with the tags and the annotations with them. Otherwise null.
 //   • A text passage already inside a shown annotation on the same page is left out.
 
-import { itemComment, type Annotation, type Item, type PagePassage } from '@/data/types';
+import { itemComment, postText, type Annotation, type Item, type PagePassage } from '@/data/types';
 import { itemKeywords } from './keywords';
 import { hasAnyTag, hasTags, quickMatch, scopeHasAnnotations, scopeHasText, type LibraryQuery } from './libraryQuery';
 import { foldText } from './format';
@@ -54,7 +54,7 @@ function matchContext(snippet: string): string | null {
 
 /** Do the words match the item's own details (title, authors, citekey, keywords, comment)? */
 export function detailsMatch(item: Item, text: string, search: ParsedSearch): boolean {
-  const details = `${item.title} ${item.creatorsText} ${item.citekey ?? ''} ${itemKeywords(item).join(' ')} ${itemComment(item)}`;
+  const details = `${item.title} ${item.creatorsText} ${item.citekey ?? ''} ${itemKeywords(item).join(' ')} ${itemComment(item)} ${postText(item)}`;
   return matchesSearch(details, search) || quickMatch(item, text);
 }
 

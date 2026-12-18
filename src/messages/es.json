@@ -344,7 +344,9 @@
     "handle": "Usuario",
     "postKind": "Qué es",
     "link": "Enlace",
-    "accessed": "Consultado"
+    "accessed": "Consultado",
+    "postTime": "Hora",
+    "postText": "Texto de la publicación"
   },
   "types": {
     "book": "Libro",
@@ -594,7 +596,9 @@
       "language": "Idioma",
       "length": "Duración",
       "accessed": "Fecha de consulta",
-      "handle": "Usuario (@)"
+      "handle": "Usuario (@)",
+      "postText": "Texto de la publicación",
+      "postTime": "Hora de publicación"
     },
     "fileWillBe": "Archivo en Drive: {name}",
     "moreFields": "Más campos",
@@ -608,10 +612,13 @@
     "webHint": "Guardá la página como estaba hoy: en tu navegador, Imprimir → Guardar como PDF, y agregá ese PDF acá con su enlace.",
     "webHintNoFile": "Por ahora se guarda con su enlace. Para conservar la página como está hoy, guardala como PDF desde tu navegador (Imprimir → Guardar como PDF) y adjuntala a esta fuente después.",
     "handlePlaceholder": "@cuenta",
-    "postKindPlaceholder": "Publicación, comentario, historia, reel…",
-    "postKinds": "Publicación,Comentario,Historia,Reel,Video,Hilo,Mensaje",
+    "postKindPlaceholder": "Foto, Video, Actualización de estado…",
+    "postKinds": "Foto,Video,Actualización de estado,Publicación,Comentario,Historia,Reel,Hilo,Mensaje",
     "sameLink": "Esta página ya está en tu biblioteca: «{title}».",
-    "openIt": "Abrirla"
+    "openIt": "Abrirla",
+    "postTitleHint": "Como piden los estilos de cita: las primeras 20 palabras de la publicación, tal como están escritas. Se completa con el texto de la publicación, más abajo.",
+    "postTextPlaceholder": "Copiá la publicación tal cual: ortografía, hashtags, enlaces y emojis como están.",
+    "postTimePlaceholder": "14:05"
   },
   "import": {
     "menu": "Importar biblioteca…",
@@ -1151,6 +1158,7 @@
     "trashFolder": "Papelera",
     "referencesFolder": "Referencias",
     "refComment": "Comentario",
+    "refPostText": "Texto de la publicación",
     "refHighlights": "Resaltados",
     "refNotes": "Notas que la citan",
     "colorN": "Color {n}",

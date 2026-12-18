@@ -29,7 +29,7 @@
 // The library (every reference and source) is library.json in the Qipu folder: CSL-JSON, with the
 // citekey as id, the file Pandoc, Zotero and Obsidian's citation plugins read.
 
-import { itemComment, type Annotation, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
+import { itemComment, postText, type Annotation, type CslName, type Item, type MarkdownCopy, type MarkdownCopyDraft } from '@/data/types';
 import { cslItem } from './export/csl';
 import { canvasFile, canvasOf, isCanvas, refreshCards, type CanvasCopyContext } from './canvas';
 import { isMatrix, matrixSettings, matrixYaml } from './matrix';
@@ -199,7 +199,7 @@ export function pastedTextDraft(item: PastedText, ctx: PastedTextContext): Markd
   return { kind: 'text', itemId: item.id, name, content, hash: fingerprint(content), trashed: !!item.deletedAt };
 }
 
-export type ReferenceForCopy = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'citekey' | 'deletedAt'>;
+export type ReferenceForCopy = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'citekey' | 'deletedAt'> & { metadata?: Item['metadata'] };
 
 /** One highlight or comment, as it goes in a reference's file. */
 export interface ReferenceHighlight {
@@ -220,7 +220,7 @@ export interface ReferenceCopyContext {
   /** The notes that cite it, by file name (without ".md"), so the [[links]] open them in Obsidian. */
   notes: string[];
   /** Section headings, in the person's language. */
-  headings: { comment: string; highlights: string; notes: string };
+  headings: { comment: string; highlights: string; notes: string; postText?: string };
 }
 
 /** "@mauss1925.md". */
@@ -255,6 +255,9 @@ export function referenceMarkdown(item: ReferenceForCopy, ctx: ReferenceCopyCont
   ];
   const parts: string[] = [`# ${item.title.replace(/\s+/g, ' ').trim()}`];
   if (ctx.reference?.trim()) parts.push(ctx.reference.trim());
+  // A post's own words (file over app: they are kept outside Qipu too), quoted as written.
+  const words = postText(item);
+  if (words && ctx.headings.postText) parts.push(`## ${ctx.headings.postText}`, words.replace(/\r\n?/g, '\n').split('\n').map((l) => (l ? `> ${l}` : '>')).join('\n'));
   const comment = itemComment(item);
   if (comment) parts.push(`## ${ctx.headings.comment}`, comment.replace(/\r\n?/g, '\n'));
   const marks = ctx.highlights.filter((h) => h.annotation.text?.trim()).sort((a, b) => readingOrder(a.annotation, b.annotation));

@@ -67,6 +67,12 @@ export function itemComment(item: { csl: CslData }): string {
   return typeof item.csl.annote === 'string' ? item.csl.annote.trim() : '';
 }
 
+/** A social media post's own words, copied exactly (its metadata `postText`), or '' when none. */
+export function postText(item: { metadata?: Record<string, unknown> }): string {
+  const v = item.metadata?.postText;
+  return typeof v === 'string' ? v.trim() : '';
+}
+
 /** Names of the plain-text subfolder inside the Qipu folder (one per language). */
 export const TEXT_FOLDER_NAMES = ['textoplano', 'plaintext', 'textosimples'] as const;
 
