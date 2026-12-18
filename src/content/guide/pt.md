@@ -71,7 +71,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 - **Vários destaques de uma vez:** marque-os na aba *Anotações* (a caixinha no início da barra marca todos os que aparecem, depois da busca e do filtro de cor) e use a barra que fica abaixo dos filtros de cor: **Nota**, **Tag** ou **Excluir**. Excluir destaques pergunta uma só vez.
 - **Números de página:** as citações usam a página **impressa** ("p. 17"), não o número de página do PDF. Se não coincidirem, clique no número da página no leitor e diga em que página impressa o PDF começa.
 - **Onde você parou:** ao reabrir um PDF, você volta para a página em que estava, e num texto colado ou Google Doc, para onde tinha rolado. Isso fica guardado em cada computador ou navegador separadamente (na versão online, limpar os dados do navegador apaga). Se você abre um destaque, um resultado de busca ou uma citação, vai para esse lugar.
-- **O painel da direita** abre em *Info* (sempre a primeira aba, aqui e em notas, matrizes e quadros); ao lado ficam *Anotações* e *Buscar*.
+- **O painel da direita** abre em *Info* (sempre a primeira aba, aqui e em notas e quadros; uma matriz tem só *Info*); ao lado ficam *Anotações* e *Buscar*.
 - **Destaques feitos em outros lugares** (Acrobat, Pré-Visualização, Zotero…) são encontrados quando você adiciona o PDF: o Qipu diz quantos há e deixa você escolher as cores antes de trazê-los. O PDF em si nunca muda.
 - **Baixar o PDF anotado** dá a você uma cópia com todos os seus destaques como anotações de PDF padrão. O original nunca é tocado.
 
@@ -93,9 +93,14 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 
 ## Matrizes
 
-Uma matriz mostra um tema ao longo das suas fontes: **uma linha por fonte** e **uma coluna por busca** (palavras, tags de destaques ou cores). Cada célula guarda os destaques que correspondem, e cada um abre o texto no seu lugar. Ela se atualiza sozinha: marque um novo destaque com uma tag e ele aparece. As células vazias continuam visíveis, porque a ausência também é um dado.
+Uma matriz mostra um tema ao longo das suas fontes: **uma linha por fonte** e **uma coluna por busca** (palavras, tags de destaques, ou as duas). Cada célula guarda os destaques que correspondem, e cada um abre o texto no seu lugar. Ela se atualiza sozinha: marque um novo destaque com uma tag e ele aparece. As células vazias continuam visíveis, porque a ausência também é um dado.
 
 Crie uma a partir de uma busca na biblioteca (*Criar matriz a partir desta busca*) ou em **+ Adicionar → Nota → Matriz**.
+
+- **Quais fontes são linhas:** clique em **Editar linhas**, no cabeçalho da primeira coluna. Ali estão os filtros da biblioteca (tipos, projeto, tags, anos…), as fontes que você adicionou à mão e as que tirou. As linhas continuam seguindo esses filtros: uma fonte nova que passa por eles aparece sozinha.
+- **Colunas:** clique no cabeçalho de uma coluna para mudar suas palavras ou tags, movê-la ou removê-la; **+ coluna** adiciona uma. Com várias tags, escolha **qualquer uma** ou **todas ao mesmo tempo** (onde os códigos se cruzam).
+- **As células mostram** *Só anotações* ou *Anotações + texto*: a escolha no começo da barra vale para a matriz toda, e uma coluna pode escolher do seu jeito (no cabeçalho dela). Uma coluna com tags fica nas anotações.
+- O título e as propriedades ficam no lugar quando você rola a tabela para os lados.
 
 ## Quadros
 
@@ -130,10 +135,15 @@ Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados p
 
 ## Buscar
 
-- **Digitar** na caixa de busca filtra por título e autor enquanto você digita.
-- **Enter** busca em **tudo**: destaques, notas, textos colados e o texto completo de cada PDF. Cada resultado mostra seus trechos; clique em um para abrir o texto ali mesmo.
+- **Escolha onde buscar**, ao lado da caixa de busca:
+  - **Dados** (o padrão): títulos, autores, citekeys, palavras-chave e comentários.
+  - **Texto**: os dados e o texto de dentro: cada página dos PDFs, as notas e os textos colados.
+  - **Anotações**: só seus destaques, comentários e formas. Sem palavras, mostra todos (ou os que têm as tags que você escolher).
+  - **Tudo**: dados, texto e anotações.
+- **Digitar** na caixa de busca filtra por título e autor enquanto você digita (não quando você busca em Anotações). **Enter** busca no que você escolheu. Cada resultado mostra seus trechos embaixo; clique em um para abrir o texto ali mesmo.
 - Acentos e maiúsculas não importam. Use `"frase exata"`, `dívid*` para qualquer terminação, `;` entre alternativas e `-palavra` para deixar uma palavra de fora.
-- Os **filtros** limitam onde procurar (tipos, projetos, tags, anos) e o que mostrar (só destaques, de certas cores ou tags).
+- Os **filtros** limitam em quais itens procurar (tipos, projetos, tags, anos, com ou sem PDF ou anotações). Você pode escolher várias tags: **qualquer uma** ou **todas ao mesmo tempo**.
+- **As tags escolhem aquilo em que estão:** buscando em Dados ou Texto, escolhem itens (pelas tags que você deu aos itens); buscando em Anotações, escolhem anotações (pelas tags de cada anotação); buscando em Tudo, as duas coisas. Por exemplo: escolha *Anotações* e a tag *dívida* para ver cada trecho que você codificou como dívida. *Sem as tags* deixa de fora os itens e as anotações que as têm.
 
 ## Ir para qualquer coisa
 
@@ -177,7 +187,7 @@ Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações
 - **⌘O** (Ctrl+O): ir para qualquer item, projeto, tag ou ação.
 - **⌃⌘S** (Ctrl+Alt+S): mostrar ou ocultar o painel esquerdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar ou ocultar o painel direito.
-- **Enter** na caixa de busca: buscar em tudo.
+- **Enter** na caixa de busca: buscar no que você escolheu (Dados, Texto, Anotações ou Tudo).
 - Na busca **@** de uma nota: **Enter** insere a citação, **Shift+Enter** a referência completa.
 - **Escape:** fechar uma janela ou menu.
 

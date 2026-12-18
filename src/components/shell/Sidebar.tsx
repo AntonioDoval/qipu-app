@@ -27,7 +27,7 @@ import { getData } from '@/data';
 import type { Item, Project } from '@/data';
 import { authorsShort, foldText } from '@/lib/format';
 import { tagAndParents, tagLabel } from '@/lib/tags';
-import { annotationFiltersOn, type LibraryQuery } from '@/lib/libraryQuery';
+import type { LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
 import { KindIcon } from './KindIcon';
 import { SettingsButton } from './SettingsButton';
@@ -260,7 +260,7 @@ export function Sidebar() {
                         path={tg.path}
                         label={tg.path.split('/').pop()}
                         color={tagColor(tg.path)}
-                        active={inLibrary && !ui.trash && ui.query.tag === tg.path}
+                        active={inLibrary && !ui.trash && ui.query.tags.length === 1 && ui.query.tags[0] === tg.path}
                         onClick={() => showTag(tg.path)}
                         size="md"
                       />
@@ -323,13 +323,13 @@ function isWholeLibrary(q: LibraryQuery): boolean {
     !q.hiddenKinds.length &&
     !q.hiddenTypes.length &&
     !q.projectId &&
-    !q.tag &&
+    !q.tags.length &&
     !q.excludedTags.length &&
     !q.keyword &&
     q.yearFrom == null &&
     q.yearTo == null &&
     !Object.keys(q.has).length &&
-    !annotationFiltersOn(q)
+    q.scope !== 'annotations'
   );
 }
 

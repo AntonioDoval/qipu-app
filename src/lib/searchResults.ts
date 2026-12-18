@@ -2,15 +2,17 @@
 // plain text (PDF pages from the database, notes and pasted texts here). Pure, so it is tested on
 // its own (searchResults.test.ts); matrices use the same rules for their cells.
 //
-//   • With words (Enter): annotations whose text has them, then text passages. An item also shows
-//     when only its title, authors, citekey, keywords or comment match (no passages then).
-//   • With passage filters (tags, colors, types, "only in annotations"): annotations only, and only
-//     those that pass. Without words, every annotation that passes (what Annotations mode was).
+//   • The scope says where the words (Enter) are looked for: Details (the item shows, no passages),
+//     Text (details, then text passages), Annotations (annotations whose text has them), All.
+//   • Tags reach what they are on: the wanted tags choose annotations by their own tags, and (with
+//     All) items by theirs; an item's details and text count only when the item has them.
+//   • Without words: with Annotations, every annotation (with the tags, if any) under its item; with
+//     All and tags, the items with the tags and the annotations with them. Otherwise null.
 //   • A text passage already inside a shown annotation on the same page is left out.
 
 import { itemComment, type Annotation, type Item, type PagePassage } from '@/data/types';
 import { itemKeywords } from './keywords';
-import { annotationFiltersOn, annotationPasses, quickMatch, type LibraryQuery } from './libraryQuery';
+import { hasAnyTag, hasTags, quickMatch, scopeHasAnnotations, scopeHasText, type LibraryQuery } from './libraryQuery';
 import { foldText } from './format';
 import { firstMatch, markMatches, matchesSearch, passagesOf, type ParsedSearch } from './searchWords';
 
@@ -57,14 +59,15 @@ export function detailsMatch(item: Item, text: string, search: ParsedSearch): bo
 }
 
 /**
- * For each source (items that passed the source filters), what to show under it. Sources missing
- * from the map are not shown. Null when there is nothing to look for (no words, no passage filters):
- * then the list is just the sources.
+ * For each item (those that passed the filters), what to show under it. Items missing from the map
+ * are not shown. Null when there is nothing to look for (see above): then the list is just the items.
  */
 export function searchResults(args: {
   sources: Item[];
   annotations: Annotation[];
   tagPathsByAnnotation: Map<string, string[]>;
+  /** Each item's tags, for the wanted tags with All. Without it, an item's own tags are not checked. */
+  tagPathsByItem?: Map<string, string[]>;
   q: LibraryQuery;
   /** The parsed words of `q.fullText` (empty when none). */
   search: ParsedSearch;
@@ -75,34 +78,46 @@ export function searchResults(args: {
 }): Map<string, ItemResult> | null {
   const { sources, q, search } = args;
   const words = search.length > 0;
-  const filtersOn = annotationFiltersOn(q);
-  if (!words && !filtersOn) return null;
-  const textToo = words && !filtersOn;
+  const tagsOn = q.tags.length > 0;
+  const inAnnotations = scopeHasAnnotations(q.scope);
+  const inItems = q.scope !== 'annotations';
+  const inText = words && scopeHasText(q.scope);
+  if (!words && !(q.scope === 'annotations' || (q.scope === 'all' && tagsOn))) return null;
   const topOf = args.topOf ?? (() => 0);
 
   const annotationsByItem = new Map<string, Annotation[]>();
-  for (const a of args.annotations) {
-    if (a.deletedAt) continue;
-    const list = annotationsByItem.get(a.itemId);
-    if (list) list.push(a);
-    else annotationsByItem.set(a.itemId, [a]);
+  if (inAnnotations) {
+    for (const a of args.annotations) {
+      if (a.deletedAt) continue;
+      const list = annotationsByItem.get(a.itemId);
+      if (list) list.push(a);
+      else annotationsByItem.set(a.itemId, [a]);
+    }
   }
   const pagesByItem = new Map<string, PagePassage[]>();
-  for (const p of args.pagePassages ?? []) {
+  for (const p of inText ? (args.pagePassages ?? []) : []) {
     const list = pagesByItem.get(p.itemId);
     if (list) list.push(p);
     else pagesByItem.set(p.itemId, [p]);
   }
+  const annotationPasses = (a: Annotation) => {
+    const tags = args.tagPathsByAnnotation.get(a.id) ?? [];
+    return hasTags(tags, q.tags, q.tagMode) && !hasAnyTag(tags, q.excludedTags);
+  };
 
   const out = new Map<string, ItemResult>();
   for (const item of sources) {
+    // With All, the item's details and text count when it has the wanted tags (with Details and
+    // Text, the filters already left out the items without them).
+    const itemCounts = inItems && (!tagsOn || !args.tagPathsByItem || hasTags(args.tagPathsByItem.get(item.id) ?? [], q.tags, q.tagMode));
+
     const notes: SearchPassage[] = [];
     const list = (annotationsByItem.get(item.id) ?? [])
-      .filter((a) => annotationPasses(a, q, args.tagPathsByAnnotation.get(a.id) ?? []))
+      .filter(annotationPasses)
       .sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || topOf(b) - topOf(a) || a.createdAt.localeCompare(b.createdAt));
     for (const a of list) {
       const text = a.text ?? '';
-      const snippet = words ? markMatches(text, search, ANNOTATION_LENGTH) : markMatches(text, [], ANNOTATION_LENGTH);
+      const snippet = markMatches(text, words ? search : [], ANNOTATION_LENGTH);
       if (snippet == null) continue;
       notes.push({ key: `a:${a.id}`, itemId: item.id, page: a.page, snippet, annotation: a });
     }
@@ -110,7 +125,7 @@ export function searchResults(args: {
     const plain: SearchPassage[] = [];
     let otherPages = 0;
     let pendingPages = 0;
-    if (textToo) {
+    if (inText && itemCounts) {
       // Words already inside a shown annotation on the same page.
       const covered = (page: number | null, snippet: string) => {
         const ctx = matchContext(snippet);
@@ -133,7 +148,8 @@ export function searchResults(args: {
     }
 
     const passages = [...notes, ...plain];
-    if (passages.length || otherPages || pendingPages || (textToo && detailsMatch(item, q.fullText ?? '', search))) {
+    const itself = itemCounts && (words ? detailsMatch(item, q.fullText ?? '', search) : tagsOn);
+    if (passages.length || otherPages || pendingPages || itself) {
       out.set(item.id, { passages, annotationCount: notes.length, otherPages, pendingPages });
     }
   }

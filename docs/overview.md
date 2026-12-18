@@ -138,8 +138,8 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 
 ### 4.2 Library — **Built**
 - **One list of everything** (bibliography, sources, notes). Columns you choose: kind and type, title, authors, year, created, modified, tags, "has" (annotations, notes, PDF read or not). Smart dates ("14:32", "Yesterday", "12 Mar"). Click a header to sort. Row density adjustable. Every badge is clickable (tag or project → filter; item → open).
-- **Search:** typing filters by title and author at once, with suggestions of matching tags and projects. **Enter** searches **everything**: annotations, notes, pasted texts and the **text of every PDF page**. Each item then lists its **passages** below it (annotations first, then text, "+ N more"); clicking one opens the reader right there with the word marked. Search words: whole words, accents and capitals ignored; `;` for alternatives, `"exact phrase"`, `deud*`, `-leave out`.
-- **Filter panel:** *Sources · where to look* (kinds and their types, project, with the tag, without the tags, years, has PDF / annotations: any · with · without) and *Passages · what to show* (only annotations, annotation tags, colors, types). Every active filter shows as a removable badge.
+- **Search:** a choice of what to search in, **Details · Text · Annotations · All** (Details by default; 2026-12-18): details are title, authors, citekey, keywords and comment; Text adds the **text of every PDF page**, notes and pasted texts; Annotations looks only in annotations; All in everything. Typing filters by title and author at once, with suggestions of matching tags and projects; **Enter** searches in what is chosen. Each item then lists its **passages** below it (annotations first, then text, "+ N more"); clicking one opens the reader right there with the word marked. Search words: whole words, accents and capitals ignored; `;` for alternatives, `"exact phrase"`, `deud*`, `-leave out`.
+- **Filter panel:** *Items · where to look* (kinds and their types, project, with the tags (several: any of them or all at once), without the tags, years, has PDF / annotations: any · with · without). Tags reach what they are on: searching Details or Text they choose items, searching Annotations they choose annotations, searching All both. (The *Passages · what to show* section, with colors and types, was removed 2026-12-18.) Every active filter shows as a removable badge.
 - **Create matrix from this search** / **Add as a matrix column** while searching.
 - **Selection** (checkboxes, Shift for ranges) and a **selection bar** that is always there, greyed out when nothing is ticked: icon buttons for tag, add to project, **Export** (a panel with **Copy references** in the citation style, with italics and hanging indent for Word and Docs; **Download** files, or PDFs with their annotations written in, several as a .zip; **Export BibTeX** or **RIS**) and **Delete** (to the trash, asks twice); process PDFs; restore in the trash.
 - **Row menu ⋯:** edit details, open, process, **Attach PDF…** (a reference without a file), trash.
@@ -181,9 +181,10 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 
 ### 4.6 Matrices — **Built**
 A matrix is a note shown as a table, for qualitative analysis: everything about a theme, source by source.
-- **Rows:** the sources that pass the matrix's source filters (the same as the library's), plus sources added or taken out by hand. Empty rows stay visible ("No matches in this item": absence is data) unless hidden.
-- **Columns:** each is a **search** (words and/or annotation tags, colors, types), with an optional name.
-- **Cells:** the annotations (and, if chosen, text passages) that match, each opening the reader at its place; **cell comments**.
+- **Rows:** the sources that pass the matrix's filters (the same as the library's), plus sources added or taken out by hand; changed with **Edit rows** in the first column's heading. Empty rows stay visible ("No matches in this item": absence is data) unless hidden.
+- **Columns:** each is a **search** (words and/or annotation tags, any or all of them), with an optional name, and its own way of showing cells if wanted.
+- **Cells:** the annotations (and, if chosen in the toolbar or by the column, text passages) that match, each opening the reader at its place; **cell comments**.
+- The title and properties stay in place when the table scrolls sideways; the right panel shows only Info.
 - **Dynamic:** tag a new annotation and it appears.
 - Saved in Drive as a Markdown table with its settings; **Download** as `.md` or CSV.
 - Made from a library search, as a column added from the library, or empty from + Add → Note → Matrix.

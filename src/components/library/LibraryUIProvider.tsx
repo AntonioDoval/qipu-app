@@ -6,8 +6,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getData, passagesInBatches, type Item, type ItemKind, type PagePassage } from '@/data';
-import type { ColorSlot } from '@/data';
-import { DEFAULT_QUERY, filterItems, nextSort, sourceFilterCount, typeKey, type AnnotationGroup, type HasFilter, type HasState, type LibraryQuery, type SortKey } from '@/lib/libraryQuery';
+import { DEFAULT_QUERY, filterItems, hasTags, nextSort, scopeHasText, sourceFilterCount, typeKey, type HasFilter, type HasState, type LibraryQuery, type SearchScope, type SortKey } from '@/lib/libraryQuery';
 import { parseSearch } from '@/lib/searchWords';
 import { useLibrary } from './LibraryProvider';
 import { useStored } from '@/lib/useStored';
@@ -19,16 +18,17 @@ type SearchStatus = 'idle' | 'searching' | 'done' | 'error';
 
 interface LibraryUI {
   query: LibraryQuery;
-  /** A tag clicked in the sidebar or a suggestion: the sources with that tag. */
+  /** A tag clicked in the sidebar: just that tag. */
   pickTag: (path: string) => void;
+  /** A tag chosen from the search suggestions: added to the tags looked for. */
+  addTag: (path: string) => void;
   /** Change any filters at once (the filter panel). */
   patch: (patch: Partial<Omit<LibraryQuery, 'sort' | 'text' | 'fullText'>>) => void;
-  setAnnotationTags: (paths: string[]) => void;
-  toggleColor: (slot: ColorSlot) => void;
-  toggleAnnotationGroup: (group: AnnotationGroup) => void;
+  /** What the search looks in: details, text (with details), annotations or all. */
+  setScope: (scope: SearchScope) => void;
   setText: (text: string) => void;
-  /** Enter in the search bar: search inside everything (annotations, notes, pasted texts, PDF pages). */
-  runFullText: () => Promise<void>;
+  /** Enter in the search bar: search the words in the scope (with Text or All, also the PDF pages). */
+  runFullText: () => void;
   clearFullText: () => void;
   /**
    * The PDF pages found by the last Enter (null when not searching). Pages whose passages are still
@@ -41,6 +41,7 @@ interface LibraryUI {
   /** Show or hide one kind of item (the three are independent). */
   toggleKind: (kind: ItemKind) => void;
   setProject: (projectId: string | null) => void;
+  /** Just this tag (null: no tags). */
   setTag: (tag: string | null) => void;
   setKeyword: (keyword: string | null) => void;
   /** Types shown within one kind (the others are hidden); all of them = no type filter. */
@@ -87,21 +88,34 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
     scrollTop.current = top;
   }, []);
 
-  const setText = useCallback((text: string) => {
-    // Typing again goes back to the instant title/author search.
+  /** What the PDF pages in `pagePassages` were searched for (words and items); null when none. */
+  const pagesFor = useRef<string | null>(null);
+  const forgetPages = useCallback(() => {
     searchRun++;
-    setFilters((f) => ({ ...f, text, fullText: null }));
+    pagesFor.current = null;
     setHits(null);
     setSearchStatus('idle');
   }, []);
 
-  // With source filters on, the database only looks in the items that pass them (faster on a large
-  // library). The key changes when that set of items does, and the search runs again.
+  const setText = useCallback(
+    (text: string) => {
+      // Typing again goes back to the instant title/author search.
+      setFilters((f) => ({ ...f, text, fullText: null }));
+      forgetPages();
+    },
+    [forgetPages],
+  );
+
+  // With filters on, the database only looks in the items that pass them (faster on a large
+  // library). The key changes when that set of items does, and the search runs again. With All, the
+  // text counts only in items with the wanted tags.
   const lib = useLibrary();
   const onlyItems = useMemo(() => {
     const q = { ...filters, sort, fullText: filters.fullText ?? filters.text };
     if (!sourceFilterCount(q)) return null;
-    return filterItems(lib.items, q, lib.facts).map((i) => i.id).sort();
+    const items = filterItems(lib.items, q, lib.facts);
+    const tagged = q.scope === 'all' && q.tags.length ? items.filter((i) => hasTags(lib.facts.tagPathsByItem.get(i.id) ?? [], q.tags, q.tagMode)) : items;
+    return tagged.map((i) => i.id).sort();
   }, [filters, sort, lib.items, lib.facts]);
   const onlyKey = onlyItems ? onlyItems.join(',') : '';
 
@@ -136,47 +150,43 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const runFullText = useCallback(async () => {
+  const runFullText = useCallback(() => {
     const text = filters.text.trim();
     if (!parseSearch(text).length) return;
     setFilters((f) => ({ ...f, fullText: text }));
-    await search(text, onlyItems);
-  }, [filters.text, onlyItems, search]);
+  }, [filters.text]);
 
-  // Source filters changed while showing a search: search again within the new set.
-  const searched = useRef({ fullText: filters.fullText, onlyKey });
+  // The PDF pages are searched when the scope takes in the text (Text, All): after Enter, when the
+  // scope changes to one of those, and again when the filters change the items to look in. Going
+  // back to Details or Annotations keeps what was found, for when the text is wanted again.
+  const wantPages = filters.fullText && scopeHasText(filters.scope) ? `${filters.fullText}\u0001${onlyKey}` : null;
   useEffect(() => {
-    const before = searched.current;
-    searched.current = { fullText: filters.fullText, onlyKey };
-    if (filters.fullText && before.fullText === filters.fullText && before.onlyKey !== onlyKey) void search(filters.fullText, onlyItems);
-  }, [filters.fullText, onlyKey, onlyItems, search]);
+    if (!wantPages || pagesFor.current === wantPages) return;
+    pagesFor.current = wantPages;
+    void search(filters.fullText!, onlyItems);
+  }, [wantPages, filters.fullText, onlyItems, search]);
 
   const clearFullText = useCallback(() => {
-    searchRun++;
     setFilters((f) => ({ ...f, text: '', fullText: null }));
-    setHits(null);
-    setSearchStatus('idle');
-  }, []);
+    forgetPages();
+  }, [forgetPages]);
 
   const value = useMemo<LibraryUI>(
     () => ({
       query: { ...filters, sort },
       pickTag: (path) => {
         leaveTrash();
-        setFilters((f) => ({ ...f, tag: path, excludedTags: f.excludedTags.filter((t) => t !== path) }));
+        setFilters((f) => ({ ...f, tags: [path], excludedTags: f.excludedTags.filter((t) => t !== path) }));
+      },
+      addTag: (path) => {
+        leaveTrash();
+        setFilters((f) => ({ ...f, tags: f.tags.includes(path) ? f.tags : [...f.tags, path], excludedTags: f.excludedTags.filter((t) => t !== path) }));
       },
       patch: (patch) => {
         leaveTrash();
         setFilters((f) => ({ ...f, ...patch }));
       },
-      setAnnotationTags: (paths) => setFilters((f) => ({ ...f, annotationTags: paths })),
-      toggleColor: (slot) =>
-        setFilters((f) => ({ ...f, colors: f.colors.includes(slot) ? f.colors.filter((c) => c !== slot) : [...f.colors, slot].sort() })),
-      toggleAnnotationGroup: (g) =>
-        setFilters((f) => ({
-          ...f,
-          hiddenAnnotationGroups: f.hiddenAnnotationGroups.includes(g) ? f.hiddenAnnotationGroups.filter((x) => x !== g) : [...f.hiddenAnnotationGroups, g],
-        })),
+      setScope: (scope) => setFilters((f) => ({ ...f, scope })),
       setText,
       runFullText,
       clearFullText,
@@ -193,7 +203,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
       },
       setTag: (tag) => {
         leaveTrash();
-        setFilters((f) => ({ ...f, tag }));
+        setFilters((f) => ({ ...f, tags: tag ? [tag] : [] }));
       },
       setKeyword: (keyword) => {
         leaveTrash();
@@ -217,12 +227,11 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
           return { ...f, has };
         }),
       clearFilters: () =>
-        setFilters((f) => ({ ...DEFAULT_QUERY, text: f.text, fullText: f.fullText })),
+        setFilters((f) => ({ ...DEFAULT_QUERY, text: f.text, fullText: f.fullText, scope: f.scope })),
       resetAll: () => {
         leaveTrash();
         setFilters(DEFAULT_QUERY);
-        setHits(null);
-        setSearchStatus('idle');
+        forgetPages();
         scrollTop.current = 0;
       },
       sortBy: (key) => setSort(nextSort(sort, key)),
@@ -244,7 +253,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
       savedScroll,
       rememberScroll,
     }),
-    [filters, sort, setText, runFullText, clearFullText, pagePassages, searchStatus, searchError, leaveTrash, setSort, columns, setColumns, selectedId, trash, trashItems, savedScroll, rememberScroll],
+    [filters, sort, setText, runFullText, clearFullText, forgetPages, pagePassages, searchStatus, searchError, leaveTrash, setSort, columns, setColumns, selectedId, trash, trashItems, savedScroll, rememberScroll],
   );
 
   return <LibraryUIContext.Provider value={value}>{children}</LibraryUIContext.Provider>;

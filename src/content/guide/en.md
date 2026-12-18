@@ -71,7 +71,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Several highlights at once:** tick them in the *Annotations* tab (the box at the start of the bar ticks every one shown, after the search and color filter) and use the bar under the color filters: **Note**, **Tag** or **Delete**. Deleting highlights asks you once.
 - **Page numbers:** citations use the **printed** page ("p. 17"), not the PDF's page number. If they don’t match, click the page number in the reader and say which printed page the PDF starts on.
 - **Where you left off:** reopening a PDF takes you back to the page you were on, and a pasted text or Google Doc to where you had scrolled. It is remembered on each computer or browser separately (online, clearing the browser's data forgets it). Opening a highlight, a search result or a citation goes to that place instead.
-- **The right panel** opens on *Info* (always the first tab, here and in notes, matrices and canvases); *Annotations* and *Search* are next to it.
+- **The right panel** opens on *Info* (always the first tab, here and in notes and canvases; a matrix has only *Info*); *Annotations* and *Search* are next to it.
 - **Highlights made elsewhere** (Acrobat, Preview, Zotero…) are found when you add the PDF: Qipu says how many there are and lets you choose their colors before bringing them in. The PDF itself is never changed.
 - **Download annotated PDF** gives you a copy with all your highlights as standard PDF annotations. The original is never touched.
 
@@ -93,9 +93,14 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 
 ## Matrices
 
-A matrix shows a theme across your sources: **one row per source** and **one column per search** (words, highlight tags or colors). Each cell holds the matching highlights, each opening the text at its place. It updates by itself: tag a new highlight and it appears. Empty cells stay visible, because absence is also data.
+A matrix shows a theme across your sources: **one row per source** and **one column per search** (words, highlight tags, or both). Each cell holds the matching highlights, each opening the text at its place. It updates by itself: tag a new highlight and it appears. Empty cells stay visible, because absence is also data.
 
 Make one from a library search (*Create matrix from this search*) or from **+ Add → Note → Matrix**.
+
+- **Which sources are rows:** click **Edit rows** in the first column's heading. It has the library's filters (kinds, project, tags, years…), the sources you added by hand and the ones you took out. The rows keep following these filters: a new source that passes them appears by itself.
+- **Columns:** click a column's heading to change its words or tags, move it or remove it; **+ column** adds one. With several tags, choose **any of them** or **all at once** (where codes overlap).
+- **Cells show** *Annotations only* or *Annotations + text*: the switch at the start of the toolbar is for the whole matrix, and a column can choose its own way (in its heading). A column with tags keeps to annotations.
+- The title and properties stay in place when you scroll the table sideways.
 
 ## Canvases
 
@@ -130,10 +135,15 @@ A canvas is a board for thinking with space: **cards** of text joined by **arrow
 
 ## Searching
 
-- **Typing** in the search box filters by title and author as you type.
-- **Enter** searches **everything**: highlights, notes, pasted texts and the full text of every PDF. Each result shows its passages; click one to open the text right there.
+- **Choose what to search in**, next to the search box:
+  - **Details** (the default): titles, authors, citekeys, keywords and comments.
+  - **Text**: the details and the text inside: every PDF page, notes and pasted texts.
+  - **Annotations**: only your highlights, comments and shapes. With no words, it lists all of them (or those with the tags you choose).
+  - **All**: details, text and annotations.
+- **Typing** in the search box filters by title and author as you type (not when searching Annotations). **Enter** searches in what you chose. Each result shows its passages under it; click one to open the text right there.
 - Accents and capitals don't matter. Use `"exact phrase"`, `deud*` for any ending, `;` between alternatives, and `-word` to leave a word out.
-- The **filters** narrow where to look (kinds, projects, tags, years) and what to show (only highlights, of some colors or tags).
+- The **filters** narrow which items to look in (kinds, projects, tags, years, with or without a PDF or annotations). You can choose several tags: **any of them** or **all at once**.
+- **Tags choose what they are on:** searching Details or Text, they choose items (by the tags you gave the items); searching Annotations, they choose annotations (by the annotations' own tags); searching All, both. For example: choose *Annotations* and the tag *debt* to see every passage you coded as debt. *Without the tags* leaves out the items and the annotations that have them.
 
 ## Jump to anything
 
@@ -177,7 +187,7 @@ Click your picture and name at the bottom of the left panel. Settings has: **Acc
 - **⌘O** (Ctrl+O): jump to any item, project, tag or action.
 - **⌃⌘S** (Ctrl+Alt+S): show or hide the left panel.
 - **⌃⌘I** (Ctrl+Alt+I): show or hide the right panel.
-- **Enter** in the search box: search everything.
+- **Enter** in the search box: search in what you chose (Details, Text, Annotations or All).
 - In the **@** search of a note: **Enter** inserts the citation, **Shift+Enter** the full reference.
 - **Escape:** close a window or menu.
 

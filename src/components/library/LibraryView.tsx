@@ -39,7 +39,7 @@ import { canAttachPdf, getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
-import { filterItems, passageFilterCount, searchSuggestions, sortItems, typeKey, type SortKey, type Suggestion } from '@/lib/libraryQuery';
+import { filterItems, scopeHasText, searchSuggestions, SEARCH_SCOPES, sortItems, typeKey, type SearchScope, type SortKey, type Suggestion } from '@/lib/libraryQuery';
 import { parseSearch } from '@/lib/searchWords';
 import { searchResults, type ItemResult } from '@/lib/searchResults';
 import { annotationTop } from '@/components/reader/geometry';
@@ -104,7 +104,6 @@ export function LibraryView() {
   const t = useTranslations('library');
   const tCol = useTranslations('columns');
   const tKinds = useTranslations('kinds');
-  const tA = useTranslations('annotationsMode');
   const tF = useTranslations('filters');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
@@ -149,7 +148,7 @@ export function LibraryView() {
   const addSearchColumn = useAddSearchColumn();
   const tM = useTranslations('matrix');
 
-  // Spec §7: the source filters choose the items; the words and passage filters what shows under them.
+  // Spec §4 and §7: the filters choose the items; the words, in the search's scope, what shows under them.
   const sources = useMemo(() => {
     if (ui.trash) return sortItems(ui.trashItems, query.sort);
     return sortItems(filterItems(lib.items, query, lib.facts), query.sort);
@@ -169,12 +168,13 @@ export function LibraryView() {
       sources,
       annotations: lib.annotations,
       tagPathsByAnnotation: lib.tagPathsByAnnotation,
+      tagPathsByItem: lib.facts.tagPathsByItem,
       q: query,
       search: parseSearch(query.fullText ?? ''),
       pagePassages: ui.pagePassages,
       topOf: annotationTop,
     });
-  }, [ui.trash, sources, lib.annotations, lib.tagPathsByAnnotation, query, ui.pagePassages]);
+  }, [ui.trash, sources, lib.annotations, lib.tagPathsByAnnotation, lib.facts.tagPathsByItem, query, ui.pagePassages]);
   const visible = useMemo(() => (results ? sources.filter((i) => results.has(i.id)) : sources), [sources, results]);
   const { palette } = usePalette();
   const paletteColors = useMemo(() => palette.map((p) => p.color), [palette]);
@@ -228,11 +228,10 @@ export function LibraryView() {
     narrowed.length +
     hasSet.length +
     (query.projectId ? 1 : 0) +
-    (query.tag ? 1 : 0) +
+    query.tags.length +
     query.excludedTags.length +
     (query.keyword ? 1 : 0) +
-    (hasYears ? 1 : 0) +
-    passageFilterCount(query);
+    (hasYears ? 1 : 0);
   const activeFilters = filterCount > 0;
 
   // Suggestions under the search bar: tags and projects whose name matches, to use as filters.
@@ -244,7 +243,7 @@ export function LibraryView() {
   );
   const showSuggestions = suggestOpen && suggestions.length > 0;
   const pickSuggestion = (s: Suggestion) => {
-    if (s.kind === 'tag') ui.pickTag(s.path);
+    if (s.kind === 'tag') ui.addTag(s.path);
     else ui.setProject(s.id);
     ui.setText('');
     setSuggestIndex(-1);
@@ -264,7 +263,7 @@ export function LibraryView() {
       if (showSuggestions && suggestIndex >= 0) pickSuggestion(suggestions[suggestIndex]);
       else {
         setSuggestOpen(false);
-        void ui.runFullText();
+        ui.runFullText();
       }
     }
     if (e.key === 'Escape') {
@@ -377,8 +376,8 @@ export function LibraryView() {
                 aria-controls="qipu-search-suggestions"
                 aria-activedescendant={showSuggestions && suggestIndex >= 0 ? `qipu-suggestion-${suggestIndex}` : undefined}
                 onKeyDown={onSearchKey}
-                placeholder={t('searchPlaceholder')}
-                aria-label={t('searchPlaceholder')}
+                placeholder={t('searchPlaceholder', { scope: query.scope })}
+                aria-label={t('searchPlaceholder', { scope: query.scope })}
                 title={t('searchSyntax')}
                 className="w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-stone"
               />
@@ -424,6 +423,8 @@ export function LibraryView() {
               </ul>
             )}
           </div>
+
+          <ScopeChoice value={query.scope} onChange={ui.setScope} />
 
           <Popover
             button={() => (
@@ -492,7 +493,19 @@ export function LibraryView() {
             </Badge>
           ))}
           {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
-          {query.tag && <Badge onRemove={() => ui.setTag(null)}>{`#${tagLabel(query.tag)}`}</Badge>}
+          {query.tags.map((p) => (
+            <Badge key={p} onRemove={() => ui.patch({ tags: query.tags.filter((x) => x !== p) })}>{`#${tagLabel(p)}`}</Badge>
+          ))}
+          {query.tags.length > 1 && (
+            <button
+              type="button"
+              onClick={() => ui.patch({ tagMode: query.tagMode === 'all' ? 'any' : 'all' })}
+              title={tF('tagMode')}
+              className="rounded-full border border-dust px-2 py-px text-[12px] text-sage hover:border-stone hover:text-ink"
+            >
+              {tF(query.tagMode === 'all' ? 'tagModeAll' : 'tagModeAny')}
+            </button>
+          )}
           {query.excludedTags.map((p) => (
             <Badge key={p} onRemove={() => ui.patch({ excludedTags: query.excludedTags.filter((x) => x !== p) })}>
               {tF('notTagBadge', { tag: tagLabel(p) })}
@@ -514,27 +527,6 @@ export function LibraryView() {
               {t(`${h === 'pdf' ? 'pdf' : 'annotations'}${v === 'yes' ? 'With' : 'Without'}`)}
             </Badge>
           ))}
-          {query.onlyAnnotations && <Badge onRemove={() => ui.patch({ onlyAnnotations: false })}>{tF('onlyAnnotations')}</Badge>}
-          {query.annotationTags.length > 0 && (
-            <Badge onRemove={() => ui.setAnnotationTags([])}>
-              {tF(query.annotationTagMode === 'all' && query.annotationTags.length > 1 ? 'annotationTagsAllBadge' : 'annotationTagsBadge', {
-                tags: query.annotationTags.map(tagLabel).join(', '),
-              })}
-            </Badge>
-          )}
-          {query.excludedAnnotationTags.map((p) => (
-            <Badge key={p} onRemove={() => ui.patch({ excludedAnnotationTags: query.excludedAnnotationTags.filter((x) => x !== p) })}>
-              {tF('notAnnotationTagBadge', { tag: tagLabel(p) })}
-            </Badge>
-          ))}
-          {query.colors.length > 0 && (
-            <Badge onRemove={() => ui.patch({ colors: [] })}>{t('colorsBadge', { count: query.colors.length })}</Badge>
-          )}
-          {query.hiddenAnnotationGroups.map((g) => (
-            <Badge key={g} onRemove={() => ui.toggleAnnotationGroup(g)}>
-              {t('groupHidden', { group: tA(`group_${g}`) })}
-            </Badge>
-          ))}
           {query.fullText && <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge>}
           {activeFilters && (
             <button type="button" onClick={ui.clearFilters} className="ml-1 text-[12px] text-accent hover:underline">
@@ -542,17 +534,6 @@ export function LibraryView() {
             </button>
           )}
           <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-            {query.fullText && !ui.trash && (
-              <label className="flex items-center gap-1.5 whitespace-nowrap text-[12.5px] text-sage" title={tF('onlyAnnotationsHint')}>
-                <input
-                  type="checkbox"
-                  checked={query.onlyAnnotations}
-                  onChange={(e) => ui.patch({ onlyAnnotations: e.target.checked })}
-                  className="accent-accent"
-                />
-                {tF('onlyAnnotations')}
-              </label>
-            )}
             {results && lib.status === 'ready' && (
               <button
                 type="button"
@@ -626,12 +607,12 @@ export function LibraryView() {
           </div>
         )}
 
-        {query.fullText && ui.searchStatus === 'searching' && (
+        {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'searching' && (
           <p className="flex items-center gap-2 px-6 py-3 text-[13px] text-sage">
             <Loader2 size={15} className="animate-spin" /> {t('searching')}
           </p>
         )}
-        {query.fullText && ui.searchStatus === 'error' && (
+        {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'error' && (
           <p className="px-6 py-3 text-[13px] text-danger">
             {t('searchError')} {ui.searchError && <span className="block text-[12px] text-stone">{ui.searchError}</span>}
           </p>
@@ -667,7 +648,7 @@ export function LibraryView() {
           </div>
         )}
 
-        {lib.status === 'ready' && visible.length === 0 && (ui.trash || lib.items.length > 0) && ui.searchStatus !== 'searching' && (
+        {lib.status === 'ready' && visible.length === 0 && (ui.trash || lib.items.length > 0) && !(scopeHasText(query.scope) && ui.searchStatus === 'searching') && (
           <div className="mx-auto mt-12 flex max-w-md flex-col items-center gap-3 px-6 text-center text-[14px] text-sage">
             <p className="italic">{ui.trash ? t('trashEmpty') : t('noMatches')}</p>
             {!ui.trash && (activeFilters || query.text) && (
@@ -862,6 +843,28 @@ function MenuItem(props: { icon: React.ReactNode; label: string; hint?: string; 
         {props.hint && <span className="text-[11.5px] text-stone">{props.hint}</span>}
       </span>
     </button>
+  );
+}
+
+/** What the search looks in (spec §4): one of four, Details first (the default). */
+function ScopeChoice({ value, onChange }: { value: SearchScope; onChange: (scope: SearchScope) => void }) {
+  const t = useTranslations('library');
+  return (
+    <div role="radiogroup" aria-label={t('scopeLabel')} title={t('scopeLabel')} className="flex shrink-0 gap-0.5 rounded-md bg-sand p-0.5">
+      {SEARCH_SCOPES.map((scope) => (
+        <button
+          key={scope}
+          type="button"
+          role="radio"
+          aria-checked={value === scope}
+          onClick={() => onChange(scope)}
+          title={t('scopeHint', { scope })}
+          className="whitespace-nowrap rounded px-2 py-0.5 text-[12px] text-sage hover:text-ink aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+        >
+          {t('scope', { scope })}
+        </button>
+      ))}
+    </div>
   );
 }
 

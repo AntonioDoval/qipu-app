@@ -5,12 +5,13 @@
 // Its settings are kept in the note's metadata; its text (body) is the table in Markdown, so the
 // copy in Drive/Qipu/Notes is a plain .md file any app can open (file over app).
 //
-// Settings version 2 (2026-12-13): rows use the library's source filters, every column is a search
-// (a "tag column" is a search with that tag), and there are no matrix-wide cell filters. Older
-// settings are converted when read (`matrixSettings`).
+// Settings version 2 (2026-12-13): rows use the library's filters, every column is a search (a "tag
+// column" is a search with that tag), and there are no matrix-wide cell filters. Older settings are
+// converted when read (`matrixSettings`). Since 2026-12-18 rows can have several tags (`tags`, was
+// `tag`), columns have no colors or types, and a column can show cells its own way (`cells`).
 
-import type { Annotation, ColorSlot, Item, ItemKind, PagePassage } from '@/data';
-import { annotationFiltersOn, DEFAULT_QUERY, filterItems, type AnnotationGroup, type LibraryFacts, type LibraryQuery } from '@/lib/libraryQuery';
+import type { Item, ItemKind, Annotation, PagePassage } from '@/data';
+import { DEFAULT_QUERY, filterItems, scopeHasAnnotations, type LibraryFacts, type LibraryQuery, type TagMode } from '@/lib/libraryQuery';
 import { tagLabel } from '@/lib/tags';
 import { authorsShort, foldText } from '@/lib/format';
 import { citationFor } from '@/lib/noteFrom';
@@ -26,8 +27,8 @@ export interface MatrixComment {
   text: string;
 }
 
-/** The library's source filters, as a matrix keeps them (spec §4 Filter). */
-export type MatrixSources = Pick<LibraryQuery, 'hiddenKinds' | 'hiddenTypes' | 'projectId' | 'tag' | 'excludedTags' | 'keyword' | 'yearFrom' | 'yearTo' | 'has'>;
+/** The library's filters, as a matrix keeps them for its rows (spec §4 Filter). */
+export type MatrixSources = Pick<LibraryQuery, 'hiddenKinds' | 'hiddenTypes' | 'projectId' | 'tags' | 'tagMode' | 'excludedTags' | 'keyword' | 'yearFrom' | 'yearTo' | 'has'>;
 
 export interface MatrixSettings {
   version: 2;
@@ -48,11 +49,20 @@ export interface MatrixSettings {
   comments: MatrixComment[];
 }
 
-/** A column: words (searchWords.ts) and the library's passage filters. */
-export interface MatrixSearch extends Pick<LibraryQuery, 'annotationTags' | 'annotationTagMode' | 'excludedAnnotationTags' | 'colors' | 'hiddenAnnotationGroups'> {
+/** What a column's cells show: as the whole matrix says, or their own way. */
+export type ColumnCells = 'matrix' | 'annotations' | 'text';
+
+/** A column: words (searchWords.ts) and the tags of the annotations it takes. */
+export interface MatrixSearch {
   /** Shown as the heading; else its words or tags. */
   name: string;
   text: string;
+  /** Annotations with these tags (a tag includes its child tags); none = all. */
+  annotationTags: string[];
+  annotationTagMode: TagMode;
+  /** Annotations without these tags. */
+  excludedAnnotationTags: string[];
+  cells: ColumnCells;
 }
 
 export const EMPTY_SEARCH: MatrixSearch = {
@@ -61,17 +71,22 @@ export const EMPTY_SEARCH: MatrixSearch = {
   annotationTags: [],
   annotationTagMode: 'any',
   excludedAnnotationTags: [],
-  colors: [],
-  hiddenAnnotationGroups: [],
+  cells: 'matrix',
 };
 const SEARCH_KEY = '#search-';
 
 /** A column for one tag (the annotations with it). */
 export const tagSearch = (path: string): MatrixSearch => ({ ...EMPTY_SEARCH, annotationTags: [path] });
 
-/** Does the search look for anything (words, tags, colors…)? */
-export const searchIsEmpty = (s: MatrixSearch) =>
-  !parseSearch(s.text).length && !s.annotationTags.length && !s.excludedAnnotationTags.length && !s.colors.length && !s.hiddenAnnotationGroups.length;
+/** Does the search look for anything (words or tags)? */
+export const searchIsEmpty = (s: MatrixSearch) => !parseSearch(s.text).length && !s.annotationTags.length && !s.excludedAnnotationTags.length;
+
+/**
+ * Do this column's cells show text too? When the column says so, or follows the matrix and it says
+ * so; and only for words without tags (a column with tags keeps to annotations).
+ */
+export const columnTextToo = (settings: MatrixSettings, s: MatrixSearch) =>
+  (s.cells === 'text' || (s.cells === 'matrix' && settings.textToo)) && !s.annotationTags.length && !s.excludedAnnotationTags.length && parseSearch(s.text).length > 0;
 
 /** A column's heading: its name, else its words, else its tags. */
 export function columnLabel(settings: MatrixSettings, column: string, unnamed = '…'): string {
@@ -104,16 +119,18 @@ export function moveColumn(settings: MatrixSettings, column: string, by: -1 | 1)
   return { ...settings, columns };
 }
 
-/** The library's search (words after Enter, else typed) and passage filters as a column. */
+/**
+ * The library's search (words after Enter, else typed) as a column. When the search looks in
+ * annotations, its tags are the annotations' (the column's); otherwise they choose the rows.
+ */
 export function searchFromQuery(q: LibraryQuery): MatrixSearch {
+  const annotationTags = scopeHasAnnotations(q.scope);
   return {
-    name: '',
+    ...EMPTY_SEARCH,
     text: (q.fullText ?? q.text).trim(),
-    annotationTags: [...q.annotationTags],
-    annotationTagMode: q.annotationTagMode,
-    excludedAnnotationTags: [...q.excludedAnnotationTags],
-    colors: [...q.colors],
-    hiddenAnnotationGroups: [...q.hiddenAnnotationGroups],
+    annotationTags: annotationTags ? [...q.tags] : [],
+    annotationTagMode: q.tagMode,
+    excludedAnnotationTags: annotationTags ? [...q.excludedTags] : [],
   };
 }
 
@@ -123,7 +140,8 @@ export const EMPTY_MATRIX: MatrixSettings = {
     hiddenKinds: [],
     hiddenTypes: [],
     projectId: null,
-    tag: null,
+    tags: [],
+    tagMode: 'any',
     excludedTags: [],
     keyword: null,
     yearFrom: null,
@@ -180,24 +198,19 @@ export function bothSearches(a: string, b: string): string {
 interface V1 {
   rows?: { kinds?: ItemKind[]; types?: string[]; projectId?: string | null; sourceTags?: string[]; added?: string[]; excluded?: string[]; hideEmpty?: boolean; sort?: MatrixSettings['rows']['sort'] };
   columns?: string[];
-  searches?: Record<string, { name?: string; text?: string; tags?: string[]; colors?: ColorSlot[]; hiddenGroups?: AnnotationGroup[] }>;
-  cells?: { colors?: ColorSlot[]; hiddenGroups?: AnnotationGroup[]; text?: string };
+  searches?: Record<string, { name?: string; text?: string; tags?: string[] }>;
+  cells?: { text?: string };
   showComments?: boolean;
   comments?: MatrixComment[];
 }
 
-/** Version 1 → 2: tag columns become searches with that tag; the cell filters go into every column. */
+/** Version 1 → 2: tag columns become searches with that tag; the cells' words go into every column (colors and types are gone). */
 function fromV1(m: V1, typeKeysByKind?: Map<ItemKind, string[]>): MatrixSettings {
   const r = m.rows ?? {};
   const kinds = (r.kinds ?? []).filter((k) => k !== 'note');
   const types = r.types ?? [];
-  const cells = { colors: m.cells?.colors ?? [], hiddenGroups: m.cells?.hiddenGroups ?? [], text: commasToSemicolons(m.cells?.text ?? '') };
-  const withCells = (s: MatrixSearch): MatrixSearch => ({
-    ...s,
-    text: bothSearches(s.text, cells.text),
-    colors: s.colors.length ? s.colors : [...cells.colors],
-    hiddenAnnotationGroups: [...new Set([...s.hiddenAnnotationGroups, ...cells.hiddenGroups])],
-  });
+  const cellsText = commasToSemicolons(m.cells?.text ?? '');
+  const withCells = (s: MatrixSearch): MatrixSearch => ({ ...s, text: bothSearches(s.text, cellsText) });
   const keyOf = (column: string) => (column.startsWith(SEARCH_KEY) ? column : `${SEARCH_KEY}tag-${column}`);
   const searches: Record<string, MatrixSearch> = {};
   for (const [key, s] of Object.entries(m.searches ?? {})) {
@@ -206,8 +219,6 @@ function fromV1(m: V1, typeKeysByKind?: Map<ItemKind, string[]>): MatrixSettings
       name: s.name ?? '',
       text: commasToSemicolons(s.text ?? ''),
       annotationTags: s.tags ?? [],
-      colors: s.colors ?? [],
-      hiddenAnnotationGroups: s.hiddenGroups ?? [],
     });
   }
   const columns = (m.columns ?? []).map(keyOf);
@@ -221,7 +232,7 @@ function fromV1(m: V1, typeKeysByKind?: Map<ItemKind, string[]>): MatrixSettings
       hiddenKinds: (['bibliography', 'source'] as const).filter((k) => !kinds.includes(k)),
       hiddenTypes: types.length && typeKeysByKind ? kinds.flatMap((k) => (typeKeysByKind.get(k) ?? []).filter((t) => !types.includes(t))) : [],
       projectId: r.projectId ?? null,
-      tag: r.sourceTags?.[0] ?? null,
+      tags: r.sourceTags?.slice(0, 1) ?? [],
       added: r.added ?? [],
       excluded: r.excluded ?? [],
       hideEmpty: r.hideEmpty ?? false,
@@ -242,13 +253,23 @@ export function matrixSettings(item: Pick<Item, 'metadata'>, typeKeysByKind?: Ma
   if (!item.metadata?.matrix) return EMPTY_MATRIX;
   const raw = item.metadata.matrix as Partial<MatrixSettings> & { version?: number };
   if (raw.version !== 2) return fromV1(raw as V1, typeKeysByKind);
+  // Before 2026-12-18 rows had one tag (`tag`), and columns colors and types (now left out).
+  const { tag, ...rows } = (raw.rows ?? {}) as Partial<MatrixSettings['rows']> & { tag?: string | null };
+  const search = (v: Partial<MatrixSearch>): MatrixSearch => ({
+    name: v.name ?? '',
+    text: v.text ?? '',
+    annotationTags: v.annotationTags ?? [],
+    annotationTagMode: v.annotationTagMode ?? 'any',
+    excludedAnnotationTags: v.excludedAnnotationTags ?? [],
+    cells: v.cells ?? 'matrix',
+  });
   return {
     ...EMPTY_MATRIX,
     ...raw,
     version: 2,
-    rows: { ...EMPTY_MATRIX.rows, ...(raw.rows ?? {}) },
+    rows: { ...EMPTY_MATRIX.rows, ...(tag ? { tags: [tag] } : {}), ...rows },
     columns: raw.columns ?? [],
-    searches: Object.fromEntries(Object.entries(raw.searches ?? {}).map(([k, v]) => [k, { ...EMPTY_SEARCH, ...v }])),
+    searches: Object.fromEntries(Object.entries(raw.searches ?? {}).map(([k, v]) => [k, search(v)])),
     comments: raw.comments ?? [],
   };
 }
@@ -277,7 +298,8 @@ export const sourcesQuery = ({ rows: r }: MatrixSettings): LibraryQuery => ({
   hiddenKinds: r.hiddenKinds,
   hiddenTypes: r.hiddenTypes,
   projectId: r.projectId,
-  tag: r.tag,
+  tags: r.tags,
+  tagMode: r.tagMode,
   excludedTags: r.excludedTags,
   keyword: r.keyword,
   yearFrom: r.yearFrom,
@@ -310,31 +332,27 @@ export function matrixRows(settings: MatrixSettings, items: Item[], facts: Libra
   );
 }
 
-/** A column's search as a library query (its words after Enter, its passage filters). */
+/** A column's search as a library query: its words in the annotations (and the text, when its cells show text). */
 export function columnQuery(settings: MatrixSettings, s: MatrixSearch): LibraryQuery {
   return {
     ...DEFAULT_QUERY,
     text: s.text,
     fullText: s.text.trim() || null,
-    onlyAnnotations: !settings.textToo,
-    annotationTags: s.annotationTags,
-    annotationTagMode: s.annotationTagMode,
-    excludedAnnotationTags: s.excludedAnnotationTags,
-    colors: s.colors,
-    hiddenAnnotationGroups: s.hiddenAnnotationGroups,
+    scope: columnTextToo(settings, s) ? 'all' : 'annotations',
+    tags: s.annotationTags,
+    tagMode: s.annotationTagMode,
+    excludedTags: s.excludedAnnotationTags,
   };
 }
 
 /**
- * The columns that need the text of PDFs from the database: with "annotations + text" on, those
- * with words and no annotation filter (spec §7A: any passage filter means annotations only).
- * Each with its database query, to fetch and cache by.
+ * The columns that need the text of PDFs from the database: those whose cells show text
+ * (`columnTextToo`). Each with its database query, to fetch and cache by.
  */
 export function textColumns(settings: MatrixSettings): { key: string; tsq: string; text: string }[] {
-  if (!settings.textToo) return [];
   return settings.columns.flatMap((key) => {
     const s = settings.searches[key];
-    if (!s || annotationFiltersOn(columnQuery(settings, s))) return [];
+    if (!s || !columnTextToo(settings, s)) return [];
     const tsq = toTsQuery(parseSearch(s.text));
     return tsq ? [{ key, tsq, text: s.text }] : [];
   });
@@ -416,14 +434,16 @@ export function buildMatrix(settings: MatrixSettings, lib: MatrixLibrary, pages?
 
 // ── Making matrices ─────────────────────────────────────────────────────────
 
-/** The rows of a matrix from the library's source filters. */
+/** The rows of a matrix from the library's filters (its tags, when the search looked in items alone). */
 export function rowsFromQuery(q: LibraryQuery): MatrixSettings['rows'] {
+  const itemTags = !scopeHasAnnotations(q.scope);
   return {
     ...EMPTY_MATRIX.rows,
     hiddenKinds: q.hiddenKinds.filter((k) => k !== 'note'),
     hiddenTypes: [...q.hiddenTypes],
     projectId: q.projectId,
-    tag: q.tag,
+    tags: itemTags ? [...q.tags] : [],
+    tagMode: q.tagMode,
     excludedTags: [...q.excludedTags],
     keyword: q.keyword,
     yearFrom: q.yearFrom,
@@ -432,25 +452,25 @@ export function rowsFromQuery(q: LibraryQuery): MatrixSettings['rows'] {
   };
 }
 
-/** A matrix with no columns yet, from the library's search: its sources as rows; text in the cells when the search showed text. */
+/** A matrix with no columns yet, from the library's search: its items as rows; text in the cells when the search looked in the text. */
 export const newFromQuery = (q: LibraryQuery): MatrixSettings => ({
   ...EMPTY_MATRIX,
   rows: rowsFromQuery(q),
-  textToo: !!searchFromQuery(q).text && !annotationFiltersOn(q),
+  textToo: !!searchFromQuery(q).text && (q.scope === 'text' || q.scope === 'all'),
 });
 
 /**
- * A matrix from the library's search (spec §7A): the source filters become the rows; the search
- * (words and passage filters) the first column. Without words, several annotation tags ("any")
+ * A matrix from the library's search (spec §7A): the filters become the rows; the search (words,
+ * and the tags when it looked in annotations) the first column. Without words, several tags ("any")
  * become a column each; with nothing at all, the four tags most used in these sources.
- * Cells show text too when the search did (words and no passage filter).
+ * Cells show text too when the search looked in the text.
  */
 export function matrixFromQuery(q: LibraryQuery, lib: MatrixLibrary): MatrixSettings {
   const search = searchFromQuery(q);
   const base = newFromQuery(q);
   if (search.text) return addSearchColumn(base, search).settings;
   const one = (s: MatrixSettings, tag: string) => addSearchColumn(s, { ...search, annotationTags: [tag], annotationTagMode: 'any' }).settings;
-  if (q.annotationTags.length > 1 && q.annotationTagMode === 'any') return q.annotationTags.reduce(one, base);
+  if (search.annotationTags.length > 1 && search.annotationTagMode === 'any') return search.annotationTags.reduce(one, base);
   if (!searchIsEmpty(search)) return addSearchColumn(base, search).settings;
   const rows = matrixRows(base, lib.items, lib.facts);
   return suggestedTags(rows, lib.annotations, lib.tagPathsByAnnotation)
@@ -540,7 +560,8 @@ export function matrixYaml(settings: MatrixSettings, projectName: string | null)
     `  kinds: ${list((['bibliography', 'source'] as const).filter((k) => !r.hiddenKinds.includes(k)))}`,
     `  hidden-types: ${list(r.hiddenTypes)}`,
     `  project: ${projectName ? JSON.stringify(projectName) : '""'}`,
-    `  tag: ${JSON.stringify(r.tag ?? '')}`,
+    `  tags: ${list(r.tags)}`,
+    ...(r.tags.length > 1 ? [`  tags-needed: ${r.tagMode}`] : []),
     `  without-tags: ${list(r.excludedTags)}`,
     ...(r.keyword ? [`  keyword: ${JSON.stringify(r.keyword)}`] : []),
     ...(r.yearFrom != null || r.yearTo != null ? [`  years: ${list([r.yearFrom ?? '', r.yearTo ?? ''])}`] : []),
@@ -562,8 +583,7 @@ export function matrixYaml(settings: MatrixSettings, projectName: string | null)
               `    tags: ${list(s.annotationTags)}`,
               ...(s.annotationTags.length > 1 ? [`    tags-needed: ${s.annotationTagMode}`] : []),
               `    without-tags: ${list(s.excludedAnnotationTags)}`,
-              `    colors: ${list(s.colors)}`,
-              `    hidden-types: ${list(s.hiddenAnnotationGroups)}`,
+              ...(s.cells !== 'matrix' ? [`    cells: ${s.cells === 'text' ? 'annotations and text' : 'annotations'}`] : []),
             ];
           }),
         ]

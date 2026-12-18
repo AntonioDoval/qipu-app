@@ -71,7 +71,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - **Varios resaltados a la vez:** marcalos en la pestaña *Anotaciones* (la casilla al principio de la barra marca todos los que se ven, después de la búsqueda y el filtro de color) y usá la barra que está bajo los filtros de color: **Nota**, **Etiquetar** o **Eliminar**. Borrar resaltados te pregunta una sola vez.
 - **Números de página:** las citas usan la página **impresa** ("p. 17"), no el número de página del PDF. Si no coinciden, hacé clic en el número de página del lector e indicá en qué página impresa empieza el PDF.
 - **Donde lo dejaste:** al volver a abrir un PDF, volvés a la página en la que estabas, y en un texto pegado o un Google Doc, a donde habías bajado. Se recuerda en cada computadora o navegador por separado (en la versión online, borrar los datos del navegador lo olvida). Si abrís un resaltado, un resultado de búsqueda o una cita, va a ese lugar.
-- **El panel derecho** se abre en *Info* (siempre la primera pestaña, acá y en notas, matrices y pizarras); al lado están *Anotaciones* y *Buscar*.
+- **El panel derecho** se abre en *Info* (siempre la primera pestaña, acá y en notas y pizarras; una matriz tiene solo *Info*); al lado están *Anotaciones* y *Buscar*.
 - **Los resaltados hechos en otro lado** (Acrobat, Vista Previa, Zotero…) se encuentran cuando agregás el PDF: Qipu te dice cuántos hay y te deja elegir sus colores antes de traerlos. El PDF en sí nunca cambia.
 - **Descargar PDF anotado** te da una copia con todos tus resaltados como anotaciones PDF estándar. El original nunca se toca.
 
@@ -93,9 +93,14 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 
 ## Matrices
 
-Una matriz muestra un tema a lo largo de tus fuentes: **una fila por fuente** y **una columna por búsqueda** (palabras, etiquetas o colores de resaltado). Cada celda tiene los resaltados que coinciden, y cada uno abre el texto en su lugar. Se actualiza sola: etiquetá un resaltado nuevo y aparece. Las celdas vacías quedan a la vista, porque la ausencia también es un dato.
+Una matriz muestra un tema a lo largo de tus fuentes: **una fila por fuente** y **una columna por búsqueda** (palabras, etiquetas de resaltado, o las dos). Cada celda tiene los resaltados que coinciden, y cada uno abre el texto en su lugar. Se actualiza sola: etiquetá un resaltado nuevo y aparece. Las celdas vacías quedan a la vista, porque la ausencia también es un dato.
 
 Creá una desde una búsqueda de la biblioteca (*Crear matriz con esta búsqueda*) o desde **+ Agregar → Nota → Matriz**.
+
+- **Qué fuentes son filas:** hacé clic en **Editar filas**, en el encabezado de la primera columna. Tiene los filtros de la biblioteca (clases, proyecto, etiquetas, años…), las fuentes que agregaste a mano y las que sacaste. Las filas siguen estos filtros: una fuente nueva que los cumple aparece sola.
+- **Columnas:** hacé clic en el encabezado de una columna para cambiar sus palabras o etiquetas, moverla o quitarla; **+ columna** agrega una. Con varias etiquetas, elegí **cualquiera** o **todas a la vez** (donde los códigos se cruzan).
+- **Las celdas muestran** *Solo anotaciones* o *Anotaciones + texto*: el selector al principio de la barra vale para toda la matriz, y una columna puede elegir lo suyo (en su encabezado). Una columna con etiquetas se queda en las anotaciones.
+- El título y las propiedades quedan fijos cuando movés la tabla hacia los costados.
 
 ## Pizarras
 
@@ -130,10 +135,15 @@ Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unid
 
 ## Buscar
 
-- **Escribir** en el buscador filtra por título y autor mientras escribís.
-- **Enter** busca en **todo**: resaltados, notas, textos pegados y el texto completo de cada PDF. Cada resultado muestra sus pasajes; hacé clic en uno para abrir el texto justo ahí.
+- **Elegí dónde buscar**, al lado del buscador:
+  - **Datos** (lo que viene elegido): títulos, autores, citekeys, palabras clave y comentarios.
+  - **Texto**: los datos y el texto de adentro: cada página de los PDF, las notas y los textos pegados.
+  - **Anotaciones**: solo tus resaltados, comentarios y formas. Sin palabras, las muestra todas (o las que tienen las etiquetas que elijas).
+  - **Todo**: datos, texto y anotaciones.
+- **Escribir** en el buscador filtra por título y autor mientras escribís (no cuando buscás en Anotaciones). **Enter** busca en lo que elegiste. Cada resultado muestra sus pasajes abajo; hacé clic en uno para abrir el texto justo ahí.
 - No importan los acentos ni las mayúsculas. Usá `"frase exacta"`, `deud*` para cualquier terminación, `;` entre alternativas y `-palabra` para dejar una palabra afuera.
-- **Los filtros** limitan dónde buscar (clases, proyectos, etiquetas, años) y qué mostrar (solo resaltados, de ciertos colores o etiquetas).
+- **Los filtros** limitan en qué ítems buscar (clases, proyectos, etiquetas, años, con o sin PDF o anotaciones). Podés elegir varias etiquetas: **cualquiera** o **todas a la vez**.
+- **Las etiquetas eligen aquello en lo que están:** buscando en Datos o Texto, eligen ítems (por las etiquetas que les pusiste a los ítems); buscando en Anotaciones, eligen anotaciones (por las etiquetas de cada anotación); buscando en Todo, las dos cosas. Por ejemplo: elegí *Anotaciones* y la etiqueta *deuda* para ver cada pasaje que codificaste como deuda. *Sin las etiquetas* deja afuera los ítems y las anotaciones que las tienen.
 
 ## Ir a cualquier cosa
 
@@ -177,7 +187,7 @@ Hacé clic en tu foto y tu nombre, abajo en el panel izquierdo. La configuració
 - **⌘O** (Ctrl+O): ir a cualquier ítem, proyecto, etiqueta o acción.
 - **⌃⌘S** (Ctrl+Alt+S): mostrar u ocultar el panel izquierdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar u ocultar el panel derecho.
-- **Enter** en el buscador: buscar en todo.
+- **Enter** en el buscador: buscar en lo que elegiste (Datos, Texto, Anotaciones o Todo).
 - En la búsqueda **@** de una nota: **Enter** inserta la cita, **Shift+Enter** la referencia completa.
 - **Escape:** cerrar una ventana o un menú.
 
