@@ -3,6 +3,7 @@
 // The upload dialog (spec §4): first "Bibliography or Sources?", then the file list on the left
 // and the details form of the selected file on the right. Every file is checked and saved on its own.
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { BibliographyIcon, Check, Loader2, SourceIcon } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
@@ -22,9 +23,9 @@ export function UploadDialog(props: {
   onDraftChange: (key: string, draft: NonNullable<Upload['draft']>) => void;
   onLookup: (key: string) => void;
   onSave: (key: string) => void;
-  /** Cancel: the PDFs just added and not saved are removed. */
+  /** Remove the PDFs just added and not saved. */
   onCancel: () => void;
-  /** ×: keep them, to finish later. */
+  /** Close, keeping them to finish later. */
   onClose: () => void;
   duplicateActions: DuplicateActions;
 }) {
@@ -34,6 +35,10 @@ export function UploadDialog(props: {
   const entry = props.entries.find((u) => u.key === props.selected) ?? props.entries[0];
   const unsaved = props.entries.filter((u) => !u.saved && u.key !== entry?.key).length;
   const ready = !!entry?.item && !!entry.draft && entry.status === 'done';
+  // Cancel, ×, Escape or a click outside: when PDFs are still unsaved, ask whether to remove or keep them.
+  const [asking, setAsking] = useState(false);
+  const pending = props.entries.filter((u) => !u.saved && !['error', 'drive', 'duplicate', 'restored', 'notPdf'].includes(u.status)).length;
+  const leave = () => (pending > 0 ? setAsking(true) : props.onClose());
 
   // Step 1: what are these files?
   if (!props.kind) {
@@ -61,9 +66,11 @@ export function UploadDialog(props: {
 
   const several = props.entries.length > 1;
   return (
+    <>
     <DetailsScreen
       title={t('reviewTitle', { count: props.entries.length })}
-      onClose={props.onClose}
+      onClose={leave}
+      busy={asking}
       // One PDF: no list; until it is read, what is happening to it shows where the form will be.
       list={
         several ? (
@@ -89,8 +96,7 @@ export function UploadDialog(props: {
       }
       footer={
         <div className="flex w-full flex-wrap items-center justify-end gap-2">
-          <p className="mr-auto max-w-[460px] text-[12px] text-stone">{t('unsavedNote')}</p>
-          <button type="button" onClick={props.onCancel} title={t('cancelHint')} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
+          <button type="button" onClick={leave} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">
             {tCommon('cancel')}
           </button>
           {entry && entry.status !== 'duplicate' && entry.status !== 'restored' && (
@@ -138,6 +144,26 @@ export function UploadDialog(props: {
         </p>
       )}
     </DetailsScreen>
+    {asking && (
+      <Modal
+        layer="z-[95]"
+        title={t('leaveTitle', { count: pending })}
+        onClose={() => setAsking(false)}
+        footer={
+          <>
+            <button type="button" onClick={props.onCancel} className="rounded-md px-3 py-1.5 text-[13.5px] text-danger hover:bg-sand">
+              {t('leaveRemove', { count: pending })}
+            </button>
+            <button type="button" onClick={props.onClose} className="rounded-md bg-accent px-3 py-1.5 text-[13.5px] text-paper hover:opacity-90">
+              {t('leaveKeep')}
+            </button>
+          </>
+        }
+      >
+        <p className="text-[13.5px]">{t('leaveText', { count: pending })}</p>
+      </Modal>
+    )}
+    </>
   );
 }
 

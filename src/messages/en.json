@@ -488,7 +488,6 @@
     "saveNext": "Save and next",
     "saveLast": "Save",
     "waitForFile": "Wait until the file has finished uploading and reading.",
-    "unsavedNote": "Cancel removes the PDFs you just added and haven’t saved (their files go to your Drive’s trash). To keep them and finish later, close with ×.",
     "review": "Review details",
     "pending": "{count, plural, one {# to review} other {# to review}}",
     "duplicateInLibrary": "This PDF is already in your library: “{title}”",
@@ -508,7 +507,10 @@
     "attachHasFile": "This reference already has a PDF.",
     "attached": "PDF attached to “{title}”.",
     "cancelled": "{count, plural, one {The PDF you just added was removed.} other {The # PDFs you just added were removed.}}",
-    "cancelHint": "Remove the PDFs you just added and haven’t saved"
+    "leaveTitle": "{count, plural, one {Keep the PDF you just added?} other {Keep the # PDFs you just added?}}",
+    "leaveText": "{count, plural, one {Its details are not saved yet. You can keep it in your library and complete them later (⋯ → Edit details), or remove it: its copy in your Qipu folder goes to your Drive’s trash.} other {Their details are not saved yet. You can keep them in your library and complete them later (⋯ → Edit details), or remove them: their copies in your Qipu folder go to your Drive’s trash.}}",
+    "leaveKeep": "Keep, complete later",
+    "leaveRemove": "{count, plural, one {Remove it} other {Remove them}}"
   },
   "form": {
     "kind": "What is it",

@@ -488,7 +488,6 @@
     "saveNext": "Salvar e seguir",
     "saveLast": "Salvar",
     "waitForFile": "Espere até o arquivo terminar de ser enviado e lido.",
-    "unsavedNote": "Cancelar remove os PDFs que você acabou de adicionar e não salvou (os arquivos vão para a lixeira do seu Drive). Para mantê-los e terminar depois, feche com ×.",
     "review": "Revisar detalhes",
     "pending": "{count, plural, one {# para revisar} other {# para revisar}}",
     "duplicateInLibrary": "Este PDF já está na sua biblioteca: “{title}”",
@@ -508,7 +507,10 @@
     "attachHasFile": "Esta referência já tem um PDF.",
     "attached": "PDF anexado a “{title}”.",
     "cancelled": "{count, plural, one {O PDF que você acabou de adicionar foi removido.} other {Os # PDFs que você acabou de adicionar foram removidos.}}",
-    "cancelHint": "Remover os PDFs que você acabou de adicionar e não salvou"
+    "leaveTitle": "{count, plural, one {Manter o PDF que você acabou de adicionar?} other {Manter os # PDFs que você acabou de adicionar?}}",
+    "leaveText": "{count, plural, one {Os dados dele ainda não foram salvos. Você pode deixá-lo na sua biblioteca e completá-los depois (⋯ → Editar detalhes), ou removê-lo: a cópia na sua pasta do Qipu vai para a lixeira do seu Drive.} other {Os dados deles ainda não foram salvos. Você pode deixá-los na sua biblioteca e completá-los depois (⋯ → Editar detalhes), ou removê-los: as cópias na sua pasta do Qipu vão para a lixeira do seu Drive.}}",
+    "leaveKeep": "Manter, completar depois",
+    "leaveRemove": "{count, plural, one {Remover} other {Remover todos}}"
   },
   "form": {
     "kind": "O que é",
