@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
 import { getData, isImageItem, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
-import { imageAsPdf } from '@/lib/images';
+import { blankPagePdf, imageAsPdf, imageSize } from '@/lib/images';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -84,6 +84,9 @@ export function Reader({ item }: { item: Item }) {
   // and no pages, so no text search, no page numbers and no "p. N" places.
   const image = isImageItem(item);
   const [data, setData] = useState<Uint8Array | null>(null);
+  /** An image's picture (drawn by the browser over its empty page) and the file, for the annotated download. */
+  const [picture, setPicture] = useState<string | null>(null);
+  const imageFile = useRef<Blob | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState<PageInfo | null>(null);
   const [pdfLabels, setPdfLabels] = useState<(string | null)[] | null>(null);
@@ -141,14 +144,27 @@ export function Reader({ item }: { item: Item }) {
     getData()
       .readFile(item.drive)
       .then(async (blob) => {
-        const bytes = image ? await imageAsPdf(blob, item.drive?.fileName ?? item.title) : new Uint8Array(await blob.arrayBuffer());
-        if (alive) setData(bytes);
+        if (!image) {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          if (alive) setData(bytes);
+          return;
+        }
+        // An image: an empty page of its size, with the picture drawn over it by the browser.
+        const known = item.metadata.image as { width?: number; height?: number } | undefined;
+        const size = known?.width && known?.height ? { width: known.width, height: known.height } : await imageSize(blob);
+        if (!size) throw new Error(t('imageUnreadable'));
+        const page = await blankPagePdf(size.width, size.height);
+        if (!alive) return;
+        imageFile.current = blob;
+        setPicture(URL.createObjectURL(blob));
+        setData(page);
       })
       .catch((e: unknown) => alive && setLoadError(e instanceof Error ? e.message : String(e)));
     return () => {
       alive = false;
     };
   }, [item.id, item.drive]); // eslint-disable-line react-hooks/exhaustive-deps -- `image` and the name follow item.drive
+  useEffect(() => () => void (picture && URL.revokeObjectURL(picture)), [picture]);
 
 
   // Notes about this text (they mention it with [[…]]); some were made from its annotations.
@@ -422,7 +438,9 @@ export function Reader({ item }: { item: Item }) {
         notesOn: (id) => notesOn(id).map(noteAsComment),
         ownTags: (id) => tagsOf(id).own,
       });
-      const bytes = await annotatedPdf(data.slice(), list, { author: profile?.fullName || 'Qipu', documentComment: itemComment(item) });
+      // An image: a PDF of the picture (its own size) gets the marks.
+      const pages = image && imageFile.current ? await imageAsPdf(imageFile.current, item.drive.fileName ?? item.title) : data.slice();
+      const bytes = await annotatedPdf(pages, list, { author: profile?.fullName || 'Qipu', documentComment: itemComment(item) });
       const base = (item.drive.fileName ?? item.title).replace(/\.(pdf|jpe?g|png|webp)$/i, '');
       const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'application/pdf' }));
       const link = document.createElement('a');
@@ -1029,6 +1047,7 @@ export function Reader({ item }: { item: Item }) {
           <PdfView
             ref={pdf}
             data={data}
+            picture={picture}
             annotations={annotations}
             colors={colors}
             selectedId={selectedId}

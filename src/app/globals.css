@@ -105,6 +105,8 @@ code, kbd, samp, pre {
 
 /* Reader: highlights sit under pdf.js's text layer, so text stays selectable. */
 .qipu-hl-layer { position: absolute; inset: 0; pointer-events: none; }
+/* An image shown in the reader: the picture itself, over its (empty) page and under the marks. */
+.qipu-picture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .qipu-hl { position: absolute; opacity: 0.42; mix-blend-mode: multiply; border-radius: 2px; }
 .qipu-hl-selected { opacity: 0.62; outline: 2px solid var(--accent2); outline-offset: 1px; }
 /* Pieces of one highlight ("continue highlight"): a dotted line under each piece and a number in

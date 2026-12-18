@@ -918,7 +918,8 @@
     "taggedMany": "“{tag}” added to {count, plural, one {# highlight} other {# highlights}}",
     "tickHint": "Tick annotations in the list (the box on their left) to make a note, tag or delete them",
     "tickAll": "Tick all",
-    "loadingImage": "Opening the image…"
+    "loadingImage": "Opening the image…",
+    "imageUnreadable": "This image could not be read."
   },
   "addFiles": {
     "title": "Add files",

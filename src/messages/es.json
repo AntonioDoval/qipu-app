@@ -918,7 +918,8 @@
     "taggedMany": "«{tag}» agregada a {count, plural, one {# resaltado} other {# resaltados}}",
     "tickHint": "Marcá anotaciones en la lista (la casilla a su izquierda) para hacer una nota, etiquetarlas o eliminarlas",
     "tickAll": "Marcar todas",
-    "loadingImage": "Abriendo la imagen…"
+    "loadingImage": "Abriendo la imagen…",
+    "imageUnreadable": "No se pudo leer esta imagen."
   },
   "addFiles": {
     "title": "Agregar archivos",

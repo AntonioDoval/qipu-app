@@ -158,6 +158,11 @@ export interface PageInfo {
 
 interface Props {
   data: Uint8Array;
+  /**
+   * An image shown in the reader (spec §11): the picture (an address the browser can show), drawn
+   * by the browser over page 1, which is an empty page of the image's size.
+   */
+  picture?: string | null;
   annotations: Annotation[];
   /** Hex colors of slots 1–5. */
   colors: string[];
@@ -208,9 +213,33 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
 
   // ── Highlights layer ──
   const drawPage = (pageNumber: number) => {
+    drawPicture(pageNumber);
     drawDrawings(pageNumber);
     drawHighlights(pageNumber);
     drawComments(pageNumber);
+  };
+
+  // ── An image's picture: over its empty page, under every other layer ──
+  const drawPicture = (pageNumber: number) => {
+    const src = latest.current.picture;
+    const pv: PageView = viewer.current?.getPageView(pageNumber - 1);
+    if (!pv?.div || pageNumber !== 1) return;
+    let img = pv.div.querySelector('img.qipu-picture') as HTMLImageElement | null;
+    if (!src) {
+      img?.remove();
+      return;
+    }
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'qipu-picture';
+      img.alt = '';
+      img.draggable = false;
+    }
+    if (img.getAttribute('src') !== src) img.src = src;
+    // Right after the page's drawing (its canvas), before the marks and the text layer.
+    const canvas = pv.div.querySelector('.canvasWrapper');
+    if (canvas && img.previousElementSibling !== canvas) canvas.after(img);
+    else if (!canvas && img.parentElement !== pv.div) pv.div.prepend(img);
   };
 
   // ── Comments: visible text, or an icon, above everything (they can be clicked and dragged) ──
@@ -410,7 +439,7 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
   };
 
   // Redraw when annotations, colors or the selected one change (the drawing reads them through `latest`).
-  useEffect(drawAll, [props.annotations, props.colors, props.selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(drawAll, [props.annotations, props.colors, props.selectedId, props.picture]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Load the document once per file ──
   useEffect(() => {

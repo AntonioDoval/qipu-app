@@ -31,12 +31,24 @@ export function imageExtension(file: { name: string; type?: string }): ImageExte
 }
 
 /**
+ * An empty one-page PDF the size of an image (one point per pixel). The reader opens it to show an
+ * image: the browser draws the picture itself over the page (PdfView's `picture`), and the reader's
+ * tools and marks work on the page as on any PDF. (Drawing the picture inside the PDF left the page
+ * blank in some browsers, 2026-12-18.)
+ */
+export async function blankPagePdf(width: number, height: number): Promise<Uint8Array> {
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  doc.addPage([Math.max(1, width), Math.max(1, height)]);
+  return doc.save();
+}
+
+/**
  * A one-page PDF showing this image at its own size (one point per pixel), made in the browser
  * and kept in memory only. The picture goes in as a JPEG, as in a scanned PDF (the kind of image
  * every PDF viewer draws): a JPG as it is; a PNG or WebP drawn by the browser on white (so any
- * transparency shows on white) and saved as a high-quality JPEG. Only what is shown: the file in
- * Drive is never changed. (Embedding a PNG with a transparency layer left the page blank in some
- * browsers, 2026-12-18.)
+ * transparency shows on white) and saved as a high-quality JPEG. It is used for the annotated
+ * download (the picture with its marks); the file in Drive is never changed.
  */
 export async function imageAsPdf(image: Blob, name: string): Promise<Uint8Array> {
   const { PDFDocument } = await import('pdf-lib');
