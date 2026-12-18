@@ -227,6 +227,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators).
 - **Desktop version** (below).
 - **Mobile and tablet** adjustments (the highlight color dots are the touch path).
+- **Datasets, text analysis and figures** (below; placed here 2026-12-18).
 
 **To decide (reminder, 2026-12-17):** how to import annotations already inside a PDF for items that are already in the library. The *Import annotations* buttons were removed from the selection bar and the Info panel; importing on upload, on import and on **Process** still works.
 
@@ -240,7 +241,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - Not a separate project: the same browser code inside a desktop wrapper (Electron is the current lean; the spec once mentioned Tauri), with a third version of the data layer (local database + local folder). Rough estimate: 4–7 weeks of sessions. Comes after the core is finished.
 
 **Datasets, text analysis and figures — Planned (decided 2026-12-18):**
-Simple quantitative and qualitative analysis inside Qipu, whose results become notes. Its place in the order above is still to decide.
+Simple quantitative and qualitative analysis inside Qipu, whose results become notes. In the order above it comes under *Even later* (decided 2026-12-18).
 - **Datasets: a new type of Source.** Added like any source, by dropping in or choosing a **CSV** or a **spreadsheet**. The file stays in the person's Drive (in the desktop version, their local folder) and is never altered; a small metadata file beside it keeps its description, where it came from and the type of each column. Nothing new appears in the interface until someone adds a dataset. No web scraping.
   - *Phase 1:* load, store, search and view: a searchable, sortable table.
   - *Phase 2:* charts and tables made from the data, saved as **figures** (below).
