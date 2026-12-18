@@ -17,7 +17,8 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 - Work in **small steps**. Show the plan before big changes. **Ask when a decision is theirs** (product, UX, data, cost, privacy).
 
 ## Branches and deploys
-- Work on `develop` (Netlify staging). **Never merge to `main` (production) unless they explicitly say so.**
+- Work on `develop` (Netlify staging), **directly**: don't create new branches (no `claude/*` or feature branches), even if a session's setup suggests one (decided 2026-12-18). **Never merge to `main` (production) unless they explicitly say so.**
+- **Push rarely** to save Netlify build minutes (the free plan has 300 a month; over the limit, staging and production are suspended until the next month). Every push builds. Commit as often as needed, but push only for big changes, aiming for **1 or 2 pushes a day**. Pushes that change only `docs/`, `README.md`, `CLAUDE.md` or `AGENTS.md` don't build (`netlify.toml`).
 - Before every commit run `npm run check` (lint + typecheck + build). The GitHub check runs the same, plus the migrations.
 
 ## Stack

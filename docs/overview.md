@@ -271,7 +271,7 @@ Simple quantitative and qualitative analysis inside Qipu, whose results become n
 - **Supabase:** Postgres + sign-in + REST API (PostgREST) + database functions; **row-level security** on every table.
 - **Google:** sign-in with Google (through Supabase), **Drive API** with the `drive.file` permission (Qipu only sees files it created or that you picked), **Google Picker**.
 - **pdf.js** (show PDFs, read text and annotations), **pdf-lib** with **@pdf-lib/fontkit** (write annotated PDFs; turn pasted texts into PDFs with the embedded EB Garamond font, OFL, in `public/fonts/`), **CodeMirror 6** (note editor), **citeproc-js** + CSL styles (citations), **React Flow** (`@xyflow/react`, MIT: the canvas board, loaded only when a canvas opens).
-- **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production at **qipu.com.ar** (since 2026-12-16; DNS at Netlify, delegated from NIC Argentina).
+- **Netlify** hosts the app: `develop` = staging (develop--qipu-app.netlify.app), `main` = production at **qipu.com.ar** (since 2026-12-16; DNS at Netlify, delegated from NIC Argentina). Free plan: 300 build minutes a month, so pushes are kept to 1 or 2 a day, and a push that changes only documentation is not built (`netlify.toml`, since 2026-12-18).
 - **Node 22.** Every dependency pinned to an exact version: `@codemirror/*`, `@lezer/*`, `@supabase/ssr`, `@supabase/supabase-js`, `@tabler/icons-react`, `@xyflow/react`, `citeproc`, `next`, `next-intl`, `pdf-lib`, `@pdf-lib/fontkit`, `pdfjs-dist`, `react`, `react-dom`.
 
 ### 6.2 Folders (the important ones)
