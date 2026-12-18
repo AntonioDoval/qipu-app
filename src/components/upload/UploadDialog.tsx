@@ -126,6 +126,7 @@ export function UploadDialog(props: {
             lookup={entry.lookup}
             onLookup={entry.status === 'done' ? () => props.onLookup(entry.key) : undefined}
             fileName={entry.item ? previewFileName(entry.item, entry.draft) : null}
+            selfId={entry.item?.id}
           />
           {entry.saveError && (
             <p role="alert" className="mt-3 text-[13px] text-danger">

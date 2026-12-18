@@ -1,7 +1,7 @@
 // Writing Qipu items as BibTeX (for LaTeX, Zotero, Paperpile…). UTF-8 is kept as is
 // (biblatex and modern BibTeX read it); only BibTeX's special characters are escaped.
 
-import { itemComment, type CslName, type Item } from '@/data/types';
+import { itemComment, type CslDate, type CslName, type Item } from '@/data/types';
 
 const TYPES: Record<string, string> = {
   'article-journal': 'article',
@@ -15,7 +15,15 @@ const TYPES: Record<string, string> = {
   report: 'techreport',
   manuscript: 'unpublished',
   webpage: 'online',
+  post: 'online',
 };
+
+/** A CSL date as ISO "2026-12-18" (as much as is known), or null. */
+function isoDate(d: CslDate | undefined): string | null {
+  const parts = d?.['date-parts']?.[0];
+  if (!parts?.length || parts[0] === '' || parts[0] === undefined) return null;
+  return parts.map((x, i) => (i === 0 ? String(x) : String(x).padStart(2, '0'))).join('-');
+}
 
 /** Escape BibTeX's special characters; keep letters with accents. */
 function esc(value: string): string {
@@ -45,7 +53,8 @@ export function toBibtex(items: Item[]): string {
         ['title', `{${esc(item.title)}}`], // braces keep capitals as written
         ['author', names(csl.author)],
         ['editor', names(csl.editor)],
-        [type === 'article' ? 'journal' : 'booktitle', container && type !== 'book' ? esc(container) : null],
+        // A web page's site or a post's platform is biblatex's `organization` for @online.
+        [type === 'article' ? 'journal' : type === 'online' ? 'organization' : 'booktitle', container && type !== 'book' ? esc(container) : null],
         ['year', date?.[0] !== undefined ? String(date[0]) : csl.issued?.literal ? esc(csl.issued.literal) : null],
         ['month', date?.[1] !== undefined ? String(date[1]) : null],
         ['volume', csl.volume && esc(csl.volume)],
@@ -58,6 +67,7 @@ export function toBibtex(items: Item[]): string {
         ['doi', csl.DOI],
         ['isbn', csl.ISBN],
         ['url', csl.URL],
+        ['urldate', isoDate(csl.accessed)],
         ['keywords', typeof csl.keyword === 'string' ? esc(csl.keyword) : null],
         ['language', csl.language],
         ['abstract', csl.abstract && esc(csl.abstract)],

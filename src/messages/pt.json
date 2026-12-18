@@ -337,7 +337,13 @@
     "commentPlaceholder": "Um comentário geral sobre este texto…",
     "commentError": "Não foi possível salvar o comentário: {error}",
     "attachPdf": "Anexar PDF…",
-    "attachHint": "Esta referência ainda não tem PDF. Anexe-o para ler, destacar e pesquisar nele."
+    "attachHint": "Esta referência ainda não tem PDF. Anexe-o para ler, destacar e pesquisar nele.",
+    "siteName": "Site",
+    "platform": "Plataforma",
+    "handle": "Usuário",
+    "postKind": "O que é",
+    "link": "Link",
+    "accessed": "Acessado"
   },
   "types": {
     "book": "Livro",
@@ -350,6 +356,7 @@
     "document": "Documento",
     "archival": "Documento de arquivo",
     "webpage": "Página web",
+    "post": "Publicação em rede social",
     "image": "Imagem",
     "note": "Nota",
     "matrix": "Matriz",
@@ -574,7 +581,10 @@
       "proceedings": "Anais",
       "university": "Universidade",
       "reportNumber": "Número do relatório",
-      "institution": "Instituição"
+      "institution": "Instituição",
+      "siteName": "Nome do site",
+      "platform": "Plataforma",
+      "postKind": "O que é"
     },
     "meta": {
       "interviewee": "Entrevistado/a (pseudônimo)",
@@ -582,13 +592,25 @@
       "place": "Local",
       "language": "Idioma",
       "length": "Duração",
-      "accessed": "Data de acesso"
+      "accessed": "Data de acesso",
+      "handle": "Usuário (@)"
     },
     "fileWillBe": "Arquivo no Drive: {name}",
     "moreFields": "Mais campos",
     "addEditor": "Adicionar organizador/a",
     "accessedPlaceholder": "2026-12-18",
-    "genrePlaceholder": "Tese de doutorado, dissertação de mestrado…"
+    "genrePlaceholder": "Tese de doutorado, dissertação de mestrado…",
+    "authorOrOrganization": "Autor ou organização",
+    "postAuthor": "Autor (pessoa ou conta)",
+    "datePublished": "Data de publicação",
+    "postDate": "Data da publicação",
+    "webHint": "Guarde a página como estava hoje: no seu navegador, Imprimir → Salvar como PDF, e adicione esse PDF aqui com o link.",
+    "webHintNoFile": "Por enquanto é salva com o link. Para guardar a página como está hoje, salve-a como PDF no seu navegador (Imprimir → Salvar como PDF) e anexe-a a esta fonte depois.",
+    "handlePlaceholder": "@conta",
+    "postKindPlaceholder": "Publicação, comentário, story, reel…",
+    "postKinds": "Publicação,Comentário,Story,Reel,Vídeo,Thread,Mensagem",
+    "sameLink": "Esta página já está na sua biblioteca: “{title}”.",
+    "openIt": "Abrir"
   },
   "import": {
     "menu": "Importar uma biblioteca…",
@@ -887,7 +909,9 @@
     "restore": "Restaurar",
     "addAnyway": "Adicionar mesmo assim",
     "byHand": "Adicionar à mão",
-    "byHandHint": "Uma ficha bibliográfica em branco"
+    "byHandHint": "Uma ficha bibliográfica em branco",
+    "webLink": "Uma página web ou publicação, pelo link",
+    "webLinkHint": "Os detalhes agora, a impressão em PDF depois"
   },
   "public": {
     "language": "Idioma",
@@ -1482,7 +1506,10 @@
     "plainLink": "O Qipu ainda não consegue ler os dados de uma página web (a extensão do navegador vai conseguir). O link ficou preenchido: complete o resto à mão.",
     "noPdf": "É salva sem PDF.",
     "save": "Salvar referência",
-    "needed": "Escreva pelo menos um título"
+    "needed": "Escreva pelo menos um título",
+    "titleWeb": "Nova página web ou publicação",
+    "saveSource": "Salvar fonte",
+    "noPdfWeb": "É salva sem PDF; anexe a impressão em PDF depois (Anexar PDF)."
   },
   "attach": {
     "noPdf": "Esta referência ainda não tem PDF. Anexe-o aqui; os dados, etiquetas, projetos e notas continuam como estão.",

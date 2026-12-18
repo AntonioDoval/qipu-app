@@ -17,7 +17,7 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 | Kind | ES | Types inside |
 |---|---|---|
 | **Bibliography** | Bibliografía | CSL types: book, chapter, article, thesis, report / working paper, conference paper |
-| **Sources** | Fuentes | interview, document, archival record, webpage, image… **plus user-defined types** |
+| **Sources** | Fuentes | interview, document, archival record, webpage, social media post (2026-12-18), image… **plus user-defined types** |
 | **Notes** | Notas | note |
 
 - **Planned name for the Notes kind: Productions** (decided 2026-12-18; ES *Producciones*, PT *Produções*). It holds everything the person makes: text note, matrix, canvas and, later, figure. Only the shown name changes (the **Note** type keeps its name; the stored kind stays `note`). Not applied yet in the interface, messages or guide; when is to decide.
@@ -152,7 +152,7 @@ Trash
 ### Adding items (+ Add)
 **Menu (decided 2026-12-08, replaces 2026-12-03):** **Note** · **Source** ("Fieldnotes, interviews, documents…") · **Bibliography** ("Articles, books, chapters, theses…") · **Library** ("Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others").
 - **Note** asks which type (decided 2026-12-10): **Text** (opens a new note in the note editor) · **Matrix** (opens a new matrix) · **Canvas** (opens an empty canvas). See §7.
-- **Source** opens a window with three ways in: from this computer (drop PDFs or click to choose), from Google Drive, or **Paste text** (the usual details form, kind fixed to Source, plus the text, which may be Markdown). **The pasted text becomes a PDF** (decided 2026-12-17; always, no option to keep it as text): see *Pasted text becomes a PDF* below.
+- **Source** opens a window with four ways in: from this computer (drop PDFs or click to choose), from Google Drive, **Paste text** (the usual details form, kind fixed to Source, plus the text, which may be Markdown), or **A web page or post, from its link** (built 2026-12-18, decided by the user: *Its details now, its PDF print later*; see §11, *New kinds of sources*). **The pasted text becomes a PDF** (decided 2026-12-17; always, no option to keep it as text): see *Pasted text becomes a PDF* below.
 - **Bibliography** opens the same window without Paste text, plus **a reference without a PDF** (built 2026-12-18) under a line, *Or add a reference without a PDF*:
   - **A box**, *Type or paste a DOI, ISBN, ISSN or link*. As you type, a small label at its end says what Qipu recognises: **DOI** (bare, `doi:…` or a `doi.org` link), **ISBN** (10 or 13 digits, hyphens or spaces allowed), **ISSN** (`NNNN-NNNX`), **Link**, **Link · DOI** / **Link · ISBN** (a link that contains one: publisher pages such as `…/doi/full/10.…`, a `?doi=` parameter, an `…/isbn/…` page like OpenLibrary's), or **Not recognised**. ISBN and ISSN check digits are checked. Recognising happens in the browser (`src/lib/lookup/identify.ts`, tested).
   - **Enter** (or the arrow button) looks the details up (DOI → CrossRef; ISBN → OpenLibrary, then Google Books; only the identifier is sent) and opens the usual **details form** (*New reference*, kind fixed to Bibliography) filled in with what was found, to check, edit and save. The DOI, ISBN or link typed stays in its field. *Found online from …* / *Nothing was found for … or Qipu could not go online* (the form keeps the identifier, the rest by hand) is said above the form. **Search again** in the form works from its DOI, ISBN or title.
@@ -212,7 +212,9 @@ The details of a new or existing item are always checked and edited on **the sam
   - type-specific fields:
     - Interview: **interviewee alias (alias only, never real names)**, interviewer, place, language, length
     - Document / archival: issuing body, archive, catalogue reference
-    - Webpage: URL, date accessed
+    - Web page (built 2026-12-18): author or organization (one box), **date published**, **site name**, **link**, **date accessed** (today when the type is chosen). A line above says how to keep the page: *Print → Save as PDF* in the browser.
+    - Social media post (built 2026-12-18): author (person or account; surname and given name), **post date**, **handle** (@…), **platform** (suggestions: Facebook, Instagram, TikTok, X, YouTube, WhatsApp…; any can be typed), **what it is** (suggestions: post, comment, story, reel, video, thread, message), **link**, **date accessed**.
+    - A link that is already on another reference or source says *This page is already in your library* with **Open it** (saving anyway is allowed), with the one link check (§11).
 
 ---
 
@@ -248,7 +250,7 @@ The result is always shown for checking before saving. Only bibliographic clues 
 
 ### Right panel
 Tabs: **Info · Annotations · Search**.
-- **Info:** metadata, tags, projects, links/backlinks, and **Notes on this text**: every note that mentions the item with `[[…]]` (newest first), with **+ New note** (decided 2026-12-06).
+- **Info:** metadata (since 2026-12-18 also the **link**, clickable, and the **date accessed**; a web page's *Site*, a post's *Handle*, *Platform* and *What it is*), tags, projects, links/backlinks, and **Notes on this text**: every note that mentions the item with `[[…]]` (newest first), with **+ New note** (decided 2026-12-06).
 - **Info buttons** (decided 2026-12-15, every kind of item): Open, Edit details, Download (Export for notes), Open in Drive (Edit details and Download / Export are icon-only, named on hover, since 2026-12-17), and a bin button that moves the item to the trash after asking twice (it replaced the *Move to trash* link at the bottom).
 - **Comment** (decided 2026-12-09): every source and bibliography item has one general comment, a section of Info (also in the Library's details panel and on the page of a reference without a PDF). Plain text, saved when you click away, searchable from the library search. It is stored as the reference's CSL `annote` field, so it travels in CSL-JSON and BibTeX (`annote`), appears in pasted texts' `.md` copy, and **Download annotated PDF** writes it as a sticky note (Text annotation) at the top left of page 1, which any PDF reader shows. The PDF in Drive is never changed.
 - **Annotations:** every highlight / shape / drawing / comment, filterable by color (and color name). Clicking one scrolls the page to it, and the reverse. Tick several → **Note** (one note from all of them; decided 2026-12-16, was "Note from these", shorter so the bar fits), **Tag** (decided 2026-12-15: the same search-or-create box as the library's selection bar; the tag is added to each ticked one that lacks it, and they stay ticked so another tag can follow) or delete them. These three sit in a bar **below the search box and the color filters**, always there and greyed out until something is ticked (a tooltip says to tick annotations). A checkbox at the start of the bar, with no text, ticks every annotation shown (after the search and color filter) or, when some are ticked, unticks them all; it shows a dash when only some are ticked. The panel's tabs (Info · Annotations · Search) always stay at the top while the panel scrolls, and in Annotations the search, color filters and bar stay with them (decided 2026-12-16). **⋯ on hover** (decided 2026-12-15, replacing the ×) opens the same card as clicking the annotation in the text, next to it in the list: color, tags, Make note, copy with citation, continue, delete; ⋯ again closes it.
@@ -481,7 +483,7 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
   | Kind (color) | General | Types |
   |---|---|---|
   | **Bibliography** (blue) | page with lines | book = open book · chapter = bookmark · journal article = page with lines (same as general) · thesis = graduation cap · report = clipboard with chart · conference paper = presentation board |
-  | **Sources** (green) | quote marks | interview = speech bubble · document = page with text · archival = archive box · web page = globe · image = photo |
+  | **Sources** (green) | quote marks | interview = speech bubble · document = page with text · archival = archive box · web page = globe · social media post = thumbs up (2026-12-18) · image = photo |
   | **Notes** (grape) | pencil | text note = pencil (same as general) · matrix = table · canvas = dashboard tiles |
 
 - **Library** = a stack of pages; **projects** = folders (open when expanded); **trash** = bin; **tags** = tag.
@@ -600,7 +602,7 @@ Not a separate project, as long as the code follows four rules from the start:
 Quotes (highlighted text) are a key raw material. Later: search every quote to insert it into a note (with citation and link back), and a quote library to build matrices and qualitative-analysis tables or charts. Section 7 is the first step.
 
 ### New kinds of sources: images, web pages and social media posts (decided 2026-12-18)
-**Step 1 built 2026-12-18** (the general rule, the link check, canvas links as text); steps 2 and 3 not built, in the roadmap under *Later* (`docs/overview.md` §5). Replaces the old rule "text items only for now".
+**Step 1 built 2026-12-18** (the general rule, the link check, canvas links as text); **step 2 built 2026-12-18** (*Web page* and *Post*); step 3 (images) not built, in the roadmap under *Later* (`docs/overview.md` §5). Replaces the old rule "text items only for now".
 
 **General rule: one library, the same items everywhere.**
 - Every item lives in the **library**. Canvases, notes, matrices, search, Jump to and the browser extension only show or point to library items; none keeps a copy of its own.
@@ -628,6 +630,13 @@ Quotes (highlighted text) are a key raw material. Later: search every quote to i
 **Web pages** (sources to study: a company's about page, a blog…).
 - Keeps: the **live link**, the **details for a full reference** (CSL `webpage`: title, author or organization, site name, date published, URL, date accessed), and a **PDF print** as the page was that day, searchable and highlightable like any PDF.
 - **For now:** the person saves the page as a PDF from their browser (Print → Save as PDF) and drops it into the *Web page* form (+ Add → Source) with the link; the date captured is filled in. The form explains how in one line.
+- **Built 2026-12-18 (step 2; decided by the user the same day):**
+  - **Two ways in:** drop or choose the PDF print in + Add → Source and choose the type *Web page* (or *Social media post*) in the form; or **+ Add → Source → A web page or post, from its link**: the same form (type *Web page*, changeable to *Post*), no file, saved as a source without a PDF; its PDF print is attached later with **Attach PDF** (§6).
+  - **The form** (§4, *Source*): the fields above, today as the date accessed (only filled in when empty), a line on how to make the PDF print, and the one link check against the library.
+  - **Stored as CSL:** web page `webpage` and post `post` (the CSL types), site or platform as `container-title`, what a post is as `genre`, the date accessed as `accessed` (web pages saved before kept it in metadata: it moves to CSL the next time their details are saved), the handle in metadata (`handle`).
+  - **Citations:** citeproc with the person's style. APA: *Municipalidad de Huancayo. (2019). About us. Municipalidad de Huancayo. https://…*; *Gates, B. [@BillGates]. (2020, May 3). We need more vaccines for everyone [Post]. X. https://…*, and in the text (Gates, 2020). The handle goes after the author's name in the reference list only (decided by the user 2026-12-18): Qipu gives it to citeproc as the name's suffix and writes it after a space, as APA does. A post with a handle and no author has the handle as its author: (@BillGates, 2020).
+  - **Exports:** CSL-JSON as above (the handle as the author's suffix); BibTeX `@online` with the site or platform as `organization` and the date accessed as `urldate`; RIS `ELEC` with the date accessed as `Y2`.
+  - **Not yet:** a screenshot as a post's file (decided by the user 2026-12-18: posts take a PDF print until images arrive in step 3).
 - **The goal: the browser extension** (§ below) captures in one click the details, the link and the PDF print together.
 - No reading pages through Qipu's server (it would send the address to the server, can't see pages behind a login, and is blocked by social sites), and **no scraping**: material is collected by hand.
 
@@ -635,7 +644,7 @@ Quotes (highlighted text) are a key raw material. Later: search every quote to i
 - The same logic as web pages, with its own fields: **platform**, **author** and **handle** (@…), **post date**, **link**, **what it is** (post, comment, story, reel…), date captured. CSL type `post`.
 - File: a PDF print or a screenshot. With a screenshot it opens in the image viewer.
 
-**Order.** Step 1: the general rule, the link check, canvas links as text. Step 2: *Web page* and *Post* (forms, fields, citations, attaching the PDF or screenshot). Step 3: images (viewer, annotations, notes, annotated download, image cards). **Later:** one-click capture with the extension, OCR of images, other page formats (a web archive), video and audio.
+**Order.** Step 1 (built 2026-12-18): the general rule, the link check, canvas links as text. Step 2 (built 2026-12-18): *Web page* and *Post* (forms, fields, citations, attaching the PDF; screenshots with step 3). Step 3: images (viewer, annotations, notes, annotated download, image cards). **Later:** one-click capture with the extension, OCR of images, other page formats (a web archive), video and audio.
 
 **Future concerns (privacy; not decided, 2026-12-18):** location data hidden in photos (offer to store the Drive copy without it?); aliases for private individuals on social media (the link itself identifies them); people visible in photos (an optional consent / conditions-of-use field?). Already a rule: sources are never sent to outside services.
 

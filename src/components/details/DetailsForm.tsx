@@ -3,13 +3,19 @@
 // The details form, shared by the upload dialog and "Edit details".
 // Bibliography: type, title, authors, date and the fields of that type, with suggestions found
 // online. Source: type (built-in or the user's own), title, creator, source date, type fields.
+// A web page or post (spec §11, New kinds of sources) has its site or platform, link and date
+// accessed, a line on how to keep the page as a PDF, and the one link check: a link already on
+// another item says so, with Open it.
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useLibrary } from '@/components/library/LibraryProvider';
+import { sameLink } from '@/lib/links';
 import { ChevronDown, ChevronRight, Loader2, Plus, Search, X } from '@/components/ui/icons';
 import { BIBLIOGRAPHY_TYPES, BUILTIN_SOURCE_TYPES } from '@/data';
 import type { Candidate } from '@/lib/lookup';
-import { applyCandidate, fieldLabel, fieldsFor, metaFor, moreFieldsFor, type DetailsDraft, type FormField, type PersonDraft } from './detailsDraft';
+import { applyCandidate, fieldLabel, fieldsFor, isWebSource, metaFor, moreFieldsFor, withType, type DetailsDraft, type FormField, type PersonDraft } from './detailsDraft';
 
 export type LookupState = 'idle' | 'searching' | 'done';
 
@@ -30,6 +36,10 @@ export function DetailsForm(props: {
   fileName?: string | null;
   /** The kind cannot change here (e.g. a pasted text is always a source): its switch is hidden. */
   fixedKind?: boolean;
+  /** The item being edited (or just uploaded), left out of "already in your library". */
+  selfId?: string;
+  /** No file goes with this form (a web page or post saved from its link): its hint says so. */
+  noFile?: boolean;
 }) {
   const t = useTranslations('form');
   const tTypes = useTranslations('types');
@@ -57,7 +67,19 @@ export function DetailsForm(props: {
     });
   };
 
-  const authorsLabel = draft.kind === 'bibliography' ? t('authors') : draft.type === 'document' || draft.type === 'archival' ? t('issuer') : t('creator');
+  const authorsLabel =
+    draft.kind === 'bibliography'
+      ? t('authors')
+      : draft.type === 'document' || draft.type === 'archival'
+        ? t('issuer')
+        : draft.type === 'webpage'
+          ? t('authorOrOrganization')
+          : draft.type === 'post'
+            ? t('postAuthor')
+            : t('creator');
+  const dateLabel =
+    draft.kind === 'bibliography' ? t('date') : draft.type === 'webpage' ? t('datePublished') : draft.type === 'post' ? t('postDate') : t('sourceDate');
+  const web = isWebSource(draft);
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -88,7 +110,7 @@ export function DetailsForm(props: {
               if (e.target.value === '__new') setNewType('');
               else {
                 setNewType(null);
-                set({ type: e.target.value });
+                onChange(withType(draft, e.target.value));
               }
             }}
             className={input}
@@ -110,7 +132,7 @@ export function DetailsForm(props: {
             const name = newType.trim();
             if (!name) return;
             props.onAddSourceType(name);
-            set({ type: name });
+            onChange(withType(draft, name));
             setNewType(null);
           }}
         >
@@ -173,7 +195,10 @@ export function DetailsForm(props: {
           </div>
         )
       ) : (
-        <p className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-sage">{t('sourcesPrivate')}</p>
+        <>
+          <p className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-sage">{t('sourcesPrivate')}</p>
+          {web && <p className="text-[12.5px] text-sage">{t(props.noFile ? 'webHintNoFile' : 'webHint')}</p>}
+        </>
       )}
 
       <label className="flex flex-col gap-1">
@@ -186,12 +211,13 @@ export function DetailsForm(props: {
         label={authorsLabel}
         list={draft.authors}
         onChange={(authors) => set({ authors })}
-        given={draft.kind === 'bibliography'}
+        // A post's author is usually a person (APA: "Gates, B."); other sources have one box.
+        given={draft.kind === 'bibliography' || draft.type === 'post'}
         addLabel={t('addAuthor')}
       />
 
       <label className="flex flex-col gap-1">
-        <span className={label}>{draft.kind === 'bibliography' ? t('date') : t('sourceDate')}</span>
+        <span className={label}>{dateLabel}</span>
         <input value={draft.date} onChange={(e) => set({ date: e.target.value })} placeholder={t('datePlaceholder')} className={`${input} max-w-[220px]`} />
       </label>
 
@@ -201,7 +227,12 @@ export function DetailsForm(props: {
           {metaFor(draft).map((f) => (
             <label key={f} className="flex flex-col gap-1">
               <span className={label}>{t(`meta.${f}`)}</span>
-              <input value={draft.meta[f] ?? ''} onChange={(e) => set({ meta: { ...draft.meta, [f]: e.target.value } })} className={input} />
+              <input
+                value={draft.meta[f] ?? ''}
+                onChange={(e) => set({ meta: { ...draft.meta, [f]: e.target.value } })}
+                placeholder={f === 'handle' ? t('handlePlaceholder') : undefined}
+                className={input}
+              />
               {f === 'interviewee' && <span className="text-[11.5px] text-stone">{t('aliasOnly')}</span>}
             </label>
           ))}
@@ -229,6 +260,8 @@ export function DetailsForm(props: {
           )}
         </div>
       )}
+
+      <SameLink url={draft.fields.URL} selfId={props.selfId} />
 
       {props.fileName && <p className="truncate font-mono text-[11.5px] text-stone">{t('fileWillBe', { name: props.fileName })}</p>}
     </div>
@@ -261,6 +294,9 @@ function Field({ field: f, draft, set }: { field: FormField; draft: DetailsDraft
     );
   }
   const wide = f === 'container-title' || f === 'abstract' || f === 'collection-title';
+  const postKind = draft.type === 'post' && f === 'genre';
+  const suggestions = draft.type === 'post' && f === 'container-title' ? PLATFORMS : postKind ? t('postKinds').split(',') : null;
+  const placeholder = postKind ? t('postKindPlaceholder') : f === 'genre' ? t('genrePlaceholder') : f === 'URL' && isWebSource(draft) ? 'https://…' : undefined;
   return (
     <label className={`flex flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
       <span className={label}>{name}</span>
@@ -275,11 +311,43 @@ function Field({ field: f, draft, set }: { field: FormField; draft: DetailsDraft
         <input
           value={draft.fields[f] ?? ''}
           onChange={(e) => set({ fields: { ...draft.fields, [f]: e.target.value } })}
-          placeholder={f === 'genre' ? t('genrePlaceholder') : undefined}
+          placeholder={placeholder}
+          list={suggestions ? `form-${f}-${draft.type}` : undefined}
           className={input}
         />
       )}
+      {suggestions && (
+        <datalist id={`form-${f}-${draft.type}`}>
+          {suggestions.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+      )}
     </label>
+  );
+}
+
+/** Platforms offered for a post (any other can be typed). Names of products, the same in every language. */
+const PLATFORMS = ['Facebook', 'Instagram', 'TikTok', 'X (Twitter)', 'YouTube', 'WhatsApp', 'Telegram', 'Threads', 'Bluesky', 'Mastodon', 'Reddit', 'LinkedIn'];
+
+/**
+ * "Already in your library": another reference or source with the same link (the one link check).
+ * Saving anyway is allowed (a second copy of a page, taken another day).
+ */
+function SameLink({ url, selfId }: { url?: string; selfId?: string }) {
+  const t = useTranslations('form');
+  const lib = useLibrary();
+  const typed = url?.trim();
+  if (!typed) return null;
+  const same = lib.items.find((i) => i.id !== selfId && !i.deletedAt && i.kind !== 'note' && sameLink(i.csl.URL, typed));
+  if (!same) return null;
+  return (
+    <p role="status" className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-accent2">
+      {t('sameLink', { title: same.title || typed })}{' '}
+      <Link href={`/item/${same.id}`} target="_blank" className="text-accent hover:underline">
+        {t('openIt')}
+      </Link>
+    </p>
   );
 }
 

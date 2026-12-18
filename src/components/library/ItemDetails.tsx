@@ -28,7 +28,9 @@ import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
 import { NoteExport } from '@/components/note/NoteExport';
 import { isMatrix } from '@/lib/matrix';
-import { isCanvas } from '@/lib/canvas';
+import { isCanvas, webAddress } from '@/lib/canvas';
+import { handleText } from '@/lib/export/csl';
+import { dateText } from '@/components/details/detailsDraft';
 
 const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
 
@@ -116,14 +118,20 @@ export function ItemDetails({
   const csl = item.csl;
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
-  const rows: [string, string | null | undefined][] =
+  // A web page's site, a post's platform; otherwise a journal (or book, proceedings…).
+  const containerLabel = item.kind === 'source' && item.type === 'webpage' ? t('siteName') : item.kind === 'source' && item.type === 'post' ? t('platform') : t('journal');
+  const link = typeof csl.URL === 'string' ? csl.URL.trim() : '';
+  const safeLink = link ? webAddress(link) : null;
+  const rows: [string, React.ReactNode][] =
     item.kind === 'note'
       ? []
       : [
           [t('citekey'), item.citekey],
           [t('authors'), people.join('; ')],
           [t('date'), cslDate(item)],
-          [t('journal'), csl['container-title']],
+          [t('handle'), item.kind === 'source' && item.type === 'post' ? handleText(item.metadata.handle) : null],
+          [containerLabel, csl['container-title']],
+          [t('postKind'), item.kind === 'source' && item.type === 'post' && typeof csl.genre === 'string' ? csl.genre : null],
           [t('volume'), csl.volume],
           [t('pages'), csl.page],
           [t('publisher'), csl.publisher],
@@ -131,6 +139,17 @@ export function ItemDetails({
           [t('archive'), csl.archive],
           [t('reference'), csl.archive_location],
           [t('doi'), csl.DOI],
+          [
+            t('link'),
+            safeLink ? (
+              <a href={safeLink} target="_blank" rel="noopener noreferrer" className="text-accent underline decoration-dust underline-offset-2 hover:decoration-accent">
+                {link}
+              </a>
+            ) : (
+              link
+            ),
+          ],
+          [t('accessed'), csl.accessed ? dateText({ issued: csl.accessed }) : null],
           [
             t('content'),
             item.contentSource === 'drive_pdf'

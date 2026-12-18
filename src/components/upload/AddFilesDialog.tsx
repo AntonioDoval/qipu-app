@@ -8,7 +8,7 @@
 import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { ArrowEndIcon, ClipboardPaste, DriveIcon, Loader2, Pencil, Upload } from '@/components/ui/icons';
+import { ArrowEndIcon, ClipboardPaste, DriveIcon, Link2, Loader2, Pencil, Upload } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { getData, type Item } from '@/data';
@@ -41,6 +41,8 @@ export function AddFilesDialog(props: {
   onDrive: (docs: PickerDoc[]) => void;
   /** Sources only: paste a text instead. */
   onPaste: () => void;
+  /** Sources: a web page or social media post saved from its link (its PDF print attached later). */
+  onWebLink?: () => void;
   /** Bibliography only: a reference without a PDF, from a DOI / ISBN / link, or by hand (`empty`). */
   onReference: (id: Identified) => void;
   onClose: () => void;
@@ -166,6 +168,19 @@ export function AddFilesDialog(props: {
           <span className="flex flex-col items-start">
             {t('paste')}
             <span className="text-[12px] text-sage">{t('pasteHint')}</span>
+          </span>
+        </button>
+      )}
+      {props.kind === 'source' && props.onWebLink && (
+        <button
+          type="button"
+          onClick={props.onWebLink}
+          className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer"
+        >
+          <Link2 size={16} className="text-sage" />
+          <span className="flex flex-col items-start">
+            {t('webLink')}
+            <span className="text-[12px] text-sage">{t('webLinkHint')}</span>
           </span>
         </button>
       )}

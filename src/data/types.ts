@@ -16,7 +16,9 @@ export const BIBLIOGRAPHY_TYPES = [
 ] as const;
 
 /** Built-in source types (translated in the UI). Users can add their own labels. */
-export const BUILTIN_SOURCE_TYPES = ['interview', 'document', 'archival', 'webpage', 'image'] as const;
+export const BUILTIN_SOURCE_TYPES = ['interview', 'document', 'archival', 'webpage', 'post', 'image'] as const;
+/** Source types kept from the web: a link, a date accessed and a PDF print (spec §11, New kinds of sources). */
+export const WEB_SOURCE_TYPES: readonly string[] = ['webpage', 'post'];
 
 export type ContentSource = 'none' | 'drive_pdf' | 'pasted';
 

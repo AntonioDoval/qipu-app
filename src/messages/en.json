@@ -337,7 +337,13 @@
     "commentPlaceholder": "A general comment on this text…",
     "commentError": "Could not save the comment: {error}",
     "attachPdf": "Attach PDF…",
-    "attachHint": "This reference has no PDF yet. Attach it to read, highlight and search it."
+    "attachHint": "This reference has no PDF yet. Attach it to read, highlight and search it.",
+    "siteName": "Site",
+    "platform": "Platform",
+    "handle": "Handle",
+    "postKind": "What it is",
+    "link": "Link",
+    "accessed": "Accessed"
   },
   "types": {
     "book": "Book",
@@ -350,6 +356,7 @@
     "document": "Document",
     "archival": "Archival record",
     "webpage": "Webpage",
+    "post": "Social media post",
     "image": "Image",
     "note": "Note",
     "matrix": "Matrix",
@@ -574,7 +581,10 @@
       "proceedings": "Proceedings",
       "university": "University",
       "reportNumber": "Report number",
-      "institution": "Institution"
+      "institution": "Institution",
+      "siteName": "Site name",
+      "platform": "Platform",
+      "postKind": "What it is"
     },
     "meta": {
       "interviewee": "Interviewee (alias)",
@@ -582,13 +592,25 @@
       "place": "Place",
       "language": "Language",
       "length": "Length",
-      "accessed": "Date accessed"
+      "accessed": "Date accessed",
+      "handle": "Handle"
     },
     "fileWillBe": "File in Drive: {name}",
     "moreFields": "More fields",
     "addEditor": "Add editor",
     "accessedPlaceholder": "2026-12-18",
-    "genrePlaceholder": "PhD thesis, MA thesis…"
+    "genrePlaceholder": "PhD thesis, MA thesis…",
+    "authorOrOrganization": "Author or organization",
+    "postAuthor": "Author (person or account)",
+    "datePublished": "Date published",
+    "postDate": "Post date",
+    "webHint": "Keep the page as it was today: in your browser, Print → Save as PDF, and add that PDF here with its link.",
+    "webHintNoFile": "Saved with its link for now. To keep the page as it is today, save it as a PDF from your browser (Print → Save as PDF) and attach it to this source later.",
+    "handlePlaceholder": "@account",
+    "postKindPlaceholder": "Post, comment, story, reel…",
+    "postKinds": "Post,Comment,Story,Reel,Video,Thread,Message",
+    "sameLink": "This page is already in your library: “{title}”.",
+    "openIt": "Open it"
   },
   "import": {
     "menu": "Import a library…",
@@ -887,7 +909,9 @@
     "restore": "Restore",
     "addAnyway": "Add anyway",
     "byHand": "Add by hand",
-    "byHandHint": "A blank reference card"
+    "byHandHint": "A blank reference card",
+    "webLink": "A web page or post, from its link",
+    "webLinkHint": "Its details now, its PDF print later"
   },
   "public": {
     "language": "Language",
@@ -1482,7 +1506,10 @@
     "plainLink": "Qipu can’t read a web page’s details yet (the browser extension will). The link is filled in: complete the rest by hand.",
     "noPdf": "It is saved without a PDF.",
     "save": "Save reference",
-    "needed": "Add at least a title"
+    "needed": "Add at least a title",
+    "titleWeb": "New web page or post",
+    "saveSource": "Save source",
+    "noPdfWeb": "It is saved without a PDF; attach its PDF print later (Attach PDF)."
   },
   "attach": {
     "noPdf": "This reference has no PDF yet. Attach it here; its details, tags, projects and notes stay as they are.",

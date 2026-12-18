@@ -33,7 +33,9 @@ export const CSL_FIELDS = [
 export type CslField = (typeof CSL_FIELDS)[number];
 
 /** Source fields kept in item.metadata (interview data: alias only, never real names). */
-export const SOURCE_FIELDS = ['interviewee', 'interviewer', 'place', 'language', 'length', 'accessed'] as const;
+// `handle`: a social media post's author handle (@…). `accessed`: only read, from web pages saved
+// before 2026-12-18 (it is CSL's `accessed` now, so citations show it).
+export const SOURCE_FIELDS = ['interviewee', 'interviewer', 'place', 'language', 'length', 'handle', 'accessed'] as const;
 export type SourceField = (typeof SOURCE_FIELDS)[number];
 
 export interface PersonDraft {
@@ -72,12 +74,15 @@ export const TYPE_FIELDS: Record<string, FormField[]> = {
   interview: [],
   document: ['archive', 'archive_location'],
   archival: ['archive', 'archive_location'],
-  webpage: ['URL'],
+  // Web page: site name, link, date accessed (CSL webpage). Post: platform, what it is (post,
+  // comment, story…, CSL genre), link, date accessed (CSL post); its handle is in SOURCE_TYPE_META.
+  webpage: ['container-title', 'URL', 'accessed'],
+  post: ['container-title', 'genre', 'URL', 'accessed'],
   image: ['archive', 'archive_location'],
 };
 export const SOURCE_TYPE_META: Record<string, SourceField[]> = {
   interview: ['interviewee', 'interviewer', 'place', 'language', 'length'],
-  webpage: ['accessed'],
+  post: ['handle'],
 };
 /** Bibliography: the less used standard fields, under "More fields" (only those the type lacks above). */
 export const MORE_FIELDS: Record<string, FormField[]> = {
@@ -108,6 +113,8 @@ export function fieldLabel(type: string, field: FormField): string {
     'paper-conference': { 'container-title': 'proceedings' },
     thesis: { publisher: 'university' },
     report: { 'collection-number': 'reportNumber', publisher: 'institution' },
+    webpage: { 'container-title': 'siteName' },
+    post: { 'container-title': 'platform', genre: 'postKind' },
   };
   return byType[type]?.[field] ?? field;
 }
@@ -144,6 +151,10 @@ export function draftFromItem(item: Item): DetailsDraft {
   for (const f of CSL_FIELDS) if (typeof csl[f] === 'string' && csl[f]) fields[f] = csl[f] as string;
   const meta: DetailsDraft['meta'] = {};
   for (const f of SOURCE_FIELDS) if (typeof item.metadata[f] === 'string' && item.metadata[f]) meta[f] = item.metadata[f] as string;
+  // A web page saved before 2026-12-18 kept its date accessed in metadata: it moves to CSL's, and
+  // leaves metadata when saved.
+  const oldAccessed = meta.accessed;
+  delete meta.accessed;
   return {
     kind: item.kind === 'source' ? 'source' : 'bibliography',
     type: item.type,
@@ -151,7 +162,7 @@ export function draftFromItem(item: Item): DetailsDraft {
     authors: (csl.author ?? []).map(toPerson),
     date: dateText(csl),
     editors: (csl.editor ?? []).map(toPerson),
-    accessed: csl.accessed ? dateText({ issued: csl.accessed }) : '',
+    accessed: csl.accessed ? dateText({ issued: csl.accessed }) : (oldAccessed ?? ''),
     fields,
     meta,
   };
@@ -238,6 +249,29 @@ export function draftForIdentifier(id: Identified): DetailsDraft {
     }
   }
   return { kind: 'bibliography', type, title: '', authors: [], date: '', editors: [], accessed: '', fields, meta: {} };
+}
+
+/** Today as a form date ("2026-12-18"), in the person's own time zone. */
+export function today(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Is this a source kept from the web (a web page or a social media post)? */
+export const isWebSource = (draft: Pick<DetailsDraft, 'kind' | 'type'>) => draft.kind === 'source' && (draft.type === 'webpage' || draft.type === 'post');
+
+/**
+ * The form for a web page or post saved from its link ("+ Add → Source → A web page or post"),
+ * with no PDF yet: the date accessed is today.
+ */
+export function draftForLink(url = ''): DetailsDraft {
+  return { kind: 'source', type: 'webpage', title: '', authors: [], date: '', editors: [], accessed: today(), fields: url ? { URL: url } : {}, meta: {} };
+}
+
+/** A new type chosen in the form: a web page or post gets today as its date accessed when it has none. */
+export function withType(draft: DetailsDraft, type: string): DetailsDraft {
+  const next = { ...draft, type };
+  return isWebSource(next) && !draft.accessed?.trim() ? { ...next, accessed: today() } : next;
 }
 
 /** A suggestion applied to a new reference: what was typed (DOI, ISBN, link) stays when the suggestion lacks it. */

@@ -185,6 +185,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [adding, setAdding] = useState<{ kind: UploadKind | null } | null>(null);
   /** A new reference without a PDF: from a DOI / ISBN / link typed in the add dialog, or by hand. */
   const [newReference, setNewReference] = useState<Identified | null>(null);
+  /** + Add → Source → A web page or post: the form for one saved from its link. */
+  const [webLink, setWebLink] = useState(false);
   const [pasting, setPasting] = useState(false);
   /** Files dragged over the screen; `attachTo`: over a reference's row, which would take the PDF. */
   const [dropping, setDropping] = useState<false | { attachTo?: string }>(false);
@@ -838,6 +840,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             if (location) setPasting(true);
             else setSetup({ pending: [], kind: 'source', paste: true });
           }}
+          onWebLink={() => {
+            setAdding(null);
+            setWebLink(true);
+          }}
           onReference={(id) => {
             setAdding(null);
             setNewReference(id);
@@ -847,6 +853,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       )}
 
       {newReference && <NewReferenceDialog identified={newReference} onClose={() => setNewReference(null)} />}
+      {webLink && <NewReferenceDialog identified={{ kind: 'empty' }} web onClose={() => setWebLink(false)} />}
 
       {pasting && <PasteTextDialog onClose={() => setPasting(false)} />}
 

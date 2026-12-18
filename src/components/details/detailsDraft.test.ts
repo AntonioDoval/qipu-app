@@ -5,6 +5,7 @@ import {
   applyKeepingTyped,
   cluesFromDraft,
   draftForIdentifier,
+  draftForLink,
   draftFromItem,
   draftToInput,
   fieldLabel,
@@ -12,6 +13,8 @@ import {
   missing,
   moreFieldsFor,
   parseDate,
+  today,
+  withType,
 } from './detailsDraft';
 import { identify } from '@/lib/lookup/identify';
 
@@ -111,5 +114,42 @@ describe('standard fields', () => {
     expect(moreFieldsFor({ kind: 'source', type: 'interview' })).toEqual([]);
     expect(fieldLabel('chapter', 'container-title')).toBe('bookTitle');
     expect(fieldLabel('book', 'publisher')).toBe('publisher');
+  });
+});
+
+describe('web pages and posts', () => {
+  it('shows a site or platform, a link and the date accessed, and a post its handle and what it is', () => {
+    expect(fieldsFor({ kind: 'source', type: 'webpage' })).toEqual(['container-title', 'URL', 'accessed']);
+    expect(fieldsFor({ kind: 'source', type: 'post' })).toEqual(['container-title', 'genre', 'URL', 'accessed']);
+    expect(fieldLabel('webpage', 'container-title')).toBe('siteName');
+    expect(fieldLabel('post', 'container-title')).toBe('platform');
+    expect(fieldLabel('post', 'genre')).toBe('postKind');
+  });
+
+  it('fills in today as the date accessed when a web type is chosen, never over one already there', () => {
+    const doc = { ...draftForLink(), type: 'document', accessed: '' };
+    expect(withType(doc, 'post').accessed).toBe(today());
+    expect(withType({ ...doc, accessed: '2020-01-02' }, 'webpage').accessed).toBe('2020-01-02');
+    expect(withType(doc, 'interview').accessed).toBe('');
+    expect(today(new Date(2026, 11, 8))).toBe('2026-12-08');
+  });
+
+  it('saves a post from its link: CSL fields, the handle in metadata', () => {
+    const draft = { ...draftForLink('https://x.com/a/status/1'), type: 'post', title: 'We need vaccines', meta: { handle: '@BillGates' } };
+    draft.fields = { ...draft.fields, 'container-title': 'X', genre: 'Post' };
+    const input = draftToInput(draft, { csl: {} });
+    expect(input).toMatchObject({ kind: 'source', type: 'post', title: 'We need vaccines' });
+    expect(input.csl).toMatchObject({ URL: 'https://x.com/a/status/1', 'container-title': 'X', genre: 'Post' });
+    expect(input.csl.accessed).toEqual(parseDate(today()));
+    expect(input.metadata.handle).toBe('@BillGates');
+  });
+
+  it('moves an old web page’s date accessed from metadata to CSL', () => {
+    const old = { kind: 'source', type: 'webpage', title: 'About', csl: { URL: 'https://a.org' }, metadata: { accessed: '2026-11-02' } } as unknown as Item;
+    const draft = draftFromItem(old);
+    expect(draft.accessed).toBe('2026-11-02');
+    const input = draftToInput(draft, old);
+    expect(input.csl.accessed).toEqual({ 'date-parts': [[2026, 11, 2]] });
+    expect(input.metadata.accessed).toBeUndefined();
   });
 });

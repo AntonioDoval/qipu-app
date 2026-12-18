@@ -34,7 +34,7 @@ export interface DocumentCitation {
   note: Citation | null;
 }
 
-type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl'>;
+type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl'> & { metadata?: Item['metadata'] };
 
 export interface Citer {
   /** True for note styles (footnote citations), false for in-text styles. */
@@ -130,8 +130,15 @@ export function flattenEntry(html: string): string {
     .replace(/<\/?div[^>]*>/g, '')
     .replace(/\s*<br>\s*/g, '<br>')
     .replace(/[ \t\n]+/g, ' ')
+    .replace(HANDLE_COMMA, ' [@')
     .trim();
 }
+
+/**
+ * A post's handle is its author's name suffix (export/csl.ts), which citeproc writes after a comma
+ * ("Gates, B., [@BillGates]"); APA writes it after a space ("Gates, B. [@BillGates]").
+ */
+const HANDLE_COMMA = /,\s*\[@/g;
 
 /**
  * A reference-list entry to read inside the text: on one line, without the number numeric styles
@@ -202,7 +209,7 @@ export function makeCiter(styleXml: string, locales: Record<string, string>, lan
   };
   const result = (html: string): Citation | null => {
     // A note style's short note without its final period, as in `cite`.
-    const clean = noteStyle ? html.trim().replace(/\.$/, '') : html.trim();
+    const clean = (noteStyle ? html.trim().replace(/\.$/, '') : html.trim()).replace(HANDLE_COMMA, ' [@');
     if (!htmlToText(clean)) return null;
     return { text: htmlToText(clean), markdown: htmlToMarkdown(clean), html: clean };
   };

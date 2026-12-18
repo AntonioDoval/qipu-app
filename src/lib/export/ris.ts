@@ -19,6 +19,7 @@ const TYPES: Record<string, string> = {
   'paper-conference': 'CONF',
   manuscript: 'UNPB',
   webpage: 'ELEC',
+  post: 'ELEC',
   'post-weblog': 'BLOG',
   dataset: 'DATA',
   map: 'MAP',
@@ -90,6 +91,8 @@ export function toRis(items: Item[]): string {
         ['DO', csl.DOI],
         ['SN', csl.ISBN],
         ['UR', csl.URL],
+        // Date accessed (a web page or post): RIS's Y2, as YYYY/MM/DD/.
+        ['Y2', dates(csl.accessed).date ?? dates(csl.accessed).year],
         ['LA', csl.language],
         ['AB', csl.abstract],
         ...keywords.map((k): [string, string] => ['KW', k]),

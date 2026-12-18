@@ -204,4 +204,22 @@ describe('citations of a whole document (export)', () => {
     ]);
     expect(b?.hangingIndent).toBe(true);
   });
+
+  it('puts a post’s handle after its author in the reference list, not in the text (APA)', () => {
+    const post = {
+      id: 'p',
+      kind: 'source' as const,
+      type: 'post',
+      title: 'We need more vaccines for everyone',
+      csl: { author: [{ family: 'Gates', given: 'Bill' }], issued: { 'date-parts': [[2020, 5, 3]] }, 'container-title': 'X', genre: 'Post', URL: 'https://x.com/BillGates/status/1' },
+      metadata: { handle: 'BillGates' },
+    };
+    const apa = citer('apa', 'en-US');
+    expect(apa.cite(post, null)?.text).toBe('Gates, 2020');
+    const entry = apa.bibliography([post])?.text ?? '';
+    expect(entry).toContain('Gates, B. [@BillGates]. (2020, May 3). We need more vaccines for everyone [Post]. X.');
+    // With only a handle, the handle is the author.
+    const anon = { ...post, id: 'q', csl: { ...post.csl, author: [] } };
+    expect(apa.cite(anon, null)?.text).toBe('@BillGates, 2020');
+  });
 });

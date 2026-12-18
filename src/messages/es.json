@@ -337,7 +337,13 @@
     "commentPlaceholder": "Un comentario general sobre este texto…",
     "commentError": "No se pudo guardar el comentario: {error}",
     "attachPdf": "Adjuntar PDF…",
-    "attachHint": "Esta referencia todavía no tiene PDF. Adjuntalo para leerlo, resaltarlo y buscar en él."
+    "attachHint": "Esta referencia todavía no tiene PDF. Adjuntalo para leerlo, resaltarlo y buscar en él.",
+    "siteName": "Sitio",
+    "platform": "Plataforma",
+    "handle": "Usuario",
+    "postKind": "Qué es",
+    "link": "Enlace",
+    "accessed": "Consultado"
   },
   "types": {
     "book": "Libro",
@@ -350,6 +356,7 @@
     "document": "Documento",
     "archival": "Documento de archivo",
     "webpage": "Página web",
+    "post": "Publicación en redes",
     "image": "Imagen",
     "note": "Nota",
     "matrix": "Matriz",
@@ -574,7 +581,10 @@
       "proceedings": "Actas",
       "university": "Universidad",
       "reportNumber": "Número de informe",
-      "institution": "Institución"
+      "institution": "Institución",
+      "siteName": "Nombre del sitio",
+      "platform": "Plataforma",
+      "postKind": "Qué es"
     },
     "meta": {
       "interviewee": "Entrevistado/a (alias)",
@@ -582,13 +592,25 @@
       "place": "Lugar",
       "language": "Idioma",
       "length": "Duración",
-      "accessed": "Fecha de consulta"
+      "accessed": "Fecha de consulta",
+      "handle": "Usuario (@)"
     },
     "fileWillBe": "Archivo en Drive: {name}",
     "moreFields": "Más campos",
     "addEditor": "Agregar editor/a",
     "accessedPlaceholder": "2026-12-18",
-    "genrePlaceholder": "Tesis doctoral, tesis de maestría…"
+    "genrePlaceholder": "Tesis doctoral, tesis de maestría…",
+    "authorOrOrganization": "Autor u organización",
+    "postAuthor": "Autor (persona o cuenta)",
+    "datePublished": "Fecha de publicación",
+    "postDate": "Fecha de la publicación",
+    "webHint": "Guardá la página como estaba hoy: en tu navegador, Imprimir → Guardar como PDF, y agregá ese PDF acá con su enlace.",
+    "webHintNoFile": "Por ahora se guarda con su enlace. Para conservar la página como está hoy, guardala como PDF desde tu navegador (Imprimir → Guardar como PDF) y adjuntala a esta fuente después.",
+    "handlePlaceholder": "@cuenta",
+    "postKindPlaceholder": "Publicación, comentario, historia, reel…",
+    "postKinds": "Publicación,Comentario,Historia,Reel,Video,Hilo,Mensaje",
+    "sameLink": "Esta página ya está en tu biblioteca: «{title}».",
+    "openIt": "Abrirla"
   },
   "import": {
     "menu": "Importar biblioteca…",
@@ -887,7 +909,9 @@
     "restore": "Restaurar",
     "addAnyway": "Agregar igual",
     "byHand": "Agregar a mano",
-    "byHandHint": "Una ficha bibliográfica en blanco"
+    "byHandHint": "Una ficha bibliográfica en blanco",
+    "webLink": "Una página web o publicación, desde su enlace",
+    "webLinkHint": "Sus datos ahora, su PDF impreso después"
   },
   "public": {
     "language": "Idioma",
@@ -1482,7 +1506,10 @@
     "plainLink": "Qipu todavía no puede leer los datos de una página web (lo hará la extensión del navegador). El enlace quedó escrito: completá el resto a mano.",
     "noPdf": "Se guarda sin PDF.",
     "save": "Guardar referencia",
-    "needed": "Escribí al menos un título"
+    "needed": "Escribí al menos un título",
+    "titleWeb": "Nueva página web o publicación",
+    "saveSource": "Guardar fuente",
+    "noPdfWeb": "Se guarda sin PDF; adjuntá su PDF impreso después (Adjuntar PDF)."
   },
   "attach": {
     "noPdf": "Esta referencia todavía no tiene PDF. Adjuntalo acá; sus datos, etiquetas, proyectos y notas quedan como están.",

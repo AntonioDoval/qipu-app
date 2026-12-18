@@ -5,6 +5,8 @@
 // OpenLibrary, Google Books: only the DOI or ISBN is sent) and fills the form with what is found.
 // Nothing found, offline, or a plain web page: the form keeps what was typed, with a short message.
 // Saving creates a reference without a PDF and opens it.
+// "+ Add → Source → A web page or post" (`web`): the same form as a *Web page* source (or a *Post*),
+// with today as the date accessed and no lookup; its PDF print is attached later (Attach PDF).
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -16,22 +18,24 @@ import { keysOf, type Identified } from '@/lib/lookup/identify';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { DetailsScreen } from './DetailsScreen';
 import { DetailsForm, type LookupState } from './DetailsForm';
-import { applyKeepingTyped, cluesFromDraft, draftForIdentifier, draftToInput, type DetailsDraft } from './detailsDraft';
+import { applyKeepingTyped, cluesFromDraft, draftForIdentifier, draftForLink, draftToInput, type DetailsDraft } from './detailsDraft';
 import { useSourceTypes } from './useDetails';
 
 type Notice = 'found' | 'notFound' | 'plainLink' | null;
 
-export function NewReferenceDialog({ identified, onClose }: { identified: Identified; onClose: () => void }) {
+export function NewReferenceDialog({ identified, web = false, onClose }: { identified: Identified; web?: boolean; onClose: () => void }) {
   const t = useTranslations('newReference');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const router = useRouter();
-  const [draft, setDraft] = useState<DetailsDraft>(() => draftForIdentifier(identified));
+  const [draft, setDraft] = useState<DetailsDraft>(() =>
+    web ? draftForLink(identified.kind === 'url' ? identified.url : '') : draftForIdentifier(identified),
+  );
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
-  const keys = keysOf(identified);
+  const keys = web ? {} : keysOf(identified);
   const canLookUp = !!(keys.doi || keys.isbn);
   const [lookup, setLookup] = useState<LookupState>(canLookUp ? 'searching' : 'idle');
-  const [notice, setNotice] = useState<Notice>(identified.kind === 'url' && !canLookUp ? 'plainLink' : null);
+  const [notice, setNotice] = useState<Notice>(!web && identified.kind === 'url' && !canLookUp ? 'plainLink' : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sourceTypes, addSourceType] = useSourceTypes();
@@ -39,6 +43,7 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
   const dirty = useRef(false);
 
   useEffect(() => {
+    if (web) return;
     const keys = keysOf(identified);
     if (!keys.doi && !keys.isbn) return;
     let alive = true;
@@ -52,7 +57,7 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
     return () => {
       alive = false;
     };
-  }, [identified]);
+  }, [identified, web]);
 
   const searchAgain = async () => {
     setLookup('searching');
@@ -66,11 +71,13 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
     setError(null);
     try {
       const input = draftToInput(draft, { csl: {} });
+      const metadata = Object.fromEntries(Object.entries(input.metadata).filter(([, v]) => v !== undefined));
       const item = await getData().createItem({
-        kind: 'bibliography',
+        kind: input.kind,
         type: input.type,
         title: input.title,
         csl: input.csl,
+        ...(input.kind === 'source' ? { metadata } : {}),
       });
       lib.upsertItem(item);
       onClose();
@@ -92,7 +99,7 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
 
   return (
     <DetailsScreen
-      title={t(identified.kind === 'empty' ? 'titleByHand' : 'title')}
+      title={t(web ? 'titleWeb' : identified.kind === 'empty' ? 'titleByHand' : 'title')}
       onClose={onClose}
       busy={busy}
       notice={notice ? t(notice, { id: typed }) : undefined}
@@ -108,7 +115,7 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
             title={draft.title.trim() ? undefined : t('needed')}
             className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[13.5px] text-paper hover:opacity-90 disabled:opacity-50"
           >
-            {busy && <Loader2 size={14} className="animate-spin" />} {t('save')}
+            {busy && <Loader2 size={14} className="animate-spin" />} {t(web ? 'saveSource' : 'save')}
           </button>
         </>
       }
@@ -121,12 +128,13 @@ export function NewReferenceDialog({ identified, onClose }: { identified: Identi
         }}
         sourceTypes={sourceTypes}
         onAddSourceType={addSourceType}
-        candidates={candidates}
-        lookup={lookup}
-        onLookup={() => void searchAgain()}
+        candidates={web ? undefined : candidates}
+        lookup={web ? undefined : lookup}
+        onLookup={web ? undefined : () => void searchAgain()}
         fixedKind
+        noFile={web}
       />
-      <p className="text-[12px] text-stone">{t('noPdf')}</p>
+      <p className="text-[12px] text-stone">{t(web ? 'noPdfWeb' : 'noPdf')}</p>
       {error && (
         <p role="alert" className="text-[13px] text-danger">
           {error}

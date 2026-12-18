@@ -78,6 +78,7 @@ export function EditDetailsDialog({ item, onClose }: { item: Item; onClose: () =
         lookup={lookup}
         onLookup={() => void runLookup()}
         fileName={previewFileName(item, draft)}
+        selfId={item.id}
       />
       {error && (
         <p role="alert" className="text-[13px] text-danger">
