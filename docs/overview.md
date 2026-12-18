@@ -57,6 +57,7 @@ Everything in Qipu is an **item**, of one of three **kinds**:
 - Every item has its details in **CSL-JSON**: authors as `{family, given}` or `{literal}` (organizations, aliases), a date with its precision (year, month or day), container title, publisher, volume, pages, DOI, ISBN, URL, abstract, keywords… Sources use the same format, plus their own fields (interviewee alias, interviewer, place, language, length, date accessed).
 - **Citekey:** a stable short key for each Bibliography item and Source, `surnameyear` in lowercase without accents (`malinowski1922`, an interview with "Doña R." `donar2026`), with a letter when taken (`malinowski1922b`). Recalculated when the author or year changes; notes that cite the old key are rewritten.
 - **Comment:** each source and bibliography item has one general comment (plain text), stored as CSL's `annote` field, so it travels in CSL-JSON and BibTeX and is written into annotated PDFs.
+- **Planned (decided 2026-12-18):** a **Dataset** type of Source (a CSV or spreadsheet, shown as a table) and a **Figure** type of Note (a chart, table or word cloud made from sources or datasets, kept as an SVG image plus a JSON file). See §5, *Datasets, text analysis and figures*.
 
 ### 3.2 Tags (your layer) — **Built**
 - Hierarchical paths: `andes/ayni`. Parents exist implicitly.
@@ -238,6 +239,23 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - Works with **local files** and a local database, offline, with no Google Drive needed. **Windows is needed**; Mac too. Only for the developer and tester friends at first (no Apple developer account yet).
 - Not a separate project: the same browser code inside a desktop wrapper (Electron is the current lean; the spec once mentioned Tauri), with a third version of the data layer (local database + local folder). Rough estimate: 4–7 weeks of sessions. Comes after the core is finished.
 
+**Datasets, text analysis and figures — Planned (decided 2026-12-18):**
+Simple quantitative and qualitative analysis inside Qipu, whose results become notes. Its place in the order above is still to decide.
+- **Datasets: a new type of Source.** Added like any source, by dropping in or choosing a **CSV** or a **spreadsheet**. The file stays in the person's Drive (in the desktop version, their local folder) and is never altered; a small metadata file beside it keeps its description, where it came from and the type of each column. Nothing new appears in the interface until someone adds a dataset. No web scraping.
+  - *Phase 1:* load, store, search and view: a searchable, sortable table.
+  - *Phase 2:* charts and tables made from the data, saved as **figures** (below).
+  - *Phase 3:* cleaning, kept as a saved list of steps (a recipe) that leaves the original file untouched.
+  - **Out of the plan:** running R or Python inside Qipu (decided 2026-12-18: too complex). Qipu stays with simple analysis; for anything heavier the data is exported to R or other tools.
+- **Text analysis of sources** (qualitative analysis of interviews, fieldnotes, documents). Two ways in: an **Analyze** button in a source's **Info** tab, and a selection of several sources in the library.
+  - **First version:** **word frequency** (a ranked table and a bar chart), **word cloud**, **keyword in context** (pick a word and see every sentence with it, each linked to its place in the source), **comparison** between two groups of sources (which words are more typical of each), and **co-occurrence** (which words tend to appear near each other). Common words (stopwords) left out per language (Spanish, English, Portuguese), accents handled.
+  - **Left out:** tone (sentiment) analysis and topic modeling.
+  - **Coding** stays with **tags**, which already do that job.
+- **Creating notes from a library selection:** the selection bar gets the **Note** button (the pencil, as in the reader's Annotations bar). With several sources ticked it asks what to make from them: a **text note**, a **matrix**, a **canvas** or a **figure** (word cloud, frequency chart…).
+- **Figure: a new type of Note**, for every analysis result, from sources or datasets: a word cloud, a bar or pie chart, a table, a keyword-in-context list. **One type**; which form it takes is a property inside it, so the list of note types stays short. Figures sit in the library like any note, with tags, projects and links, and can be put into notes and exported to a paper.
+  - **Files (file over app):** two files that travel together, in the Qipu folder next to the notes: the **image** as **SVG** (sharp at any size, opens in any browser or drawing app) and a **JSON** file with the recipe: the ids of the sources or dataset, the settings (stopwords, chart type…), the numbers behind the chart (the word counts, say), a caption and the date it was made. The database keeps only its entry in the library, as for PDFs.
+  - **Static first, frozen by default:** a figure does not change when its sources change; a **Refresh** button remakes it from its recipe, so a figure in a paper never changes by accident. A dynamic version (redrawn from the recipe) can come later, with the same files.
+  - What you write about a figure (interpretation) goes in an ordinary text note linked to it.
+
 **Other ideas, not scheduled:**
 - **Quote library:** every quote, searchable, to insert into notes and build analysis tables or charts (partly done through search and matrices).
 - OCR, automatic keywords, audio / video items, a **Check files** pass, two-way sync with the Markdown files.
@@ -361,5 +379,7 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 - **Keyword:** a term from the document itself (a quiet layer, not a tag).
 - **Passage:** an annotation or a piece of text that matches a search.
 - **Matrix:** a note shown as a table: sources in rows, searches in columns.
+- **Dataset** (planned): a source that is a table of data (a CSV or spreadsheet).
+- **Figure** (planned): a note that is an analysis result (chart, table, word cloud), kept as an SVG image plus a JSON recipe.
 - **Data layer:** the `QipuData` contract, the only door between the screens and storage.
 - **Staging / production:** the test site (`develop`) and the real site (`main`).

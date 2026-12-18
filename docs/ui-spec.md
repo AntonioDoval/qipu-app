@@ -555,6 +555,18 @@ Quotes (highlighted text) are a key raw material. Later: search every quote to i
 ### Graph view (noted 2026-12-10)
 A node-network view of the library, like Obsidian's graph: items and notes as nodes (tags and projects optionally), joined by `[[links]]`, shared tags, projects and "made from this annotation". The same filters as the Library, plus visibility options (show tags, orphans, depth around one item; color by kind or project; size by number of annotations).
 
+### Datasets, text analysis and figures (decided 2026-12-18)
+The general picture and the phases are in `docs/overview.md` §5. Not built; its place in the build order is to decide.
+- **Dataset** is a new built-in **type of Source**. Added from **+ Add → Source** like any source (drop or choose a **CSV** or a **spreadsheet**). The file stays in Drive (or the local folder, desktop) and is never altered; a small metadata file beside it keeps the description, the origin and each column's type. Opening one shows a **searchable, sortable table**. Nothing about datasets shows in the interface until the library has one. No scraping.
+  - Later phases: **charts and tables** from the data, saved as figures; then **cleaning** as a saved recipe of steps, the original untouched.
+  - **Not in the plan:** running R or Python inside Qipu. Heavier analysis: export the data to other tools.
+- **Text analysis of sources:** **Analyze** in a source's **Info** tab (that source), or from a library selection of several sources (below). First version: **word frequency** (ranked table + bar chart), **word cloud**, **keyword in context** (every sentence with the word, each opening the reader at its place), **comparison of two groups** of sources, **co-occurrence**. Stopwords per language (es, en, pt); accents handled. **Not included:** tone (sentiment) and topic modeling. Coding is done with **tags**, as today.
+- **Note button in the library's selection bar:** the pencil (the same **Note** as in the reader's Annotations bar). With sources ticked it asks what to create from them: **Text** · **Matrix** · **Canvas** · **Figure** (then which analysis).
+- **Figure** is a new **type of Note** (icon to choose), one type for every analysis result: word cloud, bar chart, pie chart, table, keyword-in-context list. The form is a property of the figure, not a type of its own.
+  - **Files:** an **SVG** (the image, shown in the viewer, put into notes, exported) and a **JSON** recipe beside it: source or dataset ids, settings (stopwords, chart type…), the data behind the chart (e.g. word counts), caption, date made. Both in the Qipu folder next to the notes; the database holds the library entry only.
+  - **Frozen by default**, with a **Refresh** button that remakes it from the recipe. A dynamic (redrawn) version later, from the same files.
+  - Interpretation is written in an ordinary text note linked to the figure.
+
 ### Browser extension (Paperpile-style capture)
 - Reads the standard citation tags in academic pages (title, authors, DOI, PDF link), shows a preview, saves to Qipu with the PDF. Can also save a page as a Source (text + URL + date accessed).
 - Uses the same way in as the + Add dialog, CSL-JSON and citekeys.
