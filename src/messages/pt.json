@@ -833,7 +833,28 @@
     "titleBibliography": "Adicionar bibliografia",
     "driveHint": "PDFs ou Google Docs (os Docs viram PDFs)",
     "paste": "Colar texto",
-    "pasteHint": "Uma entrevista, um caderno de campo ou outro texto"
+    "pasteHint": "Uma entrevista, um caderno de campo ou outro texto",
+    "orReference": "Ou adicione uma referência sem PDF",
+    "identifierPlaceholder": "Digite ou cole um DOI, ISBN, ISSN ou link",
+    "identifierLabel": "DOI, ISBN, ISSN ou link (Enter para buscar)",
+    "kindDoi": "DOI",
+    "kindIsbn": "ISBN",
+    "kindIssn": "ISSN",
+    "kindUrl": "Link",
+    "kindUrlDoi": "Link · DOI",
+    "kindUrlIsbn": "Link · ISBN",
+    "kindUnknown": "Não reconhecido",
+    "lookUp": "Buscar os dados",
+    "issnNote": "Um ISSN identifica uma revista, não um artigo nem um livro. Digite o DOI do artigo ou o ISBN do livro, ou adicione à mão.",
+    "badIsbn": "Parece um ISBN, mas um dígito está errado. Confira no livro.",
+    "unknown": "Isto não é um DOI, um ISBN nem um link. Confira, ou adicione a referência à mão.",
+    "sameInLibrary": "Já está na sua biblioteca: “{title}”",
+    "sameInTrash": "Está na lixeira: “{title}”",
+    "openIt": "Abrir",
+    "restore": "Restaurar",
+    "addAnyway": "Adicionar mesmo assim",
+    "byHand": "Adicionar à mão",
+    "byHandHint": "Uma ficha bibliográfica em branco"
   },
   "public": {
     "language": "Idioma",
@@ -1423,5 +1444,15 @@
     "title": "Guia de uso",
     "contents": "Sumário",
     "description": "Como o Qipu funciona e boas maneiras de usá-lo."
+  },
+  "newReference": {
+    "title": "Nova referência",
+    "titleByHand": "Nova referência, à mão",
+    "found": "Encontrada on-line a partir de {id}. Confira os dados antes de salvar.",
+    "notFound": "Nada foi encontrado para {id}, ou o Qipu não conseguiu se conectar. Ficou preenchido: complete o resto à mão.",
+    "plainLink": "O Qipu ainda não consegue ler os dados de uma página web (a extensão do navegador vai conseguir). O link ficou preenchido: complete o resto à mão.",
+    "noPdf": "É salva sem PDF.",
+    "save": "Salvar referência",
+    "needed": "Escreva pelo menos um título"
   }
 }

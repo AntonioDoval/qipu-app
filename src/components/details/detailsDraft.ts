@@ -2,7 +2,8 @@
 // item → form, suggestion → form, form → what saveItemDetails stores. No React here, so it is tested.
 
 import type { CslData, CslName, Item, ItemDetailsInput } from '@/data';
-import type { Candidate } from '@/lib/lookup';
+import type { Candidate, Clues } from '@/lib/lookup';
+import type { Identified } from '@/lib/lookup/identify';
 
 /** CSL text fields the form edits directly. */
 export const CSL_FIELDS = [
@@ -155,4 +156,42 @@ export function missing(draft: DetailsDraft): ('title' | 'authors' | 'date')[] {
   if (draft.kind === 'bibliography' && !draft.authors.some((a) => a.family.trim() || a.given.trim())) out.push('authors');
   if (!draft.date.trim()) out.push('date');
   return out;
+}
+
+/**
+ * The form for a new reference without a PDF ("+ Add → Bibliography"): empty ("Add by hand"), or
+ * with what was typed in the box already in place (a DOI, an ISBN, a link).
+ */
+export function draftForIdentifier(id: Identified): DetailsDraft {
+  const fields: DetailsDraft['fields'] = {};
+  let type = 'article-journal';
+  if (id.kind === 'doi') fields.DOI = id.doi;
+  if (id.kind === 'isbn') {
+    fields.ISBN = id.isbn;
+    type = 'book';
+  }
+  if (id.kind === 'url') {
+    fields.URL = id.url;
+    if (id.doi) fields.DOI = id.doi;
+    if (id.isbn) {
+      fields.ISBN = id.isbn;
+      type = 'book';
+    }
+  }
+  return { kind: 'bibliography', type, title: '', authors: [], date: '', fields, meta: {} };
+}
+
+/** A suggestion applied to a new reference: what was typed (DOI, ISBN, link) stays when the suggestion lacks it. */
+export function applyKeepingTyped(draft: DetailsDraft, c: Candidate): DetailsDraft {
+  const next = applyCandidate(draft, c);
+  const fields = { ...next.fields };
+  for (const f of ['DOI', 'ISBN', 'URL'] as const) if (!fields[f] && draft.fields[f]) fields[f] = draft.fields[f];
+  return { ...next, fields };
+}
+
+/** What a new reference's form can send to look up details: its DOI, ISBN and title. */
+export function cluesFromDraft(draft: DetailsDraft): Clues {
+  const doi = draft.fields.DOI?.trim();
+  const isbn = draft.fields.ISBN?.trim();
+  return { dois: doi ? [doi] : [], isbns: isbn ? [isbn] : [], titleGuess: draft.title.trim() || null, pdfTitle: null, pdfAuthor: null };
 }

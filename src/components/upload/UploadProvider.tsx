@@ -35,6 +35,8 @@ import { googleDocLink } from '@/lib/googleDocs';
 import { PasteTextDialog } from './PasteTextDialog';
 import { StorageSetupDialog } from './StorageSetupDialog';
 import { AddFilesDialog } from './AddFilesDialog';
+import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
+import type { Identified } from '@/lib/lookup/identify';
 import { UploadDialog } from './UploadDialog';
 
 type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf' | 'duplicate' | 'restored';
@@ -138,6 +140,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [storage, setStorage] = useState<StorageLocation | null | undefined>(undefined);
   const [setup, setSetup] = useState<{ pending: Incoming[]; kind?: UploadKind; paste?: boolean } | null>(null);
   const [adding, setAdding] = useState<{ kind: UploadKind | null } | null>(null);
+  /** A new reference without a PDF: from a DOI / ISBN / link typed in the add dialog, or by hand. */
+  const [newReference, setNewReference] = useState<Identified | null>(null);
   const [pasting, setPasting] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
@@ -622,9 +626,15 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             if (location) setPasting(true);
             else setSetup({ pending: [], kind: 'source', paste: true });
           }}
+          onReference={(id) => {
+            setAdding(null);
+            setNewReference(id);
+          }}
           onClose={() => setAdding(null)}
         />
       )}
+
+      {newReference && <NewReferenceDialog identified={newReference} onClose={() => setNewReference(null)} />}
 
       {pasting && <PasteTextDialog onClose={() => setPasting(false)} />}
 

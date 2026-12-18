@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '@/data';
-import { applyCandidate, draftFromItem, draftToInput, missing, parseDate } from './detailsDraft';
+import { applyCandidate, applyKeepingTyped, cluesFromDraft, draftForIdentifier, draftFromItem, draftToInput, missing, parseDate } from './detailsDraft';
+import { identify } from '@/lib/lookup/identify';
 
 const item = {
   kind: 'bibliography',
@@ -48,5 +49,20 @@ describe('details draft', () => {
   it('source fields go to metadata; cleared ones are removed', () => {
     const draft = { kind: 'source' as const, type: 'interview', title: 'E', authors: [], date: '2026', fields: {}, meta: { interviewee: 'Doña R.', place: '' } };
     expect(draftToInput(draft, { csl: {} }).metadata).toMatchObject({ interviewee: 'Doña R.', place: undefined });
+  });
+});
+
+describe('new reference without a PDF', () => {
+  it('puts what was typed in its place, and starts empty by hand', () => {
+    expect(draftForIdentifier(identify('10.1086/318444'))).toMatchObject({ type: 'article-journal', fields: { DOI: '10.1086/318444' } });
+    expect(draftForIdentifier(identify('978-0-520-07603-7'))).toMatchObject({ type: 'book', fields: { ISBN: '9780520076037' } });
+    expect(draftForIdentifier(identify('https://example.org/a'))).toMatchObject({ fields: { URL: 'https://example.org/a' } });
+    expect(draftForIdentifier({ kind: 'empty' })).toEqual({ kind: 'bibliography', type: 'article-journal', title: '', authors: [], date: '', fields: {}, meta: {} });
+  });
+  it('keeps the typed link when a suggestion is applied, and sends only DOI, ISBN and title', () => {
+    const draft = draftForIdentifier(identify('https://www.journals.uchicago.edu/doi/full/10.1086/318444'));
+    const applied = applyKeepingTyped(draft, { title: 'Reciprocity', type: 'article-journal', csl: { DOI: '10.1086/318444', volume: '15' }, source: 'crossref', confidence: 'high' });
+    expect(applied.fields).toEqual({ DOI: '10.1086/318444', volume: '15', URL: 'https://www.journals.uchicago.edu/doi/full/10.1086/318444' });
+    expect(cluesFromDraft(applied)).toEqual({ dois: ['10.1086/318444'], isbns: [], titleGuess: 'Reciprocity', pdfTitle: null, pdfAuthor: null });
   });
 });

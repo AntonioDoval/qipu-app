@@ -45,6 +45,13 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 - **Colar um texto** (uma entrevista, notas de campo, um documento): preencha os dados e cole o texto, e o Qipu o transforma em um **PDF** na sua pasta do Qipu, com o mesmo tipo de nome dos seus outros PDFs. Ele é feito no seu próprio computador; o texto não é enviado a lugar nenhum. A partir daí é um PDF como qualquer outro: você pode destacar, anotar, buscar, citar com número de página e baixar anotado. O PDF traz no topo o título, o autor ou o alias da pessoa entrevistada e a data, tem as páginas numeradas e mantém seus parágrafos e quebras de linha; Markdown como `# título`, `**negrito**`, `*itálico*`, listas (`- `) e citações (`> `) aparece formatado. Os textos colados antes desta mudança ficam como estavam, na visualização de texto.
 - Quando um PDF chega, o Qipu **o lê** no seu navegador ou computador: o texto de cada página (para que você possa buscar nele) e qualquer DOI ou ISBN que ele tenha.
 - **Só para a bibliografia,** o Qipu busca os detalhes a partir desse DOI, ISBN ou título e mostra um formulário para você conferi-los antes de salvar. Confira: as citações e os nomes dos arquivos são feitos com eles.
+- **Uma referência sem PDF:** em **+ Adicionar → Bibliografia**, digite ou cole um **DOI, ISBN ou link** na caixa abaixo de *Ou adicione uma referência sem PDF*. Uma pequena etiqueta diz o que o Qipu reconheceu (DOI, ISBN, ISSN, Link…). Aperte **Enter**: o Qipu busca os detalhes e abre o formulário de sempre, já preenchido, para você conferir e salvar. Só o DOI ou o ISBN é enviado aos catálogos públicos.
+  - O link da página de um artigo costuma conter o DOI, e o Qipu o usa. Para qualquer outra página web, o formulário abre com o link preenchido e você completa o resto (ler páginas web virá com a extensão do navegador).
+  - Um **ISSN** identifica uma revista, não um artigo nem um livro: digite o DOI do artigo ou o ISBN do livro.
+  - Se nada for encontrado (ou você estiver sem conexão), o formulário mantém o que você digitou; complete o resto à mão.
+  - Se a referência **já estiver na sua biblioteca**, o Qipu avisa e oferece abri-la ou adicioná-la mesmo assim.
+  - **Adicionar à mão** abre o mesmo formulário vazio, uma ficha bibliográfica em branco.
+  - Funciona igual on-line e na versão para computador; buscar os detalhes precisa de conexão com a internet.
 - Os arquivos são renomeados `Sobrenome_Ano.pdf` na sua pasta.
 - Se você adicionar **o mesmo PDF duas vezes**, o Qipu percebe e oferece abrir o que você já tem.
 

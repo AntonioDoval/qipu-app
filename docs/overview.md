@@ -153,7 +153,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Automatic details, Bibliography only:** DOI → CrossRef; ISBN → OpenLibrary, then Google Books; otherwise a title search in CrossRef; the PDF's own details always offered too. A form per file to check them; saving sets the citekey and renames the file in Drive.
 - **The same PDF twice** is caught (Drive's fingerprint): Qipu offers to open it, restore it from the trash, or add it anyway.
 - **Import a library:** **Paperpile JSON** (recommended: folders, tags, keywords, notes, stars, date added, and each PDF's Drive ID) or **BibTeX** from any manager (Qipu's own reader; no Zotero code). PDFs picked in Drive (copied without downloading) or from a computer folder. Matching reference ↔ PDF from the safest clue: Drive ID → file path → Paperpile-style file name → DOI or title inside the PDF. A **review** before saving (matched, unsure, references without PDF, PDFs without reference, already in the library). Folders become **projects**, labels become **tags**, Paperpile notes become comments, starred references get the tag **starred**. References are saved first; reading the PDFs continues in the background.
-- **Planned (first in the roadmap, §5):** add a reference by DOI / ISBN / URL, or by hand, from **+ Add → Bibliography**. **Idea:** OCR for scanned PDFs.
+- **A reference without a PDF** (built 2026-12-18), from **+ Add → Bibliography**: a box recognises a typed or pasted **DOI, ISBN, ISSN or link** as you type (ISBN and ISSN check digits checked; a DOI or ISBN inside a link is used). **Enter** looks it up (DOI → CrossRef, ISBN → OpenLibrary / Google Books; only the identifier is sent) and opens the details form to check and save. An ISSN names a journal, so Qipu asks for a DOI or ISBN instead; a plain web page opens the form with its link (reading pages' citation tags is left for the browser extension); nothing found or offline keeps the identifier in the form with a short message. A DOI / ISBN / link already in the library is said, with Open it (or Restore) and Add anyway. **Add by hand** opens the form empty. **Idea:** OCR for scanned PDFs.
 
 ### 4.4 Reader — **Built**
 - **PDF reader** based on pdf.js (only visible pages are drawn; selectable text). Zoom, fit width, printed page vs PDF page (click to set the numbering). Opened PDFs are kept in the browser's cache and cleared at sign-out. **Reopening a text returns to where you were** (built 2026-12-17): the PDF's page, or how far down a pasted text or Google Doc was scrolled, remembered per item in this browser (the last 300 texts); a link that points somewhere (a highlight, a searched word, a citation's page) wins.
@@ -211,12 +211,9 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 ## 5. Roadmap
 
-**Recently done:** **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
+**Recently done:** **add a reference by DOI, ISBN, ISSN, link or by hand** (§4.3, 2026-12-18); **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
 
 **Future updates, in order** (decided 2026-12-17):
-
-*First:*
-1. **Add a reference by DOI, ISBN, URL or by hand:** **+ Add → Bibliography** opens a dialog with these ways in, next to choosing PDFs; the details are looked up (CrossRef, OpenLibrary, the page's citation tags) and shown in the usual details form to check before saving (§4.3).
 
 *Later:*
 - **Graph view:** items and notes as a network of links, tags, projects and "made from".
@@ -225,7 +222,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - **Datasets, text analysis and figures** (below; placed here 2026-12-18).
 
 *Even later:*
-- **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators).
+- **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
 - **Desktop version** (below).
 - **Mobile and tablet** adjustments (the highlight color dots are the touch path).
 
