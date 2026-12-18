@@ -165,7 +165,7 @@
     "emptyImportHint": "Desde Paperpile, Zotero o cualquier gestor (BibTeX).",
     "emptyNote": "Escribir una nota",
     "emptyNoteHint": "Una página en blanco, en Markdown simple.",
-    "emptyDrop": "También podés soltar PDFs en cualquier parte de esta página.",
+    "emptyDrop": "También podés soltar PDFs o imágenes en cualquier parte de esta página.",
     "loadError": "No se pudo cargar la biblioteca.",
     "selectHint": "Elegí un ítem para ver sus detalles.",
     "searchPlaceholder": "{scope, select, details {Buscar títulos, autores, palabras clave…} text {Buscar en datos y texto · Enter busca en el texto} annotations {Buscar en tus anotaciones · Enter para buscar} other {Buscar en todo · Enter busca en datos, texto y anotaciones}}",
@@ -356,7 +356,9 @@
     "accessed": "Consultado",
     "postTime": "Hora",
     "postText": "Texto de la publicación",
-    "imageFile": "Imagen ({name})"
+    "imageFile": "Imagen ({name})",
+    "attachHintImage": "Todavía no tiene archivo. Adjuntá su PDF o su captura de pantalla para verla y marcarla.",
+    "attachPdfOrImage": "Adjuntar PDF o imagen…"
   },
   "types": {
     "book": "Libro",
@@ -481,7 +483,7 @@
     "notPdf": "Solo PDFs e imágenes (JPG, PNG, WebP)",
     "driveNotConnected": "Google Drive no está conectado.",
     "connect": "Conectar",
-    "processingTitle": "Procesando PDFs",
+    "processingTitle": "Procesando archivos",
     "reading": "Leyendo el texto… página {done} de {total}",
     "saving": "Guardando el texto…",
     "processedPages": "{count} páginas · texto guardado para buscar",
@@ -510,8 +512,8 @@
     "waitForFile": "Esperá a que termine de subir y leer el archivo.",
     "review": "Revisar datos",
     "pending": "{count, plural, one {# por revisar} other {# por revisar}}",
-    "duplicateInLibrary": "Este PDF ya está en tu biblioteca: «{title}»",
-    "duplicateInTrash": "Este PDF está en la papelera: «{title}»",
+    "duplicateInLibrary": "Este archivo ya está en tu biblioteca: «{title}»",
+    "duplicateInTrash": "Este archivo está en la papelera: «{title}»",
     "duplicateShort": "Ya está en tu biblioteca",
     "duplicateInTrashShort": "Está en la papelera",
     "openExisting": "Abrirlo",
@@ -519,15 +521,15 @@
     "addAnyway": "Agregar igual",
     "restored": "«{title}» volvió de la papelera",
     "restoredShort": "Restaurado",
-    "dropAnywhere": "Soltá los PDFs para agregarlos a tu biblioteca",
+    "dropAnywhere": "Soltá los archivos (PDF o imágenes) para agregarlos a tu biblioteca",
     "readingPdfs": "Leyendo el texto de los PDFs importados",
     "batchReading": "{done} de {total} leídos. Dejá la pestaña abierta; podés seguir trabajando.",
     "batchDone": "{count, plural, one {# PDF leído} other {# PDFs leídos}}",
     "batchFailed": "{count, plural, one {# no se pudo leer} other {# no se pudieron leer}}: elegilos en la biblioteca y tocá «Procesar».",
     "attachHasFile": "Esta referencia ya tiene un PDF.",
     "attached": "PDF adjuntado a «{title}».",
-    "cancelled": "{count, plural, one {Se quitó el PDF que acabás de agregar.} other {Se quitaron los # PDF que acabás de agregar.}}",
-    "leaveTitle": "{count, plural, one {¿Conservar el PDF que acabás de agregar?} other {¿Conservar los # PDF que acabás de agregar?}}",
+    "cancelled": "{count, plural, one {Se quitó el archivo que acabás de agregar.} other {Se quitaron los # archivos que acabás de agregar.}}",
+    "leaveTitle": "{count, plural, one {¿Conservar el archivo que acabás de agregar?} other {¿Conservar los # archivos que acabás de agregar?}}",
     "leaveText": "{count, plural, one {Sus datos todavía no están guardados. Podés dejarlo en tu biblioteca y completarlos después (⋯ → Editar datos), o quitarlo: su copia en tu carpeta de Qipu va a la papelera de tu Drive.} other {Sus datos todavía no están guardados. Podés dejarlos en tu biblioteca y completarlos después (⋯ → Editar datos), o quitarlos: sus copias en tu carpeta de Qipu van a la papelera de tu Drive.}}",
     "leaveKeep": "Conservar, completar después",
     "leaveRemove": "{count, plural, one {Quitarlo} other {Quitarlos}}",
@@ -834,7 +836,7 @@
     "colorN": "Color {n}",
     "colorNamePlaceholder": "Nombre (opcional), p. ej. «Argumento clave»",
     "loading": "Abriendo el PDF…",
-    "loadError": "No se pudo abrir el PDF: {error}",
+    "loadError": "No se pudo abrir el archivo: {error}",
     "noPdf": "Esta referencia no tiene PDF.",
     "noTextLayer": "PDF escaneado: sin texto para resaltar ni buscar",
     "highlightWith": "Resaltar con un color",
@@ -915,7 +917,8 @@
     "noTagsYet": "Todavía no hay etiquetas.",
     "taggedMany": "«{tag}» agregada a {count, plural, one {# resaltado} other {# resaltados}}",
     "tickHint": "Marcá anotaciones en la lista (la casilla a su izquierda) para hacer una nota, etiquetarlas o eliminarlas",
-    "tickAll": "Marcar todas"
+    "tickAll": "Marcar todas",
+    "loadingImage": "Abriendo la imagen…"
   },
   "addFiles": {
     "title": "Agregar archivos",
@@ -1571,6 +1574,9 @@
     "openOther": "Abrir ese ítem",
     "attachAnyway": "Adjuntar igual",
     "dropTitleImage": "Arrastrá el PDF o la captura de pantalla acá, o hacé clic para elegirlo",
-    "notPdfOrImage": "Eso no es un PDF ni una imagen (JPG, PNG, WebP)."
+    "notPdfOrImage": "Eso no es un PDF ni una imagen (JPG, PNG, WebP).",
+    "dialogTitleImage": "Adjuntar PDF o imagen",
+    "dialogForImage": "El archivo de <b>{title}</b>",
+    "noFileImage": "Todavía no tiene archivo. Adjuntá su PDF o su captura de pantalla acá; sus datos, etiquetas, proyectos y notas quedan como están."
   }
 }

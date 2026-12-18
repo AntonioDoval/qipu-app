@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { AttachIcon, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
-import { canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
+import { canAttachImage, canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
@@ -288,7 +288,7 @@ export function ItemDetails({
 
       {canAttachPdf(item) && !inTrash && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-paper p-3">
-          <p className="text-[12.5px] text-sage">{t('attachHint')}</p>
+          <p className="text-[12.5px] text-sage">{t(canAttachImage(item) ? 'attachHintImage' : 'attachHint')}</p>
           <button
             type="button"
             disabled={uploads.attaching.has(item.id)}
@@ -296,7 +296,7 @@ export function ItemDetails({
             className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-60"
           >
             {uploads.attaching.has(item.id) ? <Loader2 size={14} className="animate-spin" /> : <AttachIcon size={14} />}
-            {t('attachPdf')}
+            {t(canAttachImage(item) ? 'attachPdfOrImage' : 'attachPdf')}
           </button>
         </div>
       )}

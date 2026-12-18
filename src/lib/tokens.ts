@@ -132,3 +132,5 @@ export const cssVar = (token: ColorToken) => `--${token.replace(/[A-Z]/g, (c) =>
  * person's own template or journal style takes over. Hex without "#", as Word wants it.
  */
 export const DOCUMENT_COLORS = { text: '000000', link: '1F4E79', rule: '999999' } as const;
+/** The paper an image is drawn on when it is shown as a PDF page (transparent parts show as paper). */
+export const IMAGE_PAPER = '#ffffff';

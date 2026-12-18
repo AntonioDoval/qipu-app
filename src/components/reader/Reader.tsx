@@ -1023,7 +1023,7 @@ export function Reader({ item }: { item: Item }) {
           </p>
         ) : !data ? (
           <p className="flex items-center justify-center gap-2 p-8 text-[14px] text-sage">
-            <Loader2 size={16} className="animate-spin" /> {t('loading')}
+            <Loader2 size={16} className="animate-spin" /> {t(image ? 'loadingImage' : 'loading')}
           </p>
         ) : (
           <PdfView

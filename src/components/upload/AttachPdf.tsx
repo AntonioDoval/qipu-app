@@ -107,12 +107,13 @@ export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => voi
 /** "Attach PDF…" from the row ⋯ menu or the Info panel. */
 export function AttachPdfDialog(props: { item: Item; onChosen: (file: File | DrivePick) => void; onClose: () => void }) {
   const t = useTranslations('attach');
+  const image = canAttachImage(props.item);
   return (
-    <Modal title={t('dialogTitle')} onClose={props.onClose} width="max-w-[460px]">
+    <Modal title={t(image ? 'dialogTitleImage' : 'dialogTitle')} onClose={props.onClose} width="max-w-[460px]">
       <p className="text-[13.5px]">
-        {t.rich('dialogFor', { title: props.item.title, b: (c) => <span className="font-medium">{c}</span> })}
+        {t.rich(image ? 'dialogForImage' : 'dialogFor', { title: props.item.title, b: (c) => <span className="font-medium">{c}</span> })}
       </p>
-      <AttachPdfArea compact onChosen={props.onChosen} images={canAttachImage(props.item)} />
+      <AttachPdfArea compact onChosen={props.onChosen} images={image} />
     </Modal>
   );
 }

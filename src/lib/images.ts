@@ -5,6 +5,8 @@
 // point per image pixel, so annotations are in the image's own pixels (origin at the bottom left,
 // as in a PDF page), and an annotated download can later put the image and its marks in one PDF.
 
+import { IMAGE_PAPER } from './tokens';
+
 /** The image types Qipu takes, by MIME type, with the extension their file gets. */
 export const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const;
 export type ImageExtension = (typeof IMAGE_TYPES)[keyof typeof IMAGE_TYPES];
@@ -30,24 +32,39 @@ export function imageExtension(file: { name: string; type?: string }): ImageExte
 
 /**
  * A one-page PDF showing this image at its own size (one point per pixel), made in the browser
- * and kept in memory only. JPG and PNG go in as they are; WebP (which PDFs can't hold) is drawn
- * as PNG first.
+ * and kept in memory only. The picture goes in as a JPEG, as in a scanned PDF (the kind of image
+ * every PDF viewer draws): a JPG as it is; a PNG or WebP drawn by the browser on white (so any
+ * transparency shows on white) and saved as a high-quality JPEG. Only what is shown: the file in
+ * Drive is never changed. (Embedding a PNG with a transparency layer left the page blank in some
+ * browsers, 2026-12-18.)
  */
 export async function imageAsPdf(image: Blob, name: string): Promise<Uint8Array> {
   const { PDFDocument } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const ext = imageExtension({ name, type: image.type });
-  let bytes: Uint8Array = new Uint8Array(await image.arrayBuffer());
-  let kind: 'jpg' | 'png' = ext === 'jpg' ? 'jpg' : 'png';
-  if (ext !== 'jpg' && ext !== 'png') {
-    bytes = await asPng(image);
-    kind = 'png';
-  }
-  const embedded = kind === 'jpg' ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
+  const jpeg = ext === 'jpg' ? new Uint8Array(await image.arrayBuffer()) : await asJpeg(image);
+  const embedded = await doc.embedJpg(jpeg);
   const page = doc.addPage([embedded.width, embedded.height]);
   page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
   doc.setTitle(name);
   return doc.save();
+}
+
+/** An image (any type the browser can show) as JPEG bytes, drawn on white. */
+async function asJpeg(image: Blob): Promise<Uint8Array> {
+  const bitmap = await createImageBitmap(image);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const g = canvas.getContext('2d');
+  if (g) {
+    g.fillStyle = IMAGE_PAPER; // transparency shows on white, as on paper
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(bitmap, 0, 0);
+  }
+  bitmap.close();
+  const jpg = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Could not read the image'))), 'image/jpeg', 0.92));
+  return new Uint8Array(await jpg.arrayBuffer());
 }
 
 /**

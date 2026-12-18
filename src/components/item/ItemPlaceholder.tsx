@@ -38,7 +38,7 @@ export function ItemPlaceholder() {
                 </p>
               ) : (
                 <>
-                  <p className="text-[14px] text-sage">{tAttach('noPdf')}</p>
+                  <p className="text-[14px] text-sage">{tAttach(canAttachImage(item) ? 'noFileImage' : 'noPdf')}</p>
                   <div className="mt-2 w-full">
                     <AttachPdfArea onChosen={(file) => void uploads.attachPdf(item, file)} images={canAttachImage(item)} />
                   </div>
