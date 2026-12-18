@@ -277,7 +277,7 @@ Highlights, notes and drawings made in other apps become Qipu annotations. The P
 
 ### Other
 - **Text reader** (decided 2026-12-08): pasted-text sources and Google Docs open **read-only, as a printed page** on the sand-colored desk, like a PDF, so they are never mistaken for notes; the page stays white in the dark theme too (decided 2026-12-16). The page header shows the type, title, authors and date; the text is the Markdown shown formatted (headings, quotes, lists, tables, links; line breaks kept). Toolbar: word count, text size (remembered on this device), and for Docs: which version it shows, **Open in Docs**, **Update from Docs**. The right panel is Info. Since 2026-12-17 new pasted texts become PDFs and open in the PDF reader; the text reader stays for texts pasted before then (left as they are, not converted; decided 2026-12-17) and for older Google Docs sources. (Their `.md` copy in Drive is described under *Files and your data*.)
-- A Bibliography reference without a PDF opens its details with an "Attach PDF" drop area.
+- A Bibliography reference without a PDF opens its details. **Planned** (noted 2026-12-18, not built yet): an "Attach PDF" drop area there, to add its PDF later.
 - Scanned PDFs without a text layer are marked "no text layer": shapes and pen work, highlighting and search don't.
 
 ### Build order
