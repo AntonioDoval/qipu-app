@@ -243,7 +243,6 @@
     "noteMatrixHint": "Fontes × tags, com suas anotações",
     "noteCanvas": "Quadro",
     "noteCanvasHint": "Cartões e setas em um espaço livre",
-    "noteBack": "Voltar",
     "searchSyntax": "Palavras inteiras; acentos e maiúsculas são ignorados. dívida confiança: as duas · dívida; confiança: qualquer uma · \"todos devem\": a frase · dívida*: dívida, dívidas… · -banco: sem essa palavra",
     "passageCount": "{count, plural, one {# trecho} other {# trechos}}",
     "passagesMore": "+ {count} a mais",
@@ -262,7 +261,8 @@
     "scopeLabel": "Buscar em",
     "scope": "{scope, select, details {Dados} text {Texto} annotations {Anotações} other {Tudo}}",
     "scopeHint": "{scope, select, details {Títulos, autores, citekeys, palavras-chave e comentários} text {Os dados e o texto de dentro: PDFs, notas e textos colados} annotations {Só seus destaques, comentários e formas} other {Dados, texto e anotações}}",
-    "moreBadges": "{count, plural, one {mais # filtro} other {mais # filtros}}"
+    "moreBadges": "{count, plural, one {mais # filtro} other {mais # filtros}}",
+    "newNoteTitle": "Nova nota"
   },
   "auth": {
     "signIn": "Entrar",

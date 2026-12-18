@@ -243,7 +243,6 @@
     "noteMatrixHint": "Sources × tags, with their annotations",
     "noteCanvas": "Canvas",
     "noteCanvasHint": "Cards and arrows on a board",
-    "noteBack": "Back",
     "searchSyntax": "Whole words; accents and capitals ignored. debt trust: both · debt; trust: either · \"they all owe\": the phrase · debt*: debt, debts… · -bank: without that word",
     "passageCount": "{count, plural, one {# passage} other {# passages}}",
     "passagesMore": "+ {count} more",
@@ -262,7 +261,8 @@
     "scopeLabel": "Search in",
     "scope": "{scope, select, details {Details} text {Text} annotations {Annotations} other {All}}",
     "scopeHint": "{scope, select, details {Titles, authors, citekeys, keywords and comments} text {The details, and the text inside: PDFs, notes and pasted texts} annotations {Only your highlights, comments and shapes} other {Details, text and annotations}}",
-    "moreBadges": "{count, plural, one {# more filter} other {# more filters}}"
+    "moreBadges": "{count, plural, one {# more filter} other {# more filters}}",
+    "newNoteTitle": "New note"
   },
   "auth": {
     "signIn": "Sign in",

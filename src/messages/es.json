@@ -243,7 +243,6 @@
     "noteMatrixHint": "Fuentes × etiquetas, con sus anotaciones",
     "noteCanvas": "Pizarra",
     "noteCanvasHint": "Tarjetas y flechas en un tablero",
-    "noteBack": "Volver",
     "searchSyntax": "Palabras enteras, sin acentos ni mayúsculas. deuda fiar: las dos · deuda; fiar: una u otra · \"todos deben\": la frase · deud*: deuda, deudas… · -banco: sin esa palabra",
     "passageCount": "{count, plural, one {# pasaje} other {# pasajes}}",
     "passagesMore": "+ {count, plural, one {# más} other {# más}}",
@@ -262,7 +261,8 @@
     "scopeLabel": "Buscar en",
     "scope": "{scope, select, details {Datos} text {Texto} annotations {Anotaciones} other {Todo}}",
     "scopeHint": "{scope, select, details {Títulos, autores, citekeys, palabras clave y comentarios} text {Los datos, y el texto de adentro: PDF, notas y textos pegados} annotations {Solo tus resaltados, comentarios y formas} other {Datos, texto y anotaciones}}",
-    "moreBadges": "{count, plural, one {# filtro más} other {# filtros más}}"
+    "moreBadges": "{count, plural, one {# filtro más} other {# filtros más}}",
+    "newNoteTitle": "Nota nueva"
   },
   "auth": {
     "signIn": "Iniciar sesión",

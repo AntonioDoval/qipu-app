@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   BibliographyIcon,
   CanvasIcon,
@@ -31,6 +30,7 @@ import {
   X,
 } from '@/components/ui/icons';
 import { Loading } from '@/components/ui/Loading';
+import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -122,6 +122,7 @@ export function LibraryView() {
   const [editing, setEditing] = useState<Item | null>(null);
   const [trashing, setTrashing] = useState<Item | null>(null);
   const [importing, setImporting] = useState(false);
+  const [choosingNote, setChoosingNote] = useState(false);
   // Checked rows (batch actions). Only rows still visible count as selected.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [lastChecked, setLastChecked] = useState<string | null>(null);
@@ -364,18 +365,13 @@ export function LibraryView() {
             >
               {(close) => (
                 <div role="menu" className="flex flex-col">
-                  <NoteChoice
-                    onText={() => {
+                  <MenuItem
+                    icon={<NoteIcon size={15} className="text-kind-note" />}
+                    label={t('addNote')}
+                    hint={`${t('noteText')} · ${t('noteMatrix')} · ${t('noteCanvas')}`}
+                    onClick={() => {
                       close();
-                      void newNote();
-                    }}
-                    onMatrix={() => {
-                      close();
-                      void newMatrix();
-                    }}
-                    onCanvas={() => {
-                      close();
-                      void newCanvas();
+                      setChoosingNote(true);
                     }}
                   />
                   <MenuItem
@@ -736,6 +732,9 @@ export function LibraryView() {
           </table>
         )}
       </div>
+      {choosingNote && (
+        <NoteChoice onClose={() => setChoosingNote(false)} onText={() => void newNote()} onMatrix={() => void newMatrix()} onCanvas={() => void newCanvas()} />
+      )}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
       {trashing && <ConfirmTrash items={[trashing]} onConfirm={() => actions.trash(trashing)} onClose={() => setTrashing(null)} />}
@@ -744,41 +743,21 @@ export function LibraryView() {
 }
 
 /** "Note" in the Add menu asks which kind: a text note, a matrix or a canvas. */
-function NoteChoice({ onText, onMatrix, onCanvas }: { onText: () => void; onMatrix: () => void; onCanvas: () => void }) {
+/** + Add → Note: which kind of note, in a dialog of its own (like the other kinds of item). */
+function NoteChoice({ onClose, onText, onMatrix, onCanvas }: { onClose: () => void; onText: () => void; onMatrix: () => void; onCanvas: () => void }) {
   const t = useTranslations('library');
-  const [asking, setAsking] = useState(false);
-  if (!asking)
-    return (
-      <MenuItem
-        icon={<NoteIcon size={15} className="text-kind-note" />}
-        label={t('addNote')}
-        hint={`${t('noteText')} · ${t('noteMatrix')} · ${t('noteCanvas')}`}
-        onClick={() => setAsking(true)}
-      />
-    );
+  const pick = (make: () => void) => () => {
+    onClose();
+    make();
+  };
   return (
-    <div className="flex flex-col rounded-md bg-cream pb-1">
-      <button
-        type="button"
-        onClick={() => setAsking(false)}
-        className="flex items-center gap-1 px-2.5 pb-1 pt-2 text-[11.5px] text-sage hover:text-ink"
-      >
-        <ArrowLeft size={12} /> {t('noteBack')}
-      </button>
-      <MenuItem icon={<NoteIcon size={15} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={onText} />
-      <MenuItem
-        icon={<MatrixIcon size={15} className="text-kind-note" />}
-        label={t('noteMatrix')}
-        hint={t('noteMatrixHint')}
-        onClick={onMatrix}
-      />
-      <MenuItem
-        icon={<CanvasIcon size={15} className="text-kind-note" />}
-        label={t('noteCanvas')}
-        hint={t('noteCanvasHint')}
-        onClick={onCanvas}
-      />
-    </div>
+    <Modal title={t('newNoteTitle')} onClose={onClose} width="max-w-[620px]">
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <FirstStep icon={<NoteIcon size={20} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={pick(onText)} />
+        <FirstStep icon={<MatrixIcon size={20} className="text-kind-note" />} label={t('noteMatrix')} hint={t('noteMatrixHint')} onClick={pick(onMatrix)} />
+        <FirstStep icon={<CanvasIcon size={20} className="text-kind-note" />} label={t('noteCanvas')} hint={t('noteCanvasHint')} onClick={pick(onCanvas)} />
+      </div>
+    </Modal>
   );
 }
 
