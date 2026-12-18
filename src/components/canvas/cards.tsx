@@ -26,6 +26,7 @@ import { useBoard } from './boardContext';
 import type { CardNode } from './flow';
 import { CardFrame, ColorChoice, Sides, tinted, ToolButton } from './tools';
 import { highlightColor, useCanvasFiles } from './useCanvasFiles';
+import { usePicture } from './usePicture';
 
 export type CardSource = { kind: 'item'; id: string } | { kind: 'highlight'; id: string };
 
@@ -195,6 +196,8 @@ export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
   const gone = !item || !!item.deletedAt;
   // "Mayer 2002"; a note: its year, if it has one.
   const byline = item ? itemByline(item) || (item.year ? String(item.year) : '') : '';
+  // An Image source shows its picture above its title (spec §11).
+  const picture = usePicture(gone ? undefined : item);
   return (
     <>
       <CardFrame selected={!!selected} resizable={false} toolbar={<CardTools id={id} colorable={false} />} />
@@ -207,6 +210,10 @@ export function ItemCard({ id, data, selected }: NodeProps<CardNode>) {
           <p className="text-[12.5px] text-sage">{t('itemGone', { file: String(data.card.file ?? '') })}</p>
         ) : (
           <>
+            {picture && (
+              // eslint-disable-next-line @next/next/no-img-element -- a local picture (blob: address), not a page asset
+              <img src={picture} alt={item.title} draggable={false} className="-mx-1 mb-1 max-h-[220px] w-[calc(100%+0.5rem)] rounded object-contain" />
+            )}
             <p className="flex items-center gap-1.5 text-[11.5px] text-sage">
               <KindIcon kind={item.kind} type={item.type} size={14} />
               <span className="truncate">{typeLabel(item)}</span>

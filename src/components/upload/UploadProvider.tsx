@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { md5File } from '@/lib/md5';
-import { attachedPdfName, attachStoredPdf, canAttachPdf, getData, pdfMismatch, saveItemDetails, StorageNotSetUpError, type Item, type PdfMismatch, type StorageLocation } from '@/data';
+import { attachedImageName, attachedPdfName, attachStoredImage, attachStoredPdf, canAttachImage, canAttachPdf, getData, pdfMismatch, saveItemDetails, StorageNotSetUpError, type Item, type PdfMismatch, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
 import { isProcessed, processPdf } from '@/lib/pdf/process';
@@ -351,6 +351,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           const dup = same ? await describe(same) : null;
           if (dup) {
             patch(key, { status: 'duplicate', duplicateOf: dup });
+            // Dropped onto a canvas or into a note: already in the library, so that item is shown there.
+            const existing = dup.inTrash ? undefined : lib.itemById(dup.itemId);
+            if (existing) incoming.onSaved?.(existing);
             continue;
           }
         }
@@ -745,7 +748,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const attachPdf = useCallback(
     async (item: Item, file: File | DrivePick) => {
       const incoming = file instanceof File ? fromDevice(file) : fromPick(file);
-      if (!isPdf(incoming)) {
+      const image = file instanceof File && canAttachImage(item) ? imageExtension(file) : null;
+      if (!isPdf(incoming) && !image) {
         toast(t('notPdf'));
         return;
       }
@@ -762,6 +766,28 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const key = `${Date.now()}-attach-${item.id}`;
+      if (image && file instanceof File) {
+        // A post's screenshot (or an Image source's picture): stored as it is, named after the item.
+        markAttaching(item.id, true);
+        setQueue((q) => [
+          ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
+          { key, name: file.name, progress: 0, status: 'uploading', itemId: item.id },
+        ]);
+        try {
+          const name = attachedImageName(item, image).name;
+          const drive = await getData().storeFile(file, name, { onProgress: (p) => patch(key, { progress: p }) });
+          const attached = await attachStoredImage(getData(), item, drive, image, await imageSize(file));
+          lib.upsertItem(attached);
+          patch(key, { progress: 1, item: attached, itemId: attached.id, name, status: 'done' });
+          toast(t('imageAttached', { title: attached.title }));
+        } catch (e) {
+          if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
+          else patch(key, { status: 'error', error: e instanceof Error ? e.message : String(e) });
+        } finally {
+          markAttaching(item.id, false);
+        }
+        return;
+      }
       markAttaching(item.id, true);
       setQueue((q) => [
         ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),

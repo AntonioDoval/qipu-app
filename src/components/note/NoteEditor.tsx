@@ -6,7 +6,7 @@
 // note's details (what it mentions and was made from right below the title), and a search inside it.
 // Two notes never share a title: a taken title is not saved, and leaving the title adds "(1)".
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -28,6 +28,7 @@ import { foldText, timeAgo } from '@/lib/format';
 import { citationFor, freeTitle, linkableTitle, noteTitles } from '@/lib/noteFrom';
 import { citedKeys, parseCitations, type CiteCluster, type CiteItem } from '@/lib/pandocCite';
 import { findMatches } from '@/lib/textSearch';
+import { imageFileName, imageMarkdown } from '@/lib/noteImages';
 import { CitationCard } from './CitationCard';
 import { citationPreview } from './editor/citationPreview';
 import { citationEdit, citeMatches, citeOpen, fullCitationEdit, quoteEdit } from './editor/cite';
@@ -206,6 +207,33 @@ export function NoteEditor({ id }: { id: string }) {
   // ── What the text shows: tag colors, links that exist or not ──
   const titles = useMemo(() => new Set(lib.items.filter((i) => !i.deletedAt).map((i) => foldText(i.title))), [lib.items]);
   const citeClusters = citations.clusters;
+  // Pictures of the images the note shows: read from the library's image files, once each.
+  const pictures = useRef(new Map<string, Promise<string | null>>());
+  useEffect(() => {
+    const held = pictures.current;
+    return () => {
+      for (const p of held.values()) void p.then((url) => url && URL.revokeObjectURL(url));
+    };
+  }, []);
+  const imageSrc = useCallback(
+    (destination: string): Promise<string | null> => {
+      const name = imageFileName(destination);
+      const item = name ? lib.items.find((i) => i.contentSource === 'drive_image' && i.drive?.fileName === name && !i.deletedAt) : undefined;
+      if (!item?.drive) return Promise.resolve(null);
+      const key = item.drive.fileId;
+      let found = pictures.current.get(key);
+      if (!found) {
+        found = getData()
+          .readFile(item.drive)
+          .then((blob) => URL.createObjectURL(blob))
+          .catch(() => null);
+        pictures.current.set(key, found);
+      }
+      return found;
+    },
+    [lib.items],
+  );
+
   const preview = useMemo(
     () => ({
       tagStyle: (path: string) => {
@@ -214,8 +242,9 @@ export function NoteEditor({ id }: { id: string }) {
       },
       linkExists: (title: string) => titles.has(foldText(title)),
       citation: citationPreview(lib.items, citeClusters),
+      image: (destination: string) => imageSrc(destination),
     }),
-    [tagColor, titles, lib.items, citeClusters],
+    [tagColor, titles, lib.items, citeClusters, imageSrc],
   );
 
   // ── Clicking a link, a passage, a tag ──
@@ -585,7 +614,14 @@ export function NoteEditor({ id }: { id: string }) {
               foldLabels={{ fold: t('fold'), unfold: t('unfold'), folded: t('folded') }}
               // A file dropped into the note goes to the library first (its details form); once
               // saved, its citation goes where it was dropped.
-              onFiles={(files, insert) => void uploads.upload(files, undefined, (item) => item.citekey && insert(`[@${item.citekey}]`))}
+              onFiles={(files, insert) =>
+                void uploads.upload(files, undefined, (item) => {
+                  // An image is shown in the note (a Markdown image, on its own line); anything else is cited.
+                  const picture = item.contentSource === 'drive_image' ? imageMarkdown(item) : null;
+                  if (picture) insert(`\n${picture}\n`);
+                  else if (item.citekey) insert(`[@${item.citekey}]`);
+                })
+              }
             />
           </div>
         </div>

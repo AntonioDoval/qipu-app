@@ -7,6 +7,7 @@ import { passagesOf } from '@/lib/searchWords';
 import { HIGHLIGHT_DEFAULTS } from '@/lib/tokens';
 import { parseNoteLinks, parseNoteTags, removeTrailingTag, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { citedKeys, renameCitekey } from '@/lib/pandocCite';
+import { noteImageFiles, renameNoteImage } from '@/lib/noteImages';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { citekeyBase, deriveFromCsl, nextCitekey } from './derive';
 import type { QipuData } from './repository';
@@ -153,6 +154,11 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     for (const key of citedKeys(note.body ?? '')) {
       const cited = live.find((i) => i.citekey === key);
       if (cited) targets.push(cited.id);
+    }
+    // An image shown in the note links to the Image source with that file.
+    for (const name of noteImageFiles(note.body ?? '')) {
+      const shown = live.find((i) => i.contentSource === 'drive_image' && i.drive?.fileName === name);
+      if (shown) targets.push(shown.id);
     }
     links = [
       ...links.filter((l) => !(l.fromItemId === note.id && l.origin === 'text')),
@@ -391,7 +397,19 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       if (!item) throw new DataError('Item not found.');
       if (expectedRevision !== undefined && item.revision !== expectedRevision) throw new ConflictError(id);
       const oldKey = item.citekey;
+      const oldImage = item.contentSource === 'drive_image' ? item.drive?.fileName : null;
       const saved = touch(item, patch as Partial<Item>);
+      // A renamed image: notes that show it point to its new file name.
+      const newImage = saved.drive?.fileName;
+      if (oldImage && newImage && oldImage !== newImage) {
+        for (const l of links.filter((x) => x.toItemId === id && x.origin === 'text')) {
+          const note = get(l.fromItemId);
+          if (note?.body) {
+            const body = renameNoteImage(note.body, oldImage, newImage);
+            if (body !== note.body) syncNote(touch(note, { body }));
+          }
+        }
+      }
       // A new citekey: notes that cite [@old] now cite [@new].
       if (oldKey && saved.citekey && oldKey !== saved.citekey) {
         for (const l of links.filter((x) => x.toItemId === id && x.origin === 'text')) {

@@ -522,7 +522,8 @@
     "leaveTitle": "{count, plural, one {Keep the PDF you just added?} other {Keep the # PDFs you just added?}}",
     "leaveText": "{count, plural, one {Its details are not saved yet. You can keep it in your library and complete them later (⋯ → Edit details), or remove it: its copy in your Qipu folder goes to your Drive’s trash.} other {Their details are not saved yet. You can keep them in your library and complete them later (⋯ → Edit details), or remove them: their copies in your Qipu folder go to your Drive’s trash.}}",
     "leaveKeep": "Keep, complete later",
-    "leaveRemove": "{count, plural, one {Remove it} other {Remove them}}"
+    "leaveRemove": "{count, plural, one {Remove it} other {Remove them}}",
+    "imageAttached": "Image attached to “{title}”."
   },
   "form": {
     "kind": "What is it",
@@ -1560,6 +1561,8 @@
     "mismatchIsbn": "ISBN in the PDF: {pdf} · in the reference: {reference}",
     "confirmHint": "Attaching it does not change the reference’s details.",
     "openOther": "Open that item",
-    "attachAnyway": "Attach anyway"
+    "attachAnyway": "Attach anyway",
+    "dropTitleImage": "Drop the PDF or the screenshot here, or click to choose it",
+    "notPdfOrImage": "That is not a PDF or an image (JPG, PNG, WebP)."
   }
 }

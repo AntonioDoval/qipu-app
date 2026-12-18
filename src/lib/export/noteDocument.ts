@@ -18,6 +18,8 @@ export type DocInline =
   | { t: 'code'; v: string }
   | { t: 'em' | 'strong' | 'del'; c: DocInline[] }
   | { t: 'link'; href: string; c: DocInline[] }
+  /** A picture: its destination as written in the note ("../Feria_2026.jpg") and description. */
+  | { t: 'image'; src: string; alt: string }
   /** A footnote, at this place in the text. */
   | { t: 'note'; c: DocInline[] };
 
@@ -201,6 +203,8 @@ export function noteDocument(
         case 'strong':
         case 'del':
           return [{ t: x.t, c: inlines(x.c) }];
+        case 'img':
+          return [{ t: 'image', src: x.src, alt: x.alt }];
         case 'link':
           // Links inside Qipu (old "qipu:" links to highlights) keep only their words.
           return /^https?:|^mailto:/i.test(x.href) ? [{ t: 'link', href: x.href, c: inlines(x.c) }] : inlines(x.c);

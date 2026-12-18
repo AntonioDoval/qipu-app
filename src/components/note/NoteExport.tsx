@@ -16,6 +16,9 @@ import { useToast } from '@/components/ui/Toaster';
 import { Loader2, Upload } from '@/components/ui/icons';
 import { getData, StorageNotSetUpError, type Item } from '@/data';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
+import type { DocPicture } from '@/lib/export/noteDocx';
+import { imageForDocument } from '@/lib/images';
+import { imageFileName, noteImageFiles } from '@/lib/noteImages';
 
 type Target = 'md' | 'word' | 'docs';
 const TARGETS: Target[] = ['md', 'word', 'docs'];
@@ -44,7 +47,23 @@ export function NoteExport({ note, className, align = 'left' }: { note: Item; cl
     const { cites, bibliography } = await citations.document(cited, prepared.clusters);
     const name = note.title.trim() || t('untitled');
     const doc = noteDocument(name, prepared, cites, bibliography, { references: t('exportReferences') });
-    const blob = await noteDocx(doc);
+    // The images the note shows (![…](../File.jpg)), read from the library's image files.
+    const pictures = new Map<string, DocPicture>();
+    await Promise.all(
+      noteImageFiles(note.body ?? '').map(async (fileName) => {
+        const image = lib.items.find((i) => i.contentSource === 'drive_image' && i.drive?.fileName === fileName && !i.deletedAt);
+        if (!image?.drive) return;
+        const pic = await getData()
+          .readFile(image.drive)
+          .then((blob) => imageForDocument(blob, fileName))
+          .catch(() => null);
+        if (pic) pictures.set(fileName, pic);
+      }),
+    );
+    const blob = await noteDocx(doc, (src) => {
+      const fileName = imageFileName(src);
+      return fileName ? pictures.get(fileName) : undefined;
+    });
     return { name, file: new Blob([blob], { type: DOCX_MIME }), fileName: docxFileName(name, t('untitled')) };
   };
 

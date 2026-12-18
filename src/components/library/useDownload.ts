@@ -12,7 +12,7 @@ import { useToast } from '@/components/ui/Toaster';
 import { DEFAULT_PALETTE } from '@/components/reader/usePalette';
 import { exportAnnotations, noteAsComment } from '@/components/reader/annotationExport';
 import { storedFileName } from '@/lib/fileName';
-import { storedExtension } from '@/lib/images';
+import { imageAsPdf, storedExtension } from '@/lib/images';
 import { noteDraft, pastedTextDraft } from '@/lib/markdownCopies';
 import { zip } from '@/lib/zip';
 import { useLibrary } from './LibraryProvider';
@@ -24,7 +24,7 @@ import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 const AT_ONCE = 4;
 
 const isPdf = (i: Item) => i.contentSource === 'drive_pdf' && !!i.drive?.fileId;
-/** An image is downloaded as it is (its annotated copy comes later, spec §11). */
+/** An image is downloaded as it is; "with annotations", as a PDF of the image with its marks (spec §11). */
 const isImage = (i: Item) => i.contentSource === 'drive_image' && !!i.drive?.fileId;
 const isText = (i: Item) => i.kind !== 'note' && i.contentSource === 'pasted';
 
@@ -59,7 +59,7 @@ export function useDownload() {
   const [busy, setBusy] = useState(false);
 
   /** PDFs among these that would change "with annotations" (they have annotations or a comment). */
-  const annotatable = (items: Item[]) => items.filter((i) => isPdf(i) && ((lib.facts.annotationCount.get(i.id) ?? 0) > 0 || !!itemComment(i)));
+  const annotatable = (items: Item[]) => items.filter((i) => (isPdf(i) || isImage(i)) && ((lib.facts.annotationCount.get(i.id) ?? 0) > 0 || !!itemComment(i)));
 
   const projectsOf = (id: string) => {
     const names = new Map(lib.projects.map((p) => [p.id, p.name]));
@@ -113,15 +113,18 @@ export function useDownload() {
           return { name: d.name, data: encoder.encode(d.content) };
         }
         const name = item.drive!.fileName || storedFileName(item, storedExtension(item)).name;
-        const original = new Uint8Array(await (await getData().readFile(item.drive!)).arrayBuffer());
+        const stored = await getData().readFile(item.drive!);
+        const original = new Uint8Array(await stored.arrayBuffer());
         if (!extra || !annotateIds.has(item.id)) return { name, data: original };
+        // An image's marks go on a PDF of the image (its own size, as in the reader).
+        const page = isImage(item) ? await imageAsPdf(stored, name) : original;
         const { annotatedPdf } = await import('@/lib/pdf/annotatedExport');
         const list = exportAnnotations(
           lib.annotations.filter((a) => a.itemId === item.id),
           extra,
         );
-        const bytes = await annotatedPdf(original, list, { author: extra.author, documentComment: itemComment(item) });
-        return { name: `${name.replace(/\.pdf$/i, '')}${tReader('annotatedSuffix')}.pdf`, data: bytes };
+        const bytes = await annotatedPdf(page, list, { author: extra.author, documentComment: itemComment(item) });
+        return { name: `${name.replace(/\.(pdf|jpe?g|png|webp)$/i, '')}${tReader('annotatedSuffix')}.pdf`, data: bytes };
       };
 
       const files: ({ name: string; data: Uint8Array } | null)[] = new Array(chosen.length).fill(null);

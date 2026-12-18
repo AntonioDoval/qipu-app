@@ -10,6 +10,7 @@ import {
   ExternalHyperlink,
   FootnoteReferenceRun,
   HeadingLevel,
+  ImageRun,
   LevelFormat,
   Packer,
   Paragraph,
@@ -40,7 +41,19 @@ export function docxFileName(title: string, untitled: string): string {
   return `${clean || untitled}.docx`;
 }
 
-export async function noteDocx(doc: NoteDocument): Promise<Blob> {
+/** A picture ready for the document: its bytes (JPG or PNG) and size in pixels. */
+export interface DocPicture {
+  type: 'jpg' | 'png';
+  data: Uint8Array;
+  width: number;
+  height: number;
+}
+
+/** Pictures are at most the text's width (6 inches at 96 pixels an inch) and 8 inches tall. */
+const MAX_PICTURE = { width: 576, height: 768 };
+
+/** `pictures` gives each image's picture by its destination; one without a picture keeps its description. */
+export async function noteDocx(doc: NoteDocument, pictures: (src: string) => DocPicture | undefined = () => undefined): Promise<Blob> {
   const footnotes: Record<number, { children: Paragraph[] }> = {};
   let nextNote = 1;
   const numbering: INumberingOptions['config'][number][] = [];
@@ -60,6 +73,19 @@ export async function noteDocx(doc: NoteDocument): Promise<Blob> {
           return runs(x.c, { ...marks, bold: true });
         case 'del':
           return runs(x.c, { ...marks, strike: true });
+        case 'image': {
+          const pic = pictures(x.src);
+          if (!pic) return x.alt ? [new TextRun({ text: x.alt, ...marks })] : [];
+          const scale = Math.min(1, MAX_PICTURE.width / pic.width, MAX_PICTURE.height / pic.height);
+          return [
+            new ImageRun({
+              type: pic.type,
+              data: pic.data,
+              transformation: { width: Math.round(pic.width * scale), height: Math.round(pic.height * scale) },
+              altText: { name: x.alt || 'image', title: x.alt, description: x.alt },
+            }),
+          ];
+        }
         case 'link':
           return [new ExternalHyperlink({ link: x.href, children: runs(x.c, marks).filter((r): r is TextRun => r instanceof TextRun) })];
         case 'note': {

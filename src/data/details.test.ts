@@ -67,6 +67,26 @@ describe('saveItemDetails', () => {
   });
 });
 
+describe('images', () => {
+  it('renames an image keeping its extension, and notes that show it follow', async () => {
+    const data = createMemoryData({ sample: false });
+    await data.createStorageFolder('Qipu', null);
+    const drive = await data.storeFile(new Blob(['png'], { type: 'image/png' }), 'IMG_0001.png');
+    const image = await data.createItem({ kind: 'source', type: 'image', title: 'IMG 0001', contentSource: 'drive_image', drive });
+    const note = await data.createItem({ kind: 'note', type: 'note', title: 'Feria', body: 'Mirá: ![foto](../IMG_0001.png)' });
+    await data.saveNote(note.id, { title: 'Feria', body: 'Mirá: ![foto](../IMG_0001.png)' }, note.revision);
+    const { item: saved } = await saveItemDetails(data, image, {
+      kind: 'source',
+      type: 'image',
+      title: 'Feria de Huancayo',
+      csl: { issued: { 'date-parts': [[2026]] } },
+      metadata: {},
+    });
+    expect(saved.drive?.fileName).toBe('Feria de Huancayo_2026.png');
+    expect((await data.getItem(note.id))?.body).toBe('Mirá: ![foto](../Feria%20de%20Huancayo_2026.png)');
+  });
+});
+
 describe('deleteTag (sample library)', () => {
   it('removes the tag and sub-tags from items; notes keep the word', async () => {
     const data = createMemoryData({ sample: false });

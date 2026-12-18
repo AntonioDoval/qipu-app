@@ -522,7 +522,8 @@
     "leaveTitle": "{count, plural, one {¿Conservar el PDF que acabás de agregar?} other {¿Conservar los # PDF que acabás de agregar?}}",
     "leaveText": "{count, plural, one {Sus datos todavía no están guardados. Podés dejarlo en tu biblioteca y completarlos después (⋯ → Editar datos), o quitarlo: su copia en tu carpeta de Qipu va a la papelera de tu Drive.} other {Sus datos todavía no están guardados. Podés dejarlos en tu biblioteca y completarlos después (⋯ → Editar datos), o quitarlos: sus copias en tu carpeta de Qipu van a la papelera de tu Drive.}}",
     "leaveKeep": "Conservar, completar después",
-    "leaveRemove": "{count, plural, one {Quitarlo} other {Quitarlos}}"
+    "leaveRemove": "{count, plural, one {Quitarlo} other {Quitarlos}}",
+    "imageAttached": "Imagen adjuntada a «{title}»."
   },
   "form": {
     "kind": "Qué es",
@@ -1560,6 +1561,8 @@
     "mismatchIsbn": "ISBN en el PDF: {pdf} · en la referencia: {reference}",
     "confirmHint": "Adjuntarlo no cambia los datos de la referencia.",
     "openOther": "Abrir ese ítem",
-    "attachAnyway": "Adjuntar igual"
+    "attachAnyway": "Adjuntar igual",
+    "dropTitleImage": "Arrastrá el PDF o la captura de pantalla acá, o hacé clic para elegirlo",
+    "notPdfOrImage": "Eso no es un PDF ni una imagen (JPG, PNG, WebP)."
   }
 }

@@ -50,6 +50,18 @@ export async function imageAsPdf(image: Blob, name: string): Promise<Uint8Array>
   return doc.save();
 }
 
+/**
+ * An image as a picture for a Word document: JPG and PNG as they are, WebP drawn as PNG (Word
+ * can't hold WebP), with its size in pixels.
+ */
+export async function imageForDocument(image: Blob, name: string): Promise<{ type: 'jpg' | 'png'; data: Uint8Array; width: number; height: number } | null> {
+  const size = await imageSize(image);
+  if (!size) return null;
+  const ext = imageExtension({ name, type: image.type });
+  if (ext === 'jpg' || ext === 'png') return { type: ext, data: new Uint8Array(await image.arrayBuffer()), ...size };
+  return { type: 'png', data: await asPng(image), ...size };
+}
+
 /** An image (any type the browser can show) as PNG bytes, drawn on a canvas. */
 async function asPng(image: Blob): Promise<Uint8Array> {
   const bitmap = await createImageBitmap(image);
