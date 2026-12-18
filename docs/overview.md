@@ -58,6 +58,7 @@ Everything in Qipu is an **item**, of one of three **kinds**:
 - **Citekey:** a stable short key for each Bibliography item and Source, `surnameyear` in lowercase without accents (`malinowski1922`, an interview with "Doña R." `donar2026`), with a letter when taken (`malinowski1922b`). Recalculated when the author or year changes; notes that cite the old key are rewritten.
 - **Comment:** each source and bibliography item has one general comment (plain text), stored as CSL's `annote` field, so it travels in CSL-JSON and BibTeX and is written into annotated PDFs.
 - **Planned (decided 2026-12-18):** a **Dataset** type of Source (a CSV or spreadsheet, shown as a table) and a **Figure** type of Note (a chart, table or word cloud made from sources or datasets, kept as an SVG image plus a JSON file). See §5, *Datasets, text analysis and figures*.
+- **Planned (decided 2026-12-18): the Note kind becomes "Productions"** (Spanish *Producciones*, Portuguese *Produções*): everything you make yourself (text notes, matrices, canvases and, later, figures), next to Bibliography (what you read) and Sources (where your material comes from). Only the name people see changes: the type **Note** keeps its name, and the stored kind stays `note`, so no data changes. Not renamed in the app or the guide yet; when to do it is still to decide.
 
 ### 3.2 Tags (your layer) — **Built**
 - Hierarchical paths: `andes/ayni`. Parents exist implicitly.
@@ -380,6 +381,7 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 - **Keyword:** a term from the document itself (a quiet layer, not a tag).
 - **Passage:** an annotation or a piece of text that matches a search.
 - **Matrix:** a note shown as a table: sources in rows, searches in columns.
+- **Productions** (planned name, 2026-12-18): the kind of everything you make (today called Notes): text notes, matrices, canvases, figures.
 - **Dataset** (planned): a source that is a table of data (a CSV or spreadsheet).
 - **Figure** (planned): a note that is an analysis result (chart, table, word cloud), kept as an SVG image plus a JSON recipe.
 - **Data layer:** the `QipuData` contract, the only door between the screens and storage.

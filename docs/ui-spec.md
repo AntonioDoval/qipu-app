@@ -20,6 +20,7 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 | **Sources** | Fuentes | interview, document, archival record, webpage, image… **plus user-defined types** |
 | **Notes** | Notas | note |
 
+- **Planned name for the Notes kind: Productions** (decided 2026-12-18; ES *Producciones*, PT *Produções*). It holds everything the person makes: text note, matrix, canvas and, later, figure. Only the shown name changes (the **Note** type keeps its name; the stored kind stays `note`). Not applied yet in the interface, messages or guide; when is to decide.
 - There is **no "fieldnote" type**. Existing field notes are uploaded or pasted as a Source. Notes written inside Qipu are Notes.
 - Each kind has a **general icon**, and **each type its own icon** (decided 2026-12-16), with the type in small grey text next to it. The list is in §10 *Icons and colors*.
 
