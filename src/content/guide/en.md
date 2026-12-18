@@ -120,6 +120,17 @@ A canvas is a board for thinking with space: **cards** of text joined by **arrow
 - Accents and capitals don't matter. Use `"exact phrase"`, `deud*` for any ending, `;` between alternatives, and `-word` to leave a word out.
 - The **filters** narrow where to look (kinds, projects, tags, years) and what to show (only highlights, of some colors or tags).
 
+## Jump to anything
+
+Press **⌘O** (Ctrl+O on Windows and Linux) on any screen, even while writing a note, to open **Jump to**:
+
+- With nothing typed, it lists the **items you opened last**, so going back to a text is two keys.
+- Type part of a **title, author or citekey** (accents and capitals don't matter) to find any item; matching **projects** and **tags** show the library filtered by them.
+- It also runs a few **actions**: new note, matrix or canvas, add a source or bibliography, import a library, Settings and Trash.
+- **↑ ↓** to move, **Enter** to open, **⌘Enter** (Ctrl+Enter) to open in a new browser tab, **Escape** to close and return to what you were doing.
+
+Inside a note, **⌘K** still makes a link. In the online version ⌘O replaces the browser's "Open file" while Qipu is in front; the desktop version works the same way.
+
 ## Where your files live
 
 Online, in your Google Drive folder (desktop: in a folder on your computer):
@@ -148,6 +159,7 @@ Click your picture and name at the bottom of the left panel. Settings has: **Acc
 
 - **1–5:** highlight the selected text with that color.
 - **⌘Z** (Ctrl+Z): undo in the reader.
+- **⌘O** (Ctrl+O): jump to any item, project, tag or action.
 - **⌃⌘S** (Ctrl+Alt+S): show or hide the left panel.
 - **⌃⌘I** (Ctrl+Alt+I): show or hide the right panel.
 - **Enter** in the search box: search everything.

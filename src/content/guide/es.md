@@ -120,6 +120,17 @@ Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unid
 - No importan los acentos ni las mayúsculas. Usá `"frase exacta"`, `deud*` para cualquier terminación, `;` entre alternativas y `-palabra` para dejar una palabra afuera.
 - **Los filtros** limitan dónde buscar (clases, proyectos, etiquetas, años) y qué mostrar (solo resaltados, de ciertos colores o etiquetas).
 
+## Ir a cualquier cosa
+
+Apretá **⌘O** (Ctrl+O en Windows y Linux) en cualquier pantalla, incluso mientras escribís una nota, para abrir **Ir a**:
+
+- Sin escribir nada, muestra los **últimos ítems que abriste**, así volver a un texto son dos teclas.
+- Escribí parte de un **título, autor o citekey** (no importan tildes ni mayúsculas) para encontrar cualquier ítem; los **proyectos** y **etiquetas** que coinciden muestran la biblioteca filtrada por ellos.
+- También hace algunas **acciones**: nueva nota, matriz o pizarra, agregar una fuente o bibliografía, importar una biblioteca, Configuración y Papelera.
+- **↑ ↓** para moverte, **Enter** para abrir, **⌘Enter** (Ctrl+Enter) para abrir en una pestaña nueva del navegador, **Escape** para cerrar y volver a lo que estabas haciendo.
+
+Dentro de una nota, **⌘K** sigue creando un enlace. En la versión online, ⌘O reemplaza el "Abrir archivo" del navegador mientras Qipu está adelante; la versión de escritorio funciona igual.
+
 ## Dónde están tus archivos
 
 Online, en tu carpeta de Google Drive (en el escritorio: en una carpeta de tu computadora):
@@ -148,6 +159,7 @@ Hacé clic en tu foto y tu nombre, abajo en el panel izquierdo. La configuració
 
 - **1–5:** resaltar el texto seleccionado con ese color.
 - **⌘Z** (Ctrl+Z): deshacer en el lector.
+- **⌘O** (Ctrl+O): ir a cualquier ítem, proyecto, etiqueta o acción.
 - **⌃⌘S** (Ctrl+Alt+S): mostrar u ocultar el panel izquierdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar u ocultar el panel derecho.
 - **Enter** en el buscador: buscar en todo.

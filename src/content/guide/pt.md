@@ -120,6 +120,17 @@ Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados p
 - Acentos e maiúsculas não importam. Use `"frase exata"`, `dívid*` para qualquer terminação, `;` entre alternativas e `-palavra` para deixar uma palavra de fora.
 - Os **filtros** limitam onde procurar (tipos, projetos, tags, anos) e o que mostrar (só destaques, de certas cores ou tags).
 
+## Ir para qualquer coisa
+
+Aperte **⌘O** (Ctrl+O no Windows e no Linux) em qualquer tela, mesmo enquanto você escreve uma nota, para abrir **Ir para**:
+
+- Sem digitar nada, mostra os **últimos itens que você abriu**, então voltar a um texto leva duas teclas.
+- Digite parte de um **título, autor ou citekey** (acentos e maiúsculas não importam) para encontrar qualquer item; os **projetos** e **tags** que coincidem mostram a biblioteca filtrada por eles.
+- Também faz algumas **ações**: nova nota, matriz ou quadro, adicionar uma fonte ou bibliografia, importar uma biblioteca, Configurações e Lixeira.
+- **↑ ↓** para se mover, **Enter** para abrir, **⌘Enter** (Ctrl+Enter) para abrir em uma nova aba do navegador, **Escape** para fechar e voltar ao que você estava fazendo.
+
+Dentro de uma nota, **⌘K** continua criando um link. Na versão online, ⌘O substitui o "Abrir arquivo" do navegador enquanto o Qipu está na frente; a versão para desktop funciona do mesmo jeito.
+
 ## Onde ficam seus arquivos
 
 Online, na sua pasta do Google Drive (no computador: em uma pasta do seu computador):
@@ -148,6 +159,7 @@ Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações
 
 - **1–5:** destacar o texto selecionado com essa cor.
 - **⌘Z** (Ctrl+Z): desfazer no leitor.
+- **⌘O** (Ctrl+O): ir para qualquer item, projeto, tag ou ação.
 - **⌃⌘S** (Ctrl+Alt+S): mostrar ou ocultar o painel esquerdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar ou ocultar o painel direito.
 - **Enter** na caixa de busca: buscar em tudo.

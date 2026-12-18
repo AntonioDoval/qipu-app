@@ -9,6 +9,7 @@ import { TopBar } from './TopBar';
 import { LEFT_PANEL, ResizeHandle, usePanelWidth } from './ResizeHandle';
 import { useTranslations } from 'next-intl';
 import { useNewNoteShortcut } from '@/components/note/useNewNote';
+import { JumpBox } from './JumpBox';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, narrow, toggleSidebar } = useShell();
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <main className="min-h-0 min-w-0 flex-1">{children}</main>
       </div>
+      <JumpBox />
     </div>
   );
 }

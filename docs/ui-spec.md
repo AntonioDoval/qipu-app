@@ -32,7 +32,7 @@ Scope for now: text items only (PDFs and pasted text). Images, video and audio c
 - **Selection bar** (decided 2026-12-17): always shown above the list, greyed out and saying "Nothing selected" while no box is ticked (the select-all box is in the list's header). Short, on one line, no wrapping: the count ("4 selected"), then icon-only buttons named on hover — **Tag**, **Add to project**, **Export** and **Delete** (red bin; moves to the trash after asking twice, with Undo) — then **Process N PDFs** (labelled, only when some PDFs are unread) and ✕ to clear the selection. **Export** opens a small panel: **Copy references** (in the citation style), **Download files** (as they are; plus **with annotations** when a PDF among them has any), **Export BibTeX** and **Export RIS**. In the trash the bar offers **Restore**.
 - **Reopening a text returns to the page you were on.** (Built 2026-12-17.) The PDF reader remembers the page; the text reader (pasted texts, Google Docs) how far down it was scrolled, as a share of the page so it holds at another zoom. Kept per item in this browser's storage (the last 300 texts; a convenience of the device, not research data, so not synced). A link that points somewhere — a highlight (`?a=`), a searched word (`?q=`), a citation's page (`?p=`) — wins over the remembered place.
 - **The right panel's tabs** (decided 2026-12-17): wherever an item has tabs, **Info is the first, on the left**, and opening an item **always shows Info** (reader: Info · Annotations · Search; text note: Info · Search; matrix: Info · Filters; canvas: Info · Search). Only a link into the item shows another tab: a highlight (`?a=`) opens Annotations, a searched word (`?q=`) opens Search. A new matrix no longer opens the panel on its own.
-- Every item has its own URL (`/item/[uuid]`), so Cmd/Ctrl+click opens anything in a new browser tab. Together with the sidebar and Cmd+K, this replaces tabs for switching between texts.
+- Every item has its own URL (`/item/[uuid]`), so Cmd/Ctrl+click opens anything in a new browser tab. Together with the sidebar and **Jump to** (⌘O), this replaces tabs for switching between texts.
 
 ---
 
@@ -54,7 +54,16 @@ From left to right:
 4. Far right: **right panel toggle** (⌃⌘I; Ctrl+Alt+I on Windows). Fixed position whether the panel is open or closed.
 
 - Panel shortcuts use letters (matched by physical key) so they work on any keyboard layout; ⌘\ and ⌘. were dropped because they are hard to type on a Latin American layout (decided 2026-11-27).
-- There are no tabs, and no Finder or Shortcuts buttons. **Cmd+K** is a keyboard shortcut only. The shortcut list lives in Settings.
+- There are no tabs, and no Finder or Shortcuts buttons. **Jump to** (⌘O; Ctrl+O on Windows and Linux) is a keyboard shortcut only. The shortcut list lives in Settings.
+
+### Jump to (⌘O / Ctrl+O) — built 2026-12-18
+- **The shortcut** (decided 2026-12-18): ⌘O, like Obsidian's quick switcher, instead of the ⌘K planned before, because ⌘K is *link* in the note editor and must keep working there. Matched by physical key, so it works on any keyboard layout; it replaces the browser's *Open file*. Pressing it again closes the box. It works on every signed-in screen: library, reader, note editor, matrices and canvases.
+- **A centred dialog** (the shared one, with ×) titled *Jump to*, with a search box and a list.
+- **Empty box:** *Recently opened*, the last 8 items opened (newest first; this browser remembers the last 30, like the reading place: a convenience of the device, not synced), then *Actions*.
+- **Typing** finds **items** with the library's quick filter (title, authors, citekey, keywords; accents and capitals ignored, every word must appear). Titles that start with the words come first, then titles that contain them, then the rest; within each, recently opened first, then most recently changed. Then matching **projects** and **tags** (up to 5 each; choosing one shows the library filtered by it), then matching **actions**.
+- **Each item row:** the type's icon in its kind's colour, the title, and in grey the type and *author, year* (notes: the type only).
+- **Actions:** New text note · New matrix · New canvas · Add a source · Add bibliography · Import a library · Settings · Trash. Projects, tags and actions can each be switched off in one place in the code (`JUMP_SHOWS` in `src/lib/jump.ts`), to keep the box to items only.
+- **Keys:** ↑/↓ move, **Enter** opens, **⌘/Ctrl+Enter** (or ⌘/Ctrl+click) opens an item in a new browser tab, **Escape** closes and puts the cursor back where it was (e.g. in the note being written). A line at the bottom recalls them.
 
 ---
 
@@ -165,7 +174,7 @@ Trash
 | Paste text (Source window) | Source |
 | Google Docs (from the Drive picker, as PDFs) | Bibliography or Source |
 
-New notes come from **+ New note** or Cmd+K.
+New notes come from **+ New note**, ⌘⌥N or **Jump to** (⌘O → *New text note*).
 
 ### Upload dialog
 - **Multiple files:** file list on the left, form for the selected file on the right. **Every file is set up individually.** Each shows complete / missing info and can be saved on its own. Optional "Copy settings from previous file" (it pre-fills only; nothing applies to all files at once).
@@ -381,7 +390,7 @@ Later: freezing matrices, highlighting older Docs sources (pasted texts became P
 - Notes are listed in the Library (switch **Notes**, or **All**); **+ New note** creates one.
 - **One read & write mode** (live preview, like current Obsidian; decided 2026-12-06): Markdown symbols hide except on the line being edited; headings, quotes, lists, links and tags look finished. A bulleted or numbered item that wraps onto more lines hangs under its own text, not the marker (2026-12-17): the line gets a hanging indent as wide as what comes before the text (nested indentation, marker, space, a task's `[ ]`), measured in the editor's font; display only, the Markdown doesn't change. Not yet for lists inside a quote.
 - **Formatting bar** in the same place and shape as the reader's annotation bar: H1 · H2 · H3 · bold · italic · bullet list · numbered list · quote · #tag · [[link]] · @ cite.
-- **Shortcuts** (⌘ on Mac, Ctrl elsewhere): headings ⌘⌥1/2/3 · bold ⌘B · italic ⌘I · bullet list ⌘⇧8 · numbered list ⌘⇧7 · quote ⌘⇧. · link ⌘K · tag ⌘⇧E (⌘⇧T is taken by the browser) · new note anywhere ⌘⌥N.
+- **Shortcuts** (⌘ on Mac, Ctrl elsewhere): headings ⌘⌥1/2/3 · bold ⌘B · italic ⌘I · bullet list ⌘⇧8 · numbered list ⌘⇧7 · quote ⌘⇧. · link ⌘K · tag ⌘⇧E (⌘⇧T is taken by the browser) · new note anywhere ⌘⌥N. (⌘K stays *link*; Jump to is ⌘O, see §2.)
 - **Lists and quotes continue on Enter.** Enter on an **empty list item** leaves the list (on a sub-item, goes back to the outer list), also on the second item, and leaves a **blank line** after the list, so what is typed next is a new paragraph (decided 2026-12-16). Without it, Markdown reads the next line as part of the last item (`- dos\nUn párrafo.` is one item), and so do Pandoc, Obsidian and the Word / Google Docs export.
 - **Tags exist only in the text** as `#tag` (nested: `#andes/ayni`), shown as colored badges; clicking one filters the Library.
 - Typing `#` or `[[` (or the shortcuts) opens a **picker** to search and choose tags or **notes** (`[[ ]]` links notes only, since 2026-12-15; references and sources are cited with `@`), or create a new one. Typing `@` (or the bar's @ button) opens the citation picker (below). Clicking a link to a missing note creates it.

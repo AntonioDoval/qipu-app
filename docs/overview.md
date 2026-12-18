@@ -133,7 +133,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Settings** (a window since 2026-12-16; menu on the left, section on the right; always opens on Account): **Account** (picture, name, email, sign out; *Download the desktop version*, available soon) · **Language** · **Theme** (Light · Dark · System, with a small preview of the app) · **Sync** (Google Drive, backups, and *Testing → Clear all data*, only for this testing stage) · **Citations** · **Keyboard shortcuts** · **Help and suggestions** (built 2026-12-17: *Open the user guide*, and a form to send a comment or suggestion with an optional name and email, which the developer reads at `/admin`).
 - **Dialogs** (2026-12-17): every dialog has a **×** in its top-right corner, besides Escape and a click outside.
 - **Dark theme** (built 2026-12-16): Settings → Theme, **Light · Dark · System** (the default; follows the computer and changes live when it switches). Remembered on each device (in the browser), set before the page appears so it never flashes the wrong theme. PDF pages and pasted-text pages stay white, like paper; everything around them goes dark.
-- **Planned (first in the roadmap, §5):** Cmd+K to jump to any item.
+- **Jump to** (built 2026-12-18): **⌘O** (Ctrl+O) on any screen opens a box to open any item by typing part of its title, authors or citekey (the library's quick filter), with the last 8 opened items when nothing is typed, plus matching projects, tags and a few actions (new note, matrix or canvas, add a source or bibliography, import, Settings, Trash). ↑/↓, Enter, ⌘/Ctrl+Enter for a new browser tab, Escape. ⌘O rather than the planned ⌘K, which stays *link* in notes (decided 2026-12-18; spec §2).
 
 ### 4.2 Library — **Built**
 - **One list of everything** (bibliography, sources, notes). Columns you choose: kind and type, title, authors, year, created, modified, tags, "has" (annotations, notes, PDF read or not). Smart dates ("14:32", "Yesterday", "12 Mar"). Click a header to sort. Row density adjustable. Every badge is clickable (tag or project → filter; item → open).
@@ -211,13 +211,12 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 ## 5. Roadmap
 
-**Recently done:** **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
+**Recently done:** **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
 
 **Future updates, in order** (decided 2026-12-17):
 
 *First:*
-1. **Cmd+K** to jump to any item (§4.2).
-2. **Add a reference by DOI, ISBN, URL or by hand:** **+ Add → Bibliography** opens a dialog with these ways in, next to choosing PDFs; the details are looked up (CrossRef, OpenLibrary, the page's citation tags) and shown in the usual details form to check before saving (§4.3).
+1. **Add a reference by DOI, ISBN, URL or by hand:** **+ Add → Bibliography** opens a dialog with these ways in, next to choosing PDFs; the details are looked up (CrossRef, OpenLibrary, the page's citation tags) and shown in the usual details form to check before saving (§4.3).
 
 *Later:*
 - **Graph view:** items and notes as a network of links, tags, projects and "made from".

@@ -24,6 +24,31 @@
     "resize": "Arraste para mudar a largura · clique duplo: tamanho original",
     "working": "Atualizando…"
   },
+  "jump": {
+    "title": "Ir para",
+    "placeholder": "Digite um título, autor ou citekey…",
+    "recent": "Abertos recentemente",
+    "items": "Itens",
+    "projects": "Projetos",
+    "tags": "Tags",
+    "actionsHeading": "Ações",
+    "nothing": "Nada encontrado.",
+    "noRecent": "Os itens que você abrir aparecem aqui.",
+    "hintMove": "↑ ↓ mover",
+    "hintOpen": "Enter abrir",
+    "hintNewTab": "{keys} nova aba",
+    "hintClose": "Esc fechar",
+    "actions": {
+      "newNote": "Nova nota de texto",
+      "newMatrix": "Nova matriz",
+      "newCanvas": "Novo quadro",
+      "addSource": "Adicionar uma fonte",
+      "addBibliography": "Adicionar bibliografia",
+      "importLibrary": "Importar uma biblioteca",
+      "settings": "Configurações",
+      "trash": "Lixeira"
+    }
+  },
   "sidebar": {
     "library": "Biblioteca",
     "projects": "Projetos",
@@ -45,6 +70,7 @@
       "system": "Sistema"
     },
     "signOut": "Sair",
+    "shortcutJump": "Ir para um item, projeto, tag ou ação",
     "shortcutSidebar": "Barra lateral",
     "shortcutPanel": "Painel direito",
     "languageChanged": "Agora em português",

@@ -24,6 +24,31 @@
     "resize": "Drag to change the width · double-click: original size",
     "working": "Updating…"
   },
+  "jump": {
+    "title": "Jump to",
+    "placeholder": "Type a title, author or citekey…",
+    "recent": "Recently opened",
+    "items": "Items",
+    "projects": "Projects",
+    "tags": "Tags",
+    "actionsHeading": "Actions",
+    "nothing": "Nothing found.",
+    "noRecent": "The items you open will show here.",
+    "hintMove": "↑ ↓ move",
+    "hintOpen": "Enter open",
+    "hintNewTab": "{keys} new tab",
+    "hintClose": "Esc close",
+    "actions": {
+      "newNote": "New text note",
+      "newMatrix": "New matrix",
+      "newCanvas": "New canvas",
+      "addSource": "Add a source",
+      "addBibliography": "Add bibliography",
+      "importLibrary": "Import a library",
+      "settings": "Settings",
+      "trash": "Trash"
+    }
+  },
   "sidebar": {
     "library": "Library",
     "projects": "Projects",
@@ -45,6 +70,7 @@
       "system": "System"
     },
     "signOut": "Sign out",
+    "shortcutJump": "Jump to an item, project, tag or action",
     "shortcutSidebar": "Sidebar",
     "shortcutPanel": "Right panel",
     "languageChanged": "Now in English",
