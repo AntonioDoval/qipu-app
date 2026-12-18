@@ -556,7 +556,7 @@ Quotes (highlighted text) are a key raw material. Later: search every quote to i
 A node-network view of the library, like Obsidian's graph: items and notes as nodes (tags and projects optionally), joined by `[[links]]`, shared tags, projects and "made from this annotation". The same filters as the Library, plus visibility options (show tags, orphans, depth around one item; color by kind or project; size by number of annotations).
 
 ### Datasets, text analysis and figures (decided 2026-12-18)
-The general picture and the phases are in `docs/overview.md` §5. Not built; in the roadmap it comes under *Even later* (decided 2026-12-18).
+The general picture and the phases are in `docs/overview.md` §5. Not built; in the roadmap it comes under *Later*, as its last item (decided 2026-12-18).
 - **Dataset** is a new built-in **type of Source**. Added from **+ Add → Source** like any source (drop or choose a **CSV** or a **spreadsheet**). The file stays in Drive (or the local folder, desktop) and is never altered; a small metadata file beside it keeps the description, the origin and each column's type. Opening one shows a **searchable, sortable table**. Nothing about datasets shows in the interface until the library has one. No scraping.
   - Later phases: **charts and tables** from the data, saved as figures; then **cleaning** as a saved recipe of steps, the original untouched.
   - **Not in the plan:** running R or Python inside Qipu. Heavier analysis: export the data to other tools.
