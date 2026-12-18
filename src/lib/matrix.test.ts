@@ -260,6 +260,15 @@ describe('matrices', () => {
     expect(columnLabel(none, none.columns[0])).toBe('familia');
   });
 
+  it('is made from ticked items: they are the rows, added by hand; the suggested tags are theirs', () => {
+    const ticked = matrixFromQuery({ ...DEFAULT_QUERY, scope: 'details', text: 'kula', fullText: 'kula' }, lib(), [rosa.id]);
+    expect(matrixRows(ticked, items, facts()).map((i) => i.id)).toEqual([rosa.id]);
+    expect(ticked.searches[ticked.columns[0]].text).toBe('kula');
+    // Nothing searched: the tags most used in the ticked rows (Doña R.'s only annotation is familia/deuda).
+    const none = matrixFromQuery(DEFAULT_QUERY, lib(), [rosa.id]);
+    expect(none.columns.map((c) => columnLabel(none, c))).toEqual(['familia/deuda']);
+  });
+
   it('writes its settings into the .md copy, with the table as text', () => {
     const s = withColumns(settings({ rows: { hiddenKinds: ['bibliography'], projectId: 'p1' }, textToo: true }), { ...tagSearch('familia'), name: 'Familia' });
     const note = { id: 'm1', kind: 'note' as const, type: 'matrix', body: 'old', createdAt: '2026-12-10T10:00:00Z', updatedAt: '2026-12-10T10:00:00Z', metadata: { matrix: s } };

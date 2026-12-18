@@ -459,15 +459,22 @@ export const newFromQuery = (q: LibraryQuery): MatrixSettings => ({
   textToo: !!searchFromQuery(q).text && (q.scope === 'text' || q.scope === 'all'),
 });
 
+/** Rows added by hand: these items (not notes), and no filter brings in others. */
+export const withRowsByHand = (settings: MatrixSettings, ids: string[]): MatrixSettings => ({
+  ...settings,
+  rows: { ...EMPTY_MATRIX.rows, hiddenKinds: ['bibliography', 'source'], added: [...ids] },
+});
+
 /**
  * A matrix from the library's search (spec §7A): the filters become the rows; the search (words,
  * and the tags when it looked in annotations) the first column. Without words, several tags ("any")
  * become a column each; with nothing at all, the four tags most used in these sources.
- * Cells show text too when the search looked in the text.
+ * Cells show text too when the search looked in the text. With `only` (the ticked items), those
+ * items are the rows, added by hand, and the tags suggested are theirs.
  */
-export function matrixFromQuery(q: LibraryQuery, lib: MatrixLibrary): MatrixSettings {
+export function matrixFromQuery(q: LibraryQuery, lib: MatrixLibrary, only?: string[]): MatrixSettings {
   const search = searchFromQuery(q);
-  const base = newFromQuery(q);
+  const base = only ? withRowsByHand(newFromQuery(q), only) : newFromQuery(q);
   if (search.text) return addSearchColumn(base, search).settings;
   const one = (s: MatrixSettings, tag: string) => addSearchColumn(s, { ...search, annotationTags: [tag], annotationTagMode: 'any' }).settings;
   if (search.annotationTags.length > 1 && search.annotationTagMode === 'any') return search.annotationTags.reduce(one, base);

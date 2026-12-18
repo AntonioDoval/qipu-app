@@ -1,9 +1,10 @@
 'use client';
 
 // The selection bar above the library list: always shown, greyed out while nothing is checked.
-// Icon buttons (named on hover): add a tag, add to a project, export (copy references in the
-// citation style, download the files with or without annotations, BibTeX, RIS), delete (to the trash,
-// asks twice); process PDFs when some are unread; restore, in the trash.
+// Icon buttons (named on hover): make a note, matrix or canvas (`make`, the pencil), add a tag, add
+// to a project, export (copy references in the citation style, download the files with or without
+// annotations, BibTeX, RIS), delete (to the trash, asks twice); process PDFs when some are unread;
+// restore, in the trash. On the right, `filters`: the search's filters as badges (one line).
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -34,7 +35,18 @@ function download(name: string, text: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => void }) {
+export function BatchBar({
+  items,
+  onClear,
+  make,
+  filters,
+}: {
+  items: Item[];
+  onClear: () => void;
+  /** The pencil, given the icon's class. */
+  make?: (className: string) => React.ReactNode;
+  filters?: React.ReactNode;
+}) {
   const t = useTranslations('batch');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
@@ -160,18 +172,23 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
     <div
       role="toolbar"
       aria-label={t('toolbar')}
-      aria-disabled={none || undefined}
       className={`flex min-h-[38px] items-center gap-1 whitespace-nowrap border-b border-sand px-5 py-1 md:px-6 ${none ? 'bg-paper' : 'bg-soft'}`}
     >
-      <span className={`mr-2 text-[13px] ${none ? 'text-stone' : 'font-medium text-accent'}`}>
+      <span className={`text-[13px] ${none ? 'mr-2 text-stone' : 'font-medium text-accent'}`}>
         {none ? t('nothingSelected') : t('selected', { count: items.length })}
       </span>
+      {!none && (
+        <button type="button" onClick={onClear} aria-label={t('clear')} title={t('clear')} className="mr-1 rounded-md p-1 text-sage hover:bg-sand hover:text-ink">
+          <X size={14} />
+        </button>
+      )}
       {ui.trash ? (
         <button type="button" disabled={busy || none} onClick={() => void restore()} className={labelled}>
           <RotateCcw size={14} /> {t('restore')}
         </button>
       ) : (
         <>
+          {make?.(icon)}
           <Popover button={() => <TagIcon size={15} />} buttonLabel={t('tag')} title={t('tag')} disabled={none} buttonClassName={icon} panelClassName="w-72 whitespace-normal">
             {(close) => (
               <SearchPick
@@ -269,11 +286,7 @@ export function BatchBar({ items, onClear }: { items: Item[]; onClear: () => voi
           )}
         </>
       )}
-      {!none && (
-        <button type="button" onClick={onClear} aria-label={t('clear')} title={t('clear')} className="ml-auto rounded-md p-1 text-sage hover:bg-sand hover:text-ink">
-          <X size={15} />
-        </button>
-      )}
+      {filters && <div className="ml-3 flex min-w-0 flex-1">{filters}</div>}
       {askTrash && <ConfirmTrash items={items} onConfirm={trash} onClose={() => setAskTrash(false)} />}
     </div>
   );

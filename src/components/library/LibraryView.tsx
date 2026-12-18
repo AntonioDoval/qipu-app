@@ -65,8 +65,9 @@ import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { ALL_COLUMNS, useLibraryUI, type Column } from './LibraryUIProvider';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
-import { isMatrix, matrixFromQuery, newFromQuery, searchFromQuery } from '@/lib/matrix';
-import { useAddSearchColumn, useNewMatrix } from '@/components/matrix/useNewMatrix';
+import { useNewMatrix } from '@/components/matrix/useNewMatrix';
+import { MakeMenu } from './MakeMenu';
+import { FitRow } from './FitRow';
 import { useNewCanvas } from '@/components/canvas/useNewCanvas';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
@@ -145,8 +146,6 @@ export function LibraryView() {
 
   const newMatrix = useNewMatrix();
   const newCanvas = useNewCanvas();
-  const addSearchColumn = useAddSearchColumn();
-  const tM = useTranslations('matrix');
 
   // Spec §4 and §7: the filters choose the items; the words, in the search's scope, what shows under them.
   const sources = useMemo(() => {
@@ -180,7 +179,7 @@ export function LibraryView() {
   const paletteColors = useMemo(() => palette.map((p) => p.color), [palette]);
   const passageCount = useMemo(() => (results ? [...results.values()].reduce((n, r) => n + r.passages.length, 0) : 0), [results]);
 
-  const checkedItems = visible.filter((i) => checked.has(i.id));
+  const checkedItems = useMemo(() => visible.filter((i) => checked.has(i.id)), [visible, checked]);
   // What a drag from this row (or a tag dropped on it) covers: every checked row when it is one of them.
   const group = (id: string) => (checked.has(id) ? checkedItems.map((i) => i.id) : [id]);
   const allChecked = visible.length > 0 && checkedItems.length === visible.length;
@@ -249,6 +248,63 @@ export function LibraryView() {
     setSuggestIndex(-1);
     setSuggestOpen(false);
   };
+  // The filters as removable badges, on the selection bar's right (one line; the rest under "+N").
+  const badges: { key: string; node: React.ReactNode }[] = [
+    ...query.hiddenKinds.map((k) => ({ key: `kind-${k}`, node: <Badge onRemove={() => ui.toggleKind(k)}>{t('kindHidden', { kind: tKinds(k) })}</Badge> })),
+    ...(project ? [{ key: 'project', node: <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge> }] : []),
+    ...query.tags.map((p) => ({
+      key: `tag-${p}`,
+      node: <Badge onRemove={() => ui.patch({ tags: query.tags.filter((x) => x !== p) })}>{`#${tagLabel(p)}`}</Badge>,
+    })),
+    ...(query.tags.length > 1
+      ? [
+          {
+            key: 'tag-mode',
+            node: (
+              <button
+                type="button"
+                onClick={() => ui.patch({ tagMode: query.tagMode === 'all' ? 'any' : 'all' })}
+                title={tF('tagMode')}
+                className="whitespace-nowrap rounded-full border border-dust px-2 py-px text-[12px] text-sage hover:border-stone hover:text-ink"
+              >
+                {tF(query.tagMode === 'all' ? 'tagModeAll' : 'tagModeAny')}
+              </button>
+            ),
+          },
+        ]
+      : []),
+    ...query.excludedTags.map((p) => ({
+      key: `not-${p}`,
+      node: <Badge onRemove={() => ui.patch({ excludedTags: query.excludedTags.filter((x) => x !== p) })}>{tF('notTagBadge', { tag: tagLabel(p) })}</Badge>,
+    })),
+    ...(query.keyword ? [{ key: 'keyword', node: <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge> }] : []),
+    ...(hasYears
+      ? [
+          {
+            key: 'years',
+            node: (
+              <Badge onRemove={() => ui.patch({ yearFrom: null, yearTo: null })}>
+                {tF('yearsBadge', { from: query.yearFrom ?? '…', to: query.yearTo ?? '…' })}
+              </Badge>
+            ),
+          },
+        ]
+      : []),
+    ...narrowed.map((n) => ({
+      key: `types-${n.kind}`,
+      node: <Badge onRemove={() => ui.setShownTypes(n.kind, n.types, n.types)}>{t('typesBadge', { kind: tKinds(n.kind), shown: n.shown, total: n.total })}</Badge>,
+    })),
+    ...hasSet.map(([h, v]) => ({
+      key: `has-${h}`,
+      node: <Badge onRemove={() => ui.setHas(h, null)}>{t(`${h === 'pdf' ? 'pdf' : 'annotations'}${v === 'yes' ? 'With' : 'Without'}`)}</Badge>,
+    })),
+    ...(query.fullText ? [{ key: 'search', node: <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge> }] : []),
+  ];
+  // What the pencil makes things from: the ticked items, else every item shown; with their passages.
+  const makeFrom = useMemo(
+    () => (checkedItems.length ? checkedItems : visible).map((item) => ({ item, passages: results?.get(item.id)?.passages ?? [] })),
+    [checkedItems, visible, results],
+  );
   const heading = ui.trash ? t('trashTitle') : t('title');
   const show = (c: Column) => ui.columns.includes(c);
 
@@ -482,112 +538,25 @@ export function LibraryView() {
         </div>
       )}
 
-      <BatchBar items={checkedItems} onClear={() => setChecked(new Set())} />
-
-      {/* Active filters as removable badges */}
-      {!ui.trash && (activeFilters || query.fullText) && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-sand px-5 py-1.5 md:px-6">
-          {query.hiddenKinds.map((k) => (
-            <Badge key={k} onRemove={() => ui.toggleKind(k)}>
-              {t('kindHidden', { kind: tKinds(k) })}
-            </Badge>
-          ))}
-          {project && <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge>}
-          {query.tags.map((p) => (
-            <Badge key={p} onRemove={() => ui.patch({ tags: query.tags.filter((x) => x !== p) })}>{`#${tagLabel(p)}`}</Badge>
-          ))}
-          {query.tags.length > 1 && (
-            <button
-              type="button"
-              onClick={() => ui.patch({ tagMode: query.tagMode === 'all' ? 'any' : 'all' })}
-              title={tF('tagMode')}
-              className="rounded-full border border-dust px-2 py-px text-[12px] text-sage hover:border-stone hover:text-ink"
-            >
-              {tF(query.tagMode === 'all' ? 'tagModeAll' : 'tagModeAny')}
-            </button>
-          )}
-          {query.excludedTags.map((p) => (
-            <Badge key={p} onRemove={() => ui.patch({ excludedTags: query.excludedTags.filter((x) => x !== p) })}>
-              {tF('notTagBadge', { tag: tagLabel(p) })}
-            </Badge>
-          ))}
-          {query.keyword && <Badge onRemove={() => ui.setKeyword(null)}>{t('keywordBadge', { keyword: query.keyword })}</Badge>}
-          {hasYears && (
-            <Badge onRemove={() => ui.patch({ yearFrom: null, yearTo: null })}>
-              {tF('yearsBadge', { from: query.yearFrom ?? '…', to: query.yearTo ?? '…' })}
-            </Badge>
-          )}
-          {narrowed.map((n) => (
-            <Badge key={n.kind} onRemove={() => ui.setShownTypes(n.kind, n.types, n.types)}>
-              {t('typesBadge', { kind: tKinds(n.kind), shown: n.shown, total: n.total })}
-            </Badge>
-          ))}
-          {hasSet.map(([h, v]) => (
-            <Badge key={h} onRemove={() => ui.setHas(h, null)}>
-              {t(`${h === 'pdf' ? 'pdf' : 'annotations'}${v === 'yes' ? 'With' : 'Without'}`)}
-            </Badge>
-          ))}
-          {query.fullText && <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge>}
-          {activeFilters && (
-            <button type="button" onClick={ui.clearFilters} className="ml-1 text-[12px] text-accent hover:underline">
-              {t('clearFilters')}
-            </button>
-          )}
-          <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-            {results && lib.status === 'ready' && (
-              <button
-                type="button"
-                onClick={() => void newMatrix(matrixFromQuery(query, lib))}
-                title={tM('fromSearchHint')}
-                className="flex items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-softer"
-              >
-                <MatrixIcon size={14} /> {tM('fromSearch')}
-              </button>
-            )}
-            {results && lib.status === 'ready' && (
-              <Popover
-                buttonLabel={tM('asColumn')}
-                buttonClassName="flex items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] text-accent hover:bg-softer"
-                button={() => (
-                  <>
-                    <Search size={13} /> {tM('asColumn')}
-                  </>
-                )}
-                panelClassName="w-72 p-1.5"
-              >
-                {(close) => (
-                  <div role="menu" className="flex max-h-80 flex-col overflow-y-auto">
-                    <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] text-stone">{tM('asColumnHint')}</p>
-                    {lib.items
-                      .filter((i) => isMatrix(i) && !i.deletedAt)
-                      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-                      .map((m) => (
-                        <MenuItem
-                          key={m.id}
-                          icon={<MatrixIcon size={15} className="text-kind-note" />}
-                          label={m.title}
-                          onClick={() => {
-                            close();
-                            void addSearchColumn(m.id, searchFromQuery(query), newFromQuery(query));
-                          }}
-                        />
-                      ))}
-                    <MenuItem
-                      icon={<Plus size={15} className="text-accent" />}
-                      label={tM('asColumnNew')}
-                      hint={tM('asColumnNewHint')}
-                      onClick={() => {
-                        close();
-                        void addSearchColumn(null, searchFromQuery(query), newFromQuery(query));
-                      }}
-                    />
-                  </div>
-                )}
-              </Popover>
-            )}
-          </div>
-        </div>
-      )}
+      <BatchBar
+        items={checkedItems}
+        onClear={() => setChecked(new Set())}
+        make={(className) => <MakeMenu entries={makeFrom} ticked={checkedItems.length > 0} buttonClassName={className} />}
+        filters={
+          !ui.trash && badges.length > 0 ? (
+            <FitRow
+              badges={badges}
+              tail={
+                activeFilters && (
+                  <button type="button" onClick={ui.clearFilters} className="whitespace-nowrap text-[12px] text-accent hover:underline">
+                    {t('clearFilters')}
+                  </button>
+                )
+              }
+            />
+          ) : undefined
+        }
+      />
 
       {/* The list */}
       <div ref={scroller} onScroll={(e) => ui.rememberScroll(e.currentTarget.scrollTop)} className="qipu-list min-h-0 flex-1 overflow-auto">
