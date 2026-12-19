@@ -394,15 +394,6 @@ export function LibraryView() {
                       uploads.addFiles('bibliography');
                     }}
                   />
-                  <MenuItem
-                    icon={<LibraryIcon size={15} className="text-kind-bibliography" />}
-                    label={t('addLibrary')}
-                    hint={t('addLibraryHint')}
-                    onClick={() => {
-                      close();
-                      setImporting(true);
-                    }}
-                  />
                 </div>
               )}
             </Popover>

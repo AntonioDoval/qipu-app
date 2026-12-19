@@ -709,7 +709,7 @@ export function Reader({ item }: { item: Item }) {
   );
 
   // A button on the bar over the list of annotations (grey until one is ticked).
-  const tickAction = 'flex items-center gap-1 whitespace-nowrap font-medium hover:underline disabled:cursor-default disabled:text-stone disabled:no-underline';
+  const tickIcon = 'flex h-6 w-6 items-center justify-center rounded hover:bg-sand disabled:cursor-default disabled:text-stone disabled:hover:bg-transparent';
   const panel = (
     <div className="flex flex-col gap-4">
       {/* Tabs (and, in Annotations, search, color filters and actions) stay at the top while the panel scrolls */}
@@ -756,7 +756,7 @@ export function Reader({ item }: { item: Item }) {
               })}
             </div>
             {/* Actions on the ticked annotations: always here, greyed out until one is ticked */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
               {/* Tick all the annotations shown (after search and color filter), or untick everything */}
               <input
                 type="checkbox"
@@ -770,33 +770,49 @@ export function Reader({ item }: { item: Item }) {
                 title={ticked.size ? t('clearTicks') : t('tickAll')}
                 className="accent-accent"
               />
-              <button
-                type="button"
-                disabled={!ticked.size}
-                onClick={() => void newNote([...ticked])}
-                title={ticked.size ? t('noteOnTheseFull', { count: ticked.size }) : t('tickHint')}
-                className={`${tickAction} text-accent`}
-              >
-                <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
-              </button>
-              <button
-                type="button"
-                disabled={!ticked.size}
-                onClick={() => void newCanvas([...ticked])}
-                title={ticked.size ? t('canvasOnTheseFull', { count: ticked.size }) : t('tickHint')}
-                className={`${tickAction} text-accent`}
-              >
-                <CanvasIcon size={13} /> {t('canvasOnThese')}
-              </button>
+              {/* Create (a note or a canvas from them), Add tag, Delete: icons, named on hover */}
               <Popover
                 disabled={!ticked.size}
-                title={ticked.size ? undefined : t('tickHint')}
-                button={() => (
-                  <>
-                    <TagIcon size={13} /> {t('tagMany')}
-                  </>
+                title={t('create')}
+                buttonLabel={t('create')}
+                button={() => <NoteIcon size={14} />}
+                buttonClassName={`${tickIcon} text-accent`}
+                panelClassName="w-72 p-1.5"
+              >
+                {(close) => (
+                  <div role="menu" className="flex flex-col">
+                    {(
+                      [
+                        { icon: <NoteIcon size={15} className="text-kind-note" />, label: t('noteOnThese'), hint: t('noteOnTheseFull', { count: ticked.size }), run: () => void newNote([...ticked]) },
+                        { icon: <CanvasIcon size={15} className="text-kind-note" />, label: t('canvasOnThese'), hint: t('canvasOnTheseFull', { count: ticked.size }), run: () => void newCanvas([...ticked]) },
+                      ] as const
+                    ).map((c) => (
+                      <button
+                        key={c.label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          close();
+                          c.run();
+                        }}
+                        className="flex items-start gap-2.5 rounded-md px-2.5 py-2 text-left text-[13.5px] hover:bg-softer"
+                      >
+                        <span className="mt-0.5">{c.icon}</span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">{c.label}</span>
+                          <span className="text-[11.5px] text-stone">{c.hint}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 )}
-                buttonClassName={`${tickAction} text-accent`}
+              </Popover>
+              <Popover
+                disabled={!ticked.size}
+                title={t('addTag')}
+                buttonLabel={t('addTag')}
+                button={() => <TagIcon size={14} />}
+                buttonClassName={`${tickIcon} text-accent`}
                 panelClassName="w-60"
               >
                 {(close) => (
@@ -815,10 +831,11 @@ export function Reader({ item }: { item: Item }) {
                 type="button"
                 disabled={!ticked.size}
                 onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
-                title={ticked.size ? undefined : t('tickHint')}
-                className={`${tickAction} ml-auto text-danger`}
+                title={t('delete')}
+                aria-label={t('delete')}
+                className={`${tickIcon} text-danger`}
               >
-                <TrashIcon size={12} /> {ticked.size ? t('deleteMany', { count: ticked.size }) : t('delete')}
+                <TrashIcon size={14} />
               </button>
             </div>
           </div>

@@ -8,7 +8,7 @@
 import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useNavigation } from '@/components/shell/NavigationProvider';
-import { ArrowEndIcon, ClipboardPaste, DriveIcon, Link2, Loader2, Pencil, Upload } from '@/components/ui/icons';
+import { ArrowEndIcon, ClipboardPaste, DriveIcon, LibraryIcon, Link2, Loader2, Pencil, Upload } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { getData, type Item } from '@/data';
@@ -46,6 +46,8 @@ export function AddFilesDialog(props: {
   onWebLink?: () => void;
   /** Bibliography only: a reference without a PDF, from a DOI / ISBN / link, or by hand (`empty`). */
   onReference: (id: Identified) => void;
+  /** Bibliography only: import a whole library (BibTeX or JSON from Zotero, Paperpile…). */
+  onImportLibrary?: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations('addFiles');
@@ -271,6 +273,22 @@ export function AddFilesDialog(props: {
             <span className="flex flex-col items-start">
               {t('byHand')}
               <span className="text-[12px] text-sage">{t('byHandHint')}</span>
+            </span>
+          </button>
+        </div>
+      )}
+      {props.kind === 'bibliography' && props.onImportLibrary && (
+        <div className="mt-1 flex flex-col gap-2 border-t border-dust pt-3">
+          <span className="text-[13px] text-sage">{t('orLibrary')}</span>
+          <button
+            type="button"
+            onClick={props.onImportLibrary}
+            className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-2.5 text-[14px] hover:border-accent2 hover:bg-softer"
+          >
+            <LibraryIcon size={16} className="text-sage" />
+            <span className="flex flex-col items-start">
+              {t('importLibrary')}
+              <span className="text-[12px] text-sage">{t('importLibraryHint')}</span>
             </span>
           </button>
         </div>

@@ -39,11 +39,15 @@ import { googleDocLink } from '@/lib/googleDocs';
 import { PasteTextDialog } from './PasteTextDialog';
 import { StorageSetupDialog } from './StorageSetupDialog';
 import { AddFilesDialog } from './AddFilesDialog';
+import dynamic from 'next/dynamic';
 import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
 import type { Identified } from '@/lib/lookup/identify';
 import { UploadDialog } from './UploadDialog';
 import { AttachConfirmDialog, AttachPdfDialog } from './AttachPdf';
 import { imageExtension, imageSize } from '@/lib/images';
+
+// Loaded when needed (and so no import loop: the import dialog itself uses this provider).
+const ImportDialog = dynamic(() => import('@/components/import/ImportDialog').then((m) => m.ImportDialog), { ssr: false });
 
 type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf' | 'duplicate' | 'restored';
 export type UploadKind = 'bibliography' | 'source';
@@ -191,6 +195,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [adding, setAdding] = useState<{ kind: UploadKind | null } | null>(null);
   /** A new reference without a PDF: from a DOI / ISBN / link typed in the add dialog, or by hand. */
   const [newReference, setNewReference] = useState<Identified | null>(null);
+  /** Import a whole library, chosen in the Bibliography window (+ Add → Bibliography). */
+  const [importingLibrary, setImportingLibrary] = useState(false);
   /** + Add → Source → A web page or post: the form for one saved from its link. */
   const [webLink, setWebLink] = useState(false);
   const [pasting, setPasting] = useState(false);
@@ -904,10 +910,15 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             setAdding(null);
             setNewReference(id);
           }}
+          onImportLibrary={() => {
+            setAdding(null);
+            setImportingLibrary(true);
+          }}
           onClose={() => setAdding(null)}
         />
       )}
 
+      {importingLibrary && <ImportDialog onClose={() => setImportingLibrary(false)} />}
       {newReference && <NewReferenceDialog identified={newReference} onClose={() => setNewReference(null)} />}
       {webLink && <NewReferenceDialog identified={{ kind: 'empty' }} web onClose={() => setWebLink(false)} />}
 
