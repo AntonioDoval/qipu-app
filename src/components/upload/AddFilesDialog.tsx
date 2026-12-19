@@ -153,22 +153,22 @@ export function AddFilesDialog(props: {
           <span className="text-[12.5px] text-sage">{t(props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
         </button>
         {/* The other ways in, side by side to save space: Drive and, for bibliography, a blank
-            reference; for sources, Drive, pasted text and a web page or post from its link. */}
+            reference; for sources, only names (Drive, pasted text, a web page or post from its link). */}
         <div className={`grid gap-2 ${props.kind === 'source' ? 'grid-cols-3' : props.kind === 'bibliography' ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <Way
-            stacked={props.kind === 'source'}
+            compact={props.kind === 'source'}
             icon={picking ? <Loader2 size={16} className="animate-spin text-sage" /> : <DriveIcon size={16} className="text-sage" />}
             label={t('drive')}
-            hint={t('driveHint')}
+            hint={props.kind === 'source' ? undefined : t('driveHint')}
             disabled={picking}
             onClick={() => void fromDrive()}
           />
           {props.kind === 'bibliography' && (
             <Way icon={<Pencil size={16} className="text-sage" />} label={t('byHand')} hint={t('byHandHint')} onClick={() => props.onReference({ kind: 'empty' })} />
           )}
-          {props.kind === 'source' && <Way stacked icon={<ClipboardPaste size={16} className="text-sage" />} label={t('paste')} hint={t('pasteHint')} onClick={props.onPaste} />}
+          {props.kind === 'source' && <Way compact icon={<ClipboardPaste size={16} className="text-sage" />} label={t('paste')} onClick={props.onPaste} />}
           {props.kind === 'source' && props.onWebLink && (
-            <Way stacked icon={<Link2 size={16} className="text-sage" />} label={t('webLink')} hint={t('webLinkHint')} onClick={props.onWebLink} />
+            <Way compact icon={<Link2 size={16} className="text-sage" />} label={t('webLink')} onClick={props.onWebLink} />
           )}
         </div>
       </div>
@@ -264,21 +264,24 @@ export function AddFilesDialog(props: {
   );
 }
 
-/** One way of adding, as a bordered button: icon and words side by side, or (`stacked`, in a row of three) above each other. */
-function Way(props: { icon: React.ReactNode; label: string; hint: string; onClick: () => void; disabled?: boolean; stacked?: boolean }) {
+/**
+ * One way of adding, as a bordered button: icon, name and a line saying what it does; or, `compact`
+ * (the Sources window's row of three), only the icon above the name, centred, on one line.
+ */
+function Way(props: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void; disabled?: boolean; compact?: boolean }) {
   return (
     <button
       type="button"
       onClick={props.onClick}
       disabled={props.disabled}
-      className={`flex gap-2 rounded-lg border border-dust bg-surface px-3 py-2.5 text-[13.5px] hover:border-accent2 hover:bg-softer disabled:opacity-60 ${
-        props.stacked ? 'flex-col items-center text-center' : 'items-center text-left'
+      className={`flex items-center rounded-lg border border-dust bg-surface text-[13.5px] hover:border-accent2 hover:bg-softer disabled:opacity-60 ${
+        props.compact ? 'flex-col justify-center gap-1 whitespace-nowrap px-2 py-2 text-center' : 'gap-2 px-3 py-2.5 text-left'
       }`}
     >
       <span className="shrink-0">{props.icon}</span>
       <span className="flex min-w-0 flex-col">
         {props.label}
-        <span className="text-[12px] leading-snug text-sage">{props.hint}</span>
+        {props.hint && <span className="text-[12px] leading-snug text-sage">{props.hint}</span>}
       </span>
     </button>
   );
