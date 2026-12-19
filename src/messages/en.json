@@ -930,7 +930,6 @@
     "titleBibliography": "Add bibliography",
     "driveHint": "PDFs or Google Docs (Docs become PDFs)",
     "paste": "Paste text",
-    "pasteHint": "An interview, fieldnotes or another text",
     "orReference": "Or add a reference without a PDF",
     "identifierPlaceholder": "Type or paste a DOI, ISBN, ISSN or link",
     "identifierLabel": "DOI, ISBN, ISSN or link (press Enter to look it up)",
@@ -955,8 +954,7 @@
     "orLibrary": "Or bring in a whole library",
     "importLibrary": "Import a library",
     "importLibraryHint": "Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others",
-    "webLink": "A web page or post, from its link",
-    "webLinkHint": "Its details now, its PDF print later",
+    "webLink": "Add web page",
     "deviceHintImages": "Drop PDFs or images (JPG, PNG, WebP) here, or click to choose them"
   },
   "public": {
