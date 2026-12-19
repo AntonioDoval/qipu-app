@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
-import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
+import { CanvasIcon, Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
 import { getData, isImageItem, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
 import { blankPagePdf, imageAsPdf, imageSize } from '@/lib/images';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -17,7 +17,10 @@ import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useNewNote } from '@/components/note/useNewNote';
 import { useToast } from '@/components/ui/Toaster';
 import { foldText } from '@/lib/format';
-import { type NotePart } from '@/lib/noteFrom';
+import { citationFor, freeTitle, noteTitles, plainTitle, type NotePart } from '@/lib/noteFrom';
+import { CANVAS_TYPE, canvasText } from '@/lib/canvas';
+import { canvasFromHighlights } from '@/lib/fromList';
+import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 import { useCitations } from '@/components/citation/CitationProvider';
 import { copyRich } from '@/lib/clipboard';
 import { tagLabel, toTagPath } from '@/lib/tags';
@@ -78,6 +81,9 @@ export function Reader({ item }: { item: Item }) {
   const pdf = useRef<PdfHandle>(null);
   const nav = useNavigation();
   const createNote = useNewNote();
+  const canvasFiles = useCanvasFiles();
+  /** One canvas at a time: a second click while the first is being made does nothing. */
+  const makingCanvas = useRef(false);
 
   // An image (spec §11) is shown through a one-page PDF made in memory, the size of the image
   // (lib/images.ts): the same tools and annotations, in the image's own pixels. It has no text
@@ -204,6 +210,36 @@ export function Reader({ item }: { item: Item }) {
     setTicked(new Set());
     setOpen(null);
     await createNote({ item, locator: pages.length && !image ? locatorForPages(pages, (n) => labelOf(n)) : null, parts, annotationIds: chosen.map((a) => a.id) });
+  };
+
+  /**
+   * A new canvas from ticked annotations: this text's card, and a highlight card for each, in
+   * reading order (lib/fromList.ts, canvasFromHighlights). Named like a note made from them.
+   */
+  const newCanvas = async (annotationIds: string[]) => {
+    if (makingCanvas.current) return;
+    const chosen = annotations.filter((a) => annotationIds.includes(a.id));
+    if (!chosen.length) return;
+    makingCanvas.current = true;
+    const pages = chosen.flatMap((a) => (a.kind === 'highlight' ? fragmentsOf(a).map((f) => f.page) : a.page ? [a.page] : []));
+    const locator = pages.length && !image ? locatorForPages(pages, (n) => labelOf(n)) : null;
+    const title = freeTitle(plainTitle(citationFor(item, locator)), noteTitles(lib.items));
+    setTicked(new Set());
+    setOpen(null);
+    nav.start('creatingCanvas', title);
+    try {
+      const canvas = canvasFromHighlights(item, chosen, canvasFiles);
+      // Its text (the cards' text) at once, so the text counts as cited right away.
+      const made = await lib.track(getData().createItem({ kind: 'note', type: CANVAS_TYPE, title, body: canvasText(canvas, lib.itemById), metadata: { canvas } }));
+      lib.upsertItem(made);
+      void lib.reloadLinks().catch(() => undefined);
+      nav.go(`/item/${made.id}`);
+    } catch (e) {
+      nav.stop();
+      toast(e instanceof Error ? e.message : String(e));
+    } finally {
+      makingCanvas.current = false;
+    }
   };
 
   // ── Search: every match in the text, listed page by page ──
@@ -742,6 +778,15 @@ export function Reader({ item }: { item: Item }) {
                 className={`${tickAction} text-accent`}
               >
                 <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
+              </button>
+              <button
+                type="button"
+                disabled={!ticked.size}
+                onClick={() => void newCanvas([...ticked])}
+                title={ticked.size ? t('canvasOnTheseFull', { count: ticked.size }) : t('tickHint')}
+                className={`${tickAction} text-accent`}
+              >
+                <CanvasIcon size={13} /> {t('canvasOnThese')}
               </button>
               <Popover
                 disabled={!ticked.size}

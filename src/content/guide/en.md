@@ -28,7 +28,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 
 - **Bibliography:** published literature (articles, books, chapters, theses, reports…). Qipu fills in its details (authors, year, journal…) from public catalogues.
 - **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages, social media posts. You can create your own types (for example "Price list"). **Sources are never sent to any outside service.**
-- **Notes:** your own writing: text notes, **matrices** (tables for analysis) and **canvases** (boards of cards and arrows).
+- **Productions:** what you make yourself: text notes, **matrices** (tables for analysis) and **canvases** (boards of cards and arrows).
 
 ## Your library
 
@@ -74,11 +74,11 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Continue a highlight** on another line or page: it becomes one quote, joined with "(…)".
 - **Shapes and pen** (square, circle, star, freehand) and **comments** on the page are in the toolbar. **⌘Z** (Ctrl+Z) undoes.
 - **Click a highlight** (or its **⋯** in the *Annotations* tab) to change its color, tag it, copy it with its citation, make a note from it or delete it.
-- **Several highlights at once:** tick them in the *Annotations* tab (the box at the start of the bar ticks every one shown, after the search and color filter) and use the bar under the color filters: **Note**, **Tag** or **Delete**. Deleting highlights asks you once.
+- **Several highlights at once:** tick them in the *Annotations* tab (the box at the start of the bar ticks every one shown, after the search and color filter) and use the bar under the color filters: **Note**, **Canvas**, **Tag** or **Delete**. Deleting highlights asks you once.
 - **Page numbers:** citations use the **printed** page ("p. 17"), not the PDF's page number. If they don’t match, click the page number in the reader and say which printed page the PDF starts on.
 - **Where you left off:** reopening a PDF takes you back to the page you were on, and a pasted text or Google Doc to where you had scrolled. It is remembered on each computer or browser separately (online, clearing the browser's data forgets it). Opening a highlight, a search result or a citation goes to that place instead.
 - **The right panel** opens on *Info* (always the first tab, here and in notes and canvases; a matrix has only *Info*); *Annotations* and *Search* are next to it.
-- **Highlights made elsewhere** (Acrobat, Preview, Zotero…) are found when you add the PDF: Qipu says how many there are and lets you choose their colors before bringing them in. The PDF itself is never changed.
+- **Highlights made elsewhere** (Acrobat, Preview, Zotero…) are found when you add the PDF (uploading it, importing it with your library, or attaching it to a reference): Qipu says how many there are and lets you choose their colors before bringing them in. This happens only then: *Process* reads a PDF's text again but does not bring its highlights in. The PDF itself is never changed.
 - **Download annotated PDF** gives you a copy with all your highlights as standard PDF annotations. The original is never touched.
 
 ## Notes
@@ -101,7 +101,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 
 A matrix shows a theme across your sources: **one row per source** and **one column per search** (words, highlight tags, or both). Each cell holds the matching highlights, each opening the text at its place. It updates by itself: tag a new highlight and it appears. Empty cells stay visible, because absence is also data.
 
-Make one from a library search (the pencil above the list → **Matrix**; tick sources first to make them the rows) or from **+ Add → Note → Matrix**.
+Make one from a library search (the pencil above the list → **Matrix**; tick sources first to make them the rows) or from **+ Add → Production → Matrix**.
 
 - **Which sources are rows:** click **Edit rows** in the first column's heading. It has the library's filters (kinds, project, tags, years…), the sources you added by hand and the ones you took out. The rows keep following these filters: a new source that passes them appears by itself.
 - **Columns:** click a column's heading to change its words or tags, move it or remove it; **+ column** adds one. With several tags, choose **any of them** or **all at once** (where codes overlap).
@@ -112,7 +112,7 @@ Make one from a library search (the pencil above the list → **Matrix**; tick s
 
 A canvas is a board for thinking with space: **cards** of text joined by **arrows**. Use it to map concepts, sketch the structure of a chapter, or lay out how your sources relate.
 
-- Make one from **+ Add → Note → Canvas**.
+- Make one from **+ Add → Production → Canvas**, or from a text's highlights: tick them in the reader's *Annotations* tab and choose **Canvas**. The new canvas has the text's card at the top and a card for each highlight below it, in reading order, ready to arrange.
 - **Double-click** anywhere on the board to add something there: **free text** (words on the board, without a card around them), a **text card**, or something **from your library** (search it and click it). **+ Card** adds a text card straight away. Write in Markdown. Double-click a card (or choose it and press **Enter**) to write in it again; **Escape** finishes.
 - **Arrows:** drag from the dot on a card's edge to another card. Let go on empty space and a new card appears at the end of the arrow. Double-click an arrow to give it a **label**.
 - Drag cards to move them and their corners to resize them. Scroll to move around the board; pinch (or ⌘/Ctrl + scroll) and the zoom buttons zoom in and out.

@@ -271,9 +271,13 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     [lib, palette],
   );
 
-  /** Read the text of one PDF item, showing progress in the panel row `key`. */
+  /**
+   * Read the text of one PDF item, showing progress in the panel row `key`. Annotations already in the
+   * PDF are offered only when the PDF is being added (upload, Attach PDF), not on Process (decided
+   * 2026-12-19): `offerHighlights` false leaves them out.
+   */
   const processInto = useCallback(
-    async (key: string, item: Item, file?: Blob, extraction?: PdfExtraction): Promise<{ item: Item; frontText: string } | null> => {
+    async (key: string, item: Item, file?: Blob, extraction?: PdfExtraction, offerHighlights = true): Promise<{ item: Item; frontText: string } | null> => {
       setProcessing((s) => new Set(s).add(item.id));
       patch(key, { status: 'processing', pages: null, itemId: item.id });
       try {
@@ -285,7 +289,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         });
         lib.upsertItem(done.item);
         const frontText = done.extraction.pages.slice(0, 2).join('\n').slice(0, 6000);
-        const found = newFound(done.extraction);
+        const found = offerHighlights ? newFound(done.extraction) : [];
         patch(key, {
           status: 'done',
           item: done.item,
@@ -650,7 +654,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
         { key, name: item.drive?.fileName ?? item.title, progress: 0, status: 'processing', itemId: item.id },
       ]);
-      await processInto(key, item);
+      await processInto(key, item, undefined, undefined, false);
     },
     [processing, processInto],
   );

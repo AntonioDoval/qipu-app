@@ -2,7 +2,7 @@
 
 > **What this document is.** The general explanation of Qipu: what it is, how it is organized, what each part of the app does, how it is built, and what is planned. It is written so that someone who has not seen the code (a tester, a collaborator, a new Claude session) can understand the whole app and discuss it.
 >
-> **Kept up to date:** every change that adds, changes or removes a feature updates this document in the same commit (rule in `CLAUDE.md`). Last full review: **2026-12-17**.
+> **Kept up to date:** every change that adds, changes or removes a feature updates this document in the same commit (rule in `CLAUDE.md`). Last full review: **2026-12-17**; roadmap reordered **2026-12-19**.
 >
 > **Status marks:** **Built** = in the app on `develop` (staging). **Planned** = decided and designed, not built yet. **Idea** = noted for later, not designed yet.
 >
@@ -51,7 +51,7 @@ Everything in Qipu is an **item**, of one of three **kinds**:
 |---|---|---|
 | **Bibliography** | Published literature: articles, books, chapters, theses, reports… | Fixed CSL types (`article-journal`, `book`, `chapter`, `thesis`, `report`, `paper-conference`…) |
 | **Source** | Your own research material: fieldnotes, interviews, archival documents, web pages, images | Built-in types (`interview`, `document`, `archival`, `webpage`, `post` (social media post, 2026-12-18), `image`) plus types you create ("Price list") |
-| **Note** | Your own writing | **Text** note (Markdown), **Matrix**, **Canvas** |
+| **Production** (stored as `note`) | What you make yourself | **Text** note (Markdown), **Matrix**, **Canvas** |
 
 - Bibliography and sources can have a **PDF** (in Drive), a **pasted text** (read-only; only texts pasted before 2026-12-17, since then pasting makes a PDF), or nothing (a reference without a file).
 - Every item has its details in **CSL-JSON**: authors as `{family, given}` or `{literal}` (organizations, aliases), a date with its precision (year, month or day), container title, publisher, volume, pages, DOI, ISBN, URL, abstract, keywords… Sources use the same format, plus their own fields (interviewee alias, interviewer, place, language, length, date accessed).
@@ -59,7 +59,7 @@ Everything in Qipu is an **item**, of one of three **kinds**:
 - **Comment:** each source and bibliography item has one general comment (plain text), stored as CSL's `annote` field, so it travels in CSL-JSON and BibTeX and is written into annotated PDFs.
 - **Planned (decided 2026-12-18):** a **Dataset** type of Source (a CSV or spreadsheet, shown as a table) and a **Figure** type of Note (a chart, table or word cloud made from sources or datasets, kept as an SVG image plus a JSON file). See §5, *Datasets, text analysis and figures*.
 - **One library, the same items everywhere** (decided 2026-12-18; the rule, the one link check, the *Web page* and *Post* types and *Image* sources (viewer, annotations, in notes, exports, canvases, post screenshots) **built** 2026-12-18). Every item lives in the library, and canvases, notes, matrices, search and the browser extension only show or point to library items, never a copy of their own. **Every text source is a PDF.** A source has a **type** (what it is) and a **file** (PDF, image, or none): *Image* sources keep their image file; *Web page* and *Social media post* sources get a PDF print (a post, a PDF or a screenshot). See §5, *New kinds of sources*.
-- **Planned (decided 2026-12-18): the Note kind becomes "Productions"** (Spanish *Producciones*, Portuguese *Produções*): everything you make yourself (text notes, matrices, canvases and, later, figures), next to Bibliography (what you read) and Sources (where your material comes from). Only the name people see changes: the type **Note** keeps its name, and the stored kind stays `note`, so no data changes. Not renamed in the app or the guide yet; when to do it is still to decide.
+- **Built 2026-12-19 (decided 2026-12-18): the Note kind is called "Productions"** (Spanish *Producciones*, Portuguese *Produções*): everything you make yourself (text notes, matrices, canvases and, later, figures), next to Bibliography (what you read) and Sources (where your material comes from). Only the name people see changes: the type **Note** keeps its name, and the stored kind stays `note`, so no data changes. Shown in the library's filters and badges, **+ Add → Production**, counts and the guide; the Drive folder keeps its name (`Notas/` / `Notes/`).
 
 ### 3.2 Tags (your layer) — **Built**
 - Hierarchical paths: `andes/ayni`. Parents exist implicitly.
@@ -85,14 +85,14 @@ Everything marked on a text:
 - **Two anchors:** the position in **PDF points** (not screen pixels), and the quoted text W3C-style (`exact`, `prefix`, `suffix`).
 - **Continued highlights:** one highlight can have several pieces, even on different pages; the text is joined with "(…)" and the locator becomes "pp. 30–31".
 - **Locator** ("p. 17"): the **printed** page, not the PDF page. In order: the numbering you set for that PDF → the PDF's own page labels → the page range in the details ("17-32" → PDF page 1 = p. 17) → the PDF page number. For pasted texts, the paragraph ("¶4").
-- Annotations already inside a PDF (made in Acrobat, Preview, Zotero…) can be **brought in** as Qipu annotations, with a color choice.
+- Annotations already inside a PDF (made in Acrobat, Preview, Zotero…) can be **brought in** as Qipu annotations, with a color choice, **only while the PDF is being added** (upload, library import, Attach PDF; decided 2026-12-19). *Process* does not bring them in, and there is no other way for PDFs already in the library.
 - A note can be **made from** one or several annotations; the link is kept.
 
 ### 3.6 Notes — **Built**
 - **Text notes:** Markdown with `#tags`, `[[links]]` to other notes and citations `[@mauss1925, p. 81]` of references and sources (§3.7). Links and citations are stored by ID; renaming something rewrites `[[...]]` in every note that links to it, and a new citekey rewrites `@key`.
 - **Two notes never share a title** (case and accents ignored): a taken title gets "(1)", "(2)"…
-- Autosave, a warning when another tab changed the same note, and a version history kept in the database (**Planned:** a screen to see and restore versions).
-- **Matrices** and **canvases** are also notes (types of the Note kind): see §4.6 and §4.7.
+- Autosave, a warning when another tab changed the same note, and a version history kept in the database (no screen for it: dropped 2026-12-19).
+- **Matrices** and **canvases** are also productions (types of the same kind, *Productions*): see §4.6 and §4.7.
 
 ### 3.7 Citations — **Built**
 - **One citation style**, chosen in Settings: APA 7 (default), APA 6, Chicago (author-date), Chicago (notes), MLA 9, Harvard, AAA, or **any CSL style file** you upload. Formatted by citeproc-js with the CSL style files, in the app's language.
@@ -138,7 +138,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Jump to** (built 2026-12-18): **⌘O** (Ctrl+O) on any screen opens a box to open any item by typing part of its title, authors or citekey (the library's quick filter), with the last 8 opened items when nothing is typed, plus matching projects, tags and a few actions (new note, matrix or canvas, add a source or bibliography, import, Settings, Trash). ↑/↓, Enter, ⌘/Ctrl+Enter for a new browser tab, Escape. ⌘O rather than the planned ⌘K, which stays *link* in notes (decided 2026-12-18; spec §2).
 
 ### 4.2 Library — **Built**
-- **One list of everything** (bibliography, sources, notes). Columns you choose: kind and type, title, authors, year, created, modified, tags, "has" (annotations, notes, PDF read or not). Smart dates ("14:32", "Yesterday", "12 Mar"). Click a header to sort. Row density adjustable. Every badge is clickable (tag or project → filter; item → open).
+- **One list of everything** (bibliography, sources, productions). Columns you choose: kind and type, title, authors, year, created, modified, tags, "has" (annotations, notes, PDF read or not). Smart dates ("14:32", "Yesterday", "12 Mar"). Click a header to sort. Row density adjustable. Every badge is clickable (tag or project → filter; item → open).
 - **Search:** a choice of what to search in, **Details · Text · Annotations · All** (Details by default; 2026-12-18): details are title, authors, citekey, keywords and comment; Text adds the **text of every PDF page**, notes and pasted texts; Annotations looks only in annotations; All in everything. Typing filters by title and author at once, with suggestions of matching tags and projects; **Enter** searches in what is chosen. Each item then lists its **passages** below it (annotations first, then text, "+ N more"); clicking one opens the reader right there with the word marked. Search words: whole words, accents and capitals ignored; `;` for alternatives, `"exact phrase"`, `deud*`, `-leave out`.
 - **Filter panel:** *Items · where to look* (kinds and their types, project, with the tags (several: any of them or all at once), without the tags, years, has PDF / annotations: any · with · without). Tags reach what they are on: searching Details or Text they choose items, searching Annotations they choose annotations, searching All both. (The *Passages · what to show* section, with colors and types, was removed 2026-12-18.) Every active filter (and the search) shows as a removable badge on the right of the selection bar, on one line; the rest collapse into **+N**.
 - **Selection** (checkboxes, Shift for ranges) and a **selection bar** that is always there, greyed out when nothing is ticked: icon buttons for **Make** (the pencil: a **note**, **matrix** or **canvas** from the ticked items, or from everything the list shows, with their passages; asks first above 50, and a note or canvas stops at 300), tag, add to project, **Export** (a panel with **Copy references** in the citation style, with italics and hanging indent for Word and Docs; **Download** files, or PDFs with their annotations written in, several as a .zip; **Export BibTeX** or **RIS**) and **Delete** (to the trash, asks twice); process PDFs; restore in the trash.
@@ -173,11 +173,10 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **One read-and-write mode** (live preview, like Obsidian): Markdown symbols hide except on the line being edited. Long list items wrap under their own text (a hanging indent, nested levels too).
 - **Formatting bar** and shortcuts: headings, bold, italic, lists, quote, #tag, [[link]].
 - **Lists:** Enter starts the next item; Enter on an empty item leaves the list (or goes back to the outer list) and leaves a blank line, so the next text is a new paragraph in the Markdown file and in exports, not part of the last item (2026-12-16).
-- Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it. *Planned:* drag an item into a note to insert its `[[link]]`.
+- Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it.
 - **Collapsing** sections and list items (remembered per note in that browser). **Properties** under the title (id, dates, projects).
 - Right panel: **Info** (Export to Markdown, Word or Google Docs; Open in Drive; dates; tags; projects; what it cites, works and highlights; mentions) and **Search** inside the note.
 - **Citing with `@`** (§3.7): a picker for references, sources and highlights; citations shown in the style, with a card. **Export** to Word or Google Docs.
-- **Planned:** version history screen.
 
 ### 4.6 Matrices — **Built**
 A matrix is a note shown as a table, for qualitative analysis: everything about a theme, source by source.
@@ -187,20 +186,19 @@ A matrix is a note shown as a table, for qualitative analysis: everything about 
 - The title and properties stay in place when the table scrolls sideways; the right panel shows only Info.
 - **Dynamic:** tag a new annotation and it appears.
 - Saved in Drive as a Markdown table with its settings; **Download** as `.md` or CSV.
-- Made from a library search, as a column added from the library, or empty from + Add → Note → Matrix.
-- **Planned:** freezing a matrix as an editable snapshot.
+- Made from a library search, as a column added from the library, or empty from + Add → Production → Matrix.
 
-### 4.7 Canvases — **Steps 1–3 built** (2026-12-17; link cards replaced by links in text cards 2026-12-18)
+### 4.7 Canvases — **Built** (2026-12-17; link cards replaced by links in text cards 2026-12-18; a canvas from the reader's highlights 2026-12-19)
 A board of **cards** joined by **arrows**, for thinking with space (concept maps, the plan of a chapter, how sources relate).
-- **Built (step 1):** **+ Add → Note → Canvas** opens an empty board. **Text cards** in Markdown (double-click the board or **+ Card**; double-click or Enter to write again); move and resize them; **arrows** drawn from the dot on a card's edge to another card (or to empty space, which makes a new card there), with an optional **label**; scroll to move around, pinch or the buttons to zoom; Delete with **Undo**. Autosaved. The library search finds the words on its cards (they are the note's text).
+- **Built (step 1):** **+ Add → Production → Canvas** opens an empty board. **Text cards** in Markdown (double-click the board or **+ Card**; double-click or Enter to write again); move and resize them; **arrows** drawn from the dot on a card's edge to another card (or to empty space, which makes a new card there), with an optional **label**; scroll to move around, pinch or the buttons to zoom; Delete with **Undo**. Autosaved. The library search finds the words on its cards (they are the note's text).
 - **Files:** the board is kept as **JSON Canvas** ([jsoncanvas.org](https://jsoncanvas.org), the open format Obsidian uses) and copied to `Drive/Qipu/Notes/` as **`<title>.canvas`**, which Obsidian opens; *Download* gives the same file. Cards and arrows of kinds Qipu does not draw yet (from Obsidian, say) are kept as they are and shown as plain frames.
 - **Built (step 2):** the right panel's **Add** tab (replaced the same day by the new-card dialog, below) searched the library (titles, authors, highlights' text) and lists references, sources and notes with their highlights; drag them onto the board or use **+**. **Item cards** show the item (since simplified, below); **highlight cards** show the highlight as it is now (color, quote, "Author Year, p. N"). Double-click opens the item, or the text at the highlight. The items on a canvas list it in their Info under **On canvases**.
 - **In the file:** an item card is a JSON Canvas *file* card pointing to the item's file in the Qipu folder (`@citekey.md` in References, or the note's own file), so Obsidian shows it; a highlight card is a *text* card with the quote and its Pandoc citation, in the highlight's color. Both carry the Qipu id (`qipu-id`, `qipu-annotation`) and are brought up to date each time the file is written.
 - **Built (step 3):** **groups** (a labelled frame around the chosen cards; dragging it moves the cards inside), **colors** for cards and arrows (six, the JSON Canvas presets), arrowheads at one end, both or none, **web links** (link cards; replaced 2026-12-18, below). Shift-click adds a card to the chosen ones.
 - **Built (simpler cards):** **item cards** show only their icon, type, title, author and year, tinted in their kind's color, at a fixed size (no resizing, no color); **highlight cards** show the whole quote, a long one shortened with **Show all**. **Double-click** the board opens **New card**: **free text** (words without a card), a **text card**, or something **from your library** (searched, and put where you double-clicked). The right panel has **Info · Search** like a note: Search finds words on the cards and shows the card.
-- **Planned:** a canvas from the reader's highlights.
+- **Built (2026-12-19): a canvas from the reader's highlights.** Tick annotations in the reader's *Annotations* tab and choose **Canvas** (next to *Note*): a new canvas opens with the text's card at the top left and a highlight card for each, in reading order, four per row, named like a note made from them.
 - **Built (2026-12-18): no link cards.** The **Link** button is gone. Pasting a web address on the board makes a **text card** holding it as a clickable link (like a link in a Google Doc; it opens in a new tab). If that page is already in the library, a message offers **Use its card**, which puts the item's card in its place. A **file dropped on the board** goes to the library first (the details form) and then appears as its item card where it was dropped. A link card in a `.canvas` file from Obsidian is shown as a text card with its link.
-- **Planned:** a saved web page or post is its item card, and an image item shows its picture. See §5, *New kinds of sources*.
+- **Built (2026-12-18):** a saved web page or post is its item card, and an image item's card shows its picture (see §5, *New kinds of sources*).
 
 ### 4.8 Sync, backups and restore — **Built**
 - **Sync** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. Notes', pasted texts' and references' Markdown files and `library.json` are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
@@ -218,22 +216,17 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 ## 5. Roadmap
 
-**Recently done:** **add a reference by DOI, ISBN, ISSN, link or by hand** (§4.3, 2026-12-18); **one details screen with the standard fields** everywhere, also from an import's review (§4.3, 2026-12-18); **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog (still planned for canvases: a canvas from the reader's highlights).
+**Recently done:** **add a reference by DOI, ISBN, ISSN, link or by hand** (§4.3, 2026-12-18); **one details screen with the standard fields** everywhere, also from an import's review (§4.3, 2026-12-18); **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog, and a **canvas from the reader's highlights** (2026-12-19); the Notes kind renamed **Productions** (§3.1, 2026-12-19); PDF annotations brought in only while a PDF is added (§3.5, 2026-12-19).
 
-**Future updates, in order** (decided 2026-12-17):
-
-*Later:*
-- **Graph view:** items and notes as a network of links, tags, projects and "made from".
-- **New kinds of sources** in the library: **images**, **web pages** and **social media posts** (designed 2026-12-18, below).
-- **Publish the Google app** and set up the **separate staging database** (the two must-dos below).
-- **Datasets, text analysis and figures** (below; placed here 2026-12-18).
-
-*Even later:*
-- **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
-- **Desktop version** (below).
-- **Mobile and tablet** adjustments (the highlight color dots are the touch path).
-
-**To decide (reminder, 2026-12-17):** how to import annotations already inside a PDF for items that are already in the library. The *Import annotations* buttons were removed from the selection bar and the Info panel; importing on upload, on import and on **Process** still works.
+**Future updates, in order** (reordered 2026-12-19: the two must-dos come first, so real use can start; dropped the same day: the version history screen, dragging an item into a note, freezing a matrix):
+1. **Search Console:** click *Verify* for qipu.com.ar (the DNS record is in place).
+2. The **separate staging database** and **publishing the Google app** (the two must-dos below).
+3. **Start real use:** bring in the Paperpile library and fieldwork material.
+4. **Graph view:** items and notes as a network of links, tags, projects and "made from".
+5. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
+6. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
+7. **Desktop version** (below).
+8. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
 
 **Before real research data goes in (must-do):**
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
@@ -245,7 +238,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - Not a separate project: the same browser code inside a desktop wrapper (Electron is the current lean; the spec once mentioned Tauri), with a third version of the data layer (local database + local folder). Rough estimate: 4–7 weeks of sessions. Comes after the core is finished.
 
 **Datasets, text analysis and figures — Planned (decided 2026-12-18):**
-Simple quantitative and qualitative analysis inside Qipu, whose results become notes. In the order above it comes under *Later*, as its last item (decided 2026-12-18).
+Simple quantitative and qualitative analysis inside Qipu, whose results become notes. Fifth in the order above (2026-12-19).
 - **Datasets: a new type of Source.** Added like any source, by dropping in or choosing a **CSV** or a **spreadsheet**. The file stays in the person's Drive (in the desktop version, their local folder) and is never altered; a small metadata file beside it keeps its description, where it came from and the type of each column. Nothing new appears in the interface until someone adds a dataset. No web scraping.
   - *Phase 1:* load, store, search and view: a searchable, sortable table.
   - *Phase 2:* charts and tables made from the data, saved as **figures** (below).
@@ -279,7 +272,7 @@ Full rules in the spec (§11, *New kinds of sources*).
 **Other ideas, not scheduled:**
 - **Quote library:** every quote, searchable, to insert into notes and build analysis tables or charts (partly done through search and matrices).
 - OCR, automatic keywords, audio / video items, a **Check files** pass, two-way sync with the Markdown files.
-- Smaller planned items are marked **Planned** in §4 (version history screen, freezing a matrix, dragging an item into a note…).
+- Smaller planned items are marked **Planned** in §4.
 
 ---
 
@@ -374,7 +367,7 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 
 **Open a PDF and highlight:** click the title → read the file (browser cache or Drive) → pdf.js shows it → select text → Qipu computes the rectangles of each line in PDF points, the text, the words before and after, and the printed page → key 1–5 → the annotation is saved. Drawing converts PDF points to page percentages, so it never depends on the zoom.
 
-**Process a PDF:** read the text of every page, check whether it has text at all, look for DOIs / ISBNs, guess the title (largest text on page 1), read the PDF's own details and annotations → save the page texts → save the plain-text copy in Drive → update the item (pages, scanned or not, what was found, the PDF's keywords).
+**Process a PDF:** read the text of every page, check whether it has text at all, look for DOIs / ISBNs, guess the title (largest text on page 1), read the PDF's own details (and, only while it is being added, its annotations) → save the page texts → save the plain-text copy in Drive → update the item (pages, scanned or not, what was found, the PDF's keywords).
 
 **Save an item's details:** rename it if the title changed (rewrites links in notes) → a new citekey if author or year changed → rename the PDF and its `.txt` copy in Drive → save.
 
@@ -399,7 +392,7 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 - **Keyword:** a term from the document itself (a quiet layer, not a tag).
 - **Passage:** an annotation or a piece of text that matches a search.
 - **Matrix:** a note shown as a table: sources in rows, searches in columns.
-- **Productions** (planned name, 2026-12-18): the kind of everything you make (today called Notes): text notes, matrices, canvases, figures.
+- **Productions** (since 2026-12-19; stored as `note`): the kind of everything you make: text notes, matrices, canvases, later figures.
 - **Dataset** (planned): a source that is a table of data (a CSV or spreadsheet).
 - **Figure** (planned): a note that is an analysis result (chart, table, word cloud), kept as an SVG image plus a JSON recipe.
 - **Data layer:** the `QipuData` contract, the only door between the screens and storage.

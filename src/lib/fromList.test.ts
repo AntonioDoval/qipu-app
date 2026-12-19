@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createMemoryData } from '@/data/memory';
 import type { Annotation, Item } from '@/data/types';
 import { cardAnnotationId, cardItemId, HIGHLIGHT_CARD, ITEM_CARD } from './canvas';
-import { canvasCardCount, canvasFromList, noteFromList, passagePart, type ListEntry } from './fromList';
+import { canvasCardCount, canvasFromHighlights, canvasFromList, noteFromList, passagePart, type ListEntry } from './fromList';
 import type { SearchPassage } from './searchResults';
 
 let malinowski: Item;
@@ -70,6 +70,26 @@ describe('making things from the list', () => {
     // The fifth item starts a new row, under the tallest column of the first.
     expect(fifth).toMatchObject({ x: 0 });
     expect(fifth.y).toBeGreaterThan(text.y + HIGHLIGHT_CARD.height);
+    expect(board.edges).toEqual([]);
+  });
+
+  it('a canvas from one text’s highlights: its card on top, the highlights below in rows of four', () => {
+    const marks = [1, 2, 3, 4, 5].map((n) => ({ ...highlight, id: `${highlight.id}-${n}`, text: `quote ${n}` }));
+    const board = canvasFromHighlights(malinowski, marks, { folders: { notes: 'Notes', references: 'References' }, untitled: 'Untitled', color: () => '#F0E442' });
+    expect(board.nodes).toHaveLength(6);
+    expect(new Set(board.nodes.map((n) => n.id)).size).toBe(6);
+    const [card, first, second, , fourth, fifth] = board.nodes;
+    expect(cardItemId(card)).toBe(malinowski.id);
+    expect(card).toMatchObject({ x: 0, y: 0 });
+    expect(board.nodes.slice(1).map(cardAnnotationId)).toEqual(marks.map((m) => m.id));
+    expect(first).toMatchObject({ x: 0, color: '#F0E442' });
+    expect(first.y).toBeGreaterThan(ITEM_CARD.height);
+    expect(second.y).toBe(first.y);
+    expect(second.x).toBeGreaterThanOrEqual(HIGHLIGHT_CARD.width);
+    expect(fourth.y).toBe(first.y);
+    // The fifth starts a new row.
+    expect(fifth).toMatchObject({ x: 0 });
+    expect(fifth.y).toBeGreaterThanOrEqual(first.y + HIGHLIGHT_CARD.height);
     expect(board.edges).toEqual([]);
   });
 });

@@ -28,7 +28,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 
 - **Bibliografia:** o que foi publicado (artigos, livros, capítulos, teses, relatórios…). O Qipu preenche os detalhes (autores, ano, periódico…) a partir de catálogos públicos.
 - **Fontes:** o seu próprio material de pesquisa: cadernos de campo, entrevistas, documentos de arquivo, páginas web, publicações em redes sociais. Você pode criar seus próprios tipos (por exemplo "Lista de preços"). **As fontes nunca são enviadas a nenhum serviço externo.**
-- **Notas:** o que você escreve: notas de texto, **matrizes** (tabelas para a análise) e **quadros** (espaços de cartões e setas).
+- **Produções:** o que você mesmo faz: notas de texto, **matrizes** (tabelas para a análise) e **quadros** (espaços de cartões e setas).
 
 ## Sua biblioteca
 
@@ -74,11 +74,11 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 - **Continue um destaque** em outra linha ou página: ele vira uma só citação, unida com "(…)".
 - **Formas e caneta** (quadrado, círculo, estrela, à mão livre) e **comentários** na página ficam na barra de ferramentas. **⌘Z** (Ctrl+Z) desfaz.
 - **Clique em um destaque** (ou no seu **⋯** na aba *Anotações*) para mudar a cor, adicionar tags, copiá-lo com a citação, criar uma nota a partir dele ou excluí-lo.
-- **Vários destaques de uma vez:** marque-os na aba *Anotações* (a caixinha no início da barra marca todos os que aparecem, depois da busca e do filtro de cor) e use a barra que fica abaixo dos filtros de cor: **Nota**, **Tag** ou **Excluir**. Excluir destaques pergunta uma só vez.
+- **Vários destaques de uma vez:** marque-os na aba *Anotações* (a caixinha no início da barra marca todos os que aparecem, depois da busca e do filtro de cor) e use a barra que fica abaixo dos filtros de cor: **Nota**, **Quadro**, **Tag** ou **Excluir**. Excluir destaques pergunta uma só vez.
 - **Números de página:** as citações usam a página **impressa** ("p. 17"), não o número de página do PDF. Se não coincidirem, clique no número da página no leitor e diga em que página impressa o PDF começa.
 - **Onde você parou:** ao reabrir um PDF, você volta para a página em que estava, e num texto colado ou Google Doc, para onde tinha rolado. Isso fica guardado em cada computador ou navegador separadamente (na versão online, limpar os dados do navegador apaga). Se você abre um destaque, um resultado de busca ou uma citação, vai para esse lugar.
 - **O painel da direita** abre em *Info* (sempre a primeira aba, aqui e em notas e quadros; uma matriz tem só *Info*); ao lado ficam *Anotações* e *Buscar*.
-- **Destaques feitos em outros lugares** (Acrobat, Pré-Visualização, Zotero…) são encontrados quando você adiciona o PDF: o Qipu diz quantos há e deixa você escolher as cores antes de trazê-los. O PDF em si nunca muda.
+- **Destaques feitos em outros lugares** (Acrobat, Pré-Visualização, Zotero…) são encontrados quando você adiciona o PDF (ao enviá-lo, ao importá-lo com a sua biblioteca ou ao anexá-lo a uma referência): o Qipu diz quantos há e deixa você escolher as cores antes de trazê-los. Isso acontece só nesse momento: *Processar* lê de novo o texto de um PDF, mas não traz os destaques dele. O PDF em si nunca muda.
 - **Baixar o PDF anotado** dá a você uma cópia com todos os seus destaques como anotações de PDF padrão. O original nunca é tocado.
 
 ## Notas
@@ -101,7 +101,7 @@ Tudo o que está na sua biblioteca é um **item**, de um de três tipos, cada um
 
 Uma matriz mostra um tema ao longo das suas fontes: **uma linha por fonte** e **uma coluna por busca** (palavras, tags de destaques, ou as duas). Cada célula guarda os destaques que correspondem, e cada um abre o texto no seu lugar. Ela se atualiza sozinha: marque um novo destaque com uma tag e ele aparece. As células vazias continuam visíveis, porque a ausência também é um dado.
 
-Crie uma a partir de uma busca na biblioteca (o lápis acima da lista → **Matriz**; marque fontes antes para que sejam as linhas) ou em **+ Adicionar → Nota → Matriz**.
+Crie uma a partir de uma busca na biblioteca (o lápis acima da lista → **Matriz**; marque fontes antes para que sejam as linhas) ou em **+ Adicionar → Produção → Matriz**.
 
 - **Quais fontes são linhas:** clique em **Editar linhas**, no cabeçalho da primeira coluna. Ali estão os filtros da biblioteca (tipos, projeto, tags, anos…), as fontes que você adicionou à mão e as que tirou. As linhas continuam seguindo esses filtros: uma fonte nova que passa por eles aparece sozinha.
 - **Colunas:** clique no cabeçalho de uma coluna para mudar suas palavras ou tags, movê-la ou removê-la; **+ coluna** adiciona uma. Com várias tags, escolha **qualquer uma** ou **todas ao mesmo tempo** (onde os códigos se cruzam).
@@ -112,7 +112,7 @@ Crie uma a partir de uma busca na biblioteca (o lápis acima da lista → **Matr
 
 Um quadro é um espaço para pensar visualmente: **cartões** de texto ligados por **setas**. Use-o para mapear conceitos, esboçar a estrutura de um capítulo ou mostrar como suas fontes se relacionam.
 
-- Crie um em **+ Adicionar → Nota → Quadro**.
+- Crie um em **+ Adicionar → Produção → Quadro**, ou a partir dos destaques de um texto: marque-os na aba *Anotações* do leitor e escolha **Quadro**. O quadro novo tem no alto o cartão do texto e, abaixo, um cartão para cada destaque, na ordem de leitura, pronto para organizar.
 - Dê um **duplo clique** em qualquer lugar do quadro para adicionar algo ali: **texto livre** (palavras no quadro, sem cartão em volta), um **cartão de texto**, ou algo **da sua biblioteca** (busque e clique). **+ Cartão** adiciona um cartão de texto direto. Escreva em Markdown. Dê um duplo clique em um cartão (ou escolha-o e aperte **Enter**) para voltar a escrever nele; **Esc** termina.
 - **Setas:** arraste do ponto na borda de um cartão até outro. Se soltar em um espaço vazio, aparece um cartão novo no fim da seta. Dê um duplo clique em uma seta para dar a ela um **rótulo**.
 - Arraste os cartões para movê-los, e os cantos para mudar o tamanho. Role para se mover pelo quadro; faça pinça (ou ⌘/Ctrl + rolagem) e use os botões de zoom para aproximar e afastar.

@@ -149,10 +149,10 @@
   "kinds": {
     "bibliography": "Bibliografia",
     "source": "Fontes",
-    "note": "Notas",
+    "note": "Produções",
     "bibliographyOne": "Bibliografia",
     "sourceOne": "Fonte",
-    "noteOne": "Nota"
+    "noteOne": "Produção"
   },
   "library": {
     "title": "Biblioteca",
@@ -190,12 +190,12 @@
     "page": "p. {page}",
     "yesterday": "Ontem",
     "annotationsCount": "{count, plural, one {# anotação} other {# anotações}}",
-    "notesCount": "{count, plural, one {# nota} other {# notas}}",
+    "notesCount": "{count, plural, one {# produção} other {# produções}}",
     "untitledNote": "Nota sem título",
     "moveToTrash": "Mover para a lixeira",
     "movedToTrash": "“{title}” movido para a lixeira",
     "addNew": "Adicionar",
-    "addNote": "Nota",
+    "addNote": "Produção",
     "rowHeight": "Altura das linhas",
     "compact": "Compacta",
     "spacious": "Espaçosa",
@@ -770,7 +770,7 @@
     "makeNewMatrix": "Matriz nova",
     "makeNewMatrixTicked": "Linhas: os itens marcados. Colunas: a busca (ou suas etiquetas)",
     "makeNewMatrixShown": "Linhas: os itens destes filtros, sempre atualizados. Colunas: a busca (ou suas etiquetas)",
-    "makeNoRows": "Notas não podem ser linhas de uma matriz: marque referências ou fontes",
+    "makeNoRows": "Produções não podem ser linhas de uma matriz: marque referências ou fontes",
     "makeAsk": "{what, select, note {Isto faz uma nota que cita {count} itens.} canvas {Isto faz um quadro com {count} cartões.} other {Isto faz uma matriz com {count} linhas.}} Continuar?",
     "makeGo": "Fazer",
     "makeBack": "Voltar",
@@ -883,6 +883,8 @@
     "showLess": "Mostrar menos",
     "noneFound": "Nenhuma anotação corresponde.",
     "noteOnTheseFull": "Criar uma nota com {count, plural, one {esta anotação} other {estas # anotações}}",
+    "canvasOnThese": "Quadro",
+    "canvasOnTheseFull": "Criar um quadro com {count, plural, one {esta anotação} other {estas # anotações}}",
     "tools": "Ferramentas",
     "tool_select": "Selecionar e destacar texto (Esc)",
     "tool_square": "Quadrado",
@@ -916,7 +918,7 @@
     "createTag": "Criar a tag «{tag}»",
     "noTagsYet": "Ainda não há tags.",
     "taggedMany": "“{tag}” adicionada a {count, plural, one {# destaque} other {# destaques}}",
-    "tickHint": "Marque anotações na lista (a caixinha à esquerda) para criar uma nota, adicionar tags ou excluí-las",
+    "tickHint": "Marque anotações na lista (a caixinha à esquerda) para criar uma nota ou um quadro, adicionar tags ou excluí-las",
     "tickAll": "Marcar tudo",
     "loadingImage": "Abrindo a imagem…",
     "imageUnreadable": "Não foi possível ler esta imagem."
@@ -1495,7 +1497,7 @@
     "count": {
       "bibliography": "{count, plural, one {# referência bibliográfica} other {# referências bibliográficas}}",
       "source": "{count, plural, one {# fonte} other {# fontes}}",
-      "note": "{count, plural, one {# nota} other {# notas}}",
+      "note": "{count, plural, one {# produção} other {# produções}}",
       "annotations": "{count, plural, one {# anotação} other {# anotações}}",
       "tags": "{count, plural, one {# tag} other {# tags}}",
       "projects": "{count, plural, one {# projeto} other {# projetos}}"

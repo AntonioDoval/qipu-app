@@ -28,7 +28,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 
 - **Bibliografía:** lo publicado (artículos, libros, capítulos, tesis, informes…). Qipu completa sus datos (autores, año, revista…) desde catálogos públicos.
 - **Fuentes:** tu propio material de investigación: notas de campo, entrevistas, documentos de archivo, páginas web, publicaciones en redes. Podés crear tus propios tipos (por ejemplo "Lista de precios"). **Las fuentes nunca se envían a ningún servicio externo.**
-- **Notas:** lo que escribís vos: notas de texto, **matrices** (tablas para el análisis) y **pizarras** (tableros de tarjetas y flechas).
+- **Producciones:** lo que hacés vos: notas de texto, **matrices** (tablas para el análisis) y **pizarras** (tableros de tarjetas y flechas).
 
 ## Tu biblioteca
 
@@ -74,11 +74,11 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 - **Continuá un resaltado** en otra línea o página: queda como una sola cita, unida con "(…)".
 - **Formas y lápiz** (cuadrado, círculo, estrella, a mano alzada) y **comentarios** en la página están en la barra de herramientas. **⌘Z** (Ctrl+Z) deshace.
 - **Hacé clic en un resaltado** (o en su **⋯** en la pestaña *Anotaciones*) para cambiarle el color, etiquetarlo, copiarlo con su cita, hacer una nota con él o borrarlo.
-- **Varios resaltados a la vez:** marcalos en la pestaña *Anotaciones* (la casilla al principio de la barra marca todos los que se ven, después de la búsqueda y el filtro de color) y usá la barra que está bajo los filtros de color: **Nota**, **Etiquetar** o **Eliminar**. Borrar resaltados te pregunta una sola vez.
+- **Varios resaltados a la vez:** marcalos en la pestaña *Anotaciones* (la casilla al principio de la barra marca todos los que se ven, después de la búsqueda y el filtro de color) y usá la barra que está bajo los filtros de color: **Nota**, **Pizarra**, **Etiquetar** o **Eliminar**. Borrar resaltados te pregunta una sola vez.
 - **Números de página:** las citas usan la página **impresa** ("p. 17"), no el número de página del PDF. Si no coinciden, hacé clic en el número de página del lector e indicá en qué página impresa empieza el PDF.
 - **Donde lo dejaste:** al volver a abrir un PDF, volvés a la página en la que estabas, y en un texto pegado o un Google Doc, a donde habías bajado. Se recuerda en cada computadora o navegador por separado (en la versión online, borrar los datos del navegador lo olvida). Si abrís un resaltado, un resultado de búsqueda o una cita, va a ese lugar.
 - **El panel derecho** se abre en *Info* (siempre la primera pestaña, acá y en notas y pizarras; una matriz tiene solo *Info*); al lado están *Anotaciones* y *Buscar*.
-- **Los resaltados hechos en otro lado** (Acrobat, Vista Previa, Zotero…) se encuentran cuando agregás el PDF: Qipu te dice cuántos hay y te deja elegir sus colores antes de traerlos. El PDF en sí nunca cambia.
+- **Los resaltados hechos en otro lado** (Acrobat, Vista Previa, Zotero…) se encuentran cuando agregás el PDF (al subirlo, al importarlo con tu biblioteca o al adjuntarlo a una referencia): Qipu te dice cuántos hay y te deja elegir sus colores antes de traerlos. Pasa solo en ese momento: *Procesar* vuelve a leer el texto de un PDF pero no trae sus resaltados. El PDF en sí nunca cambia.
 - **Descargar PDF anotado** te da una copia con todos tus resaltados como anotaciones PDF estándar. El original nunca se toca.
 
 ## Notas
@@ -101,7 +101,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
 
 Una matriz muestra un tema a lo largo de tus fuentes: **una fila por fuente** y **una columna por búsqueda** (palabras, etiquetas de resaltado, o las dos). Cada celda tiene los resaltados que coinciden, y cada uno abre el texto en su lugar. Se actualiza sola: etiquetá un resaltado nuevo y aparece. Las celdas vacías quedan a la vista, porque la ausencia también es un dato.
 
-Creá una desde una búsqueda de la biblioteca (el lápiz sobre la lista → **Matriz**; marcá fuentes antes para que sean las filas) o desde **+ Agregar → Nota → Matriz**.
+Creá una desde una búsqueda de la biblioteca (el lápiz sobre la lista → **Matriz**; marcá fuentes antes para que sean las filas) o desde **+ Agregar → Producción → Matriz**.
 
 - **Qué fuentes son filas:** hacé clic en **Editar filas**, en el encabezado de la primera columna. Tiene los filtros de la biblioteca (clases, proyecto, etiquetas, años…), las fuentes que agregaste a mano y las que sacaste. Las filas siguen estos filtros: una fuente nueva que los cumple aparece sola.
 - **Columnas:** hacé clic en el encabezado de una columna para cambiar sus palabras o etiquetas, moverla o quitarla; **+ columna** agrega una. Con varias etiquetas, elegí **cualquiera** o **todas a la vez** (donde los códigos se cruzan).
@@ -112,7 +112,7 @@ Creá una desde una búsqueda de la biblioteca (el lápiz sobre la lista → **M
 
 Una pizarra es un tablero para pensar con el espacio: **tarjetas** de texto unidas por **flechas**. Usalo para mapear conceptos, bosquejar la estructura de un capítulo o mostrar cómo se relacionan tus fuentes.
 
-- Creá una desde **+ Agregar → Nota → Pizarra**.
+- Creá una desde **+ Agregar → Producción → Pizarra**, o con los resaltados de un texto: marcalos en la pestaña *Anotaciones* del lector y elegí **Pizarra**. La pizarra nueva tiene arriba la tarjeta del texto y, debajo, una tarjeta por resaltado, en orden de lectura, lista para acomodar.
 - Hacé **doble clic** en cualquier lugar del tablero para agregar algo ahí: **texto libre** (palabras en la pizarra, sin tarjeta alrededor), una **tarjeta de texto**, o algo **de tu biblioteca** (buscalo y hacé clic). **+ Tarjeta** agrega una tarjeta de texto directamente. Escribí en Markdown. Hacé doble clic en una tarjeta (o elegila y apretá **Enter**) para volver a escribir en ella; **Escape** termina.
 - **Flechas:** arrastrá desde el punto en el borde de una tarjeta hasta otra. Si la soltás en un lugar vacío, aparece una tarjeta nueva al final de la flecha. Hacé doble clic en una flecha para ponerle una **etiqueta**.
 - Arrastrá las tarjetas para moverlas, y sus esquinas para cambiar su tamaño. Desplazate para moverte por el tablero; pellizcá (o ⌘/Ctrl + rueda) y usá los botones de zoom para acercar y alejar.

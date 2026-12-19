@@ -6,6 +6,7 @@
 // - Canvas: an item card for each item, in rows of four, with its passages stacked under it
 //   (annotations as highlight cards, passages of the text as text cards).
 // - Matrix: see matrixFromQuery (lib/matrix.ts); ticked items become its rows, added by hand.
+// The reader's Annotations tab makes a canvas from one text's ticked highlights (canvasFromHighlights).
 // A warning comes first above WARN_AT items (or cards); notes and canvases are refused above LIMIT,
 // since they copy every item in (a matrix only keeps its filters, so it is only warned about).
 
@@ -93,5 +94,30 @@ export function canvasFromList(entries: ListEntry[], ctx: CanvasFromList): Canva
     });
     top = bottom + 2 * GAP;
   }
+  return { nodes, edges: [] };
+}
+
+/**
+ * A board from one text's highlights (the reader's Annotations tab, ticked → Canvas): the text's
+ * card at the top left, and its highlights below it in reading order, in rows of four, ready to be
+ * moved around.
+ */
+export function canvasFromHighlights(
+  item: Item,
+  annotations: NonNullable<SearchPassage['annotation']>[],
+  ctx: Pick<CanvasFromList, 'folders' | 'untitled' | 'color'>,
+): CanvasData {
+  const taken: string[] = [];
+  const id = () => {
+    const next = newCanvasId(taken);
+    taken.push(next);
+    return next;
+  };
+  const nodes: CanvasNode[] = [itemCard(id(), item, { x: 0, y: 0 }, ctx.folders, ctx.untitled)];
+  const top = ITEM_CARD.height + 2 * GAP;
+  annotations.forEach((a, n) => {
+    const at = { x: (n % PER_ROW) * (HIGHLIGHT_CARD.width + GAP), y: top + Math.floor(n / PER_ROW) * (HIGHLIGHT_CARD.height + GAP) };
+    nodes.push(highlightCard(id(), a, item, at, ctx.color(a)));
+  });
   return { nodes, edges: [] };
 }

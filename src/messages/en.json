@@ -149,10 +149,10 @@
   "kinds": {
     "bibliography": "Bibliography",
     "source": "Sources",
-    "note": "Notes",
+    "note": "Productions",
     "bibliographyOne": "Bibliography",
     "sourceOne": "Source",
-    "noteOne": "Note"
+    "noteOne": "Production"
   },
   "library": {
     "title": "Library",
@@ -190,12 +190,12 @@
     "page": "p. {page}",
     "yesterday": "Yesterday",
     "annotationsCount": "{count, plural, one {# annotation} other {# annotations}}",
-    "notesCount": "{count, plural, one {# note} other {# notes}}",
+    "notesCount": "{count, plural, one {# production} other {# productions}}",
     "untitledNote": "Untitled note",
     "moveToTrash": "Move to trash",
     "movedToTrash": "“{title}” moved to the trash",
     "addNew": "Add",
-    "addNote": "Note",
+    "addNote": "Production",
     "rowHeight": "Row height",
     "compact": "Compact",
     "spacious": "Spacious",
@@ -770,7 +770,7 @@
     "makeNewMatrix": "New matrix",
     "makeNewMatrixTicked": "Rows: the ticked items. Columns: the search (or its tags)",
     "makeNewMatrixShown": "Rows: the items of these filters, kept up to date. Columns: the search (or its tags)",
-    "makeNoRows": "Notes cannot be rows of a matrix: tick references or sources",
+    "makeNoRows": "Productions cannot be rows of a matrix: tick references or sources",
     "makeAsk": "{what, select, note {This makes a note that cites {count} items.} canvas {This makes a canvas with {count} cards.} other {This makes a matrix with {count} rows.}} Go ahead?",
     "makeGo": "Make it",
     "makeBack": "Back",
@@ -883,6 +883,8 @@
     "showLess": "Show less",
     "noneFound": "No annotation matches.",
     "noteOnTheseFull": "Make one note from {count, plural, one {this annotation} other {these # annotations}}",
+    "canvasOnThese": "Canvas",
+    "canvasOnTheseFull": "Make one canvas from {count, plural, one {this annotation} other {these # annotations}}",
     "tools": "Tools",
     "tool_select": "Select and highlight text (Esc)",
     "tool_square": "Square",
@@ -916,7 +918,7 @@
     "createTag": "Create tag «{tag}»",
     "noTagsYet": "No tags yet.",
     "taggedMany": "“{tag}” added to {count, plural, one {# highlight} other {# highlights}}",
-    "tickHint": "Tick annotations in the list (the box on their left) to make a note, tag or delete them",
+    "tickHint": "Tick annotations in the list (the box on their left) to make a note or a canvas, tag or delete them",
     "tickAll": "Tick all",
     "loadingImage": "Opening the image…",
     "imageUnreadable": "This image could not be read."
@@ -1495,7 +1497,7 @@
     "count": {
       "bibliography": "{count, plural, one {# bibliography reference} other {# bibliography references}}",
       "source": "{count, plural, one {# source} other {# sources}}",
-      "note": "{count, plural, one {# note} other {# notes}}",
+      "note": "{count, plural, one {# production} other {# productions}}",
       "annotations": "{count, plural, one {# annotation} other {# annotations}}",
       "tags": "{count, plural, one {# tag} other {# tags}}",
       "projects": "{count, plural, one {# project} other {# projects}}"
