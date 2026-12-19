@@ -9,17 +9,20 @@ import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AttachIcon, DriveIcon, Loader2, Upload } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
-import type { Item, PdfMismatch } from '@/data';
+import { canAttachImage, type Item, type PdfMismatch } from '@/data';
+import { IMAGE_ACCEPT, imageExtension } from '@/lib/images';
 import { pickDrivePdfs } from '@/lib/google/picker';
 import type { DrivePick } from './UploadProvider';
 
 /** Files are being dragged (not tags or rows from inside Qipu). */
 export const draggingFiles = (e: React.DragEvent) => [...e.dataTransfer.types].includes('Files');
 
-/** The first PDF among dropped or chosen files. */
-const firstPdf = (list: FileList | null) => [...(list ?? [])].find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) ?? null;
+/** The first PDF (or, when `images`, image) among dropped or chosen files. */
+const firstPdf = (list: FileList | null, images = false) =>
+  [...(list ?? [])].find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name) || (images && !!imageExtension(f))) ?? null;
 
-export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => void; compact?: boolean }) {
+/** `images`: a post or an Image source also takes a screenshot or photo (JPG, PNG, WebP; spec §11). */
+export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => void; compact?: boolean; images?: boolean }) {
   const t = useTranslations('attach');
   const locale = useLocale();
   const input = useRef<HTMLInputElement>(null);
@@ -29,9 +32,9 @@ export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => voi
 
   const take = (list: FileList | null) => {
     setError(null);
-    const pdf = firstPdf(list);
+    const pdf = firstPdf(list, props.images);
     if (pdf) props.onChosen(pdf);
-    else if (list?.length) setError(t('notPdf'));
+    else if (list?.length) setError(t(props.images ? 'notPdfOrImage' : 'notPdf'));
   };
 
   const fromDrive = async () => {
@@ -53,7 +56,7 @@ export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => voi
       <input
         ref={input}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={props.images ? `application/pdf,.pdf,${IMAGE_ACCEPT}` : 'application/pdf,.pdf'}
         hidden
         onChange={(e) => {
           take(e.target.files);
@@ -77,7 +80,7 @@ export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => voi
         className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-dust bg-surface px-4 text-center hover:border-accent2 hover:bg-softer data-[over]:border-accent2 data-[over]:bg-soft ${props.compact ? 'py-6' : 'py-10'}`}
       >
         <AttachIcon size={22} className="pointer-events-none text-sage" />
-        <span className="pointer-events-none text-[14px] font-medium">{t('dropTitle')}</span>
+        <span className="pointer-events-none text-[14px] font-medium">{t(props.images ? 'dropTitleImage' : 'dropTitle')}</span>
         <span className="pointer-events-none flex items-center gap-1 text-[12.5px] text-sage">
           <Upload size={13} /> {t('dropHint')}
         </span>
@@ -104,12 +107,13 @@ export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => voi
 /** "Attach PDF…" from the row ⋯ menu or the Info panel. */
 export function AttachPdfDialog(props: { item: Item; onChosen: (file: File | DrivePick) => void; onClose: () => void }) {
   const t = useTranslations('attach');
+  const image = canAttachImage(props.item);
   return (
-    <Modal title={t('dialogTitle')} onClose={props.onClose} width="max-w-[460px]">
+    <Modal title={t(image ? 'dialogTitleImage' : 'dialogTitle')} onClose={props.onClose} width="max-w-[460px]">
       <p className="text-[13.5px]">
-        {t.rich('dialogFor', { title: props.item.title, b: (c) => <span className="font-medium">{c}</span> })}
+        {t.rich(image ? 'dialogForImage' : 'dialogFor', { title: props.item.title, b: (c) => <span className="font-medium">{c}</span> })}
       </p>
-      <AttachPdfArea compact onChosen={props.onChosen} />
+      <AttachPdfArea compact onChosen={props.onChosen} images={image} />
     </Modal>
   );
 }

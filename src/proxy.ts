@@ -29,8 +29,12 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // Refresh session — must not contain any logic between createClient and getUser
-  const { data: { user } } = await supabase.auth.getUser();
+  // Refresh session — must not contain any logic between createClient and getClaims.
+  // getClaims checks the sign-in token with the project's public key (ECC signing keys), on this
+  // server, so moving between pages doesn't wait on a call to Supabase. It still calls Supabase
+  // when the token needs renewing (about once an hour).
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ?? null;
 
   const { pathname } = request.nextUrl;
 

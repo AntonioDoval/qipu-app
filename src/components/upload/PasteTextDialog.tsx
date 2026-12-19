@@ -6,7 +6,7 @@
 // (Texts pasted before then stay as they were, in the text reader.)
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from '@/components/ui/icons';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
@@ -30,7 +30,7 @@ export function PasteTextDialog({ onClose }: { onClose: () => void }) {
   const typeLabel = useTypeLabel();
   const { toast } = useToast();
   const lib = useLibrary();
-  const router = useRouter();
+  const nav = useNavigation();
   const [draft, setDraft] = useState<DetailsDraft>(EMPTY);
   const [text, setText] = useState('');
   const [stage, setStage] = useState<PasteStage | null>(null);
@@ -52,7 +52,7 @@ export function PasteTextDialog({ onClose }: { onClose: () => void }) {
       lib.upsertItem(item);
       if (renameFailed) toast(tDetails('renameFailed'));
       onClose();
-      router.push(`/item/${item.id}`);
+      nav.go(`/item/${item.id}`, item.title);
     } catch (e) {
       const why = e instanceof DriveNotConnectedError ? tUpload('driveNotConnected') : e instanceof Error ? e.message : String(e);
       setError(t('failed', { error: why }));

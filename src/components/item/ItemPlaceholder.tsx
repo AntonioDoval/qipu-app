@@ -13,7 +13,7 @@ import { ItemDetails } from '@/components/library/ItemDetails';
 import { AttachPdfArea } from '@/components/upload/AttachPdf';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { Loader2 } from '@/components/ui/icons';
-import { canAttachPdf } from '@/data';
+import { canAttachImage, canAttachPdf } from '@/data';
 
 export function ItemPlaceholder() {
   const t = useTranslations('item');
@@ -38,9 +38,9 @@ export function ItemPlaceholder() {
                 </p>
               ) : (
                 <>
-                  <p className="text-[14px] text-sage">{tAttach('noPdf')}</p>
+                  <p className="text-[14px] text-sage">{tAttach(canAttachImage(item) ? 'noFileImage' : 'noPdf')}</p>
                   <div className="mt-2 w-full">
-                    <AttachPdfArea onChosen={(file) => void uploads.attachPdf(item, file)} />
+                    <AttachPdfArea onChosen={(file) => void uploads.attachPdf(item, file)} images={canAttachImage(item)} />
                   </div>
                 </>
               )

@@ -13,7 +13,9 @@ export type Inline =
   | { t: 'br' }
   | { t: 'em' | 'strong' | 'del'; c: Inline[] }
   | { t: 'code'; v: string }
-  | { t: 'link'; href: string; c: Inline[] };
+  | { t: 'link'; href: string; c: Inline[] }
+  /** `![alt](src)`: an image (a note's picture; spec §11). */
+  | { t: 'img'; src: string; alt: string };
 
 export type Block =
   | { t: 'p'; c: Inline[] }
@@ -80,10 +82,15 @@ function inline(src: string, node: SyntaxNode, from = node.from, to = node.to): 
       case 'HardBreak':
         out.push({ t: 'br' });
         break;
-      case 'Image':
-        // Images are not shown yet: keep their description.
-        out.push(...inline(src, c).filter((x) => x.t === 'text'));
+      case 'Image': {
+        const url = c.getChild('URL');
+        const alt = inline(src, c)
+          .filter((x): x is { t: 'text'; v: string } => x.t === 'text')
+          .map((x) => x.v)
+          .join('');
+        out.push({ t: 'img', src: url ? src.slice(url.from, url.to) : '', alt });
         break;
+      }
       default:
         out.push(...inline(src, c));
     }

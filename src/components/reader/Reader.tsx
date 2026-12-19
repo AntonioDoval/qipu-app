@@ -5,18 +5,22 @@
 // (Info · Annotations · Search).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
-import { Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
-import { getData, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
+import { CanvasIcon, Highlighter, ChevronDown, MoreHorizontal, ChevronUp, Circle, Download, Eraser, Link2, Loader2, MessageSquare, Minus, MousePointer2, NoteIcon, Palette, PenTool, Plus, Search, Square, Star, TagIcon, TrashIcon, Type, X } from '@/components/ui/icons';
+import { getData, isImageItem, itemComment, type Annotation, type ColorSlot, type Item } from '@/data';
+import { blankPagePdf, imageAsPdf, imageSize } from '@/lib/images';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useNewNote } from '@/components/note/useNewNote';
 import { useToast } from '@/components/ui/Toaster';
 import { foldText } from '@/lib/format';
-import { type NotePart } from '@/lib/noteFrom';
+import { citationFor, freeTitle, noteTitles, plainTitle, type NotePart } from '@/lib/noteFrom';
+import { CANVAS_TYPE, canvasText } from '@/lib/canvas';
+import { canvasFromHighlights } from '@/lib/fromList';
+import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 import { useCitations } from '@/components/citation/CitationProvider';
 import { copyRich } from '@/lib/clipboard';
 import { tagLabel, toTagPath } from '@/lib/tags';
@@ -75,10 +79,20 @@ export function Reader({ item }: { item: Item }) {
   const { palette, save: savePalette } = usePalette();
   const colors = useMemo(() => palette.map((p) => p.color), [palette]);
   const pdf = useRef<PdfHandle>(null);
-  const router = useRouter();
+  const nav = useNavigation();
   const createNote = useNewNote();
+  const canvasFiles = useCanvasFiles();
+  /** One canvas at a time: a second click while the first is being made does nothing. */
+  const makingCanvas = useRef(false);
 
+  // An image (spec §11) is shown through a one-page PDF made in memory, the size of the image
+  // (lib/images.ts): the same tools and annotations, in the image's own pixels. It has no text
+  // and no pages, so no text search, no page numbers and no "p. N" places.
+  const image = isImageItem(item);
   const [data, setData] = useState<Uint8Array | null>(null);
+  /** An image's picture (drawn by the browser over its empty page) and the file, for the annotated download. */
+  const [picture, setPicture] = useState<string | null>(null);
+  const imageFile = useRef<Blob | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState<PageInfo | null>(null);
   const [pdfLabels, setPdfLabels] = useState<(string | null)[] | null>(null);
@@ -135,12 +149,28 @@ export function Reader({ item }: { item: Item }) {
     if (!item.drive) return;
     getData()
       .readFile(item.drive)
-      .then(async (blob) => alive && setData(new Uint8Array(await blob.arrayBuffer())))
+      .then(async (blob) => {
+        if (!image) {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          if (alive) setData(bytes);
+          return;
+        }
+        // An image: an empty page of its size, with the picture drawn over it by the browser.
+        const known = item.metadata.image as { width?: number; height?: number } | undefined;
+        const size = known?.width && known?.height ? { width: known.width, height: known.height } : await imageSize(blob);
+        if (!size) throw new Error(t('imageUnreadable'));
+        const page = await blankPagePdf(size.width, size.height);
+        if (!alive) return;
+        imageFile.current = blob;
+        setPicture(URL.createObjectURL(blob));
+        setData(page);
+      })
       .catch((e: unknown) => alive && setLoadError(e instanceof Error ? e.message : String(e)));
     return () => {
       alive = false;
     };
-  }, [item.id, item.drive]);
+  }, [item.id, item.drive]); // eslint-disable-line react-hooks/exhaustive-deps -- `image` and the name follow item.drive
+  useEffect(() => () => void (picture && URL.revokeObjectURL(picture)), [picture]);
 
 
   // Notes about this text (they mention it with [[…]]); some were made from its annotations.
@@ -179,7 +209,37 @@ export function Reader({ item }: { item: Item }) {
     const pages = chosen.flatMap((a) => (a.kind === 'highlight' ? fragmentsOf(a).map((f) => f.page) : a.page ? [a.page] : []));
     setTicked(new Set());
     setOpen(null);
-    await createNote({ item, locator: pages.length ? locatorForPages(pages, (n) => labelOf(n)) : null, parts, annotationIds: chosen.map((a) => a.id) });
+    await createNote({ item, locator: pages.length && !image ? locatorForPages(pages, (n) => labelOf(n)) : null, parts, annotationIds: chosen.map((a) => a.id) });
+  };
+
+  /**
+   * A new canvas from ticked annotations: this text's card, and a highlight card for each, in
+   * reading order (lib/fromList.ts, canvasFromHighlights). Named like a note made from them.
+   */
+  const newCanvas = async (annotationIds: string[]) => {
+    if (makingCanvas.current) return;
+    const chosen = annotations.filter((a) => annotationIds.includes(a.id));
+    if (!chosen.length) return;
+    makingCanvas.current = true;
+    const pages = chosen.flatMap((a) => (a.kind === 'highlight' ? fragmentsOf(a).map((f) => f.page) : a.page ? [a.page] : []));
+    const locator = pages.length && !image ? locatorForPages(pages, (n) => labelOf(n)) : null;
+    const title = freeTitle(plainTitle(citationFor(item, locator)), noteTitles(lib.items));
+    setTicked(new Set());
+    setOpen(null);
+    nav.start('creatingCanvas', title);
+    try {
+      const canvas = canvasFromHighlights(item, chosen, canvasFiles);
+      // Its text (the cards' text) at once, so the text counts as cited right away.
+      const made = await lib.track(getData().createItem({ kind: 'note', type: CANVAS_TYPE, title, body: canvasText(canvas, lib.itemById), metadata: { canvas } }));
+      lib.upsertItem(made);
+      void lib.reloadLinks().catch(() => undefined);
+      nav.go(`/item/${made.id}`);
+    } catch (e) {
+      nav.stop();
+      toast(e instanceof Error ? e.message : String(e));
+    } finally {
+      makingCanvas.current = false;
+    }
   };
 
   // ── Search: every match in the text, listed page by page ──
@@ -291,7 +351,7 @@ export function Reader({ item }: { item: Item }) {
         color: drawSlot,
         page: d.page,
         position: d.position,
-        locator: `p. ${labelOf(d.page)}`,
+        locator: image ? null : `p. ${labelOf(d.page)}`,
       });
       lib.upsertAnnotation(a);
       undo.current.push({
@@ -333,7 +393,7 @@ export function Reader({ item }: { item: Item }) {
         page: c.page,
         position: { at: c.at, show: c.show },
         text: '',
-        locator: `p. ${labelOf(c.page)}`,
+        locator: image ? null : `p. ${labelOf(c.page)}`,
       });
       lib.upsertAnnotation(a);
       setTool('select');
@@ -414,8 +474,10 @@ export function Reader({ item }: { item: Item }) {
         notesOn: (id) => notesOn(id).map(noteAsComment),
         ownTags: (id) => tagsOf(id).own,
       });
-      const bytes = await annotatedPdf(data.slice(), list, { author: profile?.fullName || 'Qipu', documentComment: itemComment(item) });
-      const base = (item.drive.fileName ?? item.title).replace(/\.pdf$/i, '');
+      // An image: a PDF of the picture (its own size) gets the marks.
+      const pages = image && imageFile.current ? await imageAsPdf(imageFile.current, item.drive.fileName ?? item.title) : data.slice();
+      const bytes = await annotatedPdf(pages, list, { author: profile?.fullName || 'Qipu', documentComment: itemComment(item) });
+      const base = (item.drive.fileName ?? item.title).replace(/\.(pdf|jpe?g|png|webp)$/i, '');
       const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
@@ -647,7 +709,7 @@ export function Reader({ item }: { item: Item }) {
   );
 
   // A button on the bar over the list of annotations (grey until one is ticked).
-  const tickAction = 'flex items-center gap-1 whitespace-nowrap font-medium hover:underline disabled:cursor-default disabled:text-stone disabled:no-underline';
+  const tickIcon = 'flex h-6 w-6 items-center justify-center rounded hover:bg-sand disabled:cursor-default disabled:text-stone disabled:hover:bg-transparent';
   const panel = (
     <div className="flex flex-col gap-4">
       {/* Tabs (and, in Annotations, search, color filters and actions) stay at the top while the panel scrolls */}
@@ -655,7 +717,7 @@ export function Reader({ item }: { item: Item }) {
         <div role="tablist" className="flex gap-0.5 rounded-md bg-sand p-0.5">
           {tabButton('info', t('tabInfo'))}
           {tabButton('annotations', t('tabAnnotations'), annotations.length)}
-          {tabButton('search', t('tabSearch'))}
+          {!image && tabButton('search', t('tabSearch'))}
         </div>
         {tab === 'annotations' && (
           <div className="mt-2 flex flex-col gap-2">
@@ -694,7 +756,7 @@ export function Reader({ item }: { item: Item }) {
               })}
             </div>
             {/* Actions on the ticked annotations: always here, greyed out until one is ticked */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-1 rounded-md bg-soft px-2 py-1 text-[12.5px]">
               {/* Tick all the annotations shown (after search and color filter), or untick everything */}
               <input
                 type="checkbox"
@@ -708,24 +770,49 @@ export function Reader({ item }: { item: Item }) {
                 title={ticked.size ? t('clearTicks') : t('tickAll')}
                 className="accent-accent"
               />
-              <button
-                type="button"
-                disabled={!ticked.size}
-                onClick={() => void newNote([...ticked])}
-                title={ticked.size ? t('noteOnTheseFull', { count: ticked.size }) : t('tickHint')}
-                className={`${tickAction} text-accent`}
-              >
-                <NoteIcon size={13} /> {t('noteOnThese', { count: ticked.size })}
-              </button>
+              {/* Create (a note or a canvas from them), Add tag, Delete: icons, named on hover */}
               <Popover
                 disabled={!ticked.size}
-                title={ticked.size ? undefined : t('tickHint')}
-                button={() => (
-                  <>
-                    <TagIcon size={13} /> {t('tagMany')}
-                  </>
+                title={t('create')}
+                buttonLabel={t('create')}
+                button={() => <NoteIcon size={14} />}
+                buttonClassName={`${tickIcon} text-accent`}
+                panelClassName="w-72 p-1.5"
+              >
+                {(close) => (
+                  <div role="menu" className="flex flex-col">
+                    {(
+                      [
+                        { icon: <NoteIcon size={15} className="text-kind-note" />, label: t('noteOnThese'), hint: t('noteOnTheseFull', { count: ticked.size }), run: () => void newNote([...ticked]) },
+                        { icon: <CanvasIcon size={15} className="text-kind-note" />, label: t('canvasOnThese'), hint: t('canvasOnTheseFull', { count: ticked.size }), run: () => void newCanvas([...ticked]) },
+                      ] as const
+                    ).map((c) => (
+                      <button
+                        key={c.label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          close();
+                          c.run();
+                        }}
+                        className="flex items-start gap-2.5 rounded-md px-2.5 py-2 text-left text-[13.5px] hover:bg-softer"
+                      >
+                        <span className="mt-0.5">{c.icon}</span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">{c.label}</span>
+                          <span className="text-[11.5px] text-stone">{c.hint}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 )}
-                buttonClassName={`${tickAction} text-accent`}
+              </Popover>
+              <Popover
+                disabled={!ticked.size}
+                title={t('addTag')}
+                buttonLabel={t('addTag')}
+                button={() => <TagIcon size={14} />}
+                buttonClassName={`${tickIcon} text-accent`}
                 panelClassName="w-60"
               >
                 {(close) => (
@@ -744,10 +831,11 @@ export function Reader({ item }: { item: Item }) {
                 type="button"
                 disabled={!ticked.size}
                 onClick={() => setAskDelete(annotations.filter((a) => ticked.has(a.id)))}
-                title={ticked.size ? undefined : t('tickHint')}
-                className={`${tickAction} ml-auto text-danger`}
+                title={t('delete')}
+                aria-label={t('delete')}
+                className={`${tickIcon} text-danger`}
               >
-                <TrashIcon size={12} /> {ticked.size ? t('deleteMany', { count: ticked.size }) : t('delete')}
+                <TrashIcon size={14} />
               </button>
             </div>
           </div>
@@ -938,6 +1026,7 @@ export function Reader({ item }: { item: Item }) {
         <button
           type="button"
           disabled={!page}
+          hidden={image}
           onClick={(e) => setPageSetup(e.currentTarget.getBoundingClientRect())}
           title={t('pageSetupHint')}
           className="rounded px-1 py-0.5 font-mono text-sage hover:bg-sand hover:text-ink"
@@ -1014,12 +1103,13 @@ export function Reader({ item }: { item: Item }) {
           </p>
         ) : !data ? (
           <p className="flex items-center justify-center gap-2 p-8 text-[14px] text-sage">
-            <Loader2 size={16} className="animate-spin" /> {t('loading')}
+            <Loader2 size={16} className="animate-spin" /> {t(image ? 'loadingImage' : 'loading')}
           </p>
         ) : (
           <PdfView
             ref={pdf}
             data={data}
+            picture={picture}
             annotations={annotations}
             colors={colors}
             selectedId={selectedId}
@@ -1158,7 +1248,7 @@ export function Reader({ item }: { item: Item }) {
           onNewNote={() => void newNote([openAnnotation.id])}
           onOpenNote={(id) => {
             setOpen(null);
-            router.push(`/item/${id}`);
+            nav.go(`/item/${id}`);
           }}
           onDelete={() => setAskDelete([openAnnotation])}
           onClose={closeOpen}

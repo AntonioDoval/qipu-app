@@ -6,6 +6,7 @@ import {
   cluesFromDraft,
   draftForIdentifier,
   draftForLink,
+  firstWords,
   draftFromItem,
   draftToInput,
   fieldLabel,
@@ -14,6 +15,7 @@ import {
   moreFieldsFor,
   parseDate,
   today,
+  withPostText,
   withType,
 } from './detailsDraft';
 import { identify } from '@/lib/lookup/identify';
@@ -151,5 +153,18 @@ describe('web pages and posts', () => {
     const input = draftToInput(draft, old);
     expect(input.csl.accessed).toEqual({ 'date-parts': [[2026, 11, 2]] });
     expect(input.metadata.accessed).toBeUndefined();
+  });
+
+  it('makes a post’s title from the first 20 words of its text, until the title is written by hand', () => {
+    const text = 'uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte #feria 🙂';
+    expect(firstWords(text)).toBe('uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte…');
+    expect(firstWords('  Hola   #feria 🙂 ')).toBe('Hola #feria 🙂');
+    const post = { ...draftForLink(), type: 'post' };
+    const typed = withPostText(post, 'Hola #feria');
+    expect(typed.title).toBe('Hola #feria');
+    expect(withPostText(typed, 'Hola #feria hoy').title).toBe('Hola #feria hoy'); // still following the text
+    const own = { ...typed, title: 'Mi título' };
+    expect(withPostText(own, 'Otro texto').title).toBe('Mi título'); // written by hand: kept
+    expect(draftToInput(withPostText(post, ' Hola\n#feria '), { csl: {} }).metadata.postText).toBe('Hola\n#feria');
   });
 });

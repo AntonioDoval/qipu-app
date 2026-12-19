@@ -7,7 +7,7 @@
 // Qipu never changes the Doc.
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, PdfIcon, X } from '@/components/ui/icons';
 import { getData } from '@/data';
@@ -38,7 +38,7 @@ export function GoogleDocsDialog(props: { docs: PickerDoc[]; onClose: () => void
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const uploads = useUploads();
-  const router = useRouter();
+  const nav = useNavigation();
   const { toast } = useToast();
   const [rows, setRows] = useState<Row[]>(() =>
     props.docs.map((doc) => ({
@@ -99,7 +99,7 @@ export function GoogleDocsDialog(props: { docs: PickerDoc[]; onClose: () => void
     if (created.some((c) => c.kind === 'note')) void lib.reload();
     props.onClose();
     if (pdfs.length) void uploads.upload(pdfs);
-    else if (created.length === 1) router.push(`/item/${created[0].id}`);
+    else if (created.length === 1) nav.go(`/item/${created[0].id}`, created[0].title);
     else if (created.length) toast(t('added', { count: created.length }));
   };
 
@@ -147,7 +147,7 @@ export function GoogleDocsDialog(props: { docs: PickerDoc[]; onClose: () => void
               {r.existing && (
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-sage">
                   {t('already')}
-                  <button type="button" onClick={() => (props.onClose(), router.push(`/item/${r.existing!.id}`))} className="text-accent hover:underline">
+                  <button type="button" onClick={() => (props.onClose(), nav.go(`/item/${r.existing!.id}`))} className="text-accent hover:underline">
                     {t('openExisting')}
                   </button>
                   <label className="flex items-center gap-1">

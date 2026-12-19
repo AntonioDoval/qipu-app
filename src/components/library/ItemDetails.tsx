@@ -5,9 +5,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { AttachIcon, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
-import { canAttachPdf, getData, itemComment, storedFileUrl, type CslName, type Item } from '@/data';
+import { canAttachImage, canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { itemKeywords } from '@/lib/keywords';
@@ -65,14 +65,14 @@ export function ItemDetails({
   const { toast } = useToast();
   const tCommon = useTranslations('common');
   const ui = useLibraryUI();
-  const router = useRouter();
+  const nav = useNavigation();
   const uploads = useUploads();
   const actions = useItemActions();
   const tagColor = useTagColor();
   const keywords = itemKeywords(item);
   const showKeyword = (k: string) => {
     ui.setKeyword(k);
-    router.push('/library');
+    nav.go('/library');
   };
   // Notes get their tags from their text (#tag), so only other items have a remove button.
   const removeTag = async (path: string) => {
@@ -107,7 +107,7 @@ export function ItemDetails({
   // File over app: the file behind this item in Drive (a note's Markdown copy, or the PDF).
   // A note's or a pasted text's Markdown copy, or the PDF itself.
   const copied = item.kind === 'note' || item.contentSource === 'pasted';
-  const fileId = copied ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' ? (item.drive?.fileId ?? null) : null;
+  const fileId = copied ? backup.fileOf(item.id) : item.contentSource === 'drive_pdf' || item.contentSource === 'drive_image' ? (item.drive?.fileId ?? null) : null;
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
@@ -119,6 +119,7 @@ export function ItemDetails({
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
   // A web page's site, a post's platform; otherwise a journal (or book, proceedings…).
+  const isPost = item.kind === 'source' && item.type === 'post';
   const containerLabel = item.kind === 'source' && item.type === 'webpage' ? t('siteName') : item.kind === 'source' && item.type === 'post' ? t('platform') : t('journal');
   const link = typeof csl.URL === 'string' ? csl.URL.trim() : '';
   const safeLink = link ? webAddress(link) : null;
@@ -129,9 +130,11 @@ export function ItemDetails({
           [t('citekey'), item.citekey],
           [t('authors'), people.join('; ')],
           [t('date'), cslDate(item)],
-          [t('handle'), item.kind === 'source' && item.type === 'post' ? handleText(item.metadata.handle) : null],
+          [t('postTime'), isPost && typeof item.metadata.postTime === 'string' ? item.metadata.postTime : null],
+          [t('handle'), isPost ? handleText(item.metadata.handle) : null],
           [containerLabel, csl['container-title']],
-          [t('postKind'), item.kind === 'source' && item.type === 'post' && typeof csl.genre === 'string' ? csl.genre : null],
+          [t('postKind'), isPost && typeof csl.genre === 'string' ? csl.genre : null],
+          [t('postText'), isPost && postText(item) ? <span className="whitespace-pre-line">{postText(item)}</span> : null],
           [t('volume'), csl.volume],
           [t('pages'), csl.page],
           [t('publisher'), csl.publisher],
@@ -158,6 +161,8 @@ export function ItemDetails({
                 : item.hasTextLayer === false
                 ? t('pdfNoText')
                 : t('pdfPages', { count: item.pageCount ?? 0 })
+              : item.contentSource === 'drive_image'
+                ? t('imageFile', { name: item.drive?.fileName ?? '' })
               : item.contentSource === 'pasted'
                 ? googleDocLink(item)
                   ? t('fromGoogleDoc')
@@ -168,7 +173,7 @@ export function ItemDetails({
 
   const moveToTrash = async () => {
     await actions.trash(item);
-    router.push('/library');
+    nav.go('/library');
   };
 
   const restore = () => actions.restore(item);
@@ -283,7 +288,7 @@ export function ItemDetails({
 
       {canAttachPdf(item) && !inTrash && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-paper p-3">
-          <p className="text-[12.5px] text-sage">{t('attachHint')}</p>
+          <p className="text-[12.5px] text-sage">{t(canAttachImage(item) ? 'attachHintImage' : 'attachHint')}</p>
           <button
             type="button"
             disabled={uploads.attaching.has(item.id)}
@@ -291,7 +296,7 @@ export function ItemDetails({
             className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone disabled:opacity-60"
           >
             {uploads.attaching.has(item.id) ? <Loader2 size={14} className="animate-spin" /> : <AttachIcon size={14} />}
-            {t('attachPdf')}
+            {t(canAttachImage(item) ? 'attachPdfOrImage' : 'attachPdf')}
           </button>
         </div>
       )}

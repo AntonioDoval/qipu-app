@@ -20,7 +20,11 @@ export const BUILTIN_SOURCE_TYPES = ['interview', 'document', 'archival', 'webpa
 /** Source types kept from the web: a link, a date accessed and a PDF print (spec §11, New kinds of sources). */
 export const WEB_SOURCE_TYPES: readonly string[] = ['webpage', 'post'];
 
-export type ContentSource = 'none' | 'drive_pdf' | 'pasted';
+/** Where an item's content is: none, a PDF or an image file in the Qipu folder, or a pasted text. */
+export type ContentSource = 'none' | 'drive_pdf' | 'drive_image' | 'pasted';
+
+/** An item whose file is an image (an Image source; spec §11). */
+export const isImageItem = (item: Pick<Item, 'contentSource' | 'drive'>) => item.contentSource === 'drive_image' && !!item.drive;
 
 /** A person in CSL: either family/given or a single literal name (e.g. an alias "Doña R."). */
 export interface CslName {
@@ -65,6 +69,12 @@ export interface CslData {
 /** An item's general comment (sources and bibliography), or '' when it has none. */
 export function itemComment(item: { csl: CslData }): string {
   return typeof item.csl.annote === 'string' ? item.csl.annote.trim() : '';
+}
+
+/** A social media post's own words, copied exactly (its metadata `postText`), or '' when none. */
+export function postText(item: { metadata?: Record<string, unknown> }): string {
+  const v = item.metadata?.postText;
+  return typeof v === 'string' ? v.trim() : '';
 }
 
 /** Names of the plain-text subfolder inside the Qipu folder (one per language). */

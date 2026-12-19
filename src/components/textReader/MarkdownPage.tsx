@@ -22,6 +22,9 @@ function Inlines({ list }: { list: Inline[] }) {
             return <del key={i}><Inlines list={x.c} /></del>;
           case 'code':
             return <code key={i} className="rounded bg-paper px-1 font-mono text-[0.85em]">{x.v}</code>;
+          case 'img':
+            // A read-only page (a pasted text, a canvas card) shows an image's description.
+            return <Fragment key={i}>{x.alt}</Fragment>;
           case 'link':
             return SAFE_LINK.test(x.href) ? (
               <a key={i} href={x.href} target="_blank" rel="noopener noreferrer" className="text-accent underline decoration-dust underline-offset-2 hover:decoration-accent">

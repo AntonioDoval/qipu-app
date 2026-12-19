@@ -14,12 +14,13 @@
 // its DOI / ISBN agree with the reference's.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { md5File } from '@/lib/md5';
-import { attachedPdfName, attachStoredPdf, canAttachPdf, getData, pdfMismatch, saveItemDetails, StorageNotSetUpError, type Item, type PdfMismatch, type StorageLocation } from '@/data';
+import { attachedImageName, attachedPdfName, attachStoredImage, attachStoredPdf, canAttachImage, canAttachPdf, getData, pdfMismatch, saveItemDetails, StorageNotSetUpError, type Item, type PdfMismatch, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
 import { isProcessed, processPdf } from '@/lib/pdf/process';
@@ -38,10 +39,15 @@ import { googleDocLink } from '@/lib/googleDocs';
 import { PasteTextDialog } from './PasteTextDialog';
 import { StorageSetupDialog } from './StorageSetupDialog';
 import { AddFilesDialog } from './AddFilesDialog';
+import dynamic from 'next/dynamic';
 import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
 import type { Identified } from '@/lib/lookup/identify';
 import { UploadDialog } from './UploadDialog';
 import { AttachConfirmDialog, AttachPdfDialog } from './AttachPdf';
+import { imageExtension, imageSize } from '@/lib/images';
+
+// Loaded when needed (and so no import loop: the import dialog itself uses this provider).
+const ImportDialog = dynamic(() => import('@/components/import/ImportDialog').then((m) => m.ImportDialog), { ssr: false });
 
 type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'error' | 'drive' | 'notPdf' | 'duplicate' | 'restored';
 export type UploadKind = 'bibliography' | 'source';
@@ -155,9 +161,13 @@ const READ_AT_ONCE = 3;
 
 const UploadContext = createContext<UploadApi | null>(null);
 const isPdf = (f: Incoming) => f.from === 'doc' || (f.from === 'device' && f.file.type === 'application/pdf') || /\.pdf$/i.test(f.name);
+/** A JPG, PNG or WebP from this computer: an Image source (spec §11; HEIC left out for now). */
+const isImage = (f: Incoming) => f.from === 'device' && !isPdf(f) && !!imageExtension({ name: f.name, type: f.file.type });
+/** What an upload takes: PDFs (and Google Docs) and images. */
+const canTake = (f: Incoming) => isPdf(f) || isImage(f);
 /** A row still to check and save in the upload dialog (not failed, not a duplicate left out). */
 const toCheck = (u: Upload) => u.status !== 'error' && u.status !== 'drive' && u.status !== 'duplicate' && u.status !== 'restored' && u.status !== 'notPdf';
-const titleFromFile = (name: string) => name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || name;
+const titleFromFile = (name: string) => name.replace(/\.(pdf|jpe?g|png|webp)$/i, '').replace(/[_]+/g, ' ').trim() || name;
 
 export function UploadProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations('upload');
@@ -185,6 +195,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [adding, setAdding] = useState<{ kind: UploadKind | null } | null>(null);
   /** A new reference without a PDF: from a DOI / ISBN / link typed in the add dialog, or by hand. */
   const [newReference, setNewReference] = useState<Identified | null>(null);
+  /** Import a whole library, chosen in the Bibliography window (+ Add → Bibliography). */
+  const [importingLibrary, setImportingLibrary] = useState(false);
   /** + Add → Source → A web page or post: the form for one saved from its link. */
   const [webLink, setWebLink] = useState(false);
   const [pasting, setPasting] = useState(false);
@@ -196,7 +208,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [colorsFor, setColorsFor] = useState<{ key?: string; item?: Item; found?: FoundAnnotation[]; items?: Item[] } | null>(null);
   const { palette } = usePalette();
   const tHighlights = useTranslations('pdfHighlights');
-  const router = useRouter();
+  const nav = useNavigation();
   // What each row was started with, to add it anyway after a duplicate warning.
   const jobsRef = useRef(new Map<string, { file: Incoming; kind: UploadKind }>());
   // Rows cancelled in the upload dialog while still uploading or reading: removed once they get there.
@@ -265,9 +277,13 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     [lib, palette],
   );
 
-  /** Read the text of one PDF item, showing progress in the panel row `key`. */
+  /**
+   * Read the text of one PDF item, showing progress in the panel row `key`. Annotations already in the
+   * PDF are offered only when the PDF is being added (upload, Attach PDF), not on Process (decided
+   * 2026-12-19): `offerHighlights` false leaves them out.
+   */
   const processInto = useCallback(
-    async (key: string, item: Item, file?: Blob, extraction?: PdfExtraction): Promise<{ item: Item; frontText: string } | null> => {
+    async (key: string, item: Item, file?: Blob, extraction?: PdfExtraction, offerHighlights = true): Promise<{ item: Item; frontText: string } | null> => {
       setProcessing((s) => new Set(s).add(item.id));
       patch(key, { status: 'processing', pages: null, itemId: item.id });
       try {
@@ -279,7 +295,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         });
         lib.upsertItem(done.item);
         const frontText = done.extraction.pages.slice(0, 2).join('\n').slice(0, 6000);
-        const found = newFound(done.extraction);
+        const found = offerHighlights ? newFound(done.extraction) : [];
         patch(key, {
           status: 'done',
           item: done.item,
@@ -326,7 +342,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
       // One at a time: keeps the connection steady for large books.
       for (const { file: incoming, key } of jobs) {
-        if (!isPdf(incoming) || cancelledRef.current.has(key)) continue;
+        if (!canTake(incoming) || cancelledRef.current.has(key)) continue;
         let md5: string | null = null;
         if (!force && incoming.from === 'doc') {
           // A Doc's PDF is made anew each time, so it is recognised by the Doc it came from.
@@ -346,6 +362,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           const dup = same ? await describe(same) : null;
           if (dup) {
             patch(key, { status: 'duplicate', duplicateOf: dup });
+            // Dropped onto a canvas or into a note: already in the library, so that item is shown there.
+            const existing = dup.inTrash ? undefined : lib.itemById(dup.itemId);
+            if (existing) incoming.onSaved?.(existing);
             continue;
           }
         }
@@ -364,6 +383,24 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             ? await getData().storeFile(local, incoming.name, { onProgress: (p) => patch(key, { progress: p }) })
             : await getData().copyIntoStorage((incoming as { id: string }).id, incoming.name);
           const file = local;
+          if (isImage(incoming) && local) {
+            // An image stays an image: an Image source, its size noted, no text to read.
+            const size = await imageSize(local);
+            const image = await getData().createItem({
+              kind: 'source',
+              type: 'image',
+              title: titleFromFile(incoming.name),
+              contentSource: 'drive_image',
+              drive,
+              ...(size ? { metadata: { image: size } } : {}),
+            });
+            await getData().labelStoredFile(drive.fileId, 'pdf', image.id).catch(() => undefined);
+            if (md5) known.set(md5, image.id);
+            lib.upsertItem(image);
+            patch(key, (u) => ({ progress: 1, item: image, itemId: image.id, draft: u.draft ?? draftFromItem(image), status: 'done', lookup: 'idle' }));
+            if (cancelledRef.current.has(key)) await discard([image.id]).catch(() => undefined);
+            continue;
+          }
           const item = await getData().createItem({
             kind,
             type: kind === 'bibliography' ? 'article-journal' : 'document',
@@ -431,9 +468,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       const dup = queueRef.current.find((u) => u.key === key)?.duplicateOf;
       if (!dup) return;
       setReview((r) => (r ? { ...r, open: false } : r));
-      router.push(`/item/${dup.itemId}`);
+      nav.go(`/item/${dup.itemId}`);
     },
-    [router],
+    [nav],
   );
 
   /** Upload these files as this kind, and open the review. */
@@ -446,10 +483,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           key,
           name: file.name,
           progress: 0,
-          status: (isPdf(file) ? 'waiting' : 'notPdf') as UploadStatus,
+          status: (canTake(file) ? 'waiting' : 'notPdf') as UploadStatus,
         })),
       ]);
-      const keys = jobs.filter(({ file }) => isPdf(file)).map((j) => j.key);
+      const keys = jobs.filter(({ file }) => canTake(file)).map((j) => j.key);
       setReview({ files: [], kind, keys, selected: keys[0] ?? null, open: true });
       void run(jobs, kind);
     },
@@ -460,6 +497,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const begin = useCallback(
     (files: Incoming[], kind?: UploadKind) => {
       if (kind) launch(files, kind);
+      // Images are always sources: with nothing else, no need to ask.
+      else if (files.length && files.every(isImage)) launch(files, 'source');
       else setReview({ files, kind: null, keys: [], selected: null, open: true });
     },
     [launch],
@@ -621,7 +660,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
         { key, name: item.drive?.fileName ?? item.title, progress: 0, status: 'processing', itemId: item.id },
       ]);
-      await processInto(key, item);
+      await processInto(key, item, undefined, undefined, false);
     },
     [processing, processInto],
   );
@@ -720,7 +759,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const attachPdf = useCallback(
     async (item: Item, file: File | DrivePick) => {
       const incoming = file instanceof File ? fromDevice(file) : fromPick(file);
-      if (!isPdf(incoming)) {
+      const image = file instanceof File && canAttachImage(item) ? imageExtension(file) : null;
+      if (!isPdf(incoming) && !image) {
         toast(t('notPdf'));
         return;
       }
@@ -737,6 +777,28 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const key = `${Date.now()}-attach-${item.id}`;
+      if (image && file instanceof File) {
+        // A post's screenshot (or an Image source's picture): stored as it is, named after the item.
+        markAttaching(item.id, true);
+        setQueue((q) => [
+          ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
+          { key, name: file.name, progress: 0, status: 'uploading', itemId: item.id },
+        ]);
+        try {
+          const name = attachedImageName(item, image).name;
+          const drive = await getData().storeFile(file, name, { onProgress: (p) => patch(key, { progress: p }) });
+          const attached = await attachStoredImage(getData(), item, drive, image, await imageSize(file));
+          lib.upsertItem(attached);
+          patch(key, { progress: 1, item: attached, itemId: attached.id, name, status: 'done' });
+          toast(t('imageAttached', { title: attached.title }));
+        } catch (e) {
+          if (e instanceof DriveNotConnectedError) patch(key, { status: 'drive' });
+          else patch(key, { status: 'error', error: e instanceof Error ? e.message : String(e) });
+        } finally {
+          markAttaching(item.id, false);
+        }
+        return;
+      }
       markAttaching(item.id, true);
       setQueue((q) => [
         ...q.filter((u) => u.status === 'uploading' || u.status === 'waiting' || u.status === 'processing'),
@@ -848,10 +910,15 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             setAdding(null);
             setNewReference(id);
           }}
+          onImportLibrary={() => {
+            setAdding(null);
+            setImportingLibrary(true);
+          }}
           onClose={() => setAdding(null)}
         />
       )}
 
+      {importingLibrary && <ImportDialog onClose={() => setImportingLibrary(false)} />}
       {newReference && <NewReferenceDialog identified={newReference} onClose={() => setNewReference(null)} />}
       {webLink && <NewReferenceDialog identified={{ kind: 'empty' }} web onClose={() => setWebLink(false)} />}
 
@@ -877,7 +944,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             markAttaching(attachCheck.item.id, false);
             setQueue((q) => q.filter((u) => u.key !== attachCheck.key));
             setAttachCheck(null);
-            router.push(`/item/${id}`);
+            nav.go(`/item/${id}`);
           }}
           onAttach={() => {
             const check = attachCheck;

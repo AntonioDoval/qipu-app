@@ -183,6 +183,14 @@ describe('reference files', () => {
     );
   });
 
+  it('quotes a post’s own words, before the comment', () => {
+    const md = referenceMarkdown(
+      { ...work, kind: 'source', type: 'post', csl: {}, metadata: { postText: 'Hoy en la feria\n\n#ayni 🙂' } },
+      { ...refContext, tags: [], projects: [], reference: null, notes: [], highlights: [], headings: { ...refContext.headings, postText: 'Texto de la publicación' } },
+    );
+    expect(md).toContain('## Texto de la publicación\n\n> Hoy en la feria\n>\n> #ayni 🙂');
+  });
+
   it('leaves out empty sections, and orders pasted-text highlights by their place in the text', () => {
     const md = referenceMarkdown(
       { ...work, csl: {} },

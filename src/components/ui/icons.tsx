@@ -34,6 +34,7 @@ import {
   IconExternalLink,
   IconFileDescriptionFilled,
   IconFileText,
+  IconPhoto,
   IconFileTextFilled,
   IconFingerprint,
   IconFolderFilled,
@@ -185,6 +186,8 @@ export const DriveIcon = outline(IconBrandGoogleDrive);
 export const OpenExternalIcon = outline(IconExternalLink);
 /** A PDF file (the library's "Has" column, attach and import). */
 export const PdfIcon = outline(IconFileText);
+/** An image file (the library's "Has" column). */
+export const ImageFileIcon = outline(IconPhoto);
 
 // ── Plain UI glyphs: outline, except folders, inbox, settings (places) and highlights ─────
 export const ArrowDown = outline(IconArrowDown);

@@ -8,6 +8,7 @@ import type { Database, Json } from '@/types/database';
 import { foldText } from '@/lib/format';
 import { parseNoteLinks, parseNoteTags, removeTrailingTag, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
 import { citedKeys, renameCitekey } from '@/lib/pandocCite';
+import { noteImageFiles, renameNoteImage } from '@/lib/noteImages';
 import { isTagUnder, normalizeTagPath } from '@/lib/tags';
 import { sha256Hex } from '@/lib/fileHash';
 import { toTsQuery } from '@/lib/searchWords';
@@ -389,6 +390,18 @@ export function createSupabaseData(
         .in('citekey', keys);
       check(citedError, 'resolve citations');
       for (const r of cited ?? []) if (r.id !== note.id) wanted.add(r.id);
+    }
+    const images = noteImageFiles(body);
+    if (images.length) {
+      // An image shown in the note (![…](../File.jpg)) links to the Image source with that file.
+      const { data: shown, error: shownError } = await client
+        .from('items')
+        .select('id')
+        .is('deleted_at', null)
+        .eq('content_source', 'drive_image')
+        .in('file_name', images);
+      check(shownError, 'resolve images');
+      for (const r of shown ?? []) wanted.add(r.id);
     }
 
     const remove = [...currentIds].filter((id) => !wanted.has(id));
@@ -793,7 +806,9 @@ export function createSupabaseData(
     },
 
     async updateItem(id, patch, expectedRevision) {
-      const oldKey = patch.citekey !== undefined ? ((await getItemRow(id))?.citekey ?? null) : null;
+      const before = patch.citekey !== undefined || patch.drive !== undefined ? await getItemRow(id) : null;
+      const oldKey = patch.citekey !== undefined ? (before?.citekey ?? null) : null;
+      const oldImage = before?.content_source === 'drive_image' ? before.file_name : null;
       let q = client.from('items').update(itemFields(patch)).eq('id', id);
       if (expectedRevision !== undefined) q = q.eq('revision', expectedRevision);
       const { data, error } = await q.select(ITEM_COLUMNS).maybeSingle();
@@ -803,6 +818,11 @@ export function createSupabaseData(
       // A new citekey: notes that cite [@old] now cite [@new].
       if (oldKey && saved.citekey && oldKey !== saved.citekey) {
         await rewriteLinkingNotes(id, (body) => renameCitekey(body, oldKey, saved.citekey!));
+      }
+      // A renamed image: notes that show it point to its new file name.
+      const newImage = saved.drive?.fileName;
+      if (oldImage && newImage && oldImage !== newImage) {
+        await rewriteLinkingNotes(id, (body) => renameNoteImage(body, oldImage, newImage));
       }
       return saved;
     },

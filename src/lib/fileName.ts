@@ -103,7 +103,7 @@ function plainTitle(title: string): string {
   );
 }
 
-export function storedFileName(item: NamingInput, extension: 'pdf' | 'txt' | 'md'): StoredName {
+export function storedFileName(item: NamingInput, extension: 'pdf' | 'txt' | 'md' | 'jpg' | 'png' | 'webp'): StoredName {
   const base = storedBaseName(item);
   return { name: `${base.name}.${extension}`, plain: `${base.plain}.${extension}` };
 }

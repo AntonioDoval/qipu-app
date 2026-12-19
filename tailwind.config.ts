@@ -18,8 +18,10 @@ const config: Config = {
           from: { opacity: '0', transform: 'translateY(8px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        // The "Opening…" card: shows only after 0.3 s, so quick moves don't flicker.
+        'wait-in': { from: { opacity: '0' }, to: { opacity: '1' } },
       },
-      animation: { 'toast-in': 'toast-in 180ms ease-out' },
+      animation: { 'toast-in': 'toast-in 180ms ease-out', 'wait-in': 'wait-in 150ms ease-out 300ms both' },
       fontFamily: {
         display: ['var(--font-display)', 'Georgia', 'serif'],
         body: ['var(--font-body)', 'Georgia', 'serif'],

@@ -79,6 +79,7 @@ function runsOf(list: Inline[], bold = false, italic = false, strike = false, ou
     else if (x.t === 'em') runsOf(x.c, bold, true, strike, out);
     else if (x.t === 'del') runsOf(x.c, bold, italic, true, out);
     else if (x.t === 'link') runsOf(x.c, bold, italic, strike, out);
+    else if (x.t === 'img' && x.alt) out.push({ text: x.alt, style: styleOf(bold, italic), strike });
   }
   return out;
 }

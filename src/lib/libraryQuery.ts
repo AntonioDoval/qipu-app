@@ -7,7 +7,7 @@
 // its details and text, an annotation's tags that annotation (no inheritance either way). What a
 // search finds inside the items is worked out in searchResults.ts.
 
-import { itemComment, type Item, type ItemKind, type Project } from '@/data/types';
+import { itemComment, postText, type Item, type ItemKind, type Project } from '@/data/types';
 import { foldText } from './format';
 import { isTagUnder, tagLabel } from './tags';
 import { hasKeyword, itemKeywords } from './keywords';
@@ -103,11 +103,11 @@ export function projectAndDescendants(projects: Project[], projectId: string): S
   return ids;
 }
 
-/** Instant search: title, authors, citekey and keywords, without accents, every word must appear. */
+/** Instant search: title, authors, citekey, keywords, comment and a post's text, without accents, every word must appear. */
 export function quickMatch(item: Item, text: string): boolean {
   const words = foldText(text).split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const haystack = foldText(`${item.title} ${item.creatorsText} ${item.citekey ?? ''} ${itemKeywords(item).join(' ')} ${itemComment(item)}`);
+  const haystack = foldText(`${item.title} ${item.creatorsText} ${item.citekey ?? ''} ${itemKeywords(item).join(' ')} ${itemComment(item)} ${postText(item)}`);
   return words.every((w) => haystack.includes(w));
 }
 

@@ -9,7 +9,7 @@
 // with today as the date accessed and no lookup; its PDF print is attached later (Attach PDF).
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from '@/components/ui/icons';
 import { getData } from '@/data';
@@ -27,7 +27,7 @@ export function NewReferenceDialog({ identified, web = false, onClose }: { ident
   const t = useTranslations('newReference');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
-  const router = useRouter();
+  const nav = useNavigation();
   const [draft, setDraft] = useState<DetailsDraft>(() =>
     web ? draftForLink(identified.kind === 'url' ? identified.url : '') : draftForIdentifier(identified),
   );
@@ -81,7 +81,7 @@ export function NewReferenceDialog({ identified, web = false, onClose }: { ident
       });
       lib.upsertItem(item);
       onClose();
-      router.push(`/item/${item.id}`);
+      nav.go(`/item/${item.id}`, item.title);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);

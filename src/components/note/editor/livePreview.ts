@@ -16,6 +16,8 @@ export interface PreviewOptions {
   linkExists: (title: string) => boolean;
   /** A citation as written ("[@mauss1925, p. 81]") in the chosen style (HTML), or null if a key is unknown. */
   citation?: (raw: string, doc: () => string) => { html: string; text: string } | null;
+  /** An image's picture (an address the browser can show), from its destination as written ("../Feria_2026.jpg"); null if unknown. */
+  image?: (destination: string) => Promise<string | null>;
 }
 
 /** Ask the preview to redraw (e.g. tag colors or titles changed outside the editor). */
@@ -113,6 +115,45 @@ class CiteWidget extends WidgetType {
     return false;
   }
 }
+/**
+ * A Markdown image (`![Feria](../Feria_2026.jpg)`) shown as the picture while its line is not
+ * being edited. The picture is loaded from the library's image file; until then (or if it is not
+ * in the library) the description is shown.
+ */
+class ImageWidget extends WidgetType {
+  constructor(
+    readonly destination: string,
+    readonly alt: string,
+    readonly load: ((destination: string) => Promise<string | null>) | undefined,
+  ) {
+    super();
+  }
+  eq(other: ImageWidget) {
+    return other.destination === this.destination && other.alt === this.alt;
+  }
+  toDOM() {
+    const box = document.createElement('span');
+    box.className = 'cm-image';
+    box.title = this.alt;
+    const fallback = document.createElement('span');
+    fallback.className = 'cm-image-alt';
+    fallback.textContent = `🖼 ${this.alt || this.destination}`;
+    box.append(fallback);
+    void this.load?.(this.destination).then((src) => {
+      if (!src) return;
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = this.alt;
+      img.onload = () => fallback.remove();
+      box.append(img);
+    });
+    return box;
+  }
+  ignoreEvent() {
+    return false;
+  }
+}
+
 const hidden = Decoration.replace({});
 
 /** Lines that show their raw Markdown: where the cursor or selection is (only while editing). */
@@ -181,6 +222,14 @@ function build(view: EditorView, options: () => PreviewOptions): DecorationSet {
         } else if (name === 'HorizontalRule') {
           lineClass(node.from, 'cm-hr');
           if (!isActive(node.from)) hide(node.from, node.to);
+        } else if (name === 'Image') {
+          // ![description](file): the picture, unless its line is being written.
+          const url = node.node.getChild('URL');
+          const marks = node.node.getChildren('LinkMark');
+          if (!url || marks.length < 2 || isActive(node.from)) return false;
+          const alt = doc.sliceString(marks[0].to, marks[1].from);
+          out.push(Decoration.replace({ widget: new ImageWidget(doc.sliceString(url.from, url.to), alt, opts.image) }).range(node.from, node.to));
+          return false;
         } else if (name === 'Link') {
           // [shown text](address): a link back to a passage, or a web link.
           const marks = node.node.getChildren('LinkMark');

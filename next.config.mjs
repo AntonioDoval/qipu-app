@@ -8,6 +8,12 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/guide': ['./src/content/guide/*.md'],
   },
+  // Keep visited pages in the browser for 30 minutes, so going back to the library (or to an item)
+  // doesn't wait on the server. Safe here: the pages hold no data of their own (the library lives in
+  // the browser, see LibraryProvider), and signing out clears them (router.refresh).
+  experimental: {
+    staleTimes: { dynamic: 1800, static: 1800 },
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '*.googleusercontent.com' },

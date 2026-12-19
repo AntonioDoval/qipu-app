@@ -33,6 +33,25 @@ describe('a note as a Word file', () => {
     expect(files['word/footnotes.xml']).toContain('<w:i/>');
   });
 
+  it('puts a note’s pictures in the document, at most the text’s width; one it can’t read keeps its description', async () => {
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEklEQVR4nGP4z8DAwMDAAMEAAAz/AQAE5XiCAAAAAElFTkSuQmCC'), (c) => c.charCodeAt(0));
+    const doc: NoteDocument = {
+      title: 'Feria',
+      blocks: [
+        { t: 'p', c: [{ t: 'image', src: '../Feria.png', alt: 'La feria' }] },
+        { t: 'p', c: [{ t: 'image', src: '../Otra.png', alt: 'Sin archivo' }] },
+      ],
+      references: null,
+    };
+    const blob = await noteDocx(doc, (src) => (src === '../Feria.png' ? { type: 'png', data: png, width: 1152, height: 768 } : undefined));
+    const zip = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    expect(Object.keys(zip).some((n) => n.startsWith('word/media/'))).toBe(true);
+    const body = strFromU8(zip['word/document.xml']);
+    expect(body).toContain('descr="La feria"');
+    expect(body).toContain('cx="5486400"'); // 576 px wide (6 inches), half of 1152
+    expect(text(body)).toContain('Sin archivo');
+  });
+
   it('is named after the note', () => {
     expect(docxFileName('Ayni / don: notas', 'Sin título')).toBe('Ayni - don- notas.docx');
     expect(docxFileName('  ', 'Sin título')).toBe('Sin título.docx');

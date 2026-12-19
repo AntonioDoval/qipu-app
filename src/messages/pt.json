@@ -24,6 +24,14 @@
     "resize": "Arraste para mudar a largura · clique duplo: tamanho original",
     "working": "Atualizando…"
   },
+  "pending": {
+    "opening": "Abrindo…",
+    "openingLibrary": "Abrindo a biblioteca…",
+    "creatingNote": "Criando nota…",
+    "creatingCanvas": "Criando quadro…",
+    "creatingMatrix": "Criando matriz…",
+    "restoring": "Restaurando…"
+  },
   "jump": {
     "title": "Ir para",
     "placeholder": "Digite um título, autor ou citekey…",
@@ -141,10 +149,10 @@
   "kinds": {
     "bibliography": "Bibliografia",
     "source": "Fontes",
-    "note": "Notas",
+    "note": "Criações",
     "bibliographyOne": "Bibliografia",
     "sourceOne": "Fonte",
-    "noteOne": "Nota"
+    "noteOne": "Criação"
   },
   "library": {
     "title": "Biblioteca",
@@ -157,7 +165,7 @@
     "emptyImportHint": "Do Paperpile, do Zotero ou de qualquer gerenciador (BibTeX).",
     "emptyNote": "Escrever uma nota",
     "emptyNoteHint": "Uma página em branco, em Markdown simples.",
-    "emptyDrop": "Você também pode soltar PDFs em qualquer lugar desta página.",
+    "emptyDrop": "Você também pode soltar PDFs ou imagens em qualquer lugar desta página.",
     "loadError": "Não foi possível carregar a biblioteca.",
     "selectHint": "Selecione um item para ver os detalhes.",
     "searchPlaceholder": "{scope, select, details {Buscar títulos, autores, palavras-chave…} text {Buscar nos dados e no texto · Enter busca no texto} annotations {Buscar nas suas anotações · Enter para buscar} other {Buscar em tudo · Enter busca em dados, texto e anotações}}",
@@ -182,12 +190,12 @@
     "page": "p. {page}",
     "yesterday": "Ontem",
     "annotationsCount": "{count, plural, one {# anotação} other {# anotações}}",
-    "notesCount": "{count, plural, one {# nota} other {# notas}}",
+    "notesCount": "{count, plural, one {# criação} other {# criações}}",
     "untitledNote": "Nota sem título",
     "moveToTrash": "Mover para a lixeira",
     "movedToTrash": "“{title}” movido para a lixeira",
     "addNew": "Adicionar",
-    "addNote": "Nota",
+    "addNote": "Criações",
     "rowHeight": "Altura das linhas",
     "compact": "Compacta",
     "spacious": "Espaçosa",
@@ -200,9 +208,7 @@
     "keywordBadge": "Palavra-chave: {keyword}",
     "selectAll": "Selecionar tudo o que está visível",
     "selectItem": "Selecionar “{title}”",
-    "addLibrary": "Biblioteca",
-    "addLibraryHint": "Importar arquivos BibTeX ou JSON do Zotero, Mendeley, Paperpile ou outros",
-    "addSource": "Fonte",
+    "addSource": "Fontes",
     "addSourceHint": "Cadernos de campo, entrevistas, documentos…",
     "addBibliography": "Bibliografia",
     "addBibliographyHint": "Artigos, livros, capítulos, teses…",
@@ -262,7 +268,8 @@
     "scope": "{scope, select, details {Dados} text {Texto} annotations {Anotações} other {Tudo}}",
     "scopeHint": "{scope, select, details {Títulos, autores, citekeys, palavras-chave e comentários} text {Os dados e o texto de dentro: PDFs, notas e textos colados} annotations {Só seus destaques, comentários e formas} other {Dados, texto e anotações}}",
     "moreBadges": "{count, plural, one {mais # filtro} other {mais # filtros}}",
-    "newNoteTitle": "Nova nota"
+    "newNoteTitle": "Nova nota",
+    "imageFile": "Arquivo de imagem"
   },
   "auth": {
     "signIn": "Entrar",
@@ -344,7 +351,12 @@
     "handle": "Usuário",
     "postKind": "O que é",
     "link": "Link",
-    "accessed": "Acessado"
+    "accessed": "Acessado",
+    "postTime": "Hora",
+    "postText": "Texto da publicação",
+    "imageFile": "Imagem ({name})",
+    "attachHintImage": "Ainda não tem arquivo. Anexe o PDF ou a captura de tela para vê-la e marcá-la.",
+    "attachPdfOrImage": "Anexar PDF ou imagem…"
   },
   "types": {
     "book": "Livro",
@@ -466,10 +478,10 @@
     "finished": "Pronto",
     "close": "Fechar",
     "waiting": "Aguardando",
-    "notPdf": "Por enquanto, só PDFs",
+    "notPdf": "Só PDFs e imagens (JPG, PNG, WebP)",
     "driveNotConnected": "O Google Drive não está conectado.",
     "connect": "Conectar",
-    "processingTitle": "Processando PDFs",
+    "processingTitle": "Processando arquivos",
     "reading": "Lendo o texto… página {done} de {total}",
     "saving": "Salvando o texto…",
     "processedPages": "{count} páginas · texto salvo para a busca",
@@ -498,8 +510,8 @@
     "waitForFile": "Espere até o arquivo terminar de ser enviado e lido.",
     "review": "Revisar detalhes",
     "pending": "{count, plural, one {# para revisar} other {# para revisar}}",
-    "duplicateInLibrary": "Este PDF já está na sua biblioteca: “{title}”",
-    "duplicateInTrash": "Este PDF está na Lixeira: “{title}”",
+    "duplicateInLibrary": "Este arquivo já está na sua biblioteca: “{title}”",
+    "duplicateInTrash": "Este arquivo está na Lixeira: “{title}”",
     "duplicateShort": "Já está na sua biblioteca",
     "duplicateInTrashShort": "Na Lixeira",
     "openExisting": "Abrir",
@@ -507,18 +519,19 @@
     "addAnyway": "Adicionar mesmo assim",
     "restored": "“{title}” voltou da Lixeira",
     "restoredShort": "Restaurado",
-    "dropAnywhere": "Solte os PDFs para adicioná-los à sua biblioteca",
+    "dropAnywhere": "Solte os arquivos (PDFs ou imagens) para adicioná-los à sua biblioteca",
     "readingPdfs": "Lendo o texto dos PDFs importados",
     "batchReading": "{done} de {total} lidos. Mantenha a aba aberta; você pode continuar trabalhando.",
     "batchDone": "{count, plural, one {# PDF lido} other {# PDFs lidos}}",
     "batchFailed": "{count, plural, one {# não pôde ser lido} other {# não puderam ser lidos}}: selecione-os na biblioteca e use “Processar”.",
     "attachHasFile": "Esta referência já tem um PDF.",
     "attached": "PDF anexado a “{title}”.",
-    "cancelled": "{count, plural, one {O PDF que você acabou de adicionar foi removido.} other {Os # PDFs que você acabou de adicionar foram removidos.}}",
-    "leaveTitle": "{count, plural, one {Manter o PDF que você acabou de adicionar?} other {Manter os # PDFs que você acabou de adicionar?}}",
+    "cancelled": "{count, plural, one {O arquivo que você acabou de adicionar foi removido.} other {Os # arquivos que você acabou de adicionar foram removidos.}}",
+    "leaveTitle": "{count, plural, one {Manter o arquivo que você acabou de adicionar?} other {Manter os # arquivos que você acabou de adicionar?}}",
     "leaveText": "{count, plural, one {Os dados dele ainda não foram salvos. Você pode deixá-lo na sua biblioteca e completá-los depois (⋯ → Editar detalhes), ou removê-lo: a cópia na sua pasta do Qipu vai para a lixeira do seu Drive.} other {Os dados deles ainda não foram salvos. Você pode deixá-los na sua biblioteca e completá-los depois (⋯ → Editar detalhes), ou removê-los: as cópias na sua pasta do Qipu vão para a lixeira do seu Drive.}}",
     "leaveKeep": "Manter, completar depois",
-    "leaveRemove": "{count, plural, one {Remover} other {Remover todos}}"
+    "leaveRemove": "{count, plural, one {Remover} other {Remover todos}}",
+    "imageAttached": "Imagem anexada a “{title}”."
   },
   "form": {
     "kind": "O que é",
@@ -585,7 +598,9 @@
       "institution": "Instituição",
       "siteName": "Nome do site",
       "platform": "Plataforma",
-      "postKind": "O que é"
+      "postKind": "O que é",
+      "medium": "Suporte",
+      "imagePlace": "Local"
     },
     "meta": {
       "interviewee": "Entrevistado/a (pseudônimo)",
@@ -594,7 +609,9 @@
       "language": "Idioma",
       "length": "Duração",
       "accessed": "Data de acesso",
-      "handle": "Usuário (@)"
+      "handle": "Usuário (@)",
+      "postText": "Texto da publicação",
+      "postTime": "Hora da publicação"
     },
     "fileWillBe": "Arquivo no Drive: {name}",
     "moreFields": "Mais campos",
@@ -608,10 +625,15 @@
     "webHint": "Guarde a página como estava hoje: no seu navegador, Imprimir → Salvar como PDF, e adicione esse PDF aqui com o link.",
     "webHintNoFile": "Por enquanto é salva com o link. Para guardar a página como está hoje, salve-a como PDF no seu navegador (Imprimir → Salvar como PDF) e anexe-a a esta fonte depois.",
     "handlePlaceholder": "@conta",
-    "postKindPlaceholder": "Publicação, comentário, story, reel…",
-    "postKinds": "Publicação,Comentário,Story,Reel,Vídeo,Thread,Mensagem",
+    "postKindPlaceholder": "Foto, Vídeo, Atualização de status…",
+    "postKinds": "Foto,Vídeo,Atualização de status,Publicação,Comentário,Story,Reel,Thread,Mensagem",
     "sameLink": "Esta página já está na sua biblioteca: “{title}”.",
-    "openIt": "Abrir"
+    "openIt": "Abrir",
+    "postTitleHint": "Como pedem os estilos de citação: as primeiras 20 palavras da publicação, exatamente como estão escritas. É preenchido com o texto da publicação, mais abaixo.",
+    "postTextPlaceholder": "Copie a publicação exatamente: ortografia, hashtags, links e emojis como estão.",
+    "postTimePlaceholder": "14:05",
+    "photographer": "Autor ou fotógrafo/a",
+    "mediumPlaceholder": "Fotografia, captura de tela, desenho…"
   },
   "import": {
     "menu": "Importar uma biblioteca…",
@@ -746,7 +768,7 @@
     "makeNewMatrix": "Matriz nova",
     "makeNewMatrixTicked": "Linhas: os itens marcados. Colunas: a busca (ou suas etiquetas)",
     "makeNewMatrixShown": "Linhas: os itens destes filtros, sempre atualizados. Colunas: a busca (ou suas etiquetas)",
-    "makeNoRows": "Notas não podem ser linhas de uma matriz: marque referências ou fontes",
+    "makeNoRows": "Criações não podem ser linhas de uma matriz: marque referências ou fontes",
     "makeAsk": "{what, select, note {Isto faz uma nota que cita {count} itens.} canvas {Isto faz um quadro com {count} cartões.} other {Isto faz uma matriz com {count} linhas.}} Continuar?",
     "makeGo": "Fazer",
     "makeBack": "Voltar",
@@ -812,7 +834,7 @@
     "colorN": "Cor {n}",
     "colorNamePlaceholder": "Nome (opcional), por exemplo “Argumento central”",
     "loading": "Abrindo o PDF…",
-    "loadError": "Não foi possível abrir o PDF: {error}",
+    "loadError": "Não foi possível abrir o arquivo: {error}",
     "noPdf": "Esta referência não tem PDF.",
     "noTextLayer": "PDF escaneado: não há texto para destacar ou buscar",
     "highlightWith": "Destacar com uma cor",
@@ -820,7 +842,7 @@
     "annotation": "Destaque",
     "close": "Fechar",
     "removeTag": "Remover “{tag}”",
-    "addTag": "Adicionar tag…",
+    "addTag": "Adicionar tag",
     "copy": "Copiar com citação",
     "copied": "Trecho copiado",
     "delete": "Excluir",
@@ -834,6 +856,7 @@
     "next": "Próximo",
     "searchHint": "Digite pelo menos 2 letras. Clique em um resultado (ou Enter / Shift+Enter) para ir até ele e selecioná-lo: aperte 1–5 ou escolha uma cor para destacá-lo.",
     "noteOnThese": "Nota",
+    "create": "Criar",
     "clearTicks": "Desmarcar tudo",
     "tick": "Marcar “{text}…”",
     "note": "Criar nota",
@@ -852,13 +875,14 @@
     "continueCancel": "Cancelar",
     "annotationMenu": "Opções para “{text}…”",
     "annotationMenuShort": "Opções",
-    "deleteMany": "Excluir ({count})",
     "deletedMany": "{count, plural, one {# destaque excluído} other {# destaques excluídos}}",
     "annotationsSearch": "Buscar nas anotações…",
     "showMore": "Mostrar tudo",
     "showLess": "Mostrar menos",
     "noneFound": "Nenhuma anotação corresponde.",
     "noteOnTheseFull": "Criar uma nota com {count, plural, one {esta anotação} other {estas # anotações}}",
+    "canvasOnThese": "Quadro",
+    "canvasOnTheseFull": "Criar um quadro com {count, plural, one {esta anotação} other {estas # anotações}}",
     "tools": "Ferramentas",
     "tool_select": "Selecionar e destacar texto (Esc)",
     "tool_square": "Quadrado",
@@ -887,13 +911,13 @@
     "showAsIcon": "Ícone",
     "deleteTitle": "Excluir {count, plural, one {este destaque} other {# destaques}}?",
     "deleteWhat": "{count, plural, one {O comentário e as tags dele vão junto.} other {Os comentários e as tags deles vão junto.}}",
-    "tagMany": "Tag",
     "tagSearch": "Buscar ou criar uma tag…",
     "createTag": "Criar a tag «{tag}»",
     "noTagsYet": "Ainda não há tags.",
     "taggedMany": "“{tag}” adicionada a {count, plural, one {# destaque} other {# destaques}}",
-    "tickHint": "Marque anotações na lista (a caixinha à esquerda) para criar uma nota, adicionar tags ou excluí-las",
-    "tickAll": "Marcar tudo"
+    "tickAll": "Marcar tudo",
+    "loadingImage": "Abrindo a imagem…",
+    "imageUnreadable": "Não foi possível ler esta imagem."
   },
   "addFiles": {
     "title": "Adicionar arquivos",
@@ -928,8 +952,12 @@
     "addAnyway": "Adicionar mesmo assim",
     "byHand": "Adicionar à mão",
     "byHandHint": "Uma ficha bibliográfica em branco",
+    "orLibrary": "Ou traga uma biblioteca inteira",
+    "importLibrary": "Importar uma biblioteca",
+    "importLibraryHint": "Importar arquivos BibTeX ou JSON do Zotero, Mendeley, Paperpile ou outros",
     "webLink": "Uma página web ou publicação, pelo link",
-    "webLinkHint": "Os detalhes agora, a impressão em PDF depois"
+    "webLinkHint": "Os detalhes agora, a impressão em PDF depois",
+    "deviceHintImages": "Solte PDFs ou imagens (JPG, PNG, WebP) aqui, ou clique para escolhê-los"
   },
   "public": {
     "language": "Idioma",
@@ -1151,6 +1179,7 @@
     "trashFolder": "Lixeira",
     "referencesFolder": "Referências",
     "refComment": "Comentário",
+    "refPostText": "Texto da publicação",
     "refHighlights": "Destaques",
     "refNotes": "Notas que a citam",
     "colorN": "Cor {n}",
@@ -1467,7 +1496,7 @@
     "count": {
       "bibliography": "{count, plural, one {# referência bibliográfica} other {# referências bibliográficas}}",
       "source": "{count, plural, one {# fonte} other {# fontes}}",
-      "note": "{count, plural, one {# nota} other {# notas}}",
+      "note": "{count, plural, one {# criação} other {# criações}}",
       "annotations": "{count, plural, one {# anotação} other {# anotações}}",
       "tags": "{count, plural, one {# tag} other {# tags}}",
       "projects": "{count, plural, one {# projeto} other {# projetos}}"
@@ -1545,6 +1574,11 @@
     "mismatchIsbn": "ISBN no PDF: {pdf} · na referência: {reference}",
     "confirmHint": "Anexá-lo não muda os dados da referência.",
     "openOther": "Abrir esse item",
-    "attachAnyway": "Anexar mesmo assim"
+    "attachAnyway": "Anexar mesmo assim",
+    "dropTitleImage": "Solte o PDF ou a captura de tela aqui, ou clique para escolhê-lo",
+    "notPdfOrImage": "Isso não é um PDF nem uma imagem (JPG, PNG, WebP).",
+    "dialogTitleImage": "Anexar PDF ou imagem",
+    "dialogForImage": "O arquivo de <b>{title}</b>",
+    "noFileImage": "Ainda não tem arquivo. Anexe aqui o PDF ou a captura de tela; os dados, etiquetas, projetos e notas continuam como estão."
   }
 }

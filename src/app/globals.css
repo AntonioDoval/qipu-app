@@ -105,6 +105,8 @@ code, kbd, samp, pre {
 
 /* Reader: highlights sit under pdf.js's text layer, so text stays selectable. */
 .qipu-hl-layer { position: absolute; inset: 0; pointer-events: none; }
+/* An image shown in the reader: the picture itself, over its (empty) page and under the marks. */
+.qipu-picture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .qipu-hl { position: absolute; opacity: 0.42; mix-blend-mode: multiply; border-radius: 2px; }
 .qipu-hl-selected { opacity: 0.62; outline: 2px solid var(--accent2); outline-offset: 1px; }
 /* Pieces of one highlight ("continue highlight"): a dotted line under each piece and a number in
@@ -217,6 +219,10 @@ body.qipu-resizing * { cursor: col-resize !important; }
 /* Citations in notes: in the style while reading, as written while the cursor is on them. */
 .qipu-md .cm-cite { color: var(--accent); cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 45%, transparent); }
 .qipu-md .cm-cite:hover { background: var(--softer); border-radius: 3px; }
+/* An image in a note (![…](../File.jpg)): the picture, at most the column's width. */
+.qipu-md .cm-image { display: block; margin: 0.4em 0; }
+.qipu-md .cm-image img { display: block; max-width: 100%; max-height: 70vh; border-radius: 4px; border: 1px solid var(--dust); }
+.qipu-md .cm-image-alt { color: var(--sage); font-size: 0.9em; }
 .qipu-md .cm-cite-raw { color: var(--accent); font-family: var(--font-mono), monospace; font-size: 0.86em; }
 .qipu-md .cm-cite-missing { color: var(--danger); text-decoration: underline wavy color-mix(in srgb, var(--danger) 50%, transparent); }
 

@@ -40,8 +40,10 @@ export function TopBar() {
         <PanelLeft size={18} />
       </ToggleButton>
 
+      {/* prefetch: the library page is fetched in the background, so going back to it is instant. */}
       <Link
         href="/library"
+        prefetch
         onClick={resetAll}
         title={t('home')}
         className="rounded px-1.5 font-display text-[21px] font-semibold tracking-tight text-ink hover:text-accent"
@@ -57,7 +59,7 @@ export function TopBar() {
               {t('back')}
             </button>
           ) : (
-            <Link href="/library" className={button}>
+            <Link href="/library" prefetch className={button}>
               <ArrowLeft size={15} />
               {t('backToLibrary')}
             </Link>

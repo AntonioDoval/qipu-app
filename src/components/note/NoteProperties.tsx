@@ -4,7 +4,7 @@
 // Markdown file in Drive (qipu-id, created, updated, projects), shown so the file holds no
 // surprises. Collapsible; the choice is remembered in this browser.
 
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useLocale, useTranslations } from 'next-intl';
 import { CalendarClock, ChevronDown, Fingerprint, FolderClosed } from '@/components/ui/icons';
 import type { Item } from '@/data';
@@ -19,7 +19,7 @@ export function NoteProperties({ note }: { note: Item }) {
   const locale = useLocale();
   const lib = useLibrary();
   const ui = useLibraryUI();
-  const router = useRouter();
+  const nav = useNavigation();
   const [shown, setShown] = useStored('qipu.note.properties', false);
 
   const projects = lib.projects.filter((p) => lib.facts.projectIdsByItem.get(note.id)?.has(p.id));
@@ -67,7 +67,7 @@ export function NoteProperties({ note }: { note: Item }) {
                     type="button"
                     onClick={() => {
                       ui.setProject(p.id);
-                      router.push('/library');
+                      nav.go('/library');
                     }}
                     className="rounded-full bg-soft px-2 py-px text-[12px] text-accent hover:bg-softer"
                   >

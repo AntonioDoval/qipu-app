@@ -27,6 +27,8 @@ export const CSL_FIELDS = [
   'ISSN',
   'language',
   'abstract',
+  // An image's medium ("Photograph", "Screenshot"), CSL graphic.
+  'medium',
   // Not shown in the form; kept so document keywords survive editing and suggestions.
   'keyword',
 ] as const;
@@ -35,7 +37,9 @@ export type CslField = (typeof CSL_FIELDS)[number];
 /** Source fields kept in item.metadata (interview data: alias only, never real names). */
 // `handle`: a social media post's author handle (@…). `accessed`: only read, from web pages saved
 // before 2026-12-18 (it is CSL's `accessed` now, so citations show it).
-export const SOURCE_FIELDS = ['interviewee', 'interviewer', 'place', 'language', 'length', 'handle', 'accessed'] as const;
+// `postTime`: when a post went up ("14:05"; MLA and Chicago give it). `postText`: the post's own
+// words, copied exactly (searchable; the title is filled in from its first 20 words, as APA asks).
+export const SOURCE_FIELDS = ['interviewee', 'interviewer', 'place', 'language', 'length', 'handle', 'postTime', 'postText', 'accessed'] as const;
 export type SourceField = (typeof SOURCE_FIELDS)[number];
 
 export interface PersonDraft {
@@ -78,11 +82,12 @@ export const TYPE_FIELDS: Record<string, FormField[]> = {
   // comment, story…, CSL genre), link, date accessed (CSL post); its handle is in SOURCE_TYPE_META.
   webpage: ['container-title', 'URL', 'accessed'],
   post: ['container-title', 'genre', 'URL', 'accessed'],
-  image: ['archive', 'archive_location'],
+  // Image (CSL graphic): where it was taken, its medium, and the archive that holds it, if any.
+  image: ['publisher-place', 'medium', 'archive', 'archive_location'],
 };
 export const SOURCE_TYPE_META: Record<string, SourceField[]> = {
   interview: ['interviewee', 'interviewer', 'place', 'language', 'length'],
-  post: ['handle'],
+  post: ['postTime', 'handle', 'postText'],
 };
 /** Bibliography: the less used standard fields, under "More fields" (only those the type lacks above). */
 export const MORE_FIELDS: Record<string, FormField[]> = {
@@ -115,6 +120,7 @@ export function fieldLabel(type: string, field: FormField): string {
     report: { 'collection-number': 'reportNumber', publisher: 'institution' },
     webpage: { 'container-title': 'siteName' },
     post: { 'container-title': 'platform', genre: 'postKind' },
+    image: { 'publisher-place': 'imagePlace' },
   };
   return byType[type]?.[field] ?? field;
 }
@@ -272,6 +278,25 @@ export function draftForLink(url = ''): DetailsDraft {
 export function withType(draft: DetailsDraft, type: string): DetailsDraft {
   const next = { ...draft, type };
   return isWebSource(next) && !draft.accessed?.trim() ? { ...next, accessed: today() } : next;
+}
+
+/**
+ * The first words of a post, as its title: APA uses the first 20 words, exactly as written
+ * (hashtags, links and emojis count as words); "…" when it was cut.
+ */
+export function firstWords(text: string, count = 20): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  return words.length > count ? `${words.slice(0, count).join(' ')}…` : words.join(' ');
+}
+
+/**
+ * A post's text typed or pasted: the title follows its first 20 words while the title is empty or
+ * still the one made from the text before (a title written by hand is kept).
+ */
+export function withPostText(draft: DetailsDraft, text: string): DetailsDraft {
+  const before = firstWords(draft.meta.postText ?? '');
+  const title = !draft.title.trim() || draft.title === before ? firstWords(text) : draft.title;
+  return { ...draft, title, meta: { ...draft.meta, postText: text } };
 }
 
 /** A suggestion applied to a new reference: what was typed (DOI, ISBN, link) stays when the suggestion lacks it. */

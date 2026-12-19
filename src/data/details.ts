@@ -3,6 +3,7 @@
 // Built only from QipuData methods, so it works the same with every backend.
 
 import { storedFileName } from '@/lib/fileName';
+import { storedExtension } from '@/lib/images';
 import { citekeyBase, deriveFromCsl } from './derive';
 import type { QipuData } from './repository';
 import type { CslData, DriveFile, Item } from './types';
@@ -49,7 +50,8 @@ export async function saveItemDetails(data: QipuData, item: Item, input: ItemDet
   let renameFailed = false;
   const naming = { kind: input.kind, title, csl: input.csl, year, citekey };
   if (drive) {
-    const pdf = storedFileName(naming, 'pdf');
+    // Its own extension: a PDF's .pdf, an image's .jpg / .png / .webp.
+    const pdf = storedFileName(naming, storedExtension(current));
     metadata.fileNamePlain = pdf.plain;
     if (drive.fileName !== pdf.name) {
       try {

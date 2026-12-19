@@ -90,7 +90,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     untitled: t('untitled'),
     typeLabel: (type: string) => (tTypes.has(type) ? tTypes(type) : type),
     matrix: { ...matrixFiles, canvas: canvasFiles },
-    headings: { comment: t('refComment'), highlights: t('refHighlights'), notes: t('refNotes') },
+    headings: { comment: t('refComment'), highlights: t('refHighlights'), notes: t('refNotes'), postText: t('refPostText') },
     colorName: (slot: number) => palette[slot - 1]?.name?.trim() || t('colorN', { n: slot }),
     // Until the style has loaded, reference files wait (a run follows once it has).
     reference: citations.ready
@@ -200,7 +200,8 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
       // (and never makes a second .txt, or adds the same PDF twice). Files from before get it here, once.
       const labelOf = new Map((await data.listLabelledFiles()).map((f) => [f.fileId, f.itemId]));
       for (const item of [...live, ...trashed]) {
-        const pdf = item.contentSource === 'drive_pdf' ? item.drive?.fileId : null;
+        // An image file carries the same label as a PDF: "this item's own file".
+        const pdf = item.contentSource === 'drive_pdf' || item.contentSource === 'drive_image' ? item.drive?.fileId : null;
         const txt = (item.metadata.plainText as { fileId?: string } | undefined)?.fileId;
         if (pdf && labelOf.get(pdf) !== item.id) await data.labelStoredFile(pdf, 'pdf', item.id).catch(keepGoing);
         if (txt && labelOf.get(txt) !== item.id) await data.labelStoredFile(txt, 'plaintext', item.id).catch(keepGoing);

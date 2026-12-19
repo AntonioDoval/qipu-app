@@ -7,14 +7,15 @@
 
 import { useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
-import { ArrowEndIcon, ClipboardPaste, DriveIcon, Link2, Loader2, Pencil, Upload } from '@/components/ui/icons';
+import { useNavigation } from '@/components/shell/NavigationProvider';
+import { ArrowEndIcon, ClipboardPaste, DriveIcon, LibraryIcon, Link2, Loader2, Pencil, Upload } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { getData, type Item } from '@/data';
 import { pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
 import { findSameReference, identify, keysOf, type Identified } from '@/lib/lookup/identify';
 import type { UploadKind } from './UploadProvider';
+import { IMAGE_ACCEPT } from '@/lib/images';
 
 /** The small label next to the box: what Qipu recognises in what was typed. */
 function kindLabel(id: Identified): string | null {
@@ -45,6 +46,8 @@ export function AddFilesDialog(props: {
   onWebLink?: () => void;
   /** Bibliography only: a reference without a PDF, from a DOI / ISBN / link, or by hand (`empty`). */
   onReference: (id: Identified) => void;
+  /** Bibliography only: import a whole library (BibTeX or JSON from Zotero, Paperpile…). */
+  onImportLibrary?: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations('addFiles');
@@ -53,7 +56,7 @@ export function AddFilesDialog(props: {
   const [over, setOver] = useState(false);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const nav = useNavigation();
   const lib = useLibrary();
   const [typed, setTyped] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -87,12 +90,14 @@ export function AddFilesDialog(props: {
   };
 
   const restore = async (item: Item) => {
+    nav.start('restoring', item.title);
     try {
       await getData().restoreItems([item.id]);
       await lib.reload();
       props.onClose();
-      router.push(`/item/${item.id}`);
+      nav.go(`/item/${item.id}`);
     } catch (e) {
+      nav.stop();
       setNote(e instanceof Error ? e.message : String(e));
     }
   };
@@ -120,7 +125,7 @@ export function AddFilesDialog(props: {
       <input
         ref={input}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={props.kind === 'bibliography' ? 'application/pdf,.pdf' : `application/pdf,.pdf,${IMAGE_ACCEPT}`}
         multiple
         hidden
         onChange={(e) => {
@@ -144,7 +149,7 @@ export function AddFilesDialog(props: {
       >
         <Upload size={22} className="text-sage" />
         <span className="text-[14px] font-medium">{t('deviceTitle')}</span>
-        <span className="text-[12.5px] text-sage">{t('deviceHint')}</span>
+        <span className="text-[12.5px] text-sage">{t(props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
       </button>
       <button
         type="button"
@@ -247,7 +252,7 @@ export function AddFilesDialog(props: {
                   type="button"
                   onClick={() => {
                     props.onClose();
-                    router.push(`/item/${same.item.id}`);
+                    nav.go(`/item/${same.item.id}`);
                   }}
                   className="text-accent hover:underline"
                 >
@@ -268,6 +273,22 @@ export function AddFilesDialog(props: {
             <span className="flex flex-col items-start">
               {t('byHand')}
               <span className="text-[12px] text-sage">{t('byHandHint')}</span>
+            </span>
+          </button>
+        </div>
+      )}
+      {props.kind === 'bibliography' && props.onImportLibrary && (
+        <div className="mt-1 flex flex-col gap-2 border-t border-dust pt-3">
+          <span className="text-[13px] text-sage">{t('orLibrary')}</span>
+          <button
+            type="button"
+            onClick={props.onImportLibrary}
+            className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-2.5 text-[14px] hover:border-accent2 hover:bg-softer"
+          >
+            <LibraryIcon size={16} className="text-sage" />
+            <span className="flex flex-col items-start">
+              {t('importLibrary')}
+              <span className="text-[12px] text-sage">{t('importLibraryHint')}</span>
             </span>
           </button>
         </div>

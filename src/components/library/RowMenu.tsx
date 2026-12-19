@@ -7,7 +7,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { AttachIcon, MoreHorizontal, OpenExternalIcon, PdfIcon, Pencil, RotateCcw, TrashIcon } from '@/components/ui/icons';
-import { canAttachPdf, type Item } from '@/data';
+import { canAttachImage, canAttachPdf, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { isProcessed } from '@/lib/pdf/process';
 
@@ -59,7 +59,7 @@ export function RowMenu(props: {
                 )}
                 {canAttachPdf(item) && (
                   <button type="button" role="menuitem" className={entry} onClick={() => (close(), props.onAttach())}>
-                    <AttachIcon size={14} /> {tDetails('attachPdf')}
+                    <AttachIcon size={14} /> {tDetails(canAttachImage(item) ? 'attachPdfOrImage' : 'attachPdf')}
                   </button>
                 )}
                 <div className="my-1 border-t border-sand" />

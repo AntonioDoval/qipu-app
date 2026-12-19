@@ -11,7 +11,7 @@
 
 import '@xyflow/react/dist/base.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import {
   Background,
@@ -92,7 +92,7 @@ export function Board(props: {
   placed: { items: ReadonlySet<string>; highlights: ReadonlySet<string> };
 }) {
   const t = useTranslations('canvas');
-  const router = useRouter();
+  const nav = useNavigation();
   const makeCard = useCardMaker();
   const tCommon = useTranslations('common');
   const { toast } = useToast();
@@ -418,10 +418,10 @@ export function Board(props: {
       return setNewCardAt(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
     }
     const itemId = cardItemId(node.data.card);
-    if (itemId) return router.push(`/item/${itemId}`);
+    if (itemId) return nav.go(`/item/${itemId}`);
     const annotationId = cardAnnotationId(node.data.card);
     const a = annotationId ? lib.annotations.find((x) => x.id === annotationId && !x.deletedAt) : undefined;
-    if (a) router.push(`/item/${a.itemId}?a=${a.id}`);
+    if (a) nav.go(`/item/${a.itemId}?a=${a.id}`);
   };
 
   const toolButton = 'flex items-center gap-1 rounded-md px-1.5 py-1 text-sage hover:bg-sand hover:text-ink';

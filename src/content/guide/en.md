@@ -19,7 +19,7 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 
 1. **Sign in.** Online, with your Google account. The desktop version will need no account.
 2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
-3. **Bring in what you already have.** With **+ Add → Library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes.
+3. **Bring in what you already have.** With **+ Add → Bibliography → Import a library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes.
 4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen. While your library is still empty, it shows these three ways to start right in the middle: **Add PDFs**, **Import a library** and **Write a note**.
 
 ## Three kinds of things
@@ -28,7 +28,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 
 - **Bibliography:** published literature (articles, books, chapters, theses, reports…). Qipu fills in its details (authors, year, journal…) from public catalogues.
 - **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages, social media posts. You can create your own types (for example "Price list"). **Sources are never sent to any outside service.**
-- **Notes:** your own writing: text notes, **matrices** (tables for analysis) and **canvases** (boards of cards and arrows).
+- **Creations:** what you make yourself: text notes, **matrices** (tables for analysis) and **canvases** (boards of cards and arrows).
 
 ## Your library
 
@@ -37,14 +37,19 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Make a note, matrix or canvas from the list:** the pencil in that bar makes one from the ticked items or, with none ticked, from everything the list shows, with the passages shown under each item. A **note** cites each item and quotes its passages, each with its page; a **canvas** has a card for each item with its passages under it; a **matrix** has the items as rows and the search as a column (or adds the search as a column of a matrix you already have). With more than 50 items it asks first; a note or canvas of more than 300 is not made (narrow the search or tick fewer).
 - **The right panel** shows the details of what is selected: its information, comment, tags, keywords, projects and the notes that use it. Under the title, small icon buttons edit its details and download it (export, for a note); hold the pointer over one to see its name.
 - **The ⋯ menu** of each row edits its details, opens it or moves it to the trash.
-- **Moving around:** opening something replaces the list in the same place. **← Back** in the top bar returns to what you opened before, step by step (a note → the paper it cites → another note…); on the first item it says **← Library**. The **Qipu logo** always takes you to the library, which keeps your search, filters and selection.
+- **Moving around:** opening something replaces the list in the same place. **← Back** in the top bar returns to what you opened before, step by step (a note → the paper it cites → another note…); on the first item it says **← Library**. The **Qipu logo** always takes you to the library, which keeps your search, filters and selection. When opening or creating something takes a moment, a small card says what is happening (**Opening…** and the item's name, **Creating note…**); going back to a page you visited recently is instant.
 - **The trash** keeps what you delete until you empty it, and you can restore anything from it. Emptying it moves the files to your Drive's own trash, where they stay 30 days.
 
 ## Adding literature and sources
 
 - **One details screen.** However a reference arrives (a PDF from your computer or Drive, a DOI or ISBN, by hand, or from an imported library), its details are checked on the same screen with the same fields. By hand it starts empty; otherwise it shows what is already known and you fill in or change the rest. The fields follow what citation styles ask for each type: a chapter has the book's title and editors, a thesis its kind (PhD, MA…) and university, and so on. Less used fields (ISSN, language, abstract, date accessed…) are under **More fields**.
-- **+ Add → Bibliography** or **Source:** choose PDFs from your computer or from Google Drive (Google Docs too). For a source you can also **paste a text**, or save **a web page or post from its link**.
-- **Web pages and social media posts:** to keep a page as it is today, open it in your browser and choose **Print → Save as PDF**. Then add that PDF as a source and choose the type *Web page* or *Social media post*. The form asks for the site (or the platform: Facebook, Instagram, TikTok…), the link and the date you looked at it (today, filled in for you); a post also asks for the author's handle (@…) and what it is (post, comment, story, reel…). If you don't have the PDF yet, use **+ Add → Source → A web page or post, from its link**: it is saved with its details and link, and you attach the PDF later with **Attach PDF**. If the link is already in your library, the form tells you. Posts take a PDF for now; screenshots will come with images. In citations, a post looks like this in APA: *Gates, B. [@BillGates]. (2020, May 3). … [Post]. X.*, and (Gates, 2020) in the text.
+- **+ Add → Bibliography** or **Sources:** choose PDFs from your computer or from Google Drive (Google Docs too). For a source you can also **paste a text**, or save **a web page or post from its link**; in Bibliography you can also add **a reference without a PDF** or **import a whole library** (at the bottom of the window).
+- **Web pages and social media posts:** to keep a page as it is today, open it in your browser and choose **Print → Save as PDF**. Then add that PDF as a source and choose the type *Web page* or *Social media post*. The form asks for the site (or the platform: Facebook, Instagram, TikTok…), the link and the date you looked at it (today, filled in for you); a post also asks for the author's handle (@…), the time it was posted, what it is (Photo, Video, Status update, Comment…) and the **text of the post**: copy it exactly, with its hashtags, links and emojis. The title fills itself in with the first 20 words, as citation styles ask (you can change it), and the library search finds words in the text. If you don't have the PDF yet, use **+ Add → Source → A web page or post, from its link**: it is saved with its details and link, and you attach the PDF later with **Attach PDF**. If the link is already in your library, the form tells you. A post can also keep a screenshot instead of a PDF (see *Images* below). In citations, a post looks like this in APA: *Gates, B. [@BillGates]. (2020, May 3). … [Post]. X.*, and (Gates, 2020) in the text.
+- **Images (photos, screenshots):** add JPG, PNG or WebP files with **+ Add → Sources**, or drop them anywhere. An image is always a source of type *Image*; the form asks for the author or photographer, the date, the place and the medium (photograph, screenshot…). The file stays as it is in your Qipu folder, named from its details. Open it to zoom and mark it with the same tools as a PDF: squares, circles, stars, pen, comments and the five colours, with tags, notes and *Download annotated PDF*. An image has no text, so there is no search inside it and no page number. iPhone photos (HEIC) can't be added yet: export them as JPG first.
+  - **In a note:** drop an image into a note and, once its details are saved, the picture appears where you dropped it. In the note's Markdown it is a standard image, `![Title](../File.jpg)`, which Obsidian and Pandoc show too; it follows the image if you change its details. **Word and Google Docs exports** include the picture.
+  - **On a canvas:** an image's card shows the picture.
+  - **A post's screenshot:** a social media post saved from its link can be given a screenshot instead of a PDF: open it and drop the image (JPG, PNG or WebP) on its attach area.
+  - **Download → with annotations** in the library gives an image with marks as a PDF with the picture and your marks.
 - **Paste a text** (an interview, field notes, a document): fill in its details and paste the text, and Qipu turns it into a **PDF** in your Qipu folder, named like your other PDFs. It is made on your own computer; the text is never sent anywhere. From then on it is a PDF like any other: highlight it, annotate it, search it, cite it with page numbers, download it annotated. The PDF has your title, author or interviewee alias and date at the top, numbered pages, and keeps your paragraphs and line breaks; Markdown such as `# heading`, `**bold**`, `*italics*`, lists (`- `) and quotes (`> `) is shown formatted. Texts pasted before this change stay as they were, in the text view.
 - When a PDF arrives, Qipu **reads it** in your browser or computer: the text of every page (so you can search it), and any DOI or ISBN in it.
 - **For bibliography only,** Qipu looks up the details from that DOI, ISBN or title and shows you a form to check them before saving. Check them: citations and file names are built from them.
@@ -69,11 +74,11 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Continue a highlight** on another line or page: it becomes one quote, joined with "(…)".
 - **Shapes and pen** (square, circle, star, freehand) and **comments** on the page are in the toolbar. **⌘Z** (Ctrl+Z) undoes.
 - **Click a highlight** (or its **⋯** in the *Annotations* tab) to change its color, tag it, copy it with its citation, make a note from it or delete it.
-- **Several highlights at once:** tick them in the *Annotations* tab (the box at the start of the bar ticks every one shown, after the search and color filter) and use the bar under the color filters: **Note**, **Tag** or **Delete**. Deleting highlights asks you once.
+- **Several highlights at once:** tick them in the *Annotations* tab (the box at the start of the bar ticks every one shown, after the search and color filter) and use the three buttons in the bar under the color filters (their names show when you hover over them): the pencil, **Create**, makes a **note** or a **canvas** from them; the tag, **Add tag**; and the bin, **Delete**. Deleting highlights asks you once.
 - **Page numbers:** citations use the **printed** page ("p. 17"), not the PDF's page number. If they don’t match, click the page number in the reader and say which printed page the PDF starts on.
 - **Where you left off:** reopening a PDF takes you back to the page you were on, and a pasted text or Google Doc to where you had scrolled. It is remembered on each computer or browser separately (online, clearing the browser's data forgets it). Opening a highlight, a search result or a citation goes to that place instead.
 - **The right panel** opens on *Info* (always the first tab, here and in notes and canvases; a matrix has only *Info*); *Annotations* and *Search* are next to it.
-- **Highlights made elsewhere** (Acrobat, Preview, Zotero…) are found when you add the PDF: Qipu says how many there are and lets you choose their colors before bringing them in. The PDF itself is never changed.
+- **Highlights made elsewhere** (Acrobat, Preview, Zotero…) are found when you add the PDF (uploading it, importing it with your library, or attaching it to a reference): Qipu says how many there are and lets you choose their colors before bringing them in. This happens only then: *Process* reads a PDF's text again but does not bring its highlights in. The PDF itself is never changed.
 - **Download annotated PDF** gives you a copy with all your highlights as standard PDF annotations. The original is never touched.
 
 ## Notes
@@ -82,7 +87,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - **Lists:** start a line with `- ` or `1. ` (or use the buttons). A long item that wraps onto more lines stays lined up under its own text, nested levels too; the Markdown itself doesn't change.
 - Type `#` to add a **tag** (`#andes/ayni`) and `[[` to **link** to another note. Renaming a note updates every link to it.
 - **Drop a PDF into a note** and it is added to your library first, with the usual details form; once you save, its citation (`[@key]`) appears where you dropped it. A note never keeps a copy of a file: everything lives in your library.
-- **Make a note from highlights:** tick them in the *Annotations* tab and choose **Note**, or click one and choose *Make note*: each quote arrives with its citation, linked to its place in the text.
+- **Make a note from highlights:** tick them in the *Annotations* tab, click the pencil (*Create*) and choose **Note**, or click one and choose *Make note*: each quote arrives with its citation, linked to its place in the text.
 - **Export** a note to **Word** or **Google Docs** (with citations and reference list), or download its Markdown.
 
 ## Citing while you write
@@ -96,7 +101,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 
 A matrix shows a theme across your sources: **one row per source** and **one column per search** (words, highlight tags, or both). Each cell holds the matching highlights, each opening the text at its place. It updates by itself: tag a new highlight and it appears. Empty cells stay visible, because absence is also data.
 
-Make one from a library search (the pencil above the list → **Matrix**; tick sources first to make them the rows) or from **+ Add → Note → Matrix**.
+Make one from a library search (the pencil above the list → **Matrix**; tick sources first to make them the rows) or from **+ Add → Creations → Matrix**.
 
 - **Which sources are rows:** click **Edit rows** in the first column's heading. It has the library's filters (kinds, project, tags, years…), the sources you added by hand and the ones you took out. The rows keep following these filters: a new source that passes them appears by itself.
 - **Columns:** click a column's heading to change its words or tags, move it or remove it; **+ column** adds one. With several tags, choose **any of them** or **all at once** (where codes overlap).
@@ -107,7 +112,7 @@ Make one from a library search (the pencil above the list → **Matrix**; tick s
 
 A canvas is a board for thinking with space: **cards** of text joined by **arrows**. Use it to map concepts, sketch the structure of a chapter, or lay out how your sources relate.
 
-- Make one from **+ Add → Note → Canvas**.
+- Make one from **+ Add → Creations → Canvas**, or from a text's highlights: tick them in the reader's *Annotations* tab, click the pencil (*Create*) and choose **Canvas**. The new canvas has the text's card at the top and a card for each highlight below it, in reading order, ready to arrange.
 - **Double-click** anywhere on the board to add something there: **free text** (words on the board, without a card around them), a **text card**, or something **from your library** (search it and click it). **+ Card** adds a text card straight away. Write in Markdown. Double-click a card (or choose it and press **Enter**) to write in it again; **Escape** finishes.
 - **Arrows:** drag from the dot on a card's edge to another card. Let go on empty space and a new card appears at the end of the arrow. Double-click an arrow to give it a **label**.
 - Drag cards to move them and their corners to resize them. Scroll to move around the board; pinch (or ⌘/Ctrl + scroll) and the zoom buttons zoom in and out.

@@ -24,6 +24,14 @@
     "resize": "Drag to change the width · double-click: original size",
     "working": "Updating…"
   },
+  "pending": {
+    "opening": "Opening…",
+    "openingLibrary": "Opening the library…",
+    "creatingNote": "Creating note…",
+    "creatingCanvas": "Creating canvas…",
+    "creatingMatrix": "Creating matrix…",
+    "restoring": "Restoring…"
+  },
   "jump": {
     "title": "Jump to",
     "placeholder": "Type a title, author or citekey…",
@@ -141,10 +149,10 @@
   "kinds": {
     "bibliography": "Bibliography",
     "source": "Sources",
-    "note": "Notes",
+    "note": "Creations",
     "bibliographyOne": "Bibliography",
     "sourceOne": "Source",
-    "noteOne": "Note"
+    "noteOne": "Creation"
   },
   "library": {
     "title": "Library",
@@ -157,7 +165,7 @@
     "emptyImportHint": "From Paperpile, Zotero or any manager (BibTeX).",
     "emptyNote": "Write a note",
     "emptyNoteHint": "A blank page in plain Markdown.",
-    "emptyDrop": "You can also drop PDFs anywhere on this page.",
+    "emptyDrop": "You can also drop PDFs or images anywhere on this page.",
     "loadError": "The library could not be loaded.",
     "selectHint": "Select an item to see its details.",
     "searchPlaceholder": "{scope, select, details {Search titles, authors, keywords…} text {Search details and text · Enter searches the text} annotations {Search your annotations · Enter to search} other {Search everything · Enter searches details, text and annotations}}",
@@ -182,12 +190,12 @@
     "page": "p. {page}",
     "yesterday": "Yesterday",
     "annotationsCount": "{count, plural, one {# annotation} other {# annotations}}",
-    "notesCount": "{count, plural, one {# note} other {# notes}}",
+    "notesCount": "{count, plural, one {# creation} other {# creations}}",
     "untitledNote": "Untitled note",
     "moveToTrash": "Move to trash",
     "movedToTrash": "“{title}” moved to the trash",
     "addNew": "Add",
-    "addNote": "Note",
+    "addNote": "Creations",
     "rowHeight": "Row height",
     "compact": "Compact",
     "spacious": "Spacious",
@@ -200,9 +208,7 @@
     "keywordBadge": "Keyword: {keyword}",
     "selectAll": "Select everything shown",
     "selectItem": "Select “{title}”",
-    "addLibrary": "Library",
-    "addLibraryHint": "Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others",
-    "addSource": "Source",
+    "addSource": "Sources",
     "addSourceHint": "Fieldnotes, interviews, documents…",
     "addBibliography": "Bibliography",
     "addBibliographyHint": "Articles, books, chapters, theses…",
@@ -262,7 +268,8 @@
     "scope": "{scope, select, details {Details} text {Text} annotations {Annotations} other {All}}",
     "scopeHint": "{scope, select, details {Titles, authors, citekeys, keywords and comments} text {The details, and the text inside: PDFs, notes and pasted texts} annotations {Only your highlights, comments and shapes} other {Details, text and annotations}}",
     "moreBadges": "{count, plural, one {# more filter} other {# more filters}}",
-    "newNoteTitle": "New note"
+    "newNoteTitle": "New note",
+    "imageFile": "Image file"
   },
   "auth": {
     "signIn": "Sign in",
@@ -344,7 +351,12 @@
     "handle": "Handle",
     "postKind": "What it is",
     "link": "Link",
-    "accessed": "Accessed"
+    "accessed": "Accessed",
+    "postTime": "Time",
+    "postText": "Text of the post",
+    "imageFile": "Image ({name})",
+    "attachHintImage": "It has no file yet. Attach its PDF or its screenshot to see and mark it.",
+    "attachPdfOrImage": "Attach PDF or image…"
   },
   "types": {
     "book": "Book",
@@ -466,10 +478,10 @@
     "finished": "Done",
     "close": "Close",
     "waiting": "Waiting",
-    "notPdf": "Only PDFs for now",
+    "notPdf": "Only PDFs and images (JPG, PNG, WebP)",
     "driveNotConnected": "Google Drive is not connected.",
     "connect": "Connect",
-    "processingTitle": "Processing PDFs",
+    "processingTitle": "Processing files",
     "reading": "Reading the text… page {done} of {total}",
     "saving": "Saving the text…",
     "processedPages": "{count} pages · text saved for search",
@@ -498,8 +510,8 @@
     "waitForFile": "Wait until the file has finished uploading and reading.",
     "review": "Review details",
     "pending": "{count, plural, one {# to review} other {# to review}}",
-    "duplicateInLibrary": "This PDF is already in your library: “{title}”",
-    "duplicateInTrash": "This PDF is in the Trash: “{title}”",
+    "duplicateInLibrary": "This file is already in your library: “{title}”",
+    "duplicateInTrash": "This file is in the Trash: “{title}”",
     "duplicateShort": "Already in your library",
     "duplicateInTrashShort": "In the Trash",
     "openExisting": "Open it",
@@ -507,18 +519,19 @@
     "addAnyway": "Add anyway",
     "restored": "“{title}” is back from the Trash",
     "restoredShort": "Restored",
-    "dropAnywhere": "Drop the PDFs to add them to your library",
+    "dropAnywhere": "Drop the files (PDFs or images) to add them to your library",
     "readingPdfs": "Reading the text of the imported PDFs",
     "batchReading": "{done} of {total} read. Keep the tab open; you can keep working.",
     "batchDone": "{count, plural, one {# PDF read} other {# PDFs read}}",
     "batchFailed": "{count, plural, one {# could not be read} other {# could not be read}}: select them in the library and use “Process”.",
     "attachHasFile": "This reference already has a PDF.",
     "attached": "PDF attached to “{title}”.",
-    "cancelled": "{count, plural, one {The PDF you just added was removed.} other {The # PDFs you just added were removed.}}",
-    "leaveTitle": "{count, plural, one {Keep the PDF you just added?} other {Keep the # PDFs you just added?}}",
+    "cancelled": "{count, plural, one {The file you just added was removed.} other {The # files you just added were removed.}}",
+    "leaveTitle": "{count, plural, one {Keep the file you just added?} other {Keep the # files you just added?}}",
     "leaveText": "{count, plural, one {Its details are not saved yet. You can keep it in your library and complete them later (⋯ → Edit details), or remove it: its copy in your Qipu folder goes to your Drive’s trash.} other {Their details are not saved yet. You can keep them in your library and complete them later (⋯ → Edit details), or remove them: their copies in your Qipu folder go to your Drive’s trash.}}",
     "leaveKeep": "Keep, complete later",
-    "leaveRemove": "{count, plural, one {Remove it} other {Remove them}}"
+    "leaveRemove": "{count, plural, one {Remove it} other {Remove them}}",
+    "imageAttached": "Image attached to “{title}”."
   },
   "form": {
     "kind": "What is it",
@@ -585,7 +598,9 @@
       "institution": "Institution",
       "siteName": "Site name",
       "platform": "Platform",
-      "postKind": "What it is"
+      "postKind": "What it is",
+      "medium": "Medium",
+      "imagePlace": "Place"
     },
     "meta": {
       "interviewee": "Interviewee (alias)",
@@ -594,7 +609,9 @@
       "language": "Language",
       "length": "Length",
       "accessed": "Date accessed",
-      "handle": "Handle"
+      "handle": "Handle",
+      "postText": "Text of the post",
+      "postTime": "Time posted"
     },
     "fileWillBe": "File in Drive: {name}",
     "moreFields": "More fields",
@@ -608,10 +625,15 @@
     "webHint": "Keep the page as it was today: in your browser, Print → Save as PDF, and add that PDF here with its link.",
     "webHintNoFile": "Saved with its link for now. To keep the page as it is today, save it as a PDF from your browser (Print → Save as PDF) and attach it to this source later.",
     "handlePlaceholder": "@account",
-    "postKindPlaceholder": "Post, comment, story, reel…",
-    "postKinds": "Post,Comment,Story,Reel,Video,Thread,Message",
+    "postKindPlaceholder": "Photo, Video, Status update…",
+    "postKinds": "Photo,Video,Status update,Post,Comment,Story,Reel,Thread,Message",
     "sameLink": "This page is already in your library: “{title}”.",
-    "openIt": "Open it"
+    "openIt": "Open it",
+    "postTitleHint": "As citation styles ask: the post’s first 20 words, exactly as written. Filled in from the text of the post below.",
+    "postTextPlaceholder": "Copy the post exactly: spelling, hashtags, links and emojis as they are.",
+    "postTimePlaceholder": "14:05",
+    "photographer": "Author or photographer",
+    "mediumPlaceholder": "Photograph, screenshot, drawing…"
   },
   "import": {
     "menu": "Import a library…",
@@ -746,7 +768,7 @@
     "makeNewMatrix": "New matrix",
     "makeNewMatrixTicked": "Rows: the ticked items. Columns: the search (or its tags)",
     "makeNewMatrixShown": "Rows: the items of these filters, kept up to date. Columns: the search (or its tags)",
-    "makeNoRows": "Notes cannot be rows of a matrix: tick references or sources",
+    "makeNoRows": "Creations cannot be rows of a matrix: tick references or sources",
     "makeAsk": "{what, select, note {This makes a note that cites {count} items.} canvas {This makes a canvas with {count} cards.} other {This makes a matrix with {count} rows.}} Go ahead?",
     "makeGo": "Make it",
     "makeBack": "Back",
@@ -812,7 +834,7 @@
     "colorN": "Color {n}",
     "colorNamePlaceholder": "Name (optional), e.g. “Key argument”",
     "loading": "Opening the PDF…",
-    "loadError": "Could not open the PDF: {error}",
+    "loadError": "Could not open the file: {error}",
     "noPdf": "This reference has no PDF.",
     "noTextLayer": "Scanned PDF: no text to highlight or search",
     "highlightWith": "Highlight with a color",
@@ -820,7 +842,7 @@
     "annotation": "Highlight",
     "close": "Close",
     "removeTag": "Remove “{tag}”",
-    "addTag": "Add tag…",
+    "addTag": "Add tag",
     "copy": "Copy with citation",
     "copied": "Quote copied",
     "delete": "Delete",
@@ -834,6 +856,7 @@
     "next": "Next",
     "searchHint": "Type at least 2 letters. Click a result (or Enter / Shift+Enter) to go there and select it: press 1–5 or pick a color to highlight it.",
     "noteOnThese": "Note",
+    "create": "Create",
     "clearTicks": "Untick all",
     "tick": "Tick “{text}…”",
     "note": "Make note",
@@ -852,13 +875,14 @@
     "continueCancel": "Cancel",
     "annotationMenu": "Options for “{text}…”",
     "annotationMenuShort": "Options",
-    "deleteMany": "Delete ({count})",
     "deletedMany": "{count, plural, one {# highlight deleted} other {# highlights deleted}}",
     "annotationsSearch": "Search the annotations…",
     "showMore": "Show all",
     "showLess": "Show less",
     "noneFound": "No annotation matches.",
     "noteOnTheseFull": "Make one note from {count, plural, one {this annotation} other {these # annotations}}",
+    "canvasOnThese": "Canvas",
+    "canvasOnTheseFull": "Make one canvas from {count, plural, one {this annotation} other {these # annotations}}",
     "tools": "Tools",
     "tool_select": "Select and highlight text (Esc)",
     "tool_square": "Square",
@@ -887,13 +911,13 @@
     "showAsIcon": "Icon",
     "deleteTitle": "Delete {count, plural, one {this highlight} other {# highlights}}?",
     "deleteWhat": "{count, plural, one {Its comment and tags go with it.} other {Their comments and tags go with them.}}",
-    "tagMany": "Tag",
     "tagSearch": "Search or create a tag…",
     "createTag": "Create tag «{tag}»",
     "noTagsYet": "No tags yet.",
     "taggedMany": "“{tag}” added to {count, plural, one {# highlight} other {# highlights}}",
-    "tickHint": "Tick annotations in the list (the box on their left) to make a note, tag or delete them",
-    "tickAll": "Tick all"
+    "tickAll": "Tick all",
+    "loadingImage": "Opening the image…",
+    "imageUnreadable": "This image could not be read."
   },
   "addFiles": {
     "title": "Add files",
@@ -928,8 +952,12 @@
     "addAnyway": "Add anyway",
     "byHand": "Add by hand",
     "byHandHint": "A blank reference card",
+    "orLibrary": "Or bring in a whole library",
+    "importLibrary": "Import a library",
+    "importLibraryHint": "Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others",
     "webLink": "A web page or post, from its link",
-    "webLinkHint": "Its details now, its PDF print later"
+    "webLinkHint": "Its details now, its PDF print later",
+    "deviceHintImages": "Drop PDFs or images (JPG, PNG, WebP) here, or click to choose them"
   },
   "public": {
     "language": "Language",
@@ -1151,6 +1179,7 @@
     "trashFolder": "Trash",
     "referencesFolder": "References",
     "refComment": "Comment",
+    "refPostText": "Text of the post",
     "refHighlights": "Highlights",
     "refNotes": "Notes that cite it",
     "colorN": "Color {n}",
@@ -1467,7 +1496,7 @@
     "count": {
       "bibliography": "{count, plural, one {# bibliography reference} other {# bibliography references}}",
       "source": "{count, plural, one {# source} other {# sources}}",
-      "note": "{count, plural, one {# note} other {# notes}}",
+      "note": "{count, plural, one {# creation} other {# creations}}",
       "annotations": "{count, plural, one {# annotation} other {# annotations}}",
       "tags": "{count, plural, one {# tag} other {# tags}}",
       "projects": "{count, plural, one {# project} other {# projects}}"
@@ -1545,6 +1574,11 @@
     "mismatchIsbn": "ISBN in the PDF: {pdf} · in the reference: {reference}",
     "confirmHint": "Attaching it does not change the reference’s details.",
     "openOther": "Open that item",
-    "attachAnyway": "Attach anyway"
+    "attachAnyway": "Attach anyway",
+    "dropTitleImage": "Drop the PDF or the screenshot here, or click to choose it",
+    "notPdfOrImage": "That is not a PDF or an image (JPG, PNG, WebP).",
+    "dialogTitleImage": "Attach PDF or image",
+    "dialogForImage": "The file of <b>{title}</b>",
+    "noFileImage": "It has no file yet. Attach its PDF or its screenshot here; its details, tags, projects and notes stay as they are."
   }
 }
