@@ -955,8 +955,8 @@
     "orLibrary": "Or bring in a whole library",
     "importLibrary": "Import a library",
     "importLibraryHint": "Import BibTeX or JSON files from Zotero, Mendeley, Paperpile or others",
-    "webLink": "A web page or post, from its link",
-    "webLinkHint": "Its details now, its PDF print later",
+    "webLink": "Web page or post",
+    "webLinkHint": "From its link: its details now, its PDF print later",
     "deviceHintImages": "Drop PDFs or images (JPG, PNG, WebP) here, or click to choose them"
   },
   "public": {

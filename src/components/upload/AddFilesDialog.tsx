@@ -133,64 +133,47 @@ export function AddFilesDialog(props: {
           e.target.value = '';
         }}
       />
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        onDragEnter={(e) => (e.preventDefault(), setOver(true))}
-        onDragOver={(e) => e.preventDefault()}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          take(e.dataTransfer.files);
-        }}
-        data-over={over || undefined}
-        className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-dust bg-surface px-4 py-8 text-center hover:border-accent2 hover:bg-softer data-[over]:border-accent2 data-[over]:bg-soft"
-      >
-        <Upload size={22} className="text-sage" />
-        <span className="text-[14px] font-medium">{t('deviceTitle')}</span>
-        <span className="text-[12.5px] text-sage">{t(props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => void fromDrive()}
-        disabled={picking}
-        className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer disabled:opacity-60"
-      >
-        {picking ? <Loader2 size={16} className="animate-spin" /> : <DriveIcon size={16} className="text-sage" />}
-        <span className="flex flex-col items-start">
-          {t('drive')}
-          <span className="text-[12px] text-sage">{t('driveHint')}</span>
-        </span>
-      </button>
-      {props.kind === 'source' && (
+      <div className="flex flex-col gap-2">
         <button
           type="button"
-          onClick={props.onPaste}
-          className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer"
+          onClick={() => input.current?.click()}
+          onDragEnter={(e) => (e.preventDefault(), setOver(true))}
+          onDragOver={(e) => e.preventDefault()}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            take(e.dataTransfer.files);
+          }}
+          data-over={over || undefined}
+          className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-dust bg-surface px-4 py-5 text-center hover:border-accent2 hover:bg-softer data-[over]:border-accent2 data-[over]:bg-soft"
         >
-          <ClipboardPaste size={16} className="text-sage" />
-          <span className="flex flex-col items-start">
-            {t('paste')}
-            <span className="text-[12px] text-sage">{t('pasteHint')}</span>
-          </span>
+          <Upload size={20} className="text-sage" />
+          <span className="text-[14px] font-medium">{t('deviceTitle')}</span>
+          <span className="text-[12.5px] text-sage">{t(props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
         </button>
-      )}
-      {props.kind === 'source' && props.onWebLink && (
-        <button
-          type="button"
-          onClick={props.onWebLink}
-          className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-3 text-[14px] hover:border-accent2 hover:bg-softer"
-        >
-          <Link2 size={16} className="text-sage" />
-          <span className="flex flex-col items-start">
-            {t('webLink')}
-            <span className="text-[12px] text-sage">{t('webLinkHint')}</span>
-          </span>
-        </button>
-      )}
+        {/* The other ways in, side by side to save space: Drive and, for bibliography, a blank
+            reference; for sources, Drive, pasted text and a web page or post from its link. */}
+        <div className={`grid gap-2 ${props.kind === 'source' ? 'grid-cols-3' : props.kind === 'bibliography' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <Way
+            stacked={props.kind === 'source'}
+            icon={picking ? <Loader2 size={16} className="animate-spin text-sage" /> : <DriveIcon size={16} className="text-sage" />}
+            label={t('drive')}
+            hint={t('driveHint')}
+            disabled={picking}
+            onClick={() => void fromDrive()}
+          />
+          {props.kind === 'bibliography' && (
+            <Way icon={<Pencil size={16} className="text-sage" />} label={t('byHand')} hint={t('byHandHint')} onClick={() => props.onReference({ kind: 'empty' })} />
+          )}
+          {props.kind === 'source' && <Way stacked icon={<ClipboardPaste size={16} className="text-sage" />} label={t('paste')} hint={t('pasteHint')} onClick={props.onPaste} />}
+          {props.kind === 'source' && props.onWebLink && (
+            <Way stacked icon={<Link2 size={16} className="text-sage" />} label={t('webLink')} hint={t('webLinkHint')} onClick={props.onWebLink} />
+          )}
+        </div>
+      </div>
       {props.kind === 'bibliography' && (
-        <div className="mt-1 flex flex-col gap-2 border-t border-dust pt-3">
+        <div className="flex flex-col gap-2 border-t border-dust pt-3">
           <span className="text-[13px] text-sage">{t('orReference')}</span>
           <form
             className="flex gap-2"
@@ -264,33 +247,12 @@ export function AddFilesDialog(props: {
               </button>
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => props.onReference({ kind: 'empty' })}
-            className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-2.5 text-[14px] hover:border-accent2 hover:bg-softer"
-          >
-            <Pencil size={16} className="text-sage" />
-            <span className="flex flex-col items-start">
-              {t('byHand')}
-              <span className="text-[12px] text-sage">{t('byHandHint')}</span>
-            </span>
-          </button>
         </div>
       )}
       {props.kind === 'bibliography' && props.onImportLibrary && (
-        <div className="mt-1 flex flex-col gap-2 border-t border-dust pt-3">
+        <div className="flex flex-col gap-2 border-t border-dust pt-3">
           <span className="text-[13px] text-sage">{t('orLibrary')}</span>
-          <button
-            type="button"
-            onClick={props.onImportLibrary}
-            className="flex items-center justify-center gap-2 rounded-lg border border-dust bg-surface px-4 py-2.5 text-[14px] hover:border-accent2 hover:bg-softer"
-          >
-            <LibraryIcon size={16} className="text-sage" />
-            <span className="flex flex-col items-start">
-              {t('importLibrary')}
-              <span className="text-[12px] text-sage">{t('importLibraryHint')}</span>
-            </span>
-          </button>
+          <Way icon={<LibraryIcon size={16} className="text-sage" />} label={t('importLibrary')} hint={t('importLibraryHint')} onClick={props.onImportLibrary} />
         </div>
       )}
       {error && (
@@ -299,5 +261,25 @@ export function AddFilesDialog(props: {
         </p>
       )}
     </Modal>
+  );
+}
+
+/** One way of adding, as a bordered button: icon and words side by side, or (`stacked`, in a row of three) above each other. */
+function Way(props: { icon: React.ReactNode; label: string; hint: string; onClick: () => void; disabled?: boolean; stacked?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      disabled={props.disabled}
+      className={`flex gap-2 rounded-lg border border-dust bg-surface px-3 py-2.5 text-[13.5px] hover:border-accent2 hover:bg-softer disabled:opacity-60 ${
+        props.stacked ? 'flex-col items-center text-center' : 'items-center text-left'
+      }`}
+    >
+      <span className="shrink-0">{props.icon}</span>
+      <span className="flex min-w-0 flex-col">
+        {props.label}
+        <span className="text-[12px] leading-snug text-sage">{props.hint}</span>
+      </span>
+    </button>
   );
 }
