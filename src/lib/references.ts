@@ -133,7 +133,11 @@ export function tidy(raw: string): Tidy {
         }
       }
     }
-    if (isWordChar(ch)) {
+    // Plain letters and digits, most of any text, skip the slower accent folding.
+    if (/^[a-zA-Z0-9]$/.test(ch)) {
+      out.push(ch.toLowerCase());
+      from.push(pos[i]);
+    } else if (isWordChar(ch)) {
       const lower = ch.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
       const folded = [...lower].map((c) => SPECIAL[c] ?? c).join('');
       for (const f of folded) {
@@ -259,6 +263,22 @@ function snippetOf(raw: string, t: Tidy, found: Found, max = 220): string {
   const start = Math.max(0, Math.round(mid - max / 2));
   const piece = raw.slice(start, start + max).replace(/\s+/g, ' ').trim();
   return (start > 0 ? '…' : '') + piece + (start + max < raw.length ? '…' : '');
+}
+
+/** Two results for the same text (its pages read in parts): one citation per target, the surest. */
+export function mergeCitations(a: Citation[], b: Citation[]): Citation[] {
+  const rank = (c: Citation) => [c.confidence === 'sure' ? 0 : 1, RANK[c.via], c.page];
+  const byTarget = new Map(a.map((c) => [c.targetId, c]));
+  for (const c of b) {
+    const kept = byTarget.get(c.targetId);
+    if (!kept) byTarget.set(c.targetId, c);
+    else {
+      const [k, n] = [rank(kept), rank(c)];
+      const i = k.findIndex((v, j) => v !== n[j]);
+      if (i >= 0 && n[i] < k[i]) byTarget.set(c.targetId, c);
+    }
+  }
+  return [...byTarget.values()];
 }
 
 // ─── The whole text of one item ─────────────────────────────────────────────

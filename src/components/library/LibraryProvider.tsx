@@ -6,7 +6,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemReference, type ItemTag, type Project, type ReferenceCheck, type Tag } from '@/data';
-import { planScan, runScan, type ScanPlanOptions, type ScanProgress } from '@/lib/referenceScan';
+import { planAutoScan, planScan, runScan, type ScanPlanOptions, type ScanProgress } from '@/lib/referenceScan';
 import type { LibraryFacts } from '@/lib/libraryQuery';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -54,7 +54,7 @@ interface LibraryState {
   referenceScan: ScanProgress | null;
   /** How many items a default pass would read (new ones). */
   unreadReferences: number;
-  /** Reads the library for citations in the background: what is new, everything, or one item. */
+  /** Reads the library for citations: what is new, everything, or one item. */
   scanReferences: (options?: ScanPlanOptions) => Promise<ScanProgress | null>;
   cancelReferenceScan: () => void;
   /** Confirm or reject a citation that was found. */
@@ -193,13 +193,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     refsRef.current = references;
   });
   const scanReferences = useCallback(
-    async (options?: ScanPlanOptions) => {
+    async (options?: ScanPlanOptions & { auto?: boolean }) => {
       if (scanning.current) return null;
-      const jobs = planScan(itemsRef.current, checksRef.current, options);
-      if (jobs.length === 0) return { done: 0, total: 0, failed: 0 };
+      const jobs = options?.auto ? planAutoScan(itemsRef.current, checksRef.current) : planScan(itemsRef.current, checksRef.current, options);
+      if (jobs.length === 0) return { found: 0, done: 0, total: 0, failed: 0 };
       const stop = new AbortController();
       scanning.current = stop;
-      setReferenceScan({ done: 0, total: jobs.length, failed: 0 });
+      setReferenceScan({ found: 0, done: 0, total: jobs.length, failed: 0 });
       try {
         return await runScan(getData(), jobs, refsRef.current, setReferenceScan, stop.signal);
       } finally {
@@ -217,16 +217,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const unreadReferences = useMemo(() => (referencesAvailable ? planScan(items, referenceChecks).length : 0), [referencesAvailable, items, referenceChecks]);
 
-  // Once the library has been read, what is added later is read by itself a few seconds after
+  // What is added after the first reading is read by itself a few seconds later
   // (one try for the same set of items, so a failure does not repeat forever).
   const autoKey = useRef('');
   useEffect(() => {
-    if (!referencesAvailable || status !== 'ready' || referenceChecks.length === 0 || referenceScan) return;
-    const key = planScan(items, referenceChecks).map((j) => j.citing.id).join(',');
+    if (!referencesAvailable || status !== 'ready' || referenceScan) return;
+    const key = planAutoScan(items, referenceChecks).map((j) => j.citing.id).join(',');
     if (!key || key === autoKey.current) return;
     const timer = setTimeout(() => {
       autoKey.current = key;
-      void scanReferences();
+      void scanReferences({ auto: true });
     }, 5000);
     return () => clearTimeout(timer);
   }, [referencesAvailable, status, items, referenceChecks, referenceScan, scanReferences]);

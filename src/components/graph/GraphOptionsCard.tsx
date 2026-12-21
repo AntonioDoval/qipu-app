@@ -4,7 +4,9 @@
 // (like Obsidian's). The choices are saved on the device, by the Library, which builds the graph.
 
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { useLibrary } from '@/components/library/LibraryProvider';
+import { ReferenceScanDialog } from './ReferenceScanDialog';
 import { ChevronDown, ChevronUp } from '@/components/ui/icons';
 import { DEFAULT_LINES, type LineKind } from '@/lib/graph';
 import { useStored } from '@/lib/useStored';
@@ -23,6 +25,8 @@ export function GraphOptionsCard({ options, onChange }: { options: GraphOptionsS
   const lib = useLibrary();
   const lineLabel = { link: 'graphLineLinks', cite: 'graphLineCites', ref: 'graphLineRefs', canvas: 'graphLineCanvas' } as const;
   const scan = lib.referenceScan;
+  // Reading the whole library asks first, in a dialog that then shows the progress.
+  const [asking, setAsking] = useState<'new' | 'all' | null>(null);
   return (
     <div className="absolute left-3 top-3 w-60 rounded-lg border border-dust bg-paper/95 text-[13px] shadow-sm">
       <button
@@ -55,10 +59,10 @@ export function GraphOptionsCard({ options, onChange }: { options: GraphOptionsS
                     {lib.unreadReferences > 0 ? t('refScanUnread', { count: lib.unreadReferences }) : t('refScanUpToDate', { count: lib.references.filter((r) => r.citedItemId && r.status !== 'rejected').length })}
                   </span>
                   <span className="flex gap-3">
-                    <button type="button" onClick={() => void lib.scanReferences()} disabled={lib.unreadReferences === 0} className="text-accent hover:underline disabled:cursor-default disabled:text-stone disabled:no-underline">
+                    <button type="button" onClick={() => setAsking('new')} disabled={lib.unreadReferences === 0} className="text-accent hover:underline disabled:cursor-default disabled:text-stone disabled:no-underline">
                       {t('refScanFind')}
                     </button>
-                    <button type="button" onClick={() => void lib.scanReferences({ all: true })} className="text-accent hover:underline">
+                    <button type="button" onClick={() => setAsking('all')} className="text-accent hover:underline">
                       {t('refScanAgain')}
                     </button>
                   </span>
@@ -72,6 +76,7 @@ export function GraphOptionsCard({ options, onChange }: { options: GraphOptionsS
           <Toggle label={t('graphHideOrphans')} checked={options.hideOrphans} onChange={(v) => onChange({ ...options, hideOrphans: v })} />
         </div>
       )}
+      {asking && <ReferenceScanDialog all={asking === 'all'} onClose={() => setAsking(null)} />}
     </div>
   );
 }

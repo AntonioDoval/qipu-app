@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryData } from '@/data/memory';
 import type { Item } from '@/data';
-import { planScan, runScan } from './referenceScan';
+import { planAutoScan, planScan, runScan } from './referenceScan';
 
 const item = (id: string, title: string, surname: string, year: number, extra: Partial<Item> = {}): Item =>
   ({
@@ -48,6 +48,21 @@ describe('planScan', () => {
   });
 });
 
+describe('planAutoScan', () => {
+  const read = { itemId: 'a', state: 'done' as const, checkedAt: '2026-02-01T00:00:00Z' };
+  const added = (id: string) => item(id, `A new and longer title ${id}`, 'Smith', 2019, { createdAt: '2026-03-01T00:00:00Z' });
+
+  it('after reading one item, does not go on to read the rest of the library', () => {
+    expect(planAutoScan([a, b, scan], [read])).toEqual([]);
+    expect(planAutoScan([a, b], [])).toEqual([]);
+  });
+  it('reads what is added later, but leaves a large import for the person', () => {
+    expect(planAutoScan([a, b, added('f')], [read]).map((j) => j.citing.id)).toEqual(['a', 'f']);
+    const many = Array.from({ length: 11 }, (_, i) => added(`m${i}`));
+    expect(planAutoScan([a, b, ...many], [read])).toEqual([]);
+  });
+});
+
 describe('runScan', () => {
   it('finds the citations, saves them, keeps decisions and earlier citations in a partial pass', async () => {
     const data = createMemoryData();
@@ -56,7 +71,7 @@ describe('runScan', () => {
     await data.savePageTexts(ra.id, ['Intro', '1. David Graeber, Debt: The First 5,000 Years (New York, 2011), 89.']);
     const steps: number[] = [];
     const first = await runScan(data, planScan([ra, rb], []), [], (p) => steps.push(p.done));
-    expect(first).toMatchObject({ done: 2, total: 2, failed: 0 });
+    expect(first).toMatchObject({ found: 1, done: 2, total: 2, failed: 0 });
     expect(steps).toEqual([0, 1, 2]);
     const refs = await data.listReferences();
     expect(refs).toHaveLength(1);
