@@ -178,6 +178,8 @@ Online, na sua pasta do Google Drive (no computador: em uma pasta do seu computa
 
 Online, você pode mover arquivos para outras pastas dentro do Drive: o Qipu os encontra por uma etiqueta invisível. Exclua as coisas pela lixeira do Qipu, não diretamente no Drive.
 
+Se o Qipu disser que **não tem acesso aos seus arquivos do Drive**, vá em *Configurações → Sincronização*, clique em **Conectar o Drive** e, na tela do Google, **marque a caixa dos arquivos do Drive**. O Qipu só vê os arquivos que ele cria ou que você escolhe, nunca o resto do seu Drive.
+
 ## Cópias de segurança e mudar sua biblioteca de lugar
 
 - Todo dia, na primeira vez que você abre o Qipu, ele salva uma **cópia de segurança** em `Backup/`: a biblioteca inteira (`qipu.json`), mais `library.json` e `library.bib`. As 14 mais recentes são mantidas. Você também pode escolher *Fazer uma cópia agora* em *Configurações → Sincronização*.

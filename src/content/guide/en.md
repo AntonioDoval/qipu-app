@@ -178,6 +178,8 @@ Online, in your Google Drive folder (desktop: in a folder on your computer):
 
 Online, you can move files to other folders inside Drive: Qipu finds them by an invisible label. Delete things from Qipu's trash, not directly in Drive.
 
+If Qipu says it has **no access to your Drive files**, go to *Settings → Sync*, click **Connect Drive**, and on Google's screen **tick the box for Drive files**. Qipu only sees the files it creates or that you pick, never the rest of your Drive.
+
 ## Backups and moving your library
 
 - Every day, the first time you open Qipu, it saves a **backup** in `Backup/`: the whole library (`qipu.json`), plus `library.json` and `library.bib`. The newest 14 are kept. You can also choose *Back up now* in *Settings → Sync*.

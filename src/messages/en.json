@@ -1222,6 +1222,7 @@
     "openFolder": "Open in Drive",
     "changeFolder": "Change folder",
     "noDrive": "Drive is not connected. Connect it to keep your files there.",
+    "noDriveScope": "Google didn't give Qipu access to your Drive files. Click Connect Drive and, on Google's screen, tick the box for Drive files.",
     "noFolder": "No folder chosen yet. Qipu keeps your PDFs, pasted texts and notes in a folder of your Drive.",
     "lastSync": "Last synced",
     "never": "Not yet",

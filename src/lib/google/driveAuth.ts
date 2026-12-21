@@ -9,11 +9,29 @@ import { createClient } from '@/lib/supabase/client';
 /** Drive access limited to files Qipu creates or the user picks (not the whole Drive). */
 export const GOOGLE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.file';
 
+/**
+ * Drive can't be used: either it was never connected (or Google revoked it), or the person signed in
+ * but left the Drive box unticked on Google's consent screen (`missingScope`). Connecting again fixes both.
+ */
 export class DriveNotConnectedError extends Error {
-  constructor() {
-    super('Google Drive is not connected.');
+  constructor(public readonly missingScope = false) {
+    super(missingScope ? 'Google did not grant access to Drive files.' : 'Google Drive is not connected.');
     this.name = 'DriveNotConnectedError';
+    if (missingScope) scopeMissing = true;
   }
+}
+
+let scopeMissing = false;
+/** True once Google answered that Qipu has no access to Drive files (until Drive is connected again). */
+export function driveScopeMissing(): boolean {
+  return scopeMissing;
+}
+
+/** Google's answer to a Drive request whose token lacks the Drive permission (403, "insufficient authentication scopes"). */
+export function isMissingScopeError(status: number, body: unknown): boolean {
+  if (status !== 403) return false;
+  const text = JSON.stringify(body ?? '');
+  return /insufficient authentication scopes|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(text);
 }
 
 let cached: { token: string; expiresAt: number } | null = null;
@@ -24,9 +42,10 @@ export async function getDriveAccessToken(): Promise<string> {
   if (cached && cached.expiresAt > Date.now()) return cached.token;
   const res = await fetch('/api/google/token', { cache: 'no-store' });
   const body = (await res.json().catch(() => ({}))) as { accessToken?: string; expiresAt?: number; error?: string; message?: string };
-  if (res.status === 409 || res.status === 401) throw new DriveNotConnectedError();
+  if (res.status === 409 || res.status === 401) throw new DriveNotConnectedError(body.error === 'drive_scope_missing');
   if (!res.ok || !body.accessToken) throw new Error(body.message ?? body.error ?? `Drive token request failed (${res.status})`);
   cached = { token: body.accessToken, expiresAt: body.expiresAt ?? Date.now() + 50 * 60 * 1000 };
+  scopeMissing = false;
   return cached.token;
 }
 

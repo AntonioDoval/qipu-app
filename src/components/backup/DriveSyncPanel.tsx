@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { DriveIcon, Folder, Loader2, OpenExternalIcon } from '@/components/ui/icons';
 import { storedFolderUrl } from '@/data';
 import { useUploads } from '@/components/upload/UploadProvider';
-import { connectDrive } from '@/lib/google/driveAuth';
+import { connectDrive, driveScopeMissing } from '@/lib/google/driveAuth';
 import { fullDate, timeAgo } from '@/lib/format';
 import { useDriveSync } from './DriveSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
@@ -33,6 +33,8 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
 
   const folder = uploads.storage ?? null;
   const noDrive = driveMissing || s.phase === 'noDrive';
+  // Signed in, but Google wasn't allowed into Drive: say how to fix it.
+  const noDriveText = driveScopeMissing() ? t('noDriveScope') : t('noDrive');
   const noFolder = !folder || s.phase === 'noFolder';
 
   const chooseFolder = () => {
@@ -75,7 +77,7 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
             </div>
           </div>
         ) : (
-          <p className="text-[13px] text-sage">{noDrive ? t('noDrive') : t('noFolder')}</p>
+          <p className="text-[13px] text-sage">{noDrive ? noDriveText : t('noFolder')}</p>
         )}
 
         {folder && (
@@ -88,7 +90,7 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
             <dd title={t('filesHint')}>{s.lastRun || s.files ? s.files : '—'}</dd>
           </dl>
         )}
-        {noDrive && folder && <p className="text-[12.5px] text-danger">{t('noDrive')}</p>}
+        {noDrive && folder && <p className="text-[12.5px] text-danger">{noDriveText}</p>}
 
         <div>
           {noDrive ? (

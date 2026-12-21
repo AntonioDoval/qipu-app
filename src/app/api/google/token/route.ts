@@ -3,7 +3,7 @@
 
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { GoogleRevokedError, refreshGoogleAccessToken } from '@/lib/server/googleOAuth';
+import { GoogleRevokedError, GoogleScopeMissingError, refreshGoogleAccessToken } from '@/lib/server/googleOAuth';
 import { decryptToken, serverTokenKey } from '@/lib/server/tokenCrypto';
 
 const json = (body: object, status = 200) =>
@@ -29,6 +29,8 @@ export async function GET() {
     // Expire a minute early so the browser never uses a token that is about to run out.
     return json({ accessToken, expiresAt: Date.now() + Math.max(60, expiresIn - 60) * 1000 });
   } catch (e) {
+    // Signed in, but the Drive box was left unticked: the key is kept (connecting again replaces it).
+    if (e instanceof GoogleScopeMissingError) return json({ error: 'drive_scope_missing' }, 409);
     if (e instanceof GoogleRevokedError) {
       await supabase.rpc('forget_google_credentials');
       return json({ error: 'drive_not_connected' }, 409);

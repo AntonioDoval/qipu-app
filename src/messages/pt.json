@@ -1222,6 +1222,7 @@
     "openFolder": "Abrir no Drive",
     "changeFolder": "Mudar a pasta",
     "noDrive": "O Drive não está conectado. Conecte-o para guardar seus arquivos lá.",
+    "noDriveScope": "O Google não deu ao Qipu acesso aos seus arquivos do Drive. Clique em Conectar o Drive e, na tela do Google, marque a caixa dos arquivos do Drive.",
     "noFolder": "Nenhuma pasta escolhida ainda. O Qipu guarda seus PDFs, textos colados e notas em uma pasta do seu Drive.",
     "lastSync": "Última sincronização",
     "never": "Ainda não",
