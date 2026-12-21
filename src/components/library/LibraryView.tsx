@@ -502,11 +502,13 @@ export function LibraryView() {
           <Popover
             button={() => (
               <>
-                <SlidersHorizontal size={13} /> {t('filter')}
+                <SlidersHorizontal size={14} />
                 {filterCount > 0 && <span className="rounded-full bg-soft px-1.5 font-mono text-[10.5px] text-accent">{filterCount}</span>}
               </>
             )}
-            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
+            buttonLabel={t('filter')}
+            title={t('filter')}
+            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 py-[4px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
             align="right"
             panelClassName="max-h-[80vh] w-[22rem] overflow-y-auto"
           >
