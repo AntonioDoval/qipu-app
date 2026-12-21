@@ -50,7 +50,7 @@ import { usePalette } from '@/components/reader/usePalette';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { draggingFiles } from '@/components/upload/AttachPdf';
 import { useStored } from '@/lib/useStored';
-import { buildGraph } from '@/lib/graph';
+import { buildGraph, DEFAULT_LINES, type LineKind } from '@/lib/graph';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
 import { BatchBar } from './BatchBar';
@@ -103,6 +103,14 @@ const SORTABLE: Partial<Record<Column, SortKey>> = {
   created: 'created',
   modified: 'modified',
 };
+
+interface GraphOptionsState {
+  lines: Record<LineKind, boolean>;
+  tags: boolean;
+  projects: boolean;
+  hideOrphans: boolean;
+}
+const DEFAULT_GRAPH_OPTIONS: GraphOptionsState = { lines: DEFAULT_LINES, tags: false, projects: false, hideOrphans: false };
 
 // The graph code (d3-force and the drawing) loads only when the graph is opened.
 const GraphCanvas = dynamic(() => import('@/components/graph/GraphCanvas').then((m) => m.GraphCanvas), { ssr: false });
@@ -185,10 +193,25 @@ export function LibraryView() {
   }, [ui.trash, sources, lib.annotations, lib.tagPathsByAnnotation, lib.facts.tagPathsByItem, query, ui.pagePassages]);
   const visible = useMemo(() => (results ? sources.filter((i) => results.has(i.id)) : sources), [sources, results]);
   const showGraph = viewMode === 'graph' && !ui.trash;
+  const [gopt, setGopt] = useStored<GraphOptionsState>('qipu.graph.options', DEFAULT_GRAPH_OPTIONS);
   const graph = useMemo(
-    () => (showGraph ? buildGraph(visible, lib.links, { annotationCount: lib.facts.annotationCount }) : null),
-    [showGraph, visible, lib.links, lib.facts.annotationCount],
+    () =>
+      showGraph
+        ? buildGraph(visible, lib.links, {
+            annotationCount: lib.facts.annotationCount,
+            lines: gopt.lines,
+            hideOrphans: gopt.hideOrphans,
+            tags: gopt.tags ? { tags: lib.tags, itemTags: lib.itemTags } : undefined,
+            projects: gopt.projects ? { projects: lib.projects, itemProjects: lib.itemProjects } : undefined,
+          })
+        : null,
+    [showGraph, visible, lib.links, lib.facts.annotationCount, lib.tags, lib.itemTags, lib.projects, lib.itemProjects, gopt],
   );
+  const openDot = (id: string) => {
+    if (id.startsWith('tag:')) ui.setTag(lib.tags.find((x) => x.id === id.slice(4))?.path ?? null);
+    else if (id.startsWith('project:')) ui.setProject(id.slice(8));
+    else nav.go(`/item/${id}`);
+  };
   const { palette } = usePalette();
   const paletteColors = useMemo(() => palette.map((p) => p.color), [palette]);
   const passageCount = useMemo(() => (results ? [...results.values()].reduce((n, r) => n + r.passages.length, 0) : 0), [results]);
@@ -372,6 +395,31 @@ export function LibraryView() {
                 {t(mode === 'list' ? 'viewList' : 'viewGraph')}
               </button>
             ))}
+          </div>
+        )}
+        {showGraph && (
+          <div className="ml-2 self-center">
+            <Popover
+              align="right"
+              button={() => (
+                <>
+                  <SlidersHorizontal size={13} /> {t('graphOptions')}
+                </>
+              )}
+              buttonClassName="flex items-center gap-1.5 rounded-md border border-dust px-2 py-[2px] text-[12.5px] text-sage hover:text-ink"
+              panelClassName="w-64 p-3"
+            >
+              <div className="flex flex-col gap-1.5 text-[13px]">
+                <p className="text-[11px] uppercase tracking-wider text-stone">{t('graphLines')}</p>
+                {(['link', 'cite', 'canvas'] as const).map((k) => (
+                  <GraphToggle key={k} label={t(k === 'link' ? 'graphLineLinks' : k === 'cite' ? 'graphLineCites' : 'graphLineCanvas')} checked={gopt.lines[k]} onChange={(v) => setGopt({ ...gopt, lines: { ...gopt.lines, [k]: v } })} />
+                ))}
+                <p className="mt-2 text-[11px] uppercase tracking-wider text-stone">{t('graphDots')}</p>
+                <GraphToggle label={t('graphDotTags')} checked={gopt.tags} onChange={(v) => setGopt({ ...gopt, tags: v })} />
+                <GraphToggle label={t('graphDotProjects')} checked={gopt.projects} onChange={(v) => setGopt({ ...gopt, projects: v })} />
+                <GraphToggle label={t('graphHideOrphans')} checked={gopt.hideOrphans} onChange={(v) => setGopt({ ...gopt, hideOrphans: v })} />
+              </div>
+            </Popover>
           </div>
         )}
         {ui.trash ? (
@@ -652,7 +700,7 @@ export function LibraryView() {
 
         {lib.status === 'ready' && graph && visible.length > 0 && (
           <div className="h-full">
-            <GraphCanvas nodes={graph.nodes} edges={graph.edges} onOpen={(id) => nav.go(`/item/${id}`)} />
+            <GraphCanvas nodes={graph.nodes} edges={graph.edges} onOpen={openDot} />
           </div>
         )}
 
@@ -1156,5 +1204,14 @@ function EmptyTrashButton({ count }: { count: number }) {
         </ConfirmDelete>
       )}
     </>
+  );
+}
+
+function GraphToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
   );
 }

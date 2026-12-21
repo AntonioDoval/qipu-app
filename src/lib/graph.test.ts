@@ -42,6 +42,31 @@ describe('buildGraph', () => {
   });
 });
 
+describe('options', () => {
+  const a = item('a', 'bibliography');
+  const b = item('b', 'note');
+  const c = item('c', 'note');
+  const tags = { tags: [{ id: 't1', path: 'andes/ayni', color: null }, { id: 't2', path: 'unused', color: null }], itemTags: [{ itemId: 'a', tagId: 't1' }, { itemId: 'b', tagId: 't1' }] };
+  const projects = {
+    projects: [{ id: 'p1', parentId: null, name: 'Thesis', description: null, color: '#000', archived: false, createdAt: '', updatedAt: '' }],
+    itemProjects: [{ itemId: 'c', projectId: 'p1' }, { itemId: 'gone', projectId: 'p1' }],
+  };
+
+  it('adds tag and project dots only when asked, only for items shown', () => {
+    expect(buildGraph([a, b, c], []).nodes).toHaveLength(3);
+    const g = buildGraph([a, b, c], [], { tags, projects });
+    expect(g.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'c', 'project:p1', 'tag:t1']);
+    expect(g.edges).toHaveLength(3);
+    expect(g.nodes.find((n) => n.id === 'tag:t1')?.title).toBe('andes/ayni');
+  });
+
+  it('hides orphans, but a tag line makes an item not an orphan', () => {
+    expect(buildGraph([a, b, c], [], { hideOrphans: true }).nodes).toEqual([]);
+    const g = buildGraph([a, b, c], [], { hideOrphans: true, tags });
+    expect(g.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'tag:t1']);
+  });
+});
+
 describe('helpers', () => {
   it('finds neighbours and sizes dots', () => {
     const edges = [

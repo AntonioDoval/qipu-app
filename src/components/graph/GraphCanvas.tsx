@@ -16,7 +16,7 @@ interface View {
   k: number;
 }
 
-const KIND_VAR = { bibliography: '--kind-bibliography', source: '--kind-source', note: '--kind-note' } as const;
+const KIND_VAR = { bibliography: '--kind-bibliography', source: '--kind-source', note: '--kind-note', tag: '--accent2', project: '--sage' } as const;
 
 export function GraphCanvas({ nodes, edges, onOpen }: { nodes: GraphNode[]; edges: GraphEdge[]; onOpen: (id: string) => void }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -38,7 +38,6 @@ export function GraphCanvas({ nodes, edges, onOpen }: { nodes: GraphNode[]; edge
     if (!ctx) return;
 
     const dots: Dot[] = nodes.map((n, i) => ({ ...n, x: Math.cos(i) * 40 * Math.sqrt(i + 1), y: Math.sin(i) * 40 * Math.sqrt(i + 1) }));
-    const byId = new Map(dots.map((d) => [d.id, d]));
     const lines: Line[] = edges.map((e) => ({ source: e.source, target: e.target, type: e.type }));
     const view: View = { x: 0, y: 0, k: 1 };
     let width = 0;
@@ -71,7 +70,7 @@ export function GraphCanvas({ nodes, edges, onOpen }: { nodes: GraphNode[]; edge
         const lit = !focus || s.id === focus || t.id === focus;
         ctx.globalAlpha = lit ? (focus ? 0.9 : 0.45) : 0.06;
         ctx.strokeStyle = line;
-        ctx.setLineDash(l.type === 'cite' ? [] : [4 / view.k, 3 / view.k]);
+        ctx.setLineDash(l.type === 'cite' || l.type === 'tag' || l.type === 'project' ? [] : [4 / view.k, 3 / view.k]);
         ctx.beginPath();
         ctx.moveTo(s.x ?? 0, s.y ?? 0);
         ctx.lineTo(t.x ?? 0, t.y ?? 0);

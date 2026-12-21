@@ -2,15 +2,20 @@
 // Pure logic, no screen code. The library's `links` joins [[links]], @citations, images shown in a
 // note and canvas cards without saying which is which, so the kind of each line is worked out here.
 
-import type { Item, ItemKind, ItemLink } from '@/data';
+import type { Item, ItemKind, ItemLink, ItemProject, ItemTag, Project, Tag } from '@/data';
 import { isCanvas } from './canvas';
 import { citedKeys } from './pandocCite';
 
-export type EdgeType = 'link' | 'cite' | 'canvas';
+/** The kinds of line a person can turn on or off. */
+export type LineKind = 'link' | 'cite' | 'canvas';
+/** 'tag' and 'project' lines join an item to its tag or project dot (they exist only when those dots are on). */
+export type EdgeType = LineKind | 'tag' | 'project';
+export type NodeKind = ItemKind | 'tag' | 'project';
 
 export interface GraphNode {
+  /** An item's id; "tag:<id>" or "project:<id>" for the optional dots. */
   id: string;
-  kind: ItemKind;
+  kind: NodeKind;
   title: string;
   /** Lines at this dot plus its annotations: sets the dot's size. */
   weight: number;
@@ -24,12 +29,18 @@ export interface GraphEdge {
 
 export interface GraphOptions {
   /** Which kinds of line to draw. Default: [[links]] and citations. */
-  lines?: Partial<Record<EdgeType, boolean>>;
+  lines?: Partial<Record<LineKind, boolean>>;
+  /** Show tags as dots, joined to the items that have them. */
+  tags?: { tags: Tag[]; itemTags: ItemTag[] };
+  /** Show projects as dots, joined to the items in them. */
+  projects?: { projects: Project[]; itemProjects: ItemProject[] };
+  /** Leave out the item dots that have no line. */
+  hideOrphans?: boolean;
   /** Annotations per item, to size the dots. */
   annotationCount?: Map<string, number>;
 }
 
-export const DEFAULT_LINES: Record<EdgeType, boolean> = { link: true, cite: true, canvas: false };
+export const DEFAULT_LINES: Record<LineKind, boolean> = { link: true, cite: true, canvas: false };
 
 export function buildGraph(items: Item[], links: ItemLink[], options: GraphOptions = {}): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const lines = { ...DEFAULT_LINES, ...options.lines };
@@ -47,7 +58,7 @@ export function buildGraph(items: Item[], links: ItemLink[], options: GraphOptio
     const from = byId.get(l.fromItemId);
     const to = byId.get(l.toItemId);
     if (!from || !to || from.id === to.id) continue;
-    const type: EdgeType = isCanvas(from) ? 'canvas' : to.citekey && citedBy(from).has(to.citekey) ? 'cite' : 'link';
+    const type: LineKind = isCanvas(from) ? 'canvas' : to.citekey && citedBy(from).has(to.citekey) ? 'cite' : 'link';
     if (!lines[type]) continue;
     // One line per pair and kind (a [[link]] and a citation to the same item are two lines).
     const key = `${type}|${from.id}|${to.id}`;
@@ -56,17 +67,39 @@ export function buildGraph(items: Item[], links: ItemLink[], options: GraphOptio
     edges.push({ source: from.id, target: to.id, type });
   }
 
+  // Optional dots: a tag or project that has at least one of the items shown.
+  const extra: GraphNode[] = [];
+  const addGroup = (kind: 'tag' | 'project', groups: { id: string; title: string }[], members: { itemId: string; groupId: string }[]) => {
+    const names = new Map(groups.map((g) => [g.id, g.title]));
+    const used = new Set<string>();
+    for (const m of members) {
+      if (!byId.has(m.itemId) || !names.has(m.groupId)) continue;
+      used.add(m.groupId);
+      edges.push({ source: m.itemId, target: `${kind}:${m.groupId}`, type: kind });
+    }
+    for (const id of used) extra.push({ id: `${kind}:${id}`, kind, title: names.get(id) ?? '', weight: 0 });
+  };
+  if (options.tags) {
+    addGroup('tag', options.tags.tags.map((t) => ({ id: t.id, title: t.path })), options.tags.itemTags.map((r) => ({ itemId: r.itemId, groupId: r.tagId })));
+  }
+  if (options.projects) {
+    addGroup('project', options.projects.projects.map((p) => ({ id: p.id, title: p.name })), options.projects.itemProjects.map((r) => ({ itemId: r.itemId, groupId: r.projectId })));
+  }
+
   const degree = new Map<string, number>();
   for (const e of edges) {
     degree.set(e.source, (degree.get(e.source) ?? 0) + 1);
     degree.set(e.target, (degree.get(e.target) ?? 0) + 1);
   }
-  const nodes: GraphNode[] = [...byId.values()].map((i) => ({
-    id: i.id,
-    kind: i.kind,
-    title: i.title,
-    weight: (degree.get(i.id) ?? 0) + (options.annotationCount?.get(i.id) ?? 0),
-  }));
+  const nodes: GraphNode[] = [...byId.values()]
+    .filter((i) => !options.hideOrphans || degree.has(i.id))
+    .map((i) => ({
+      id: i.id,
+      kind: i.kind,
+      title: i.title,
+      weight: (degree.get(i.id) ?? 0) + (options.annotationCount?.get(i.id) ?? 0),
+    }));
+  for (const g of extra) nodes.push({ ...g, weight: degree.get(g.id) ?? 0 });
   return { nodes, edges };
 }
 
