@@ -26,6 +26,9 @@ import {
   type Item,
   type ItemDraft,
   type ItemLink,
+  type ItemReference,
+  type ReferenceCheck,
+  type ReferenceDraft,
   type ItemProject,
   type ItemTag,
   type NoteVersion,
@@ -86,6 +89,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
   let itemTags: ItemTag[] = [];
   let itemProjects: ItemProject[] = [];
   let links: ItemLink[] = [];
+  let references: ItemReference[] = [];
+  let referenceChecks: ReferenceCheck[] = [];
   let annotations: Annotation[] = [];
   let annotationTags: { annotationId: string; tagId: string }[] = [];
   let noteAnnotations: { itemId: string; annotationId: string }[] = [];
@@ -574,6 +579,30 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       itemProjects = itemProjects.filter((r) => !(r.projectId === projectId && ids.has(r.itemId)));
     },
 
+    // ── Citations between items ──
+    listReferences: () => later(references),
+    listReferenceChecks: () => later(referenceChecks),
+    async saveReferences(citingItemId, found, state) {
+      const kept = references.filter((r) => r.citingItemId === citingItemId && r.status !== 'auto');
+      const decided = new Set(kept.map((r) => r.citedItemId).filter((id): id is string => id != null));
+      references = [
+        ...references.filter((r) => r.citingItemId !== citingItemId),
+        ...kept,
+        ...found.filter((f) => f.citedItemId == null || !decided.has(f.citedItemId)).map((f) => ({ ...f, id: newId(), citingItemId, status: 'auto' as const })),
+      ];
+      referenceChecks = [...referenceChecks.filter((c) => c.itemId !== citingItemId), { itemId: citingItemId, state, checkedAt: new Date().toISOString() }];
+    },
+    async setReferenceStatus(id, status) {
+      references = references.map((r) => (r.id === id ? { ...r, status } : r));
+    },
+    async clearReferenceChecks(itemIds) {
+      const gone = new Set(itemIds);
+      referenceChecks = referenceChecks.filter((c) => !gone.has(c.itemId));
+    },
+    async loadPageTexts(itemId) {
+      return [...(pages.get(itemId) ?? [])];
+    },
+
     listLinks: () => later(links),
     async addLink(fromItemId, toItemId) {
       if (!links.some((l) => l.fromItemId === fromItemId && l.toItemId === toItemId && l.origin === 'manual')) {
@@ -730,6 +759,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     itemTags = itemTags.filter((x) => !gone.has(x.itemId));
     itemProjects = itemProjects.filter((x) => !gone.has(x.itemId));
     links = links.filter((x) => !gone.has(x.fromItemId) && !gone.has(x.toItemId));
+    references = references.filter((x) => !gone.has(x.citingItemId) && !(x.citedItemId && gone.has(x.citedItemId)));
+    referenceChecks = referenceChecks.filter((x) => !gone.has(x.itemId));
     annotations = annotations.filter((a) => !goneAnnotations.has(a.id));
     annotationTags = annotationTags.filter((x) => !goneAnnotations.has(x.annotationId));
     noteAnnotations = noteAnnotations.filter((x) => !gone.has(x.itemId) && !goneAnnotations.has(x.annotationId));

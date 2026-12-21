@@ -315,6 +315,32 @@ export interface ItemLink {
   origin: 'manual' | 'text';
 }
 
+/** One detected citation of a work by an item (migration 019; docs/ui-spec.md §11). */
+export interface ItemReference {
+  id: string;
+  citingItemId: string;
+  /** The cited item; null when the work is not in the library but a DOI or ISBN was found. */
+  citedItemId: string | null;
+  page: number;
+  confidence: 'sure' | 'probable';
+  via: 'doi' | 'isbn' | 'title' | 'title-start' | 'title-only' | 'short-title' | 'edition';
+  /** 'auto': found by Qipu · 'confirmed' / 'rejected': the person's decision (a rejected one stays, so it is not suggested again). */
+  status: 'auto' | 'confirmed' | 'rejected';
+  doi: string | null;
+  isbn: string | null;
+  snippet: string;
+}
+
+/** A citation as found, before it is saved. */
+export type ReferenceDraft = Omit<ItemReference, 'id' | 'citingItemId' | 'status'>;
+
+/** An item whose text was already read for citations ('no_text': a scan, or no text stored). */
+export interface ReferenceCheck {
+  itemId: string;
+  state: 'done' | 'no_text';
+  checkedAt: string;
+}
+
 /** One place in a PDF's text where a search matched (several per page are possible). */
 /** A PDF page that matches a search (the first step of the search; migration 013). */
 export interface PageHit {

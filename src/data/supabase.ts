@@ -64,6 +64,8 @@ import {
   type ContentSource,
   type CslData,
   type Item,
+  type ItemReference,
+  type ReferenceCheck,
   type ItemDraft,
   type ItemKind,
   type PaletteSlot,
@@ -1113,6 +1115,88 @@ export function createSupabaseData(
         const res = await client.from('item_projects').delete().eq('project_id', projectId).in('item_id', part);
         check(res.error, 'remove from the project');
       }
+    },
+
+    // ── Citations between items (migration 019) ──────────────────────────────
+    async listReferences() {
+      const rows = await fetchAll(
+        (from, to) =>
+          client
+            .from('item_references')
+            .select('id, citing_item_id, cited_item_id, page, confidence, via, status, doi, isbn, snippet')
+            .order('id')
+            .range(from, to),
+        'load the citations between items',
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        citingItemId: r.citing_item_id,
+        citedItemId: r.cited_item_id,
+        page: r.page,
+        confidence: r.confidence as 'sure' | 'probable',
+        via: r.via as ItemReference['via'],
+        status: r.status as ItemReference['status'],
+        doi: r.doi,
+        isbn: r.isbn,
+        snippet: r.snippet,
+      }));
+    },
+
+    async listReferenceChecks() {
+      const rows = await fetchAll(
+        (from, to) => client.from('item_reference_checks').select('item_id, state, checked_at').order('item_id').range(from, to),
+        'load which items were read for citations',
+      );
+      return rows.map((r) => ({ itemId: r.item_id, state: r.state as ReferenceCheck['state'], checkedAt: r.checked_at }));
+    },
+
+    async saveReferences(citingItemId, found, state) {
+      const existing = await client.from('item_references').select('id, cited_item_id, status').eq('citing_item_id', citingItemId);
+      check(existing.error, 'load the item\'s citations');
+      const decided = new Set((existing.data ?? []).filter((r) => r.status !== 'auto' && r.cited_item_id).map((r) => r.cited_item_id as string));
+      const del = await client.from('item_references').delete().eq('citing_item_id', citingItemId).eq('status', 'auto');
+      check(del.error, 'replace the item\'s citations');
+      const rows = found
+        .filter((f) => f.citedItemId == null || !decided.has(f.citedItemId))
+        .map((f) => ({
+          citing_item_id: citingItemId,
+          cited_item_id: f.citedItemId,
+          page: f.page,
+          confidence: f.confidence,
+          via: f.via,
+          doi: f.doi,
+          isbn: f.isbn,
+          snippet: f.snippet.slice(0, 1000),
+        }));
+      for (const part of chunks(rows, 100)) {
+        const res = await client.from('item_references').insert(part);
+        check(res.error, 'save the citations');
+      }
+      const mark = await client.from('item_reference_checks').upsert({ item_id: citingItemId, state, checked_at: new Date().toISOString() }, { onConflict: 'item_id' });
+      check(mark.error, 'mark the item as read');
+    },
+
+    async setReferenceStatus(id, status) {
+      const res = await client.from('item_references').update({ status }).eq('id', id);
+      check(res.error, 'save your decision on the citation');
+    },
+
+    async clearReferenceChecks(itemIds) {
+      for (const part of chunks(itemIds)) {
+        const res = await client.from('item_reference_checks').delete().in('item_id', part);
+        check(res.error, 'forget which items were read');
+      }
+    },
+
+    async loadPageTexts(itemId) {
+      const texts: string[] = [];
+      for (let from = 0; ; from += 200) {
+        const { data, error } = await client.from('item_pages').select('page, text').eq('item_id', itemId).order('page').range(from, from + 199);
+        check(error, 'load the PDF text');
+        for (const r of data ?? []) texts[r.page - 1] = r.text;
+        if (!data || data.length < 200) break;
+      }
+      return Array.from(texts, (t) => t ?? '');
     },
 
     // ── Links ────────────────────────────────────────────────────────────────

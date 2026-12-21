@@ -258,6 +258,97 @@ export type Database = {
           },
         ]
       }
+      item_reference_checks: {
+        Row: {
+          checked_at: string
+          item_id: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          item_id: string
+          state: string
+          user_id?: string
+        }
+        Update: {
+          checked_at?: string
+          item_id?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_reference_checks_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item_references: {
+        Row: {
+          cited_item_id: string | null
+          citing_item_id: string
+          confidence: string
+          created_at: string
+          doi: string | null
+          id: string
+          isbn: string | null
+          page: number
+          snippet: string
+          status: string
+          user_id: string
+          via: string
+        }
+        ComputedFields: never
+        Insert: {
+          cited_item_id?: string | null
+          citing_item_id: string
+          confidence: string
+          created_at?: string
+          doi?: string | null
+          id?: string
+          isbn?: string | null
+          page: number
+          snippet?: string
+          status?: string
+          user_id?: string
+          via: string
+        }
+        Update: {
+          cited_item_id?: string | null
+          citing_item_id?: string
+          confidence?: string
+          created_at?: string
+          doi?: string | null
+          id?: string
+          isbn?: string | null
+          page?: number
+          snippet?: string
+          status?: string
+          user_id?: string
+          via?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_references_cited_item_id_fkey"
+            columns: ["cited_item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "item_references_citing_item_id_fkey"
+            columns: ["citing_item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       item_tags: {
         Row: {
           item_id: string
