@@ -207,6 +207,11 @@ export function LibraryView() {
     else if (id.startsWith('project:')) ui.setProject(id.slice(8));
     else nav.go(`/item/${id}`);
   };
+  // A click on a dot selects it (its details show in the right panel, as in the list); a double click opens it.
+  const selectDot = (id: string) => {
+    if (id.startsWith('tag:') || id.startsWith('project:')) openDot(id);
+    else ui.select(id);
+  };
   const { palette } = usePalette();
   const paletteColors = useMemo(() => palette.map((p) => p.color), [palette]);
   const passageCount = useMemo(() => (results ? [...results.values()].reduce((n, r) => n + r.passages.length, 0) : 0), [results]);
@@ -650,7 +655,7 @@ export function LibraryView() {
 
         {lib.status === 'ready' && graph && visible.length > 0 && (
           <div className="relative h-full">
-            <GraphCanvas nodes={graph.nodes} edges={graph.edges} onOpen={openDot} />
+            <GraphCanvas nodes={graph.nodes} edges={graph.edges} selectedId={ui.selectedId} onSelect={selectDot} onOpen={openDot} />
             <GraphOptionsCard options={{ ...gopt, lines: { ...DEFAULT_LINES, ...gopt.lines } }} onChange={setGopt} />
           </div>
         )}

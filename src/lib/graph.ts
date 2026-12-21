@@ -4,6 +4,7 @@
 
 import type { Item, ItemKind, ItemLink, ItemProject, ItemReference, ItemTag, Project, Tag } from '@/data';
 import { isCanvas } from './canvas';
+import { authorsShort } from './format';
 import { citedKeys } from './pandocCite';
 
 /** The kinds of line a person can turn on or off. */
@@ -17,6 +18,8 @@ export interface GraphNode {
   id: string;
   kind: NodeKind;
   title: string;
+  /** What the dot shows: "Malinowski, 1922" for a reference, the title for the rest. */
+  label: string;
   /** Lines at this dot plus its annotations: sets the dot's size. */
   weight: number;
 }
@@ -91,7 +94,7 @@ export function buildGraph(items: Item[], links: ItemLink[], options: GraphOptio
       used.add(m.groupId);
       edges.push({ source: m.itemId, target: `${kind}:${m.groupId}`, type: kind });
     }
-    for (const id of used) extra.push({ id: `${kind}:${id}`, kind, title: names.get(id) ?? '', weight: 0 });
+    for (const id of used) extra.push({ id: `${kind}:${id}`, kind, title: names.get(id) ?? '', label: names.get(id) ?? '', weight: 0 });
   };
   if (options.tags) {
     addGroup('tag', options.tags.tags.map((t) => ({ id: t.id, title: t.path })), options.tags.itemTags.map((r) => ({ itemId: r.itemId, groupId: r.tagId })));
@@ -111,10 +114,19 @@ export function buildGraph(items: Item[], links: ItemLink[], options: GraphOptio
       id: i.id,
       kind: i.kind,
       title: i.title,
+      label: dotLabel(i),
       weight: (degree.get(i.id) ?? 0) + (options.annotationCount?.get(i.id) ?? 0),
     }));
   for (const g of extra) nodes.push({ ...g, weight: degree.get(g.id) ?? 0 });
   return { nodes, edges };
+}
+
+/** "Malinowski, 1922" for a reference (surname, year); the title for everything else. */
+export function dotLabel(item: Pick<Item, 'kind' | 'title' | 'csl' | 'year'>): string {
+  if (item.kind !== 'bibliography') return item.title;
+  const authors = authorsShort(item.csl ?? {});
+  if (!authors) return item.title;
+  return item.year != null ? `${authors}, ${item.year}` : authors;
 }
 
 /** Dot radius in pixels from its weight: grows slowly, so a hub is clear but never huge. */

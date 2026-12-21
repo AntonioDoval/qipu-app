@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item, ItemLink } from '@/data';
-import { buildGraph, neighbours, nodeRadius } from './graph';
+import { buildGraph, dotLabel, neighbours, nodeRadius } from './graph';
 
 function item(id: string, kind: Item['kind'], extra: Partial<Item> = {}): Item {
   return { id, kind, type: kind === 'note' ? 'note' : 'book', title: id, citekey: null, body: null, metadata: {}, deletedAt: null, ...extra } as Item;
@@ -64,6 +64,16 @@ describe('options', () => {
     expect(buildGraph([a, b, c], [], { hideOrphans: true }).nodes).toEqual([]);
     const g = buildGraph([a, b, c], [], { hideOrphans: true, tags });
     expect(g.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'tag:t1']);
+  });
+});
+
+describe('dotLabel', () => {
+  it('shows surname and year for references, the title otherwise', () => {
+    const csl = { author: [{ family: 'Mauss', given: 'Marcel' }] };
+    expect(dotLabel({ kind: 'bibliography', title: 'Essai sur le don', csl, year: 1925 })).toBe('Mauss, 1925');
+    expect(dotLabel({ kind: 'bibliography', title: 'Essai sur le don', csl, year: null })).toBe('Mauss');
+    expect(dotLabel({ kind: 'bibliography', title: 'Untitled', csl: {}, year: 1925 })).toBe('Untitled');
+    expect(dotLabel({ kind: 'note', title: 'My note', csl, year: 1925 })).toBe('My note');
   });
 });
 
