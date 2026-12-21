@@ -220,14 +220,13 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 **Recently done:** **add a reference by DOI, ISBN, ISSN, link or by hand** (§4.3, 2026-12-18); **one details screen with the standard fields** everywhere, also from an import's review (§4.3, 2026-12-18); **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog, and a **canvas from the reader's highlights** (2026-12-19); the Notes kind renamed **Creations** (§3.1, 2026-12-19); the **+ Add** menu is *Creations · Sources · Bibliography*, with **Import a library** inside the Bibliography window (§4.3, 2026-12-19); the reader's ticked-annotations bar became three icons, *Create* (note or canvas), *Add tag* and *Delete* (§4.4, 2026-12-19); PDF annotations brought in only while a PDF is added (§3.5, 2026-12-19).
 
 **Future updates, in order** (reordered 2026-12-19: the two must-dos come first, so real use can start; dropped the same day: the version history screen, dragging an item into a note, freezing a matrix):
-1. **Search Console:** click *Verify* for qipu.com.ar (the DNS record is in place).
-2. The **separate staging database** and **publishing the Google app** (the two must-dos below).
-3. **Start real use:** bring in the Paperpile library and fieldwork material.
-4. **Graph view:** items and notes as a network of links, tags, projects and "made from".
-5. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
-6. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
-7. **Desktop version** (below).
-8. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
+1. The **separate staging database** and **publishing the Google app** (the two must-dos below). (Search Console: qipu.com.ar verified, checked 2026-12-21.)
+2. **Start real use:** bring in the Paperpile library and fieldwork material.
+3. **Graph view:** items and notes as a network of links, tags, projects and "made from".
+4. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
+5. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
+6. **Desktop version** (below).
+7. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
 
 **Before real research data goes in (must-do):**
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
@@ -239,7 +238,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - Not a separate project: the same browser code inside a desktop wrapper (Electron is the current lean; the spec once mentioned Tauri), with a third version of the data layer (local database + local folder). Rough estimate: 4–7 weeks of sessions. Comes after the core is finished.
 
 **Datasets, text analysis and figures — Planned (decided 2026-12-18):**
-Simple quantitative and qualitative analysis inside Qipu, whose results become notes. Fifth in the order above (2026-12-19).
+Simple quantitative and qualitative analysis inside Qipu, whose results become notes. Fourth in the order above (2026-12-21).
 - **Datasets: a new type of Source.** Added like any source, by dropping in or choosing a **CSV** or a **spreadsheet**. The file stays in the person's Drive (in the desktop version, their local folder) and is never altered; a small metadata file beside it keeps its description, where it came from and the type of each column. Nothing new appears in the interface until someone adds a dataset. No web scraping.
   - *Phase 1:* load, store, search and view: a searchable, sortable table.
   - *Phase 2:* charts and tables made from the data, saved as **figures** (below).
