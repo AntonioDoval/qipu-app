@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import {
@@ -49,6 +50,7 @@ import { usePalette } from '@/components/reader/usePalette';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { draggingFiles } from '@/components/upload/AttachPdf';
 import { useStored } from '@/lib/useStored';
+import { buildGraph } from '@/lib/graph';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
 import { BatchBar } from './BatchBar';
@@ -102,6 +104,9 @@ const SORTABLE: Partial<Record<Column, SortKey>> = {
   modified: 'modified',
 };
 
+// The graph code (d3-force and the drawing) loads only when the graph is opened.
+const GraphCanvas = dynamic(() => import('@/components/graph/GraphCanvas').then((m) => m.GraphCanvas), { ssr: false });
+
 export function LibraryView() {
   const t = useTranslations('library');
   const tCol = useTranslations('columns');
@@ -112,6 +117,7 @@ export function LibraryView() {
   const ui = useLibraryUI();
   const [density, setDensity] = useStored<number>('qipu.library.density', DEFAULT_DENSITY);
   const rows = DENSITY[Math.min(DENSITY.length - 1, Math.max(0, Math.round(density)))] ?? DENSITY[DEFAULT_DENSITY];
+  const [viewMode, setViewMode] = useStored<'list' | 'graph'>('qipu.library.view', 'list');
   const nav = useNavigation();
   const typeLabel = useTypeLabel();
   const dates = useDates();
@@ -178,6 +184,11 @@ export function LibraryView() {
     });
   }, [ui.trash, sources, lib.annotations, lib.tagPathsByAnnotation, lib.facts.tagPathsByItem, query, ui.pagePassages]);
   const visible = useMemo(() => (results ? sources.filter((i) => results.has(i.id)) : sources), [sources, results]);
+  const showGraph = viewMode === 'graph' && !ui.trash;
+  const graph = useMemo(
+    () => (showGraph ? buildGraph(visible, lib.links, { annotationCount: lib.facts.annotationCount }) : null),
+    [showGraph, visible, lib.links, lib.facts.annotationCount],
+  );
   const { palette } = usePalette();
   const paletteColors = useMemo(() => palette.map((p) => p.color), [palette]);
   const passageCount = useMemo(() => (results ? [...results.values()].reduce((n, r) => n + r.passages.length, 0) : 0), [results]);
@@ -348,13 +359,28 @@ export function LibraryView() {
             {results && passageCount > 0 && ` · ${t('passageCount', { count: passageCount })}`}
           </span>
         )}
+        {!ui.trash && (
+          <div role="group" aria-label={t('viewSwitch')} className="ml-auto flex self-center rounded-md border border-dust p-px text-[12.5px]">
+            {(['list', 'graph'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                className={`rounded px-2 py-px ${viewMode === mode ? 'bg-soft text-accent' : 'text-sage hover:text-ink'}`}
+              >
+                {t(mode === 'list' ? 'viewList' : 'viewGraph')}
+              </button>
+            ))}
+          </div>
+        )}
         {ui.trash ? (
           <div className="ml-auto flex items-center gap-2 self-center">
             <TrashFolderLink />
             <EmptyTrashButton count={ui.trashItems.length} />
           </div>
         ) : (
-          <div className="ml-auto self-center">
+          <div className="ml-3 self-center">
             <Popover
               align="right"
               button={() => (
@@ -624,7 +650,13 @@ export function LibraryView() {
           </div>
         )}
 
-        {lib.status === 'ready' && visible.length > 0 && (
+        {lib.status === 'ready' && graph && visible.length > 0 && (
+          <div className="h-full">
+            <GraphCanvas nodes={graph.nodes} edges={graph.edges} onOpen={(id) => nav.go(`/item/${id}`)} />
+          </div>
+        )}
+
+        {lib.status === 'ready' && !graph && visible.length > 0 && (
           <table className="w-full table-fixed border-collapse" style={{ fontSize: rows.size, ['--row-pad' as string]: `${rows.pad}px` }}>
             <thead>
               <tr>

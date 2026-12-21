@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import type { Item, ItemLink } from '@/data';
+import { buildGraph, neighbours, nodeRadius } from './graph';
+
+function item(id: string, kind: Item['kind'], extra: Partial<Item> = {}): Item {
+  return { id, kind, type: kind === 'note' ? 'note' : 'book', title: id, citekey: null, body: null, metadata: {}, deletedAt: null, ...extra } as Item;
+}
+const link = (from: string, to: string): ItemLink => ({ fromItemId: from, toItemId: to, origin: 'text' });
+
+describe('buildGraph', () => {
+  const mauss = item('mauss', 'bibliography', { citekey: 'mauss1925' });
+  const kula = item('kula', 'bibliography', { citekey: 'malinowski1922' });
+  const note = item('note', 'note', { body: 'See [@mauss1925] and [[Other]].' });
+  const other = item('other', 'note');
+
+  it('tells citations from [[links]]', () => {
+    const { edges } = buildGraph([mauss, kula, note, other], [link('note', 'mauss'), link('note', 'other')]);
+    expect(edges).toEqual([
+      { source: 'note', target: 'mauss', type: 'cite' },
+      { source: 'note', target: 'other', type: 'link' },
+    ]);
+  });
+
+  it('leaves canvas lines out unless asked, and does not repeat a line', () => {
+    const canvas = item('canvas', 'note', { type: 'canvas' });
+    const links = [link('canvas', 'mauss'), link('note', 'other'), link('note', 'other')];
+    expect(buildGraph([mauss, note, other, canvas], links).edges).toHaveLength(1);
+    expect(buildGraph([mauss, note, other, canvas], links, { lines: { canvas: true } }).edges).toHaveLength(2);
+  });
+
+  it('skips trashed items and keeps orphans as dots', () => {
+    const gone = item('gone', 'note', { deletedAt: '2026-01-01' });
+    const { nodes, edges } = buildGraph([mauss, kula, other, gone], [link('gone', 'mauss'), link('other', 'gone')]);
+    expect(edges).toEqual([]);
+    expect(nodes.map((n) => n.id).sort()).toEqual(['kula', 'mauss', 'other']);
+  });
+
+  it('weights dots by lines and annotations', () => {
+    const { nodes } = buildGraph([mauss, note, other], [link('note', 'mauss')], { annotationCount: new Map([['mauss', 3]]) });
+    expect(nodes.find((n) => n.id === 'mauss')?.weight).toBe(4);
+    expect(nodes.find((n) => n.id === 'other')?.weight).toBe(0);
+  });
+});
+
+describe('helpers', () => {
+  it('finds neighbours and sizes dots', () => {
+    const edges = [
+      { source: 'a', target: 'b', type: 'link' as const },
+      { source: 'c', target: 'a', type: 'cite' as const },
+    ];
+    expect([...neighbours(edges, 'a')].sort()).toEqual(['a', 'b', 'c']);
+    expect(nodeRadius(0)).toBeLessThan(nodeRadius(10));
+    expect(nodeRadius(1e6)).toBeLessThanOrEqual(12.5);
+  });
+});
