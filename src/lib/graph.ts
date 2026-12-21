@@ -2,12 +2,12 @@
 // Pure logic, no screen code. The library's `links` joins [[links]], @citations, images shown in a
 // note and canvas cards without saying which is which, so the kind of each line is worked out here.
 
-import type { Item, ItemKind, ItemLink, ItemProject, ItemTag, Project, Tag } from '@/data';
+import type { Item, ItemKind, ItemLink, ItemProject, ItemReference, ItemTag, Project, Tag } from '@/data';
 import { isCanvas } from './canvas';
 import { citedKeys } from './pandocCite';
 
 /** The kinds of line a person can turn on or off. */
-export type LineKind = 'link' | 'cite' | 'canvas';
+export type LineKind = 'link' | 'cite' | 'canvas' | 'ref';
 /** 'tag' and 'project' lines join an item to its tag or project dot (they exist only when those dots are on). */
 export type EdgeType = LineKind | 'tag' | 'project';
 export type NodeKind = ItemKind | 'tag' | 'project';
@@ -30,6 +30,8 @@ export interface GraphEdge {
 export interface GraphOptions {
   /** Which kinds of line to draw. Default: [[links]] and citations. */
   lines?: Partial<Record<LineKind, boolean>>;
+  /** Citations found between items (an arrow from the item that cites to the one cited). */
+  references?: ItemReference[];
   /** Show tags as dots, joined to the items that have them. */
   tags?: { tags: Tag[]; itemTags: ItemTag[] };
   /** Show projects as dots, joined to the items in them. */
@@ -40,7 +42,7 @@ export interface GraphOptions {
   annotationCount?: Map<string, number>;
 }
 
-export const DEFAULT_LINES: Record<LineKind, boolean> = { link: true, cite: true, canvas: false };
+export const DEFAULT_LINES: Record<LineKind, boolean> = { link: true, cite: true, canvas: false, ref: true };
 
 export function buildGraph(items: Item[], links: ItemLink[], options: GraphOptions = {}): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const lines = { ...DEFAULT_LINES, ...options.lines };
@@ -65,6 +67,18 @@ export function buildGraph(items: Item[], links: ItemLink[], options: GraphOptio
     if (seen.has(key)) continue;
     seen.add(key);
     edges.push({ source: from.id, target: to.id, type });
+  }
+
+  // Citations between items: sure ones and the ones the person confirmed; never rejected ones.
+  if (lines.ref) {
+    for (const r of options.references ?? []) {
+      if (!r.citedItemId || r.status === 'rejected' || (r.status === 'auto' && r.confidence !== 'sure')) continue;
+      if (!byId.has(r.citingItemId) || !byId.has(r.citedItemId) || r.citingItemId === r.citedItemId) continue;
+      const key = `ref|${r.citingItemId}|${r.citedItemId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      edges.push({ source: r.citingItemId, target: r.citedItemId, type: 'ref' });
+    }
   }
 
   // Optional dots: a tag or project that has at least one of the items shown.

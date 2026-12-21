@@ -63,18 +63,40 @@ export function GraphCanvas({ nodes, edges, onOpen }: { nodes: GraphNode[]; edge
       ctx.scale(view.k, view.k);
       const focus = hoverRef.current;
       const line = css('--stone');
+      const accent = css('--accent');
       ctx.lineWidth = 1 / view.k;
       for (const l of lines) {
         const s = l.source as Dot;
         const t = l.target as Dot;
         const lit = !focus || s.id === focus || t.id === focus;
-        ctx.globalAlpha = lit ? (focus ? 0.9 : 0.45) : 0.06;
+        ctx.globalAlpha = lit ? (focus ? 0.9 : l.type === 'ref' ? 0.75 : 0.45) : 0.06;
         ctx.strokeStyle = line;
-        ctx.setLineDash(l.type === 'cite' || l.type === 'tag' || l.type === 'project' ? [] : [4 / view.k, 3 / view.k]);
+        const isRef = l.type === 'ref';
+        ctx.strokeStyle = isRef ? accent : line;
+        ctx.setLineDash(l.type === 'cite' || l.type === 'tag' || l.type === 'project' || isRef ? [] : [4 / view.k, 3 / view.k]);
         ctx.beginPath();
         ctx.moveTo(s.x ?? 0, s.y ?? 0);
         ctx.lineTo(t.x ?? 0, t.y ?? 0);
         ctx.stroke();
+        if (isRef) {
+          // An arrowhead at the cited item, just outside its dot.
+          const dx = (t.x ?? 0) - (s.x ?? 0);
+          const dy = (t.y ?? 0) - (s.y ?? 0);
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len;
+          const uy = dy / len;
+          const tipX = (t.x ?? 0) - ux * (nodeRadius(t.weight) + 1 / view.k);
+          const tipY = (t.y ?? 0) - uy * (nodeRadius(t.weight) + 1 / view.k);
+          const size = 6 / view.k;
+          ctx.setLineDash([]);
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(tipX - ux * size - uy * size * 0.5, tipY - uy * size + ux * size * 0.5);
+          ctx.lineTo(tipX - ux * size + uy * size * 0.5, tipY - uy * size - ux * size * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
       ctx.setLineDash([]);
       for (const d of dots) {

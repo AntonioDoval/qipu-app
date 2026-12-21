@@ -51,7 +51,7 @@ import { usePalette } from '@/components/reader/usePalette';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { draggingFiles } from '@/components/upload/AttachPdf';
 import { useStored } from '@/lib/useStored';
-import { buildGraph } from '@/lib/graph';
+import { buildGraph, DEFAULT_LINES } from '@/lib/graph';
 import { DEFAULT_GRAPH_OPTIONS, GraphOptionsCard, type GraphOptionsState } from '@/components/graph/GraphOptionsCard';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
@@ -194,12 +194,13 @@ export function LibraryView() {
         ? buildGraph(visible, lib.links, {
             annotationCount: lib.facts.annotationCount,
             lines: gopt.lines,
+            references: lib.references,
             hideOrphans: gopt.hideOrphans,
             tags: gopt.tags ? { tags: lib.tags, itemTags: lib.itemTags } : undefined,
             projects: gopt.projects ? { projects: lib.projects, itemProjects: lib.itemProjects } : undefined,
           })
         : null,
-    [showGraph, visible, lib.links, lib.facts.annotationCount, lib.tags, lib.itemTags, lib.projects, lib.itemProjects, gopt],
+    [showGraph, visible, lib.links, lib.references, lib.facts.annotationCount, lib.tags, lib.itemTags, lib.projects, lib.itemProjects, gopt],
   );
   const openDot = (id: string) => {
     if (id.startsWith('tag:')) ui.setTag(lib.tags.find((x) => x.id === id.slice(4))?.path ?? null);
@@ -650,7 +651,7 @@ export function LibraryView() {
         {lib.status === 'ready' && graph && visible.length > 0 && (
           <div className="relative h-full">
             <GraphCanvas nodes={graph.nodes} edges={graph.edges} onOpen={openDot} />
-            <GraphOptionsCard options={gopt} onChange={setGopt} />
+            <GraphOptionsCard options={{ ...gopt, lines: { ...DEFAULT_LINES, ...gopt.lines } }} onChange={setGopt} />
           </div>
         )}
 

@@ -28,7 +28,6 @@ import {
   type ItemLink,
   type ItemReference,
   type ReferenceCheck,
-  type ReferenceDraft,
   type ItemProject,
   type ItemTag,
   type NoteVersion,

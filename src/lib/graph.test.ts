@@ -78,3 +78,23 @@ describe('helpers', () => {
     expect(nodeRadius(1e6)).toBeLessThanOrEqual(12.5);
   });
 });
+
+describe('citations between items', () => {
+  const a = item('a', 'bibliography');
+  const b = item('b', 'bibliography');
+  const c = item('c', 'bibliography');
+  const ref = (id: string, from: string, to: string | null, confidence: 'sure' | 'probable', status: 'auto' | 'confirmed' | 'rejected') =>
+    ({ id, citingItemId: from, citedItemId: to, page: 1, confidence, via: 'title', status, doi: null, isbn: null, snippet: '' }) as const;
+
+  it('draws sure and confirmed citations from the citing item to the cited one; not probable or rejected', () => {
+    const references = [ref('1', 'a', 'b', 'sure', 'auto'), ref('2', 'a', 'c', 'probable', 'auto'), ref('3', 'b', 'c', 'probable', 'confirmed'), ref('4', 'c', 'a', 'sure', 'rejected'), ref('5', 'c', null, 'sure', 'auto')];
+    const { edges } = buildGraph([a, b, c], [], { references });
+    expect(edges.map((e) => `${e.type}:${e.source}>${e.target}`).sort()).toEqual(['ref:a>b', 'ref:b>c']);
+  });
+  it('can be turned off, and only joins items that are shown', () => {
+    const references = [ref('1', 'a', 'b', 'sure', 'auto')];
+    expect(buildGraph([a, b], [], { references, lines: { ref: false } }).edges).toEqual([]);
+    expect(buildGraph([a], [], { references }).edges).toEqual([]);
+  });
+});
+
