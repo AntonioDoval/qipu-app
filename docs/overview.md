@@ -219,18 +219,16 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 **Recently done:** **add a reference by DOI, ISBN, ISSN, link or by hand** (§4.3, 2026-12-18); **one details screen with the standard fields** everywhere, also from an import's review (§4.3, 2026-12-18); **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog, and a **canvas from the reader's highlights** (2026-12-19); the Notes kind renamed **Creations** (§3.1, 2026-12-19); the **+ Add** menu is *Creations · Sources · Bibliography*, with **Import a library** inside the Bibliography window (§4.3, 2026-12-19); the reader's ticked-annotations bar became three icons, *Create* (note or canvas), *Add tag* and *Delete* (§4.4, 2026-12-19); PDF annotations brought in only while a PDF is added (§3.5, 2026-12-19).
 
-**Future updates, in order** (reordered 2026-12-19: the two must-dos come first, so real use can start; dropped the same day: the version history screen, dragging an item into a note, freezing a matrix):
-1. The **separate staging database** and **publishing the Google app** (the two must-dos below). (Search Console: qipu.com.ar verified, checked 2026-12-21.)
-2. **Start real use:** bring in the Paperpile library and fieldwork material.
-3. **Graph view:** items and notes as a network of links, tags, projects and "made from".
-4. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
-5. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
-6. **Desktop version** (below).
-7. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
+**Future updates, in order** (reordered 2026-12-21; dropped on 2026-12-19: the version history screen, dragging an item into a note, freezing a matrix; dropped on 2026-12-21: dragging a tag onto an annotation):
+1. **Graph view:** items and notes as a network of links, tags, projects and "made from".
+2. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
+3. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
+4. **Desktop version** (below).
+5. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
 
-**Before real research data goes in (must-do):**
+**Before real research data goes in (must-do; pending, not urgent, decided 2026-12-21):** then real use can start (bringing in the Paperpile library and fieldwork material). Search Console already verifies qipu.com.ar (checked 2026-12-21).
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
-- **Publish the Google app** (today in testing mode: the Drive key expires every 7 days and only test users can sign in). Needs the privacy page on production, a home page and branding details.
+- **Publish the Google app.** It **stays in Testing for now** (decided 2026-11-27, confirmed 2026-12-21): only the test users added in Google Cloud can sign in, and the Drive key expires every 7 days (Settings → Sync → Connect). Publishing would let **any Google account** sign in, so first comes an **invite list** in Qipu (planned 2026-12-21): Supabase refuses a sign-in whose email is not on the list, and the list is kept from the `/admin` page. Publishing also needs the privacy page on production, a home page and branding details, and *Clear all data* hidden.
 
 **Desktop version — Planned (decided December 2026):**
 - **Desktop *or* online**, not both at once: no two-way sync between them for now. A library moves from one to the other with a backup (`qipu.json`).

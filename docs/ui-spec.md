@@ -115,7 +115,7 @@ Trash
   - **A tag onto a tag:** it goes inside, with its child tags (`ayni` onto `andes` → `andes/ayni`), also rewriting `#tags` in notes; onto the **Tags** heading, back to the top. A tag that already exists at the new place is refused (merging tags is not available yet).
   - **Items onto Trash:** asks twice, like every delete, then moves them; **items from the Trash view onto Library:** restores them.
   - Dragging is a shortcut: every drop has a button or menu that does the same (the selection bar, the row and project menus). Touch screens and keyboards use those, since browsers don't drag with fingers.
-  - **Planned (second round):** a tag onto an annotation (on the page or in the Annotations list); files from the computer onto a project or tag (uploaded already filed). (An item onto a note to insert a `[[link]]` was dropped 2026-12-19.)
+  - **Planned (second round):** files from the computer onto a project or tag (uploaded already filed). (Dropped: an item onto a note to insert a `[[link]]`, 2026-12-19; a tag onto an annotation, 2026-12-21.)
 - The sidebar has **no filter button**. There is **no global "Working in" project mode**: projects filter the Library only.
 - Each section collapses. The open/closed state is remembered.
 
@@ -529,7 +529,7 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 ### Security and access
 - Login callback only redirects to same-site paths (fix the open redirect).
 - Row-level security checks **both sides** of every join table (item_tags, quote/annotation tags, item_links).
-- **Google app stays in testing mode for now (decided 2026-11-27):** the Drive key expires every 7 days and Settings offers **Connect**. Publishing the app (privacy policy page on production, branding) is a must-do before real use.
+- **Google app stays in testing mode for now (decided 2026-11-27, confirmed 2026-12-21):** only the test users added in Google Cloud can sign in; the Drive key expires every 7 days and Settings offers **Connect**. Publishing the app (privacy policy page on production, branding) is a must-do before real use, pending but not urgent. Publishing lets any Google account sign in, so it comes **after an invite list** (planned 2026-12-21): Supabase refuses a sign-in whose email is not on Qipu's list, kept from the `/admin` page.
 - **Google login only.** Remove email/password. Request Drive access with offline access so Qipu keeps a refresh token (stored securely) and Drive keeps working after the first hour.
 
 ### Data model
