@@ -221,10 +221,11 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 **Future updates, in order** (reordered 2026-12-21; dropped on 2026-12-19: the version history screen, dragging an item into a note, freezing a matrix; dropped on 2026-12-21: dragging a tag onto an annotation):
 1. **Graph view** (designed 2026-12-21, `docs/ui-spec.md` §11; **steps 2 and 3 built 2026-12-21**: the basic graph, then the options (tags and projects as dots, each kind of line, orphans)): a **List | Graph** switch in the Library, with the same search and filters. Items as dots colored by kind, joined by `[[links]]` and `@` citations; tags and projects as optional dots; layout with `d3-force` drawn on a canvas by Qipu. In steps: (2) the basic graph, (3) filters and options; later the local graph in the Info panel, "made from" and same-canvas lines.
-2. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
-3. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
-4. **Desktop version** (below).
-5. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
+2. **Citations between items: cites / cited by** (designed 2026-12-21, `docs/ui-spec.md` §11; **not built yet**): Qipu finds, anywhere in the text of each PDF (footnotes included, no "references section" step), the DOI, ISBN or title of another item of the library, stores each citation in a new table `item_references` (migration shown and approved first), saves the sure ones and asks the person about the probable ones, and draws them in the Graph as arrows with their own on/off option; later *Cites* and *Cited by* in the Info panel. All matching runs in the browser on the page text already stored for search; no outside service at first.
+3. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
+4. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
+5. **Desktop version** (below).
+6. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
 
 **Before real research data goes in (must-do; pending, not urgent, decided 2026-12-21):** then real use can start (bringing in the Paperpile library and fieldwork material). Search Console already verifies qipu.com.ar (checked 2026-12-21).
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
