@@ -12,7 +12,8 @@ import {
   ArrowUp,
   BibliographyIcon,
   CanvasIcon,
-  Columns3,
+  GraphIcon,
+  List,
   Highlighter,
   Inbox,
   LibraryIcon,
@@ -50,7 +51,8 @@ import { usePalette } from '@/components/reader/usePalette';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { draggingFiles } from '@/components/upload/AttachPdf';
 import { useStored } from '@/lib/useStored';
-import { buildGraph, DEFAULT_LINES, type LineKind } from '@/lib/graph';
+import { buildGraph } from '@/lib/graph';
+import { DEFAULT_GRAPH_OPTIONS, GraphOptionsCard, type GraphOptionsState } from '@/components/graph/GraphOptionsCard';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
 import { BatchBar } from './BatchBar';
@@ -103,14 +105,6 @@ const SORTABLE: Partial<Record<Column, SortKey>> = {
   created: 'created',
   modified: 'modified',
 };
-
-interface GraphOptionsState {
-  lines: Record<LineKind, boolean>;
-  tags: boolean;
-  projects: boolean;
-  hideOrphans: boolean;
-}
-const DEFAULT_GRAPH_OPTIONS: GraphOptionsState = { lines: DEFAULT_LINES, tags: false, projects: false, hideOrphans: false };
 
 // The graph code (d3-force and the drawing) loads only when the graph is opened.
 const GraphCanvas = dynamic(() => import('@/components/graph/GraphCanvas').then((m) => m.GraphCanvas), { ssr: false });
@@ -382,53 +376,13 @@ export function LibraryView() {
             {results && passageCount > 0 && ` · ${t('passageCount', { count: passageCount })}`}
           </span>
         )}
-        {!ui.trash && (
-          <div role="group" aria-label={t('viewSwitch')} className="ml-auto flex self-center rounded-md border border-dust p-px text-[12.5px]">
-            {(['list', 'graph'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-                className={`rounded px-2 py-px ${viewMode === mode ? 'bg-soft text-accent' : 'text-sage hover:text-ink'}`}
-              >
-                {t(mode === 'list' ? 'viewList' : 'viewGraph')}
-              </button>
-            ))}
-          </div>
-        )}
-        {showGraph && (
-          <div className="ml-2 self-center">
-            <Popover
-              align="right"
-              button={() => (
-                <>
-                  <SlidersHorizontal size={13} /> {t('graphOptions')}
-                </>
-              )}
-              buttonClassName="flex items-center gap-1.5 rounded-md border border-dust px-2 py-[2px] text-[12.5px] text-sage hover:text-ink"
-              panelClassName="w-64 p-3"
-            >
-              <div className="flex flex-col gap-1.5 text-[13px]">
-                <p className="text-[11px] uppercase tracking-wider text-stone">{t('graphLines')}</p>
-                {(['link', 'cite', 'canvas'] as const).map((k) => (
-                  <GraphToggle key={k} label={t(k === 'link' ? 'graphLineLinks' : k === 'cite' ? 'graphLineCites' : 'graphLineCanvas')} checked={gopt.lines[k]} onChange={(v) => setGopt({ ...gopt, lines: { ...gopt.lines, [k]: v } })} />
-                ))}
-                <p className="mt-2 text-[11px] uppercase tracking-wider text-stone">{t('graphDots')}</p>
-                <GraphToggle label={t('graphDotTags')} checked={gopt.tags} onChange={(v) => setGopt({ ...gopt, tags: v })} />
-                <GraphToggle label={t('graphDotProjects')} checked={gopt.projects} onChange={(v) => setGopt({ ...gopt, projects: v })} />
-                <GraphToggle label={t('graphHideOrphans')} checked={gopt.hideOrphans} onChange={(v) => setGopt({ ...gopt, hideOrphans: v })} />
-              </div>
-            </Popover>
-          </div>
-        )}
         {ui.trash ? (
           <div className="ml-auto flex items-center gap-2 self-center">
             <TrashFolderLink />
             <EmptyTrashButton count={ui.trashItems.length} />
           </div>
         ) : (
-          <div className="ml-3 self-center">
+          <div className="ml-auto self-center">
             <Popover
               align="right"
               button={() => (
@@ -557,47 +511,40 @@ export function LibraryView() {
             panelClassName="max-h-[80vh] w-[22rem] overflow-y-auto"
           >
             <FilterPanel />
+            {!showGraph && (
+              <div className="mt-3 border-t border-sand pt-3">
+                <fieldset className="text-[13px]">
+                  <legend className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('columns')}</legend>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                    {ALL_COLUMNS.map((c) => (
+                      <label key={c} className="flex items-center gap-2">
+                        <input type="checkbox" checked={show(c)} disabled={c === 'title'} onChange={() => ui.toggleColumn(c)} className="accent-accent" />
+                        {tCol(c)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="mt-3 flex flex-col gap-1.5 text-[13px]">
+                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('rowHeight')}</span>
+                  <input type="range" min={0} max={DENSITY.length - 1} step={1} value={density} onChange={(e) => setDensity(Number(e.target.value))} className="w-full accent-accent" />
+                  <span className="flex justify-between text-[11.5px] text-stone">
+                    <span>{t('compact')}</span>
+                    <span>{t('spacious')}</span>
+                  </span>
+                </label>
+              </div>
+            )}
           </Popover>
 
-          <Popover
-            button={() => <Columns3 size={15} />}
-            buttonLabel={t('columns')}
-            buttonClassName="hidden rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink md:block"
-            align="right"
-            panelClassName="w-52"
+          <button
+            type="button"
+            onClick={() => setViewMode(showGraph ? 'list' : 'graph')}
+            title={showGraph ? t('changeToList') : t('changeToGraph')}
+            aria-label={showGraph ? t('changeToList') : t('changeToGraph')}
+            className="rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink"
           >
-            <fieldset className="flex flex-col gap-1 text-[13px]">
-              <legend className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('columns')}</legend>
-              {ALL_COLUMNS.map((c) => (
-                <label key={c} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={show(c)}
-                    disabled={c === 'title'}
-                    onChange={() => ui.toggleColumn(c)}
-                    className="accent-accent"
-                  />
-                  {tCol(c)}
-                </label>
-              ))}
-            </fieldset>
-            <label className="mt-3 flex flex-col gap-1.5 border-t border-sand pt-2.5 text-[13px]">
-              <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('rowHeight')}</span>
-              <input
-                type="range"
-                min={0}
-                max={DENSITY.length - 1}
-                step={1}
-                value={density}
-                onChange={(e) => setDensity(Number(e.target.value))}
-                className="w-full accent-accent"
-              />
-              <span className="flex justify-between text-[11.5px] text-stone">
-                <span>{t('compact')}</span>
-                <span>{t('spacious')}</span>
-              </span>
-            </label>
-          </Popover>
+            {showGraph ? <List size={15} /> : <GraphIcon size={15} />}
+          </button>
         </div>
       )}
 
@@ -699,8 +646,9 @@ export function LibraryView() {
         )}
 
         {lib.status === 'ready' && graph && visible.length > 0 && (
-          <div className="h-full">
+          <div className="relative h-full">
             <GraphCanvas nodes={graph.nodes} edges={graph.edges} onOpen={openDot} />
+            <GraphOptionsCard options={gopt} onChange={setGopt} />
           </div>
         )}
 
@@ -1207,11 +1155,3 @@ function EmptyTrashButton({ count }: { count: number }) {
   );
 }
 
-function GraphToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
-  );
-}

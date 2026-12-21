@@ -92,6 +92,7 @@ import {
   IconSun,
   IconTableFilled,
   IconTagFilled,
+  IconTopologyStar3,
   IconTrashFilled,
   IconUpload,
   IconPaperclip,
@@ -226,6 +227,7 @@ export const Inbox: QipuIcon = IconInboxFilled;
 export const Italic = outline(IconItalic);
 export const LanguageIcon = outline(IconWorld);
 export const Link2 = outline(IconLink);
+export const GraphIcon = outline(IconTopologyStar3);
 export const List = outline(IconList);
 export const ListOrdered = outline(IconListNumbers);
 export const Loader2 = outline(IconLoader2);
