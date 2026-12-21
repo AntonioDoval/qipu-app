@@ -676,8 +676,22 @@ Quotes (highlighted text) are a key raw material. Later: search every quote to i
 
 **Future concerns (privacy; not decided, 2026-12-18):** location data hidden in photos (offer to store the Drive copy without it?); aliases for private individuals on social media (the link itself identifies them); people visible in photos (an optional consent / conditions-of-use field?). Already a rule: sources are never sent to outside services.
 
-### Graph view (noted 2026-12-10)
-A node-network view of the library, like Obsidian's graph: items and notes as nodes (tags and projects optionally), joined by `[[links]]`, shared tags, projects and "made from this annotation". The same filters as the Library, plus visibility options (show tags, orphans, depth around one item; color by kind or project; size by number of annotations).
+### Graph view (decided 2026-12-21)
+A map of the library as a network, like Obsidian's graph. Designed with the owner; **built in steps** (status in `docs/overview.md` §5).
+
+- **Where it lives.** Inside the Library, not a separate screen: a small two-button switch **List | Graph** in the Library's heading row, between the item count and **+ Add**. The graph shows exactly what the list would show: the same search, kind switch and filters apply, so a filtered library gives a filtered graph. The switch is hidden in the Trash view. The sidebar gets no new entry.
+- **Dots.** Every item of the library: bibliography, sources and notes (canvases and matrices are notes). Colored by kind with the kind colors of `tokens.ts` (light and dark). Size grows with the number of lines and annotations. **Optional dots** for **tags** and **projects**, **off by default** (step 3); a tag or project dot is joined to the items that have it, so grouping shows without a tangle of shared-tag lines.
+- **Lines.** What joins two dots, and what is on by default:
+  - `[[links]]` between notes: **on**.
+  - **Citations** (a note citing a reference or source with `@citekey`): **on**.
+  - **Same canvas** (a canvas and the items it holds): **off**; one big canvas would join everything on it.
+  - **Shared tags: not a kind of line.** Joining every pair of items with a common tag tangles the graph into one ball; tags are shown as optional dots instead.
+  - **"Made from"** (a note made from a text's highlights): **not at first.** It needs one data-layer call per note (`listNoteAnnotations`), so it comes later, loaded only when asked for.
+  - Citations are told apart from `[[links]]` in the browser: the library's `links` joins both (plus images shown in a note and canvas cards) without saying which is which, so the graph re-reads each note's text (`citedKeys`, `parseNoteLinks`) and each canvas's cards. **No database change.**
+- **Interactions.** Click a dot opens the item (the app's own navigation; ← Back returns to the graph). Hover highlights the dot, its lines and its neighbours and dims the rest, with a small label. Zoom with the wheel or pinch, pan by dragging the background. Drag a dot to move it. Dots with no lines (orphans) are shown, and a step-3 option hides them. Light and dark themes both work.
+- **Local graph** (one item and its neighbours in its Info panel): **later**, after the big graph. It is the same code with one item and its neighbours.
+- **How it is built.** Pure logic (nodes and lines from the library's data) in `src/lib/graph.ts`, tested. Layout with **`d3-force`** (ISC licence, tiny; the force simulation only), drawn on a `<canvas>` element by Qipu itself; no graph framework. The graph code loads only when the graph is opened (`next/dynamic`, like canvases). Built to stay smooth at ~600 dots and ~2000 lines.
+- **Steps.** (1) design, this section; (2) the basic graph: items as dots, `[[link]]` and citation lines, click, hover, zoom, pan; (3) the Library's filters apply, plus options: tags and projects as dots, each kind of line on or off, orphans shown or hidden; then the local graph, "made from" and "same canvas" lines.
 
 ### Datasets, text analysis and figures (decided 2026-12-18)
 The general picture and the phases are in `docs/overview.md` §5. Not built; in the roadmap it comes under *Later*, as its last item (decided 2026-12-18).
