@@ -32,6 +32,8 @@ export function DetailsForm(props: {
   lookup?: LookupState;
   /** Look up details again from what the form has now (bibliography only). */
   onLookup?: () => void;
+  /** A search box of its own (New reference), at the top: it takes the place of the suggestions' heading. */
+  search?: React.ReactNode;
   /** e.g. "Mayer_2002.pdf" */
   fileName?: string | null;
   /** The kind cannot change here (e.g. a pasted text is always a source): its switch is hidden. */
@@ -83,8 +85,64 @@ export function DetailsForm(props: {
     draft.kind === 'bibliography' ? t('date') : draft.type === 'webpage' ? t('datePublished') : draft.type === 'post' ? t('postDate') : t('sourceDate');
   const web = isWebSource(draft);
 
+  const suggestionsHead = (
+    <>
+      <div className="flex items-center gap-2">
+        <span className={label}>{t('suggestions')}</span>
+        {props.lookup === 'searching' && (
+          <span className="flex items-center gap-1.5 text-[12.5px] text-sage">
+            <Loader2 size={13} className="animate-spin" /> {t('searching')}
+          </span>
+        )}
+        {props.onLookup && props.lookup !== 'searching' && (
+          <button type="button" onClick={props.onLookup} className="ml-auto flex items-center gap-1 text-[12.5px] text-accent hover:underline">
+            <Search size={13} /> {t('searchAgain')}
+          </button>
+        )}
+      </div>
+      {props.lookup === 'done' && !props.candidates?.some((c) => c.source !== 'pdf') && <p className="text-[12.5px] text-sage">{t('noSuggestions')}</p>}
+    </>
+  );
+  const suggestionsList = props.candidates
+    // The PDF's own guess is offered only when it says something the form does not have yet.
+    ?.filter((c) => c.source !== 'pdf' || (c.title && c.title !== draft.title) || !!c.csl.author?.length)
+    .map((c, i) => (
+      <button
+        key={i}
+        type="button"
+        onClick={() => {
+          onChange(applyCandidate(draft, c));
+          setApplied(c);
+        }}
+        className="flex items-start gap-2 rounded-md border border-transparent bg-surface px-2.5 py-1.5 text-left text-[13px] hover:border-dust"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 font-medium">{c.title || '—'}</span>
+          <span className="block truncate text-[12px] text-sage">
+            {[
+              c.csl.author?.map((a) => a.family ?? a.literal).join(', '),
+              c.csl.issued?.['date-parts']?.[0]?.[0],
+              c.csl['container-title'] ?? c.csl.publisher,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+          <span className="block font-mono text-[10.5px] text-stone">
+            {t(`from_${c.source}`)} · {t(`confidence_${c.confidence}`)}
+          </span>
+        </span>
+        <span className={`shrink-0 text-[12px] ${applied === c ? 'text-kind-source' : 'text-accent'}`}>{applied === c ? t('using') : t('use')}</span>
+      </button>
+    ));
+
   return (
     <div className="flex flex-col gap-3.5">
+      {props.search && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-cream/60 p-3">
+          {props.search}
+          {suggestionsList}
+        </div>
+      )}
       {/* Kind and type */}
       <div className="flex flex-wrap items-end gap-3">
         <div className={`flex flex-col gap-1 ${props.fixedKind ? 'hidden' : ''}`}>
@@ -147,53 +205,10 @@ export function DetailsForm(props: {
 
       {/* Suggestions found online (bibliography only) */}
       {draft.kind === 'bibliography' ? (
-        (props.lookup === 'searching' || props.candidates?.length || props.onLookup) && (
+        !props.search && (props.lookup === 'searching' || props.candidates?.length || props.onLookup) && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-cream/60 p-2.5">
-            <div className="flex items-center gap-2">
-              <span className={label}>{t('suggestions')}</span>
-              {props.lookup === 'searching' && (
-                <span className="flex items-center gap-1.5 text-[12.5px] text-sage">
-                  <Loader2 size={13} className="animate-spin" /> {t('searching')}
-                </span>
-              )}
-              {props.onLookup && props.lookup !== 'searching' && (
-                <button type="button" onClick={props.onLookup} className="ml-auto flex items-center gap-1 text-[12.5px] text-accent hover:underline">
-                  <Search size={13} /> {t('searchAgain')}
-                </button>
-              )}
-            </div>
-            {props.lookup === 'done' && !props.candidates?.some((c) => c.source !== 'pdf') && <p className="text-[12.5px] text-sage">{t('noSuggestions')}</p>}
-            {props.candidates
-              // The PDF's own guess is offered only when it says something the form does not have yet.
-              ?.filter((c) => c.source !== 'pdf' || (c.title && c.title !== draft.title) || !!c.csl.author?.length)
-              .map((c, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => {
-                    onChange(applyCandidate(draft, c));
-                    setApplied(c);
-                  }}
-                  className="flex items-start gap-2 rounded-md border border-transparent bg-surface px-2.5 py-1.5 text-left text-[13px] hover:border-dust"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 font-medium">{c.title || '—'}</span>
-                    <span className="block truncate text-[12px] text-sage">
-                      {[
-                        c.csl.author?.map((a) => a.family ?? a.literal).join(', '),
-                        c.csl.issued?.['date-parts']?.[0]?.[0],
-                        c.csl['container-title'] ?? c.csl.publisher,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                    <span className="block font-mono text-[10.5px] text-stone">
-                      {t(`from_${c.source}`)} · {t(`confidence_${c.confidence}`)}
-                    </span>
-                  </span>
-                  <span className={`shrink-0 text-[12px] ${applied === c ? 'text-kind-source' : 'text-accent'}`}>{applied === c ? t('using') : t('use')}</span>
-                </button>
-              ))}
+            {suggestionsHead}
+            {suggestionsList}
           </div>
         )
       ) : (

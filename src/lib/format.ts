@@ -22,8 +22,27 @@ export function trimLabel(text: string, max = 15): string {
   return t.length > max ? t.slice(0, max).trimEnd() + '…' : t;
 }
 
-/** Top-bar label of an open item: "Malinowski, 1922" for texts, the title for notes. */
-export function shortLabel(item: Pick<Item, 'kind' | 'title' | 'csl' | 'year'>): string {
+type Named = Pick<Item, 'kind' | 'title' | 'csl' | 'year'>;
+
+/** "Malinowski, 1922" ("Malinowski" without a year); empty without an author. */
+function authorYear(item: Named): string {
+  const authors = authorsShort(item.csl);
+  return authors && item.year != null ? `${authors}, ${item.year}` : authors;
+}
+
+/** Top bar, uncut (the bar shortens it to the room it has): "Malinowski, 1922: “Argonauts”"; notes and texts without an author, the title. */
+export function fullLabel(item: Named): string {
+  const who = item.kind === 'note' ? '' : authorYear(item);
+  return who ? `${who}: “${item.title.trim()}”` : item.title.trim();
+}
+
+/** Browser tab: "Malinowski, 1922" for bibliography; the title for the rest, or without an author. */
+export function tabLabel(item: Named): string {
+  return (item.kind === 'bibliography' && authorYear(item)) || item.title;
+}
+
+/** Short name of an item (the ← Back tooltip): "Malinowski, 1922" for texts, the title for notes. */
+export function shortLabel(item: Named): string {
   if (item.kind === 'note') return trimLabel(item.title);
   const authors = authorsShort(item.csl);
   if (!authors) return trimLabel(item.title);

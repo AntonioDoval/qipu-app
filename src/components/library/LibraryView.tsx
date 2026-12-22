@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/icons';
 import { Loading } from '@/components/ui/Loading';
 import { QuickTip } from '@/components/ui/QuickTip';
+import { ChoiceCard, ChoiceCards } from '@/components/ui/ChoiceCard';
 import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -774,8 +775,7 @@ export function LibraryView() {
   );
 }
 
-/** "Note" in the Add menu asks which kind: a text note, a matrix or a canvas. */
-/** + Add → Note: which kind of note, in a dialog of its own (like the other kinds of item). */
+/** + Add → Creations: a text note, a matrix or a canvas, as squares like the other Add windows. */
 function NoteChoice({ onClose, onText, onMatrix, onCanvas }: { onClose: () => void; onText: () => void; onMatrix: () => void; onCanvas: () => void }) {
   const t = useTranslations('library');
   const pick = (make: () => void) => () => {
@@ -783,12 +783,12 @@ function NoteChoice({ onClose, onText, onMatrix, onCanvas }: { onClose: () => vo
     make();
   };
   return (
-    <Modal title={t('newNoteTitle')} onClose={onClose} width="max-w-[620px]">
-      <div className="grid gap-2.5 sm:grid-cols-3">
-        <FirstStep icon={<NoteIcon size={20} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={pick(onText)} />
-        <FirstStep icon={<MatrixIcon size={20} className="text-kind-note" />} label={t('noteMatrix')} hint={t('noteMatrixHint')} onClick={pick(onMatrix)} />
-        <FirstStep icon={<CanvasIcon size={20} className="text-kind-note" />} label={t('noteCanvas')} hint={t('noteCanvasHint')} onClick={pick(onCanvas)} />
-      </div>
+    <Modal title={t('addCreationTitle')} onClose={onClose} width="max-w-[520px]">
+      <ChoiceCards>
+        <ChoiceCard icon={<NoteIcon size={24} className="text-kind-note" />} label={t('noteText')} hint={t('noteTextHint')} onClick={pick(onText)} />
+        <ChoiceCard icon={<MatrixIcon size={24} className="text-kind-note" />} label={t('noteMatrix')} hint={t('noteMatrixHint')} onClick={pick(onMatrix)} />
+        <ChoiceCard icon={<CanvasIcon size={24} className="text-kind-note" />} label={t('noteCanvas')} hint={t('noteCanvasHint')} onClick={pick(onCanvas)} />
+      </ChoiceCards>
     </Modal>
   );
 }
