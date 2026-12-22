@@ -13,6 +13,7 @@ import { SearchPick } from '@/components/ui/SearchPick';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { KindIcon } from '@/components/shell/KindIcon';
 import type { ItemKind } from '@/data';
+import { possibleNames } from '@/lib/authors';
 import { foldText } from '@/lib/format';
 import { typeKey, type HasFilter, type HasState, type LibraryQuery, type TagMode } from '@/lib/libraryQuery';
 import { tagLabel } from '@/lib/tags';
@@ -253,7 +254,8 @@ function AuthorFilter({ author, onChange }: { author: string | null; onChange: (
   const lib = useLibrary();
   const ui = useLibraryUI();
   const [adding, setAdding] = useState(false);
-  const left = lib.authors.suggestions.length;
+  // With an author chosen, only the names that may be theirs.
+  const left = author ? possibleNames(lib.authors, author).length : lib.authors.suggestions.length;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-1">
@@ -277,7 +279,7 @@ function AuthorFilter({ author, onChange }: { author: string | null; onChange: (
           </button>
         )}
         {!adding && lib.authorMatchesAvailable && (
-          <button type="button" onClick={() => ui.checkNames()} className="ml-auto text-[12px] text-accent hover:underline">
+          <button type="button" onClick={() => ui.checkNames(author)} className="ml-auto text-[12px] text-accent hover:underline">
             {left ? t('checkNamesCount', { count: left }) : t('checkNames')}
           </button>
         )}

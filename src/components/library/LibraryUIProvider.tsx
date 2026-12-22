@@ -47,8 +47,8 @@ interface LibraryUI {
   setKeyword: (keyword: string | null) => void;
   /** What is by this author. `alone`: with no other filter or search left on. */
   setAuthor: (author: string | null, alone?: boolean) => void;
-  /** Opens "Check author names". */
-  checkNames: () => void;
+  /** Opens "Check author names": the ones that may be this author, or all of them (null). */
+  checkNames: (author: string | null) => void;
   /** Types shown within one kind (the others are hidden); all of them = no type filter. */
   setShownTypes: (kind: ItemKind, shown: string[], all: string[]) => void;
   /** With / without a PDF or annotations; null = either. */
@@ -85,7 +85,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [trash, setTrash] = useState(false);
   const [trashItems, setTrashItems] = useState<Item[]>([]);
-  const [checkingNames, setCheckingNames] = useState(false);
+  const [checkingNames, setCheckingNames] = useState<{ author: string | null } | null>(null);
   const scrollTop = useRef(0);
 
   const leaveTrash = useCallback(() => setTrash(false), []);
@@ -223,7 +223,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
           scrollTop.current = 0;
         } else setFilters((f) => ({ ...f, author }));
       },
-      checkNames: () => setCheckingNames(true),
+      checkNames: (author) => setCheckingNames({ author }),
       setShownTypes: (kind, shown, all) => {
         leaveTrash();
         setFilters((f) => ({
@@ -274,7 +274,7 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
   return (
     <LibraryUIContext.Provider value={value}>
       {children}
-      {checkingNames && <AuthorNamesDialog onClose={() => setCheckingNames(false)} />}
+      {checkingNames && <AuthorNamesDialog author={checkingNames.author} onClose={() => setCheckingNames(null)} />}
     </LibraryUIContext.Provider>
   );
 }

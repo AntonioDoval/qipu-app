@@ -113,7 +113,7 @@ export function AuthorLines({ people, alone, plain }: { people: CslName[]; alone
             {maybe.length > 0 && (
               <span className="rounded bg-review-doubt px-1.5 py-0.5 text-[12px] leading-snug">
                 {t('maybe', { names: maybe.join(' · ') })}{' '}
-                <button type="button" onClick={() => ui.checkNames()} className="text-accent hover:underline">
+                <button type="button" onClick={() => ui.checkNames(form)} className="text-accent hover:underline">
                   {t('check')}
                 </button>
               </span>
@@ -138,7 +138,7 @@ export function AuthorMaybeBar() {
   return (
     <p className="flex flex-wrap gap-x-3 border-b border-review-doubt-line bg-review-doubt px-5 py-1.5 text-[13px] md:px-6">
       <span>{t('maybeBar', { count: maybe.length, names })}</span>
-      <button type="button" onClick={() => ui.checkNames()} className="text-accent hover:underline">
+      <button type="button" onClick={() => ui.checkNames(author)} className="text-accent hover:underline">
         {t('checkNames')}
       </button>
     </p>
