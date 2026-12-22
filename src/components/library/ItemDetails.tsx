@@ -23,6 +23,7 @@ import { canDownload } from './useDownload';
 import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
 import { ConfirmTrash } from './ConfirmTrash';
+import { ReferencesSection } from './ReferencesSection';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
@@ -411,6 +412,8 @@ export function ItemDetails({
           ))}
         </Section>
       )}
+
+      <ReferencesSection item={item} inTrash={inTrash} />
 
       {canvasesOn.length > 0 && (
         <Section label={t('onCanvases')}>

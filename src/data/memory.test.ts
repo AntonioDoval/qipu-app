@@ -163,4 +163,30 @@ describe('memory data layer', () => {
     await data.deleteFeedback('any', list[0].id);
     expect((await data.listFeedback('any')).map((f) => f.message)).toEqual(['First']);
   });
+
+  it('keeps citations between items: replaces automatic ones, keeps decisions, forgets them with the item', async () => {
+    const data = createMemoryData();
+    const [a, b, c] = (await data.listItems()).filter((i) => i.kind !== 'note');
+    const found = (citedItemId: string, page = 2) => ({ citedItemId, page, confidence: 'sure' as const, via: 'title' as const, doi: null, isbn: null, snippet: 'x' });
+
+    await data.saveReferences(a.id, [found(b.id), found(c.id)], 'done');
+    let refs = await data.listReferences();
+    expect(refs.map((r) => r.citedItemId).sort()).toEqual([b.id, c.id].sort());
+    expect((await data.listReferenceChecks()).map((x) => [x.itemId, x.state])).toEqual([[a.id, 'done']]);
+
+    // The person rejects one; a new pass replaces the automatic ones but keeps the decision.
+    await data.setReferenceStatus(refs.find((r) => r.citedItemId === b.id)!.id, 'rejected');
+    await data.saveReferences(a.id, [found(b.id), found(c.id, 5)], 'done');
+    refs = await data.listReferences();
+    expect(refs).toHaveLength(2);
+    expect(refs.find((r) => r.citedItemId === b.id)!.status).toBe('rejected');
+    expect(refs.find((r) => r.citedItemId === c.id)).toMatchObject({ page: 5, status: 'auto' });
+
+    await data.clearReferenceChecks([a.id]);
+    expect(await data.listReferenceChecks()).toEqual([]);
+    await data.savePageTexts(a.id, ['one', 'two']);
+    expect(await data.loadPageTexts(a.id)).toEqual(['one', 'two']);
+    const fresh = await data.createItem({ kind: 'source', type: 'pdf', title: 'No text yet' });
+    expect(await data.loadPageTexts(fresh.id)).toEqual([]);
+  });
 });

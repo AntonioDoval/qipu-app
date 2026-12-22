@@ -16,6 +16,9 @@ import type {
   Item,
   ItemDraft,
   ItemLink,
+  ItemReference,
+  ReferenceCheck,
+  ReferenceDraft,
   ItemPatch,
   ItemProject,
   ItemTag,
@@ -210,6 +213,21 @@ export interface QipuData {
   listLinks(): Promise<ItemLink[]>;
   addLink(fromItemId: string, toItemId: string): Promise<void>;
   removeLink(fromItemId: string, toItemId: string): Promise<void>;
+
+  // ── Citations between items (migration 019) ───────────────────────────────
+  listReferences(): Promise<ItemReference[]>;
+  listReferenceChecks(): Promise<ReferenceCheck[]>;
+  /**
+   * Saves what was found in one item's text: replaces the item's automatic citations with `found`
+   * and marks the item as read. Citations the person confirmed or rejected stay as they are, and a
+   * pair the person already decided on is not added again.
+   */
+  saveReferences(citingItemId: string, found: ReferenceDraft[], state: ReferenceCheck['state']): Promise<void>;
+  setReferenceStatus(id: string, status: ItemReference['status']): Promise<void>;
+  /** Forgets that these items were read, so the next pass reads them again (their title or authors changed). */
+  clearReferenceChecks(itemIds: string[]): Promise<void>;
+  /** The stored text of an item, one entry per page (page 1 first; pages with no text are ''). */
+  loadPageTexts(itemId: string): Promise<string[]>;
 
   // ── Annotations ───────────────────────────────────────────────────────────
   /** One item's annotations, or all of them (for the Annotations view). Not including deleted ones. */

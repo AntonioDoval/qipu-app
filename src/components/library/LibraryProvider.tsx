@@ -5,7 +5,8 @@
 // moving between the library and an open item.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemTag, type Project, type Tag } from '@/data';
+import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemReference, type ItemTag, type Project, type ReferenceCheck, type Tag } from '@/data';
+import { planAutoScan, planScan, runScan, type ScanPlanOptions, type ScanProgress } from '@/lib/referenceScan';
 import type { LibraryFacts } from '@/lib/libraryQuery';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -45,6 +46,19 @@ interface LibraryState {
   reloadLinks: () => Promise<void>;
   /** Refresh only projects and which items are in them. */
   reloadProjects: () => Promise<void>;
+  /** Citations between items (migration 019). Empty, and `referencesAvailable` false, until the database has the tables. */
+  references: ItemReference[];
+  referenceChecks: ReferenceCheck[];
+  referencesAvailable: boolean;
+  /** Progress of the pass that reads the library for citations, or null when none is running. */
+  referenceScan: ScanProgress | null;
+  /** How many items a default pass would read (new ones). */
+  unreadReferences: number;
+  /** Reads the library for citations: what is new, everything, or one item. */
+  scanReferences: (options?: ScanPlanOptions) => Promise<ScanProgress | null>;
+  cancelReferenceScan: () => void;
+  /** Confirm or reject a citation that was found. */
+  setReferenceStatus: (id: string, status: ItemReference['status']) => Promise<void>;
   /** True while something is being saved or reloaded (the top bar shows it). */
   busy: boolean;
   /** Mark a piece of work as in progress until it ends, so the top bar shows it. */
@@ -70,6 +84,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [annotationTags, setAnnotationTags] = useState<AnnotationTag[]>([]);
   const [links, setLinks] = useState<ItemLink[]>([]);
+  const [references, setReferences] = useState<ItemReference[]>([]);
+  const [referenceChecks, setReferenceChecks] = useState<ReferenceCheck[]>([]);
+  const [referencesAvailable, setReferencesAvailable] = useState(false);
+  const [referenceScan, setReferenceScan] = useState<ScanProgress | null>(null);
+  const scanning = useRef<AbortController | null>(null);
 
   // Work in progress: a counter, so overlapping saves and reloads keep the indicator on.
   const pending = useRef(0);
@@ -81,6 +100,20 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       pending.current--;
       if (!pending.current) setBusy(false);
     });
+  }, []);
+
+  // Citations load apart from the rest: if the database does not have the tables yet, the library
+  // works as before and the citation features stay hidden.
+  const loadReferences = useCallback(async () => {
+    const data = getData();
+    try {
+      const [refs, checks] = await Promise.all([data.listReferences(), data.listReferenceChecks()]);
+      setReferences(refs);
+      setReferenceChecks(checks);
+      setReferencesAvailable(true);
+    } catch {
+      setReferencesAvailable(false);
+    }
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -106,12 +139,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setAnnotationTags(at);
       setError(null);
       setStatus('ready');
+      void loadReferences();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStatus('error');
     }
-  }, []);
+  }, [loadReferences]);
   const reload = useCallback(() => track(loadAll()), [track, loadAll]);
+
 
   const upsertItem = useCallback((item: Item) => {
     setItems((list) => (list.some((i) => i.id === item.id) ? list.map((i) => (i.id === item.id ? item : i)) : [item, ...list]));
@@ -147,6 +182,54 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     setItemProjects(ip);
   }, []);
   const reloadProjects = useCallback(() => track(loadProjects()), [track, loadProjects]);
+
+  // Reading the library for citations, in the background, one item at a time.
+  const itemsRef = useRef(items);
+  const checksRef = useRef(referenceChecks);
+  const refsRef = useRef(references);
+  useEffect(() => {
+    itemsRef.current = items;
+    checksRef.current = referenceChecks;
+    refsRef.current = references;
+  });
+  const scanReferences = useCallback(
+    async (options?: ScanPlanOptions & { auto?: boolean }) => {
+      if (scanning.current) return null;
+      const jobs = options?.auto ? planAutoScan(itemsRef.current, checksRef.current) : planScan(itemsRef.current, checksRef.current, options);
+      if (jobs.length === 0) return { found: 0, done: 0, total: 0, failed: 0 };
+      const stop = new AbortController();
+      scanning.current = stop;
+      setReferenceScan({ found: 0, done: 0, total: jobs.length, failed: 0 });
+      try {
+        return await runScan(getData(), jobs, refsRef.current, setReferenceScan, stop.signal);
+      } finally {
+        scanning.current = null;
+        setReferenceScan(null);
+        await loadReferences();
+      }
+    },
+    [loadReferences],
+  );
+  const cancelReferenceScan = useCallback(() => scanning.current?.abort(), []);
+  const setReferenceStatus = useCallback(async (id: string, status: ItemReference['status']) => {
+    await getData().setReferenceStatus(id, status);
+    setReferences((list) => list.map((r) => (r.id === id ? { ...r, status } : r)));
+  }, []);
+  const unreadReferences = useMemo(() => (referencesAvailable ? planScan(items, referenceChecks).length : 0), [referencesAvailable, items, referenceChecks]);
+
+  // What is added after the first reading is read by itself a few seconds later
+  // (one try for the same set of items, so a failure does not repeat forever).
+  const autoKey = useRef('');
+  useEffect(() => {
+    if (!referencesAvailable || status !== 'ready' || referenceScan) return;
+    const key = planAutoScan(items, referenceChecks).map((j) => j.citing.id).join(',');
+    if (!key || key === autoKey.current) return;
+    const timer = setTimeout(() => {
+      autoKey.current = key;
+      void scanReferences({ auto: true });
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [referencesAvailable, status, items, referenceChecks, referenceScan, scanReferences]);
 
   useEffect(() => {
     // Load the library once, when the app opens. The state only changes after the data
@@ -191,6 +274,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       annotationTags,
       tagPathsByAnnotation: group(annotationTags.map((r) => [r.annotationId, pathById.get(r.tagId) ?? ''] as [string, string])),
       links,
+      references,
+      referenceChecks,
+      referencesAvailable,
+      referenceScan,
+      unreadReferences,
+      scanReferences,
+      cancelReferenceScan,
+      setReferenceStatus,
       itemById: (id) => byId.get(id),
       notesAbout: (id) => notesByItem.get(id) ?? [],
       facts,
@@ -205,7 +296,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       upsertAnnotation,
       removeAnnotation,
     };
-  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, reload, upsertItem, dropItems, reloadTags, reloadLinks, reloadProjects, busy, track, upsertAnnotation, removeAnnotation]);
+  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, references, referenceChecks, referencesAvailable, referenceScan, unreadReferences, scanReferences, cancelReferenceScan, setReferenceStatus, reload, upsertItem, dropItems, reloadTags, reloadLinks, reloadProjects, busy, track, upsertAnnotation, removeAnnotation]);
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

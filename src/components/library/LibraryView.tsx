@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import {
@@ -11,7 +12,8 @@ import {
   ArrowUp,
   BibliographyIcon,
   CanvasIcon,
-  Columns3,
+  GraphIcon,
+  List,
   Highlighter,
   Inbox,
   LibraryIcon,
@@ -49,6 +51,8 @@ import { usePalette } from '@/components/reader/usePalette';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { draggingFiles } from '@/components/upload/AttachPdf';
 import { useStored } from '@/lib/useStored';
+import { buildGraph, DEFAULT_LINES } from '@/lib/graph';
+import { DEFAULT_GRAPH_OPTIONS, GraphOptionsCard, type GraphOptionsState } from '@/components/graph/GraphOptionsCard';
 import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
 import { BatchBar } from './BatchBar';
@@ -102,6 +106,9 @@ const SORTABLE: Partial<Record<Column, SortKey>> = {
   modified: 'modified',
 };
 
+// The graph code (d3-force and the drawing) loads only when the graph is opened.
+const GraphCanvas = dynamic(() => import('@/components/graph/GraphCanvas').then((m) => m.GraphCanvas), { ssr: false });
+
 export function LibraryView() {
   const t = useTranslations('library');
   const tCol = useTranslations('columns');
@@ -112,6 +119,7 @@ export function LibraryView() {
   const ui = useLibraryUI();
   const [density, setDensity] = useStored<number>('qipu.library.density', DEFAULT_DENSITY);
   const rows = DENSITY[Math.min(DENSITY.length - 1, Math.max(0, Math.round(density)))] ?? DENSITY[DEFAULT_DENSITY];
+  const [viewMode, setViewMode] = useStored<'list' | 'graph'>('qipu.library.view', 'list');
   const nav = useNavigation();
   const typeLabel = useTypeLabel();
   const dates = useDates();
@@ -178,6 +186,32 @@ export function LibraryView() {
     });
   }, [ui.trash, sources, lib.annotations, lib.tagPathsByAnnotation, lib.facts.tagPathsByItem, query, ui.pagePassages]);
   const visible = useMemo(() => (results ? sources.filter((i) => results.has(i.id)) : sources), [sources, results]);
+  const showGraph = viewMode === 'graph' && !ui.trash;
+  const [gopt, setGopt] = useStored<GraphOptionsState>('qipu.graph.options', DEFAULT_GRAPH_OPTIONS);
+  const graph = useMemo(
+    () =>
+      showGraph
+        ? buildGraph(visible, lib.links, {
+            annotationCount: lib.facts.annotationCount,
+            lines: gopt.lines,
+            references: lib.references,
+            hideOrphans: gopt.hideOrphans,
+            tags: gopt.tags ? { tags: lib.tags, itemTags: lib.itemTags } : undefined,
+            projects: gopt.projects ? { projects: lib.projects, itemProjects: lib.itemProjects } : undefined,
+          })
+        : null,
+    [showGraph, visible, lib.links, lib.references, lib.facts.annotationCount, lib.tags, lib.itemTags, lib.projects, lib.itemProjects, gopt],
+  );
+  const openDot = (id: string) => {
+    if (id.startsWith('tag:')) ui.setTag(lib.tags.find((x) => x.id === id.slice(4))?.path ?? null);
+    else if (id.startsWith('project:')) ui.setProject(id.slice(8));
+    else nav.go(`/item/${id}`);
+  };
+  // A click on a dot selects it (its details show in the right panel, as in the list); a double click opens it.
+  const selectDot = (id: string) => {
+    if (id.startsWith('tag:') || id.startsWith('project:')) openDot(id);
+    else ui.select(id);
+  };
   const { palette } = usePalette();
   const paletteColors = useMemo(() => palette.map((p) => p.color), [palette]);
   const passageCount = useMemo(() => (results ? [...results.values()].reduce((n, r) => n + r.passages.length, 0) : 0), [results]);
@@ -474,56 +508,51 @@ export function LibraryView() {
           <Popover
             button={() => (
               <>
-                <SlidersHorizontal size={13} /> {t('filter')}
+                <SlidersHorizontal size={14} />
                 {filterCount > 0 && <span className="rounded-full bg-soft px-1.5 font-mono text-[10.5px] text-accent">{filterCount}</span>}
               </>
             )}
-            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
+            buttonLabel={t('filter')}
+            title={t('filter')}
+            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 py-[4px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
             align="right"
             panelClassName="max-h-[80vh] w-[22rem] overflow-y-auto"
           >
             <FilterPanel />
+            {!showGraph && (
+              <div className="mt-3 border-t border-sand pt-3">
+                <fieldset className="text-[13px]">
+                  <legend className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('columns')}</legend>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                    {ALL_COLUMNS.map((c) => (
+                      <label key={c} className="flex items-center gap-2">
+                        <input type="checkbox" checked={show(c)} disabled={c === 'title'} onChange={() => ui.toggleColumn(c)} className="accent-accent" />
+                        {tCol(c)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="mt-3 flex flex-col gap-1.5 text-[13px]">
+                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('rowHeight')}</span>
+                  <input type="range" min={0} max={DENSITY.length - 1} step={1} value={density} onChange={(e) => setDensity(Number(e.target.value))} className="w-full accent-accent" />
+                  <span className="flex justify-between text-[11.5px] text-stone">
+                    <span>{t('compact')}</span>
+                    <span>{t('spacious')}</span>
+                  </span>
+                </label>
+              </div>
+            )}
           </Popover>
 
-          <Popover
-            button={() => <Columns3 size={15} />}
-            buttonLabel={t('columns')}
-            buttonClassName="hidden rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink md:block"
-            align="right"
-            panelClassName="w-52"
+          <button
+            type="button"
+            onClick={() => setViewMode(showGraph ? 'list' : 'graph')}
+            title={showGraph ? t('changeToList') : t('changeToGraph')}
+            aria-label={showGraph ? t('changeToList') : t('changeToGraph')}
+            className="rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink"
           >
-            <fieldset className="flex flex-col gap-1 text-[13px]">
-              <legend className="mb-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('columns')}</legend>
-              {ALL_COLUMNS.map((c) => (
-                <label key={c} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={show(c)}
-                    disabled={c === 'title'}
-                    onChange={() => ui.toggleColumn(c)}
-                    className="accent-accent"
-                  />
-                  {tCol(c)}
-                </label>
-              ))}
-            </fieldset>
-            <label className="mt-3 flex flex-col gap-1.5 border-t border-sand pt-2.5 text-[13px]">
-              <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('rowHeight')}</span>
-              <input
-                type="range"
-                min={0}
-                max={DENSITY.length - 1}
-                step={1}
-                value={density}
-                onChange={(e) => setDensity(Number(e.target.value))}
-                className="w-full accent-accent"
-              />
-              <span className="flex justify-between text-[11.5px] text-stone">
-                <span>{t('compact')}</span>
-                <span>{t('spacious')}</span>
-              </span>
-            </label>
-          </Popover>
+            {showGraph ? <List size={15} /> : <GraphIcon size={15} />}
+          </button>
         </div>
       )}
 
@@ -624,7 +653,14 @@ export function LibraryView() {
           </div>
         )}
 
-        {lib.status === 'ready' && visible.length > 0 && (
+        {lib.status === 'ready' && graph && visible.length > 0 && (
+          <div className="relative h-full">
+            <GraphCanvas nodes={graph.nodes} edges={graph.edges} selectedId={ui.selectedId} onSelect={selectDot} onOpen={openDot} />
+            <GraphOptionsCard options={{ ...gopt, lines: { ...DEFAULT_LINES, ...gopt.lines } }} onChange={setGopt} />
+          </div>
+        )}
+
+        {lib.status === 'ready' && !graph && visible.length > 0 && (
           <table className="w-full table-fixed border-collapse" style={{ fontSize: rows.size, ['--row-pad' as string]: `${rows.pad}px` }}>
             <thead>
               <tr>
@@ -1126,3 +1162,4 @@ function EmptyTrashButton({ count }: { count: number }) {
     </>
   );
 }
+

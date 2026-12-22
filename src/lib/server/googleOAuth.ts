@@ -7,6 +7,21 @@ export class GoogleRevokedError extends Error {
   }
 }
 
+/** Google kept the key but without Drive access (the Drive box was left unticked on its consent screen). */
+export class GoogleScopeMissingError extends Error {
+  constructor() {
+    super('Google did not grant access to Drive files.');
+    this.name = 'GoogleScopeMissingError';
+  }
+}
+
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+/** True when Google's list of granted scopes (space-separated) is known and lacks Drive. */
+export function lacksDriveScope(scope: string | undefined): boolean {
+  return typeof scope === 'string' && !scope.split(/\s+/).includes(DRIVE_SCOPE);
+}
+
 export async function refreshGoogleAccessToken(refreshToken: string): Promise<{ accessToken: string; expiresIn: number }> {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -23,8 +38,9 @@ export async function refreshGoogleAccessToken(refreshToken: string): Promise<{ 
     }),
     cache: 'no-store',
   });
-  const body = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error?: string };
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; scope?: string; error?: string };
   if (body.error === 'invalid_grant') throw new GoogleRevokedError();
   if (!res.ok || !body.access_token) throw new Error(`Google token request failed (${res.status} ${body.error ?? ''})`);
+  if (lacksDriveScope(body.scope)) throw new GoogleScopeMissingError();
   return { accessToken: body.access_token, expiresIn: body.expires_in ?? 3600 };
 }

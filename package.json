@@ -27,6 +27,7 @@
     "@tabler/icons-react": "3.59.0",
     "@xyflow/react": "13.1.0",
     "citeproc": "2.4.63",
+    "d3-force": "3.0.0",
     "docx": "9.16.2",
     "next": "16.4.6",
     "next-intl": "4.13.5",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@types/d3-force": "3.0.10",
     "@types/node": "20.19.25",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

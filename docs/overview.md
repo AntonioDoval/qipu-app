@@ -202,7 +202,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - **Built (2026-12-18):** a saved web page or post is its item card, and an image item's card shows its picture (see §5, *New kinds of sources*).
 
 ### 4.8 Sync, backups and restore — **Built**
-- **Sync** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. Notes', pasted texts' and references' Markdown files and `library.json` are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
+- **Sync** (Settings → Sync): the Qipu folder, Open in Drive, Change folder, last sync, number of files, **Sync now**. If Google was not allowed into Drive at sign-in (the Drive box left unticked), Qipu says so and shows **Connect Drive** (built 2026-12-21). Notes', pasted texts' and references' Markdown files and `library.json` are written a few seconds after a change, and missing or outdated copies are caught up when Qipu opens.
 - **Library backups:** once a day (the first time Qipu opens) and with **Back up now**, a folder `Drive/Qipu/Backup/<date time>/` with `qipu.json` (the whole library: items, annotations, tags, projects, links…), `library.json` (CSL-JSON) and `library.bib` (BibTeX). The newest 14 are kept; older ones go to Drive's trash.
 - **Restore:** from a backup in Drive or a `qipu.json` on the computer. Qipu first shows what would come back; restoring **only adds what is missing** and never changes what is in the library.
 - **Idea:** a **Check files** pass (leftover files, items missing their file, duplicates). Two-way sync (editing the Markdown files elsewhere and bringing changes back).
@@ -210,6 +210,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 ### 4.9 Public pages — **Built**
 - **Home** (`/`, redesigned 2026-12-16): the name and the slogan *Atando ideas / Tying ideas*, Continue with Google and a *Desktop version (soon)* placeholder, a looping animation of the app beside it, an endless sliding strip of mixed, scattered sample items tied by citations, links, highlights and tags, the process told while scrolling along a sideways khipu at the page's left edge (a wiggly rope with many curving, knotted cords in Qipu's three main colours that draw as you go) (save · read and annotate · analyse · write · keep) with a still mockup of each part held in place beside it, *Try it now* (in the browser today, on the desktop soon), the origin of the name, Privacy and Contact. "Hecho en Argentina" with the flag sits in a header that stays at the top, with a sun / moon button for light or dark and a globe menu for the language; the name joins it once the big one has scrolled away.
 - **User guide** (`/guide`, built 2026-12-17): how each part works and good practices, for the online and the desktop version, in three Markdown files (`src/content/guide/en.md`, `es.md`, `pt.md`). **Kept up to date:** every change to something a person uses updates the guide in every language, in the same commit.
+- **Search engines** (built 2026-12-21): `/robots.txt` keeps them out of the private pages (only on `qipu.com.ar`; staging is kept out entirely) and `/sitemap.xml` lists the homepage, the guide and the privacy page.
 - **Messages** (`/admin`, built 2026-12-17): the comments and suggestions sent from Settings, behind an admin password that is set in Supabase and never written in the code.
 - **Privacy** (`/privacy`): plain-language policy (what is kept and where, the Drive permission, no ads or tracking, how to delete everything) and credits for citeproc-js and the CSL styles.
 
@@ -219,19 +220,17 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 **Recently done:** **add a reference by DOI, ISBN, ISSN, link or by hand** (§4.3, 2026-12-18); **one details screen with the standard fields** everywhere, also from an import's review (§4.3, 2026-12-18); **Jump to** with ⌘O (§4.1, 2026-12-18); **paste text becomes a PDF** (§4.3, 2026-12-17; always a PDF, older pasted texts left as they are, no `.md` copy for the new ones, EB Garamond); citing while writing and exporting a note (§3.7, 2026-12-15); **canvases** (§4.7), steps 1–3 built 2026-12-17, then simpler cards and a new-card dialog, and a **canvas from the reader's highlights** (2026-12-19); the Notes kind renamed **Creations** (§3.1, 2026-12-19); the **+ Add** menu is *Creations · Sources · Bibliography*, with **Import a library** inside the Bibliography window (§4.3, 2026-12-19); the reader's ticked-annotations bar became three icons, *Create* (note or canvas), *Add tag* and *Delete* (§4.4, 2026-12-19); PDF annotations brought in only while a PDF is added (§3.5, 2026-12-19).
 
-**Future updates, in order** (reordered 2026-12-19: the two must-dos come first, so real use can start; dropped the same day: the version history screen, dragging an item into a note, freezing a matrix):
-1. **Search Console:** click *Verify* for qipu.com.ar (the DNS record is in place).
-2. The **separate staging database** and **publishing the Google app** (the two must-dos below).
-3. **Start real use:** bring in the Paperpile library and fieldwork material.
-4. **Graph view:** items and notes as a network of links, tags, projects and "made from".
-5. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
-6. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
-7. **Desktop version** (below).
-8. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
+**Future updates, in order** (reordered 2026-12-21; dropped on 2026-12-19: the version history screen, dragging an item into a note, freezing a matrix; dropped on 2026-12-21: dragging a tag onto an annotation):
+1. **Graph view** (designed 2026-12-21, `docs/ui-spec.md` §11; **steps 2 and 3 built 2026-12-21**: the basic graph, then the options (tags and projects as dots, each kind of line, orphans)): a **List | Graph** switch in the Library, with the same search and filters. Items as dots colored by kind, joined by `[[links]]` and `@` citations; tags and projects as optional dots; layout with `d3-force` drawn on a canvas by Qipu. In steps: (2) the basic graph, (3) filters and options; later the local graph in the Info panel, "made from" and same-canvas lines.
+2. **Citations between items: cites / cited by** (designed 2026-12-21, `docs/ui-spec.md` §11; **all steps written, not pushed; migration 019 still to be applied**: matching logic, data layer, a background pass with progress, the graph arrows, *Cites* / *Cited by* in the Info panel, *Copy as BibTeX*; left: outside works, backup, more exports, speed on the real library): Qipu finds, anywhere in the text of each PDF (footnotes included, no "references section" step), the DOI, ISBN or title of another item of the library, stores each citation in a new table `item_references` (migration shown and approved first), saves the sure ones and asks the person about the probable ones, and draws them in the Graph as arrows with their own on/off option; later *Cites* and *Cited by* in the Info panel. All matching runs in the browser on the page text already stored for search; no outside service at first.
+3. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
+4. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
+5. **Desktop version** (below).
+6. **Mobile and tablet** adjustments (the highlight color dots are the touch path).
 
-**Before real research data goes in (must-do):**
+**Before real research data goes in (must-do; pending, not urgent, decided 2026-12-21):** then real use can start (bringing in the Paperpile library and fieldwork material). Search Console already verifies qipu.com.ar (checked 2026-12-21).
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
-- **Publish the Google app** (today in testing mode: the Drive key expires every 7 days and only test users can sign in). Needs the privacy page on production, a home page and branding details.
+- **Publish the Google app.** It **stays in Testing for now** (decided 2026-11-27, confirmed 2026-12-21): only the test users added in Google Cloud can sign in, and the Drive key expires every 7 days (Settings → Sync → Connect). Publishing would let **any Google account** sign in, so first comes an **invite list** in Qipu (planned 2026-12-21): Supabase refuses a sign-in whose email is not on the list, and the list is kept from the `/admin` page. Publishing also needs the privacy page on production, a home page and branding details, and *Clear all data* hidden.
 
 **Desktop version — Planned (decided December 2026):**
 - **Desktop *or* online**, not both at once: no two-way sync between them for now. A library moves from one to the other with a backup (`qipu.json`).
@@ -239,7 +238,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 - Not a separate project: the same browser code inside a desktop wrapper (Electron is the current lean; the spec once mentioned Tauri), with a third version of the data layer (local database + local folder). Rough estimate: 4–7 weeks of sessions. Comes after the core is finished.
 
 **Datasets, text analysis and figures — Planned (decided 2026-12-18):**
-Simple quantitative and qualitative analysis inside Qipu, whose results become notes. Fifth in the order above (2026-12-19).
+Simple quantitative and qualitative analysis inside Qipu, whose results become notes. Fourth in the order above (2026-12-21).
 - **Datasets: a new type of Source.** Added like any source, by dropping in or choosing a **CSV** or a **spreadsheet**. The file stays in the person's Drive (in the desktop version, their local folder) and is never altered; a small metadata file beside it keeps its description, where it came from and the type of each column. Nothing new appears in the interface until someone adds a dataset. No web scraping.
   - *Phase 1:* load, store, search and view: a searchable, sortable table.
   - *Phase 2:* charts and tables made from the data, saved as **figures** (below).
@@ -334,7 +333,8 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 - **Notes:** save (syncs tags and links from the text), versions.
 - **Tags, projects, links:** list, set, add, rename, recolor, delete.
 - **Annotations:** list, create, import from a PDF, update, delete, restore, tags, notes made from them.
-- **Text and search:** save page texts, find pages, page passages, search.
+- **Text and search:** save page texts, load an item's page texts, find pages, page passages, search.
+- **Citations between items** (written 2026-12-21, waiting for migration 019): list citations and which items were read, save what was found in one item, confirm or reject one, forget what was read, load an item's page texts.
 - **Backups:** library snapshot, restore records.
 - **Recently opened.**
 - **Comments and suggestions:** send one; list and delete them with the admin password.

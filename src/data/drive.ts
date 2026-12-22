@@ -2,6 +2,7 @@
 // Qipu uses the `drive.file` permission: it only sees files and folders it created,
 // or that the user picked in Google's picker.
 
+import { DriveNotConnectedError, isMissingScopeError } from '@/lib/google/driveAuth';
 import { MARKDOWN_COPY_KINDS, type GoogleDocInfo, type MarkdownCopyKind } from './types';
 
 const API = 'https://www.googleapis.com/drive/v3';
@@ -17,6 +18,8 @@ export class DriveError extends Error {
 
 async function fail(res: Response, what: string): Promise<never> {
   const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+  // Signed in without ticking Drive on Google's screen: treat it as "not connected", so Connect Drive shows.
+  if (isMissingScopeError(res.status, body)) throw new DriveNotConnectedError(true);
   throw new DriveError(`Could not ${what} in Google Drive: ${body?.error?.message ?? res.statusText} (${res.status})`, res.status);
 }
 
