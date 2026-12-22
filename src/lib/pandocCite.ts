@@ -50,7 +50,7 @@ export function isCitekey(key: string): boolean {
  * Blanks out (same length) everything that can't hold a citation: code, [[links between notes]],
  * link targets "](…)", <autolinks> and bare web addresses.
  */
-function maskNonText(markdown: string): string {
+export function maskNonText(markdown: string): string {
   const blank = (m: string) => m.replace(/[^\n]/g, ' ');
   return markdown
     .replace(/```[\s\S]*?```/g, blank)

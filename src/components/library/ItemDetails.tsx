@@ -25,6 +25,7 @@ import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
 import { ConfirmTrash } from './ConfirmTrash';
 import { ReferencesSection } from './ReferencesSection';
+import { InfoSection, ItemCard, ShortList } from './infoParts';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
@@ -115,10 +116,15 @@ export function ItemDetails({
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
-  // Notes about this item: every note that mentions it with [[…]].
-  // Canvases that hold the item (or one of its highlights) are listed apart from the notes (spec §7D).
-  const notesOn = notesAbout(item.id).filter((n) => !isCanvas(n));
-  const canvasesOn = notesAbout(item.id).filter(isCanvas);
+  // The creations about this item: the notes that mention it with [[…]], the canvases that hold it
+  // (or one of its highlights) and the matrices with it in a row. Listed in that order, each kind
+  // cut short on its own, so many notes never hide the canvases and matrices.
+  const creations = notesAbout(item.id);
+  const creationLists = [
+    { key: 'moreNotes', list: creations.filter((n) => !isCanvas(n) && !isMatrix(n)) },
+    { key: 'moreCanvases', list: creations.filter(isCanvas) },
+    { key: 'moreMatrices', list: creations.filter(isMatrix) },
+  ] as const;
   const csl = item.csl;
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
@@ -202,7 +208,7 @@ export function ItemDetails({
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-2">
         <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-sage">
           <KindIcon kind={item.kind} type={item.type} size={13} />
@@ -323,19 +329,28 @@ export function ItemDetails({
       )}
 
       {item.kind !== 'note' && (!inTrash || itemComment(item)) && (
-        <Section label={t('comment')}>
+        <InfoSection label={t('comment')}>
           <CommentBox key={`${item.id}|${itemComment(item)}`} item={item} readOnly={inTrash} />
-        </Section>
+        </InfoSection>
       )}
 
       {item.kind === 'note' && item.body && showOpen && (
-        <p className="line-clamp-6 whitespace-pre-line text-[12.5px] text-sage">{item.body}</p>
+        // The note's own words, in a tinted box without a border: content, not metadata, and not a
+        // field to type in (those are white with a border, like the comment).
+        <div className="rounded-lg bg-cream px-3.5 py-3">
+          <p className="line-clamp-6 whitespace-pre-line break-words text-[12.5px]">{item.body}</p>
+        </div>
       )}
 
-      <Section label={t('tags')}>
+      <InfoSection label={t('tags')} count={tagPaths.length}>
         {tagPaths.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {tagPaths.map((path) => (
+          <ShortList
+            key={item.id}
+            inline
+            entries={tagPaths}
+            shown={8}
+            more={(count) => t('more', { count })}
+            render={(path) => (
               <TagBadge
                 key={path}
                 path={path}
@@ -345,17 +360,22 @@ export function ItemDetails({
                 onRemove={item.kind !== 'note' && !inTrash ? () => void removeTag(path) : undefined}
                 removeLabel={t('removeTag', { tag: tagLabel(path) })}
               />
-            ))}
-          </div>
+            )}
+          />
         ) : (
           <Empty>{t('noTags')}</Empty>
         )}
-      </Section>
+      </InfoSection>
 
       {keywords.length > 0 && (
-        <Section label={t('keywords')}>
-          <div className="flex flex-wrap gap-1">
-            {keywords.map((k) => (
+        <InfoSection label={t('keywords')} count={keywords.length}>
+          <ShortList
+            key={item.id}
+            inline
+            entries={keywords}
+            shown={6}
+            more={(count) => t('more', { count })}
+            render={(k) => (
               <span key={k} className="group/kw inline-flex items-center rounded-full border border-dust text-[11.5px] text-sage">
                 <button type="button" onClick={() => showKeyword(k)} title={t('keywordFilter', { keyword: k })} className="px-2 py-px hover:text-ink">
                   {k}
@@ -372,15 +392,20 @@ export function ItemDetails({
                   </button>
                 )}
               </span>
-            ))}
-          </div>
-        </Section>
+            )}
+          />
+        </InfoSection>
       )}
 
-      <Section label={t('projects')}>
+      <InfoSection label={t('projects')} count={itemProjects.length}>
         {itemProjects.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {itemProjects.map((p) => (
+          <ShortList
+            key={item.id}
+            inline
+            entries={itemProjects}
+            shown={6}
+            more={(count) => t('more', { count })}
+            render={(p) => (
               <button
                 key={p.id}
                 type="button"
@@ -389,49 +414,45 @@ export function ItemDetails({
               >
                 {p.name}
               </button>
-            ))}
-          </div>
+            )}
+          />
         ) : (
           <Empty>{t('noProjects')}</Empty>
         )}
-      </Section>
+      </InfoSection>
 
       {connections}
 
-      {(notesOn.length > 0 || (item.kind !== 'note' && !inTrash)) && (
-        <Section label={item.kind === 'note' ? t('mentionedIn') : t('notesOn')}>
-          {item.kind !== 'note' && !inTrash && (
-            <button
-              type="button"
-              onClick={() => void newNote({ item })}
-              className="-ml-1 flex items-center gap-1.5 self-start rounded-md px-1 py-0.5 text-[12.5px] text-accent hover:bg-softer"
-            >
-              <Plus size={13} /> {t('newNoteOn')}
-            </button>
+      <ReferencesSection key={item.id} item={item} inTrash={inTrash} />
+
+      {(creations.length > 0 || (!isNote && !inTrash)) && (
+        <InfoSection
+          label={t(isNote ? 'mentionedIn' : 'creationsOn')}
+          count={creations.length}
+          action={
+            !isNote &&
+            !inTrash && (
+              <button
+                type="button"
+                onClick={() => void newNote({ item })}
+                className="flex items-center gap-1 rounded-md bg-kind-note px-2 py-[3px] text-[12px] leading-snug text-paper hover:opacity-90"
+              >
+                <Plus size={12} /> {t('newNoteOn')}
+              </button>
+            )
+          }
+        >
+          {creations.length > 0 && (
+            <div className="flex flex-col gap-1">
+              {creationLists.map(({ key, list }) => (
+                <ShortList key={`${item.id}|${key}`} entries={list} shown={4} more={(count) => t(key, { count })} render={(n) => <ItemCard key={n.id} item={n} />} />
+              ))}
+            </div>
           )}
-          {notesOn.map((n) => (
-            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind="note" type={n.type} size={13} />
-              <span className="truncate">{n.title}</span>
-            </Link>
-          ))}
-        </Section>
+        </InfoSection>
       )}
 
-      <ReferencesSection item={item} inTrash={inTrash} />
-
-      {canvasesOn.length > 0 && (
-        <Section label={t('onCanvases')}>
-          {canvasesOn.map((n) => (
-            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind="note" type={n.type} size={13} />
-              <span className="truncate">{n.title}</span>
-            </Link>
-          ))}
-        </Section>
-      )}
-
-      {!isNote && datesList}
+      {!isNote && <div className="border-t border-dust pt-3">{datesList}</div>}
     </div>
   );
 }
@@ -469,15 +490,6 @@ function CommentBox({ item, readOnly }: { item: Item; readOnly: boolean }) {
       aria-label={t('comment')}
       className="w-full resize-y rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[12.5px] leading-snug outline-none placeholder:text-stone focus:border-accent2"
     />
-  );
-}
-
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-1.5">
-      <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{label}</h3>
-      {children}
-    </section>
   );
 }
 

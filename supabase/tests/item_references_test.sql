@@ -67,3 +67,23 @@ begin
     raise exception 'citations to a deleted item stayed';
   end if;
 end $$;
+
+-- Migration 020: the two newer ways are accepted, an unknown one is not.
+do $$
+declare
+  a uuid;
+  b uuid;
+  c uuid;
+begin
+  insert into public.items (kind, type, title) values ('bibliography', 'book', 'Citing') returning id into a;
+  insert into public.items (kind, type, title) values ('bibliography', 'book', 'Cited by year') returning id into b;
+  insert into public.items (kind, type, title) values ('bibliography', 'book', 'Cited by hand') returning id into c;
+  insert into public.item_references (citing_item_id, cited_item_id, page, confidence, via) values (a, b, 1, 'probable', 'author-year');
+  insert into public.item_references (citing_item_id, cited_item_id, page, confidence, via) values (a, c, 1, 'sure', 'manual');
+  begin
+    update public.item_references set via = 'guess' where citing_item_id = a;
+    raise exception 'an unknown way of finding was accepted';
+  exception when check_violation then null;
+  end;
+  delete from public.items where id in (a, b, c);
+end $$;

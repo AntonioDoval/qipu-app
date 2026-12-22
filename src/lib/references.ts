@@ -6,14 +6,15 @@
 // body, bibliography). A work is recognised by (best first):
 //   sure      its DOI or ISBN, or its title with its first author's surname close by;
 //   probable  only the start of a long title, a long title with no author nearby, a short title
-//             with author and year, or the title and author with a different year (another edition);
-//   nothing   an author and a year alone ("Geertz 1973"): too many wrong matches.
+//             with author and year, the title and author with a different year (another edition),
+//             or a citation by author and year that only one item fits (it waits for the person).
 
 import type { CslData, CslName, Item } from '@/data/types';
+import { findNoteCitations } from './noteCitations';
 import { findDois, findIsbns, validIsbn10, validIsbn13 } from '@/lib/pdf/identifiers';
 
 export type Confidence = 'sure' | 'probable';
-export type CitationVia = 'doi' | 'isbn' | 'title' | 'title-start' | 'title-only' | 'short-title' | 'edition';
+export type CitationVia = 'doi' | 'isbn' | 'title' | 'title-start' | 'title-only' | 'short-title' | 'edition' | 'author-year' | 'manual';
 
 /** What is needed to look for one item in other texts. */
 export interface CitationTarget {
@@ -21,6 +22,8 @@ export interface CitationTarget {
   title: string;
   /** Family name of the first author (else editor), as written. */
   surname: string | null;
+  /** Family names of all its authors (else editors), for citations by author and year. */
+  people?: string[];
   year: number | null;
   doi: string | null;
   /** ISBN-13s, digits only. */
@@ -82,6 +85,7 @@ export function targetOf(item: Pick<Item, 'id' | 'kind' | 'title' | 'csl' | 'yea
     id: item.id,
     title: item.title,
     surname: firstFamily(item.csl),
+    people: ([item.csl.author, item.csl.editor, item.csl.interviewer].find((l) => l && l.length > 0) ?? []).map((n) => n.family ?? n.literal ?? ''),
     year: item.year,
     doi: item.csl.DOI ? item.csl.DOI.trim().toLowerCase().replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i, '') : null,
     isbns: isbnsOf(item.csl.ISBN),
@@ -202,7 +206,7 @@ interface Found {
 }
 
 const RANK: Record<CitationVia, number> = {
-  doi: 0, isbn: 1, title: 2, edition: 3, 'title-start': 4, 'short-title': 5, 'title-only': 6,
+  doi: 0, isbn: 1, title: 2, edition: 3, 'title-start': 4, 'short-title': 5, 'title-only': 6, 'author-year': 7, manual: 8,
 };
 
 function better(a: Found | null, b: Found | null): Found | null {
@@ -265,6 +269,49 @@ function snippetOf(raw: string, t: Tidy, found: Found, max = 220): string {
   return (start > 0 ? '…' : '') + piece + (start + max < raw.length ? '…' : '');
 }
 
+// ─── Citations by author and year ───────────────────────────────────────────
+
+/** A page on one line, words broken at the end of a line joined: citations run over line breaks. */
+export function flattenPage(raw: string): string {
+  return raw.replace(/(\p{L})[-\u00ad\u2010]\s*\n\s*(\p{Ll})/gu, '$1$2').replace(/\s+/g, ' ').trim();
+}
+
+/** The targets as the citation reader of notes knows items. */
+export function asItems(targets: CitationTarget[]): Item[] {
+  return targets.map(
+    (t) =>
+      ({ id: t.id, kind: 'bibliography', citekey: t.id, title: t.title, year: t.year, deletedAt: null, csl: { author: (t.people ?? []).map((family) => ({ family })) } }) as Item,
+  );
+}
+
+export interface Occurrence {
+  targetId: string;
+  from: number;
+  to: number;
+  confidence: Confidence;
+  via: CitationVia;
+}
+
+/** Where a flattened page names each target by title or DOI (one place per target). */
+export function locateTitles(flat: string, targets: CitationTarget[]): Occurrence[] {
+  const t = tidy(flat);
+  const lower = flat.toLowerCase();
+  const out: Occurrence[] = [];
+  for (const target of targets) {
+    const doiAt = target.doi ? lower.indexOf(target.doi) : -1;
+    if (doiAt >= 0) {
+      out.push({ targetId: target.id, from: doiAt, to: doiAt + target.doi!.length, confidence: 'sure', via: 'doi' });
+      continue;
+    }
+    const found = findByTitle(t.text, target);
+    if (!found) continue;
+    const from = t.from[found.at + 1] ?? 0;
+    const to = t.from[found.at + found.length - 1] ?? flat.length;
+    if (to > from) out.push({ targetId: target.id, from, to, confidence: found.confidence, via: found.via });
+  }
+  return out;
+}
+
 /** Two results for the same text (its pages read in parts): one citation per target, the surest. */
 export function mergeCitations(a: Citation[], b: Citation[]): Citation[] {
   const rank = (c: Citation) => [c.confidence === 'sure' ? 0 : 1, RANK[c.via], c.page];
@@ -305,6 +352,7 @@ export function findCitations(pages: string[], targets: CitationTarget[], selfId
     if (!kept || (winner === found && winner !== kept.found)) result.set(target.id, { page, found, raw, tidy: t });
   };
 
+  const items = asItems(others);
   pages.forEach((raw, i) => {
     if (!raw.trim()) return;
     const page = i + 1;
@@ -332,6 +380,18 @@ export function findCitations(pages: string[], targets: CitationTarget[], selfId
       if (kept && kept.found.confidence === 'sure') continue;
       const found = findByTitle(t.text, target);
       if (found) consider(target, page, found, raw, t);
+    }
+    // "(Mauss 1925)": only when exactly one item fits and the name is not in doubt.
+    const flat = flattenPage(raw);
+    for (const citation of findNoteCitations(flat, items, { fullReferences: false })) {
+      if (citation.doubt) continue;
+      for (const part of citation.parts) {
+        const id = part.matches.length === 1 ? part.matches[0].id : null;
+        const target = others.find((o) => o.id === id);
+        if (!target) continue;
+        const at = tidy(flat.slice(0, citation.from)).text.length - 1;
+        consider(target, page, { confidence: 'probable', via: 'author-year', at, length: citation.text.length }, flat, tidy(flat));
+      }
     }
   });
 

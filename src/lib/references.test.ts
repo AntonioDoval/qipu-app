@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findCitations, isbnsOf, targetOf, tidy, type CitationTarget } from './references';
+import { findCitations, flattenPage, isbnsOf, locateTitles, targetOf, tidy, type CitationTarget } from './references';
 
 const target = (t: Partial<CitationTarget> & { id: string; title: string }): CitationTarget => ({
   surname: null, year: null, doi: null, isbns: [], ...t,
@@ -125,5 +125,18 @@ describe('targetOf', () => {
     };
     expect(targetOf(item)).toMatchObject({ surname: 'Poe', year: 2001, doi: '10.1086/318444', isbns: ['9780226285030'] });
     expect(targetOf({ ...item, kind: 'note' as const })).toBeNull();
+  });
+});
+
+describe('citations by author and year', () => {
+  const by = (id: string, family: string[], year: number, title = `Work ${id} long enough title here`): CitationTarget => ({ id, title, surname: family[0], people: family, year, doi: null, isbns: [] });
+  it('counts one only when a single item fits, as probable', () => {
+    const found = findCitations(['as shown (Mauss\n1925: 12) and (Strathern 1988).'], [by('m', ['Mauss'], 1925), by('a', ['Strathern'], 1988), by('b', ['Strathern'], 1988)]);
+    expect(found.map((c) => [c.targetId, c.confidence, c.via])).toEqual([['m', 'probable', 'author-year']]);
+  });
+  it('leaves a place name in doubt alone and locates titles in the flattened page', () => {
+    expect(findCitations(['In Argentina (2006) it closed.'], [by('x', ['Geertz'], 2006)])).toEqual([]);
+    const [o] = locateTitles(flattenPage('Geertz, The Inter-\npretation of Cultures'), [by('g', ['Geertz'], 1973, 'The Interpretation of Cultures')]);
+    expect(flattenPage('Geertz, The Inter-\npretation of Cultures').slice(o.from, o.to)).toBe('The Interpretation of Cultures');
   });
 });
