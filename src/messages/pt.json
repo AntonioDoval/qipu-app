@@ -79,6 +79,7 @@
     },
     "signOut": "Sair",
     "shortcutJump": "Ir para um item, projeto, tag ou ação",
+    "shortcutFind": "Buscar dentro do item aberto",
     "shortcutSidebar": "Barra lateral",
     "shortcutPanel": "Painel direito",
     "languageChanged": "Agora em português",

@@ -2,7 +2,7 @@
 // folders (→ projects, with their hierarchy), labels (→ tags) and the document's own keywords
 // come separately; authors have full names; each PDF comes with its Google Drive id;
 // the date each reference was added is kept; the person's note on a reference becomes its comment,
-// and starred references get a yellow "starred" tag.
+// and starred references get the ⭐ tag.
 
 import type { CslData, CslName } from '@/data/types';
 import type { BibEntry, BibParseResult } from './bibtex';
@@ -65,8 +65,10 @@ interface PpEntry {
   starred?: number | boolean;
 }
 
-/** Starred references in Paperpile get this tag (yellow) in Qipu. */
-export const STARRED_TAG = 'starred';
+/** Starred references in Paperpile get this tag in Qipu (on dark blue, so the star stands out). */
+export const STARRED_TAG = '⭐';
+/** What the tag was called until 2026-12-22: an item that has it is not given the new one too. */
+export const OLD_STARRED_TAG = 'starred';
 
 /**
  * A Paperpile note (a little HTML: <br>, <p>, <div>, lists, bold…) as plain text with its line breaks.

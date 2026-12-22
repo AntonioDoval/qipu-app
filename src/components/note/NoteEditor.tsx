@@ -17,6 +17,7 @@ import { ButtonCard, InfoSection, ItemCard, ShortList } from '@/components/libra
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { usePalette } from '@/components/reader/usePalette';
+import { useFind } from '@/components/shell/useFind';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useTagColor } from '@/components/tags/TagBadge';
 import { useToast } from '@/components/ui/Toaster';
@@ -66,6 +67,7 @@ export function NoteEditor({ id }: { id: string }) {
   const [tab, setTab] = useState<'info' | 'search'>('info');
   const [query, setQuery] = useState('');
   const [hitIndex, setHitIndex] = useState(0);
+  const searchInput = useFind(() => setTab('search'));
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [now, setNow] = useState(() => new Date());
 
@@ -457,6 +459,7 @@ export function NoteEditor({ id }: { id: string }) {
           <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
             <Search size={14} className="shrink-0 text-stone" />
             <input
+              ref={searchInput}
               value={query}
               autoFocus
               onChange={(e) => {
@@ -467,7 +470,7 @@ export function NoteEditor({ id }: { id: string }) {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   goToHit(e.shiftKey ? current - 1 : current + 1);
-                }
+                } else if (e.key === 'Escape') editor.current?.focus(); // back to the text, at the match
               }}
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchPlaceholder')}

@@ -79,6 +79,7 @@
     },
     "signOut": "Sign out",
     "shortcutJump": "Jump to an item, project, tag or action",
+    "shortcutFind": "Search inside the open item",
     "shortcutSidebar": "Sidebar",
     "shortcutPanel": "Right panel",
     "languageChanged": "Now in English",

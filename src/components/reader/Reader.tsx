@@ -13,6 +13,7 @@ import { getData, isImageItem, itemComment, type Annotation, type ColorSlot, typ
 import { blankPagePdf, imageAsPdf, imageSize } from '@/lib/images';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
+import { useFind } from '@/components/shell/useFind';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useNewNote } from '@/components/note/useNewNote';
 import { useToast } from '@/components/ui/Toaster';
@@ -101,6 +102,8 @@ export function Reader({ item }: { item: Item }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Info first, and shown on opening (a link to a highlight or a searched word opens their tab).
   const [tab, setTab] = useState<Tab>('info');
+  // ⌘F: the search in the text; an image has none, so the search in its annotations.
+  const searchInput = useFind(() => setTab(image ? 'annotations' : 'search'));
   const [editingPalette, setEditingPalette] = useState(false);
   const [pageSetup, setPageSetup] = useState<DOMRect | null>(null);
   /** Drawing: the tool in use and the color (slot) for shapes and pen. */
@@ -724,6 +727,7 @@ export function Reader({ item }: { item: Item }) {
             <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
               <Search size={13} className="shrink-0 text-stone" />
               <input
+                ref={image ? searchInput : undefined}
                 value={annQuery}
                 onChange={(e) => setAnnQuery(e.target.value)}
                 placeholder={t('annotationsSearch')}
@@ -949,6 +953,7 @@ export function Reader({ item }: { item: Item }) {
           <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
             <Search size={14} className="shrink-0 text-stone" />
             <input
+              ref={searchInput}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
