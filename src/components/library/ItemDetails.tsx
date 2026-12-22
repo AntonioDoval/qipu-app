@@ -329,7 +329,11 @@ export function ItemDetails({
       )}
 
       {item.kind === 'note' && item.body && showOpen && (
-        <p className="line-clamp-6 whitespace-pre-line text-[12.5px] text-sage">{item.body}</p>
+        // The note's own words, in a tinted box without a border: content, not metadata, and not a
+        // field to type in (those are white with a border, like the comment).
+        <div className="rounded-lg bg-cream px-3.5 py-3">
+          <p className="line-clamp-6 whitespace-pre-line break-words text-[12.5px]">{item.body}</p>
+        </div>
       )}
 
       <Section label={t('tags')}>
