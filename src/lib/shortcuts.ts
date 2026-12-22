@@ -3,7 +3,7 @@
 // Panel shortcuts that work on any keyboard layout (letters, matched by physical key):
 //   Mac: ⌃⌘S sidebar · ⌃⌘I right panel     Windows/Linux: Ctrl+Alt+S · Ctrl+Alt+I
 // Same idea as Finder, Mail and Notes (⌃⌘S shows or hides the sidebar).
-// Find in a note (⌘F / Ctrl+F) replaces the browser's own find there; see NoteEditor.
+// Find in an open item (⌘F / Ctrl+F) replaces the browser's own find; see components/shell/useFind.ts.
 // Jump to (⌘O / Ctrl+O, as Obsidian's quick switcher) is handled in lib/jump.ts.
 
 import { useSyncExternalStore } from 'react';

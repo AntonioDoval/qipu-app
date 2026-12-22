@@ -195,7 +195,7 @@ Hacé clic en tu foto y tu nombre, abajo en el panel izquierdo. La configuració
 - **1–5:** resaltar el texto seleccionado con ese color.
 - **⌘Z** (Ctrl+Z): deshacer en el lector.
 - **⌘O** (Ctrl+O): ir a cualquier ítem, proyecto, etiqueta o acción.
-- **⌘F** (Ctrl+F): en una nota, buscar dentro de ella (**Enter** va a la siguiente coincidencia, **Escape** vuelve al texto).
+- **⌘F** (Ctrl+F): buscar dentro del PDF, la nota o la pizarra que tenés abierta (en una imagen, en sus anotaciones). **Enter** va a la siguiente coincidencia; en una nota, **Escape** vuelve al texto.
 - **⌃⌘S** (Ctrl+Alt+S): mostrar u ocultar el panel izquierdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar u ocultar el panel derecho.
 - **Enter** en el buscador: buscar en lo que elegiste (Datos, Texto, Anotaciones o Todo).

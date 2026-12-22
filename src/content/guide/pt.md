@@ -195,7 +195,7 @@ Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações
 - **1–5:** destacar o texto selecionado com essa cor.
 - **⌘Z** (Ctrl+Z): desfazer no leitor.
 - **⌘O** (Ctrl+O): ir para qualquer item, projeto, tag ou ação.
-- **⌘F** (Ctrl+F): em uma nota, buscar dentro dela (**Enter** vai para a próxima ocorrência, **Escape** volta ao texto).
+- **⌘F** (Ctrl+F): buscar dentro do PDF, da nota ou do quadro que está aberto (em uma imagem, nas anotações dela). **Enter** vai para a próxima ocorrência; em uma nota, **Escape** volta ao texto.
 - **⌃⌘S** (Ctrl+Alt+S): mostrar ou ocultar o painel esquerdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar ou ocultar o painel direito.
 - **Enter** na caixa de busca: buscar no que você escolheu (Dados, Texto, Anotações ou Tudo).

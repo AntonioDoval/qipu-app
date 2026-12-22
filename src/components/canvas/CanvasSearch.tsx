@@ -12,7 +12,7 @@ import { cardAnnotationId, cardItemId, readingOrder, type CanvasData, type Canva
 import { findMatches } from '@/lib/textSearch';
 import { itemByline } from './cards';
 
-export function CanvasSearch(props: { board: CanvasData; onShow: (cardId: string) => void }) {
+export function CanvasSearch({ inputRef, ...props }: { board: CanvasData; onShow: (cardId: string) => void; inputRef?: React.Ref<HTMLInputElement> }) {
   const t = useTranslations('note');
   const tc = useTranslations('canvas');
   const lib = useLibrary();
@@ -55,6 +55,7 @@ export function CanvasSearch(props: { board: CanvasData; onShow: (cardId: string
       <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
         <Search size={14} className="shrink-0 text-stone" />
         <input
+          ref={inputRef}
           value={query}
           autoFocus
           onChange={(e) => {

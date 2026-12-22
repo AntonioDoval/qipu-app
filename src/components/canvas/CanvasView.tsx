@@ -12,6 +12,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { NoteProperties } from '@/components/note/NoteProperties';
+import { useFind } from '@/components/shell/useFind';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Loading } from '@/components/ui/Loading';
 import { ConflictError, getData, type Item } from '@/data';
@@ -45,6 +46,7 @@ export function CanvasView({ id }: { id: string }) {
   const lib = useLibrary();
   const files = useCanvasFiles();
   const [tab, setTab] = useState<'info' | 'search'>('info');
+  const searchInput = useFind(() => setTab('search'));
   /** The board as it is now (for the Search tab and the new-card dialog's checks). */
   const [live, setLive] = useState<CanvasData>({ nodes: [], edges: [] });
   const placed = useMemo(() => placedOn(live), [live]);
@@ -241,7 +243,7 @@ export function CanvasView({ id }: { id: string }) {
       {tab === 'info' ? (
         <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
       ) : (
-        <CanvasSearch board={live} onShow={(cardId) => focusRef.current?.(cardId)} />
+        <CanvasSearch inputRef={searchInput} board={live} onShow={(cardId) => focusRef.current?.(cardId)} />
       )}
     </div>
   );

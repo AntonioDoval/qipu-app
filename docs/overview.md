@@ -135,6 +135,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Settings** (a window since 2026-12-16; menu on the left, section on the right; always opens on Account): **Account** (picture, name, email, sign out; *Download the desktop version*, available soon) · **Language** · **Theme** (Light · Dark · System, with a small preview of the app) · **Sync** (Google Drive, backups, and *Testing → Clear all data*, only for this testing stage) · **Citations** · **Keyboard shortcuts** · **Help and suggestions** (built 2026-12-17: *Open the user guide*, and a form to send a comment or suggestion with an optional name and email, which the developer reads at `/admin`).
 - **Dialogs** (2026-12-17): every dialog has a **×** in its top-right corner, besides Escape and a click outside.
 - **Dark theme** (built 2026-12-16): Settings → Theme, **Light · Dark · System** (the default; follows the computer and changes live when it switches). Remembered on each device (in the browser), set before the page appears so it never flashes the wrong theme. PDF pages and pasted-text pages stay white, like paper; everything around them goes dark.
+- **Search in the open item** (2026-12-22): **⌘F** (Ctrl+F) opens the right panel's Search instead of the browser's, in PDFs, notes and canvases (in an image, the search in its annotations). Matrices and the text reader keep the browser's.
 - **Jump to** (built 2026-12-18): **⌘O** (Ctrl+O) on any screen opens a box to open any item by typing part of its title, authors or citekey (the library's quick filter), with the last 8 opened items when nothing is typed, plus matching projects, tags and a few actions (new note, matrix or canvas, add a source or bibliography, import, Settings, Trash). ↑/↓, Enter, ⌘/Ctrl+Enter for a new browser tab, Escape. ⌘O rather than the planned ⌘K, which stays *link* in notes (decided 2026-12-18; spec §2).
 
 ### 4.2 Library — **Built**
@@ -176,7 +177,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Lists:** Enter starts the next item; Enter on an empty item leaves the list (or goes back to the outer list) and leaves a blank line, so the next text is a new paragraph in the Markdown file and in exports, not part of the last item (2026-12-16).
 - Typing `#` or `[[` opens a **picker** to choose or create tags, items and notes. Clicking a link to a missing note creates it.
 - **Collapsing** sections and list items (remembered per note in that browser). **Properties** under the title (id, dates, projects).
-- Right panel: **Info** (Export to Markdown, Word or Google Docs; Open in Drive; dates; tags; projects; what it cites, works and highlights; mentions) and **Search** inside the note; **⌘F** (Ctrl+F) opens it instead of the browser's own search (2026-12-22).
+- Right panel: **Info** (Export to Markdown, Word or Google Docs; Open in Drive; dates; tags; projects; what it cites, works and highlights; mentions) and **Search** inside the note (also with ⌘F).
 - **Citing with `@`** (§3.7): a picker for references, sources and highlights; citations shown in the style, with a card. **Export** to Word or Google Docs.
 
 ### 4.6 Matrices — **Built**

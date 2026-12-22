@@ -195,7 +195,7 @@ Click your picture and name at the bottom of the left panel. Settings has: **Acc
 - **1–5:** highlight the selected text with that color.
 - **⌘Z** (Ctrl+Z): undo in the reader.
 - **⌘O** (Ctrl+O): jump to any item, project, tag or action.
-- **⌘F** (Ctrl+F): in a note, search inside it (**Enter** goes to the next match, **Escape** back to the text).
+- **⌘F** (Ctrl+F): search inside the open PDF, note or canvas (in an image, its annotations). **Enter** goes to the next match; in a note, **Escape** goes back to the text.
 - **⌃⌘S** (Ctrl+Alt+S): show or hide the left panel.
 - **⌃⌘I** (Ctrl+Alt+I): show or hide the right panel.
 - **Enter** in the search box: search in what you chose (Details, Text, Annotations or All).
