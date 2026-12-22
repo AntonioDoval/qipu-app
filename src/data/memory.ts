@@ -27,6 +27,7 @@ import {
   type ItemDraft,
   type ItemLink,
   type ItemReference,
+  type AuthorMatch,
   type ReferenceCheck,
   type ItemProject,
   type ItemTag,
@@ -89,6 +90,7 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
   let itemProjects: ItemProject[] = [];
   let links: ItemLink[] = [];
   let references: ItemReference[] = [];
+  let authorMatches: AuthorMatch[] = [];
   let referenceChecks: ReferenceCheck[] = [];
   let annotations: Annotation[] = [];
   let annotationTags: { annotationId: string; tagId: string }[] = [];
@@ -576,6 +578,13 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async removeItemsFromProject(itemIds, projectId) {
       const ids = new Set(itemIds);
       itemProjects = itemProjects.filter((r) => !(r.projectId === projectId && ids.has(r.itemId)));
+    },
+
+    // ── Author names ──
+    listAuthorMatches: () => later(authorMatches),
+    async saveAuthorMatches(saved, removed) {
+      const same = (x: Pick<AuthorMatch, 'a' | 'b'>) => (y: AuthorMatch) => x.a === y.a && x.b === y.b;
+      authorMatches = [...authorMatches.filter((m) => ![...saved, ...removed].some((x) => same(x)(m))), ...saved];
     },
 
     // ── Citations between items ──

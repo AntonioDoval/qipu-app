@@ -108,6 +108,31 @@ export type Database = {
           },
         ]
       }
+      author_matches: {
+        Row: {
+          created_at: string
+          name_a: string
+          name_b: string
+          same: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          name_a: string
+          name_b: string
+          same: boolean
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          name_a?: string
+          name_b?: string
+          same?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           created_at: string

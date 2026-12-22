@@ -10,6 +10,8 @@ import { Plus } from '@/components/ui/icons';
 export interface PickOption {
   id: string;
   label: string;
+  /** Shown in grey at the end (how many items). */
+  count?: number;
 }
 
 export function SearchPick(props: {
@@ -72,6 +74,7 @@ export function SearchPick(props: {
             >
               <span className="shrink-0 text-sage">{props.icon}</span>
               <span className="truncate">{o.label}</span>
+              {o.count != null && <span className="ml-auto shrink-0 font-mono text-[11px] text-stone">{o.count}</span>}
             </button>
           </li>
         ))}

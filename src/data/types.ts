@@ -341,6 +341,13 @@ export interface ReferenceCheck {
   checkedAt: string;
 }
 
+/** The person's answer about two author names, as written in the items: the same person or not (migration 021). `a` < `b`. */
+export interface AuthorMatch {
+  a: string;
+  b: string;
+  same: boolean;
+}
+
 /** One place in a PDF's text where a search matched (several per page are possible). */
 /** A PDF page that matches a search (the first step of the search; migration 013). */
 export interface PageHit {

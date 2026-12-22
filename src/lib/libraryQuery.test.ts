@@ -1,3 +1,4 @@
+import { buildAuthorIndex } from './authors';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createMemoryData } from '@/data/memory';
 import type { Item, Project } from '@/data/types';
@@ -133,6 +134,14 @@ describe('sorting', () => {
     const sorted = sortItems(items, DEFAULT_QUERY.sort);
     expect(sorted[0].createdAt >= sorted[1].createdAt).toBe(true);
   });
+  it('filters by an author under any of their names; without the author index, by the exact name', () => {
+    const titles = (f: LibraryFacts, author: string) => filterItems(items, query({ author }), f).map((i) => i.title).sort();
+    const both = ['Reciprocidad e intercambio en los Andes peruanos', 'The Articulated Peasant'];
+    expect(titles(facts, 'Mayer, Enrique')).toEqual(both);
+    expect(titles({ ...facts, authors: buildAuthorIndex(items, [{ a: 'Alberti, Giorgio', b: 'Mayer, Enrique', same: true }]) }, 'Alberti, Giorgio')).toEqual(both);
+    expect(titles(facts, 'Mayer, Karl')).toEqual([]);
+  });
+
   it('sorts by first author surname, with items without authors last in both directions', () => {
     const asc = sortItems(items, { key: 'authors', dir: 'asc' });
     expect(asc[0].sortCreator).toBe('alberti');
@@ -160,6 +169,8 @@ describe('searchSuggestions', () => {
       { kind: 'tag', path: 'andes/feria', label: 'andes/feria' },
       { kind: 'project', id: 'p2', label: 'Thesis / Ch. 2 — La feria' },
     ]);
+    const authors = [{ name: 'Ferreira, José', label: 'José Ferreira', forms: [], itemIds: new Set(['1']) }];
+    expect(searchSuggestions('ferr', [], [], 4, authors)).toEqual([{ kind: 'author', name: 'Ferreira, José', label: 'José Ferreira', count: 1 }]);
     expect(searchSuggestions('  ', ['andes'], tree)).toEqual([]);
     expect(searchSuggestions('#and', ['andes'], [])).toEqual([{ kind: 'tag', path: 'andes', label: 'andes' }]);
   });

@@ -256,6 +256,7 @@ describe('matrices', () => {
     expect(matrixFromQuery({ ...DEFAULT_QUERY, scope: 'text', text: 'deuda', fullText: 'deuda' }, lib()).textToo).toBe(true);
     expect(matrixFromQuery({ ...DEFAULT_QUERY, scope: 'annotations', text: 'deuda', fullText: 'deuda' }, lib()).textToo).toBe(false);
     // Nothing: the most used tags.
+    expect(matrixFromQuery({ ...DEFAULT_QUERY, author: 'Mayer, Enrique' }, lib()).rows.author).toBe('Mayer, Enrique');
     const none = matrixFromQuery(DEFAULT_QUERY, lib());
     expect(columnLabel(none, none.columns[0])).toBe('familia');
   });

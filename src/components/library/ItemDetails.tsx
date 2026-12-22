@@ -17,6 +17,8 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { googleDocLink } from '@/lib/googleDocs';
 import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
+import { authorForm } from '@/lib/authors';
+import { AuthorLines } from './Authors';
 import { useLibrary } from './LibraryProvider';
 import { DownloadButton } from './DownloadButton';
 import { QuickTip } from '@/components/ui/QuickTip';
@@ -34,8 +36,6 @@ import { isMatrix } from '@/lib/matrix';
 import { isCanvas, webAddress } from '@/lib/canvas';
 import { handleText } from '@/lib/export/csl';
 import { dateText } from '@/components/details/detailsDraft';
-
-const fullName = (p: CslName) => (p.family ? [p.family, p.given].filter(Boolean).join(', ') : p.literal ?? '');
 
 function cslDate(item: Item): string | null {
   const parts = item.csl.issued?.['date-parts']?.[0];
@@ -126,7 +126,11 @@ export function ItemDetails({
     { key: 'moreMatrices', list: creations.filter(isMatrix) },
   ] as const;
   const csl = item.csl;
-  const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
+  // Each name shows what else is by them; on the item's own screen, with no other filter left on.
+  const names = (list: CslName[] | undefined) => {
+    const people = (list ?? []).filter((n) => authorForm(n));
+    return people.length ? <AuthorLines people={people} alone={!showOpen} plain={inTrash} /> : null;
+  };
 
   // A web page's site, a post's platform; otherwise a journal (or book, proceedings…).
   const isPost = item.kind === 'source' && item.type === 'post';
@@ -138,7 +142,8 @@ export function ItemDetails({
       ? []
       : [
           [t('citekey'), item.citekey],
-          [t('authors'), people.join('; ')],
+          [t('authors'), names(csl.author)],
+          [t('editors'), names(csl.editor)],
           [t('date'), cslDate(item)],
           [t('postTime'), isPost && typeof item.metadata.postTime === 'string' ? item.metadata.postTime : null],
           [t('handle'), isPost ? handleText(item.metadata.handle) : null],

@@ -10,6 +10,7 @@
 import { itemComment, postText, type Item, type ItemKind, type Project } from '@/data/types';
 import { foldText } from './format';
 import { isTagUnder, tagLabel } from './tags';
+import { isBy, type Author, type AuthorIndex } from './authors';
 import { hasKeyword, itemKeywords } from './keywords';
 
 export type HasFilter = 'pdf' | 'annotations';
@@ -53,6 +54,8 @@ export interface LibraryQuery {
   excludedTags: string[];
   /** A document keyword (the quiet layer under tags). */
   keyword: string | null;
+  /** An author, by a name as written ("Mauss, Marcel"): what is by them under any of their names (authors.ts). */
+  author: string | null;
   /** Year of publication, from and to (both included); items without a year are left out when set. */
   yearFrom: number | null;
   yearTo: number | null;
@@ -71,6 +74,7 @@ export const DEFAULT_QUERY: LibraryQuery = {
   tagMode: 'any',
   excludedTags: [],
   keyword: null,
+  author: null,
   yearFrom: null,
   yearTo: null,
   has: {},
@@ -85,6 +89,8 @@ export interface LibraryFacts {
   annotationCount: Map<string, number>;
   /** Notes attached to each text (notes whose anchor is that item). */
   noteCount: Map<string, number>;
+  /** Who the names are; without it, an author is only that exact name. */
+  authors?: AuthorIndex;
 }
 
 /** The project and all projects nested inside it. */
@@ -138,6 +144,7 @@ export function filterItems(items: Item[], q: LibraryQuery, facts: LibraryFacts)
     if (hasAnyTag(tags, q.excludedTags)) return false;
     if (q.yearFrom != null && (item.year == null || item.year < q.yearFrom)) return false;
     if (q.yearTo != null && (item.year == null || item.year > q.yearTo)) return false;
+    if (q.author && !isBy(item, q.author, facts.authors)) return false;
     if (q.keyword && !hasKeyword(item, q.keyword)) return false;
     if (q.hiddenTypes.length && q.hiddenTypes.includes(typeKey(item.kind, item.type))) return false;
     if (q.has.pdf && (item.contentSource === 'drive_pdf') !== (q.has.pdf === 'yes')) return false;
@@ -187,14 +194,17 @@ export function nextSort(current: LibraryQuery['sort'], key: SortKey): LibraryQu
   return { key, dir: newestFirst ? 'desc' : 'asc' };
 }
 
-/** A tag or project offered under the search bar, to use as a filter. */
-export type Suggestion = { kind: 'tag'; path: string; label: string } | { kind: 'project'; id: string; label: string };
+/** An author, tag or project offered under the search bar, to use as a filter. */
+export type Suggestion =
+  | { kind: 'author'; name: string; label: string; count: number }
+  | { kind: 'tag'; path: string; label: string }
+  | { kind: 'project'; id: string; label: string };
 
 /**
- * Tags and projects whose name matches what is typed (accents and case ignored): names that start
+ * Authors, tags and projects whose name matches what is typed (accents and case ignored): names that start
  * with it first. A project shows its place ("Thesis / Ch. 2"). At most `max` of each.
  */
-export function searchSuggestions(text: string, tagPaths: string[], projects: Project[], max = 4): Suggestion[] {
+export function searchSuggestions(text: string, tagPaths: string[], projects: Project[], max = 4, authors: Author[] = []): Suggestion[] {
   const q = foldText(text.trim().replace(/^#/, ''));
   if (!q) return [];
   const rank = (label: string) => {
@@ -218,7 +228,8 @@ export function searchSuggestions(text: string, tagPaths: string[], projects: Pr
   };
   const tags = best(tagPaths.map((path): Suggestion & { kind: 'tag' } => ({ kind: 'tag', path, label: tagLabel(path) })));
   const projs = best(projects.filter((p) => !p.archived).map((p): Suggestion & { kind: 'project' } => ({ kind: 'project', id: p.id, label: pathOf(p) })));
-  return [...tags, ...projs];
+  const people = best(authors.map((a): Suggestion & { kind: 'author' } => ({ kind: 'author', name: a.name, label: a.label, count: a.itemIds.size })));
+  return [...people, ...tags, ...projs];
 }
 
 /** The filters in use (besides the words and the scope). */
@@ -230,6 +241,7 @@ export function sourceFilterCount(q: LibraryQuery): number {
     q.tags.length +
     q.excludedTags.length +
     (q.keyword ? 1 : 0) +
+    (q.author ? 1 : 0) +
     (q.yearFrom != null || q.yearTo != null ? 1 : 0) +
     Object.keys(q.has).length
   );

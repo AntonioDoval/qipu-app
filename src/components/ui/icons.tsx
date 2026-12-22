@@ -6,6 +6,7 @@
 
 import {
   IconAdjustmentsHorizontal,
+  IconUserFilled,
   IconArchiveFilled,
   IconArrowDown,
   IconArrowLeft,
@@ -180,6 +181,7 @@ export const KIND_COLORS: Record<ItemKind, string> = {
 // ── The app's places (filled) ────────────────────────────────────────────────────
 export const LibraryIcon: QipuIcon = IconLibraryFilled;
 export const TrashIcon: QipuIcon = IconTrashFilled;
+export const PersonIcon: QipuIcon = IconUserFilled;
 export const ProjectIcon: QipuIcon = IconFolderFilled;
 export const ProjectOpenIcon: QipuIcon = IconFolderOpenFilled;
 export const TagIcon: QipuIcon = IconTagFilled;

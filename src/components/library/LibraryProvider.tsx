@@ -5,8 +5,9 @@
 // moving between the library and an open item.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemReference, type ItemTag, type ReferenceDraft, type Project, type ReferenceCheck, type Tag } from '@/data';
+import { getData, type Annotation, type AnnotationTag, type AuthorMatch, type Item, type ItemLink, type ItemProject, type ItemReference, type ItemTag, type ReferenceDraft, type Project, type ReferenceCheck, type Tag } from '@/data';
 import { planAutoScan, planScan, runScan, type ScanPlanOptions, type ScanProgress } from '@/lib/referenceScan';
+import { buildAuthorIndex, type AuthorIndex } from '@/lib/authors';
 import type { LibraryFacts } from '@/lib/libraryQuery';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -61,6 +62,12 @@ interface LibraryState {
   setReferenceStatus: (id: string, status: ItemReference['status']) => Promise<void>;
   /** Saves what the person decided in the citation review. */
   decideReferences: (citingItemId: string, decisions: { draft: ReferenceDraft; status: ItemReference['status'] }[]) => Promise<void>;
+  /** The library's authors, and which of their names may be the same person. */
+  authors: AuthorIndex;
+  /** The person's answers in "Check author names" (migration 021); not available until the database has the table. */
+  authorMatches: AuthorMatch[];
+  authorMatchesAvailable: boolean;
+  saveAuthorMatches: (saved: AuthorMatch[], removed: Pick<AuthorMatch, 'a' | 'b'>[]) => Promise<void>;
   /** True while something is being saved or reloaded (the top bar shows it). */
   busy: boolean;
   /** Mark a piece of work as in progress until it ends, so the top bar shows it. */
@@ -90,6 +97,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [referenceChecks, setReferenceChecks] = useState<ReferenceCheck[]>([]);
   const [referencesAvailable, setReferencesAvailable] = useState(false);
   const [referenceScan, setReferenceScan] = useState<ScanProgress | null>(null);
+  const [authorMatches, setAuthorMatches] = useState<AuthorMatch[]>([]);
+  const [authorMatchesAvailable, setAuthorMatchesAvailable] = useState(false);
   const scanning = useRef<AbortController | null>(null);
 
   // Work in progress: a counter, so overlapping saves and reloads keep the indicator on.
@@ -118,6 +127,27 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // The same for the answers about author names: without the table, names are only not checkable.
+  const loadAuthorMatches = useCallback(async () => {
+    try {
+      setAuthorMatches(await getData().listAuthorMatches());
+      setAuthorMatchesAvailable(true);
+    } catch {
+      setAuthorMatchesAvailable(false);
+    }
+  }, []);
+  const saveAuthorMatches = useCallback(
+    async (saved: AuthorMatch[], removed: Pick<AuthorMatch, 'a' | 'b'>[]) => {
+      try {
+        await track(getData().saveAuthorMatches(saved, removed));
+      } finally {
+        await loadAuthorMatches();
+      }
+    },
+    [track, loadAuthorMatches],
+  );
+  const authors = useMemo(() => buildAuthorIndex(items, authorMatches), [items, authorMatches]);
+
   const loadAll = useCallback(async () => {
     const data = getData();
     try {
@@ -142,11 +172,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       setStatus('ready');
       void loadReferences();
+      void loadAuthorMatches();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStatus('error');
     }
-  }, [loadReferences]);
+  }, [loadReferences, loadAuthorMatches]);
   const reload = useCallback(() => track(loadAll()), [track, loadAll]);
 
 
@@ -273,6 +304,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       projects,
       annotationCount,
       noteCount,
+      authors,
     };
     return {
       status,
@@ -295,6 +327,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       cancelReferenceScan,
       decideReferences,
       setReferenceStatus,
+      authors,
+      authorMatches,
+      authorMatchesAvailable,
+      saveAuthorMatches,
       itemById: (id) => byId.get(id),
       notesAbout: (id) => notesByItem.get(id) ?? [],
       facts,
@@ -309,7 +345,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       upsertAnnotation,
       removeAnnotation,
     };
-  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, references, referenceChecks, referencesAvailable, referenceScan, unreadReferences, scanReferences, cancelReferenceScan, setReferenceStatus, decideReferences, reload, upsertItem, dropItems, reloadTags, reloadLinks, reloadProjects, busy, track, upsertAnnotation, removeAnnotation]);
+  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, references, referenceChecks, referencesAvailable, referenceScan, unreadReferences, scanReferences, cancelReferenceScan, setReferenceStatus, decideReferences, authors, authorMatches, authorMatchesAvailable, saveAuthorMatches, reload, upsertItem, dropItems, reloadTags, reloadLinks, reloadProjects, busy, track, upsertAnnotation, removeAnnotation]);
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

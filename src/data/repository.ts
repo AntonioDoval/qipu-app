@@ -17,6 +17,7 @@ import type {
   ItemDraft,
   ItemLink,
   ItemReference,
+  AuthorMatch,
   ReferenceCheck,
   ReferenceDraft,
   ItemPatch,
@@ -230,6 +231,12 @@ export interface QipuData {
   clearReferenceChecks(itemIds: string[]): Promise<void>;
   /** The stored text of an item, one entry per page (page 1 first; pages with no text are ''). */
   loadPageTexts(itemId: string): Promise<string[]>;
+
+  // ── Author names (migration 021) ──────────────────────────────────────────
+  /** The person's answers about which author names are the same person. */
+  listAuthorMatches(): Promise<AuthorMatch[]>;
+  /** Saves answers (replacing earlier ones about the same pairs) and forgets the `removed` ones. */
+  saveAuthorMatches(saved: AuthorMatch[], removed: Pick<AuthorMatch, 'a' | 'b'>[]): Promise<void>;
 
   // ── Annotations ───────────────────────────────────────────────────────────
   /** One item's annotations, or all of them (for the Annotations view). Not including deleted ones. */

@@ -1117,6 +1117,28 @@ export function createSupabaseData(
       }
     },
 
+    // ── Author names (migration 021) ─────────────────────────────────────────
+    async listAuthorMatches() {
+      const rows = await fetchAll(
+        (from, to) => client.from('author_matches').select('name_a, name_b, same').order('name_a').order('name_b').range(from, to),
+        'load the author names you checked',
+      );
+      return rows.map((r) => ({ a: r.name_a, b: r.name_b, same: r.same }));
+    },
+
+    async saveAuthorMatches(saved, removed) {
+      for (const m of removed) {
+        const res = await client.from('author_matches').delete().eq('name_a', m.a).eq('name_b', m.b);
+        check(res.error, 'save the author names');
+      }
+      for (const part of chunks(saved)) {
+        const res = await client
+          .from('author_matches')
+          .upsert(part.map((m) => ({ name_a: m.a, name_b: m.b, same: m.same })), { onConflict: 'user_id,name_a,name_b' });
+        check(res.error, 'save the author names');
+      }
+    },
+
     // ── Citations between items (migration 019) ──────────────────────────────
     async listReferences() {
       const rows = await fetchAll(
