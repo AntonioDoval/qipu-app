@@ -4,7 +4,7 @@
 
 Qipu brings together a reference manager, a PDF reader with highlights, and linked Markdown notes, matrices and canvases, in Spanish, English and Brazilian Portuguese. Your work lives in open files you own: PDFs stay in your Google Drive and are never altered, notes are Markdown files (canvases are JSON Canvas files, which Obsidian opens), and the library is backed up as CSL-JSON and BibTeX.
 
-Status: early testing (staging only). Sign-in is limited to invited test users while the Google app is in testing mode.
+Status: early testing. Production is qipu.com.ar (`main`); staging is the `develop` branch. Sign-in is limited to invited test users while the Google app is in testing mode.
 
 ## Documents
 - **[docs/overview.md](docs/overview.md)**: start here. What Qipu is, every part of the app, how it is built, and what is built, planned or an idea.
