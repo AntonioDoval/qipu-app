@@ -655,7 +655,7 @@ export function LibraryView() {
 
         {lib.status === 'ready' && graph && visible.length > 0 && (
           <div className="relative h-full">
-            <GraphCanvas nodes={graph.nodes} edges={graph.edges} selectedId={ui.selectedId} onSelect={selectDot} onOpen={openDot} />
+            <GraphCanvas nodes={graph.nodes} edges={graph.edges} selectedId={ui.selectedId} onSelect={selectDot} onOpen={openDot} onDeselect={() => ui.select(null)} />
             <GraphOptionsCard options={{ ...gopt, lines: { ...DEFAULT_LINES, ...gopt.lines } }} onChange={setGopt} />
           </div>
         )}

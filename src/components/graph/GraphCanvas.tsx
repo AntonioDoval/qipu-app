@@ -24,6 +24,7 @@ export function GraphCanvas({
   selectedId,
   onSelect,
   onOpen,
+  onDeselect,
 }: {
   nodes: GraphNode[];
   edges: GraphEdge[];
@@ -33,12 +34,15 @@ export function GraphCanvas({
   onSelect: (id: string) => void;
   /** A double click on a dot: open it. */
   onOpen: (id: string) => void;
+  /** A click on the background (not a drag): nothing stays selected. */
+  onDeselect: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const draw = useRef<() => void>(() => {});
   const openRef = useRef(onOpen);
   const selectRef = useRef(onSelect);
+  const deselectRef = useRef(onDeselect);
   const selectedRef = useRef<string | null>(selectedId);
   const [hovered, setHovered] = useState<string | null>(null);
   const hoverRef = useRef<string | null>(null);
@@ -46,7 +50,8 @@ export function GraphCanvas({
   useEffect(() => {
     openRef.current = onOpen;
     selectRef.current = onSelect;
-  }, [onOpen, onSelect]);
+    deselectRef.current = onDeselect;
+  }, [onOpen, onSelect, onDeselect]);
 
   useEffect(() => {
     selectedRef.current = selectedId;
@@ -282,6 +287,9 @@ export function GraphCanvas({
         drag.dot.fx = null;
         drag.dot.fy = null;
         sim.alphaTarget(0);
+      } else if (!drag.moved) {
+        lastClick = null;
+        deselectRef.current();
       }
       drag = null;
     };
