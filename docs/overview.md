@@ -222,7 +222,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 **Future updates, in order** (reordered 2026-12-21; dropped on 2026-12-19: the version history screen, dragging an item into a note, freezing a matrix; dropped on 2026-12-21: dragging a tag onto an annotation):
 1. **Graph view** (designed 2026-12-21, `docs/ui-spec.md` §11; **steps 2 and 3 built 2026-12-21**: the basic graph, then the options (tags and projects as dots, each kind of line, orphans)): a **List | Graph** switch in the Library, with the same search and filters. Items as dots colored by kind, joined by `[[links]]` and `@` citations; tags and projects as optional dots; layout with `d3-force` drawn on a canvas by Qipu. In steps: (2) the basic graph, (3) filters and options; later the local graph in the Info panel, "made from" and same-canvas lines.
-2. **Citations between items: cites / cited by** (designed 2026-12-21, `docs/ui-spec.md` §11; **all steps written, not pushed; migration 019 still to be applied**: matching logic, data layer, a background pass with progress, the graph arrows, *Cites* / *Cited by* in the Info panel, *Copy as BibTeX*; left: outside works, backup, more exports, speed on the real library): Qipu finds, anywhere in the text of each PDF (footnotes included, no "references section" step), the DOI, ISBN or title of another item of the library, stores each citation in a new table `item_references` (migration shown and approved first), saves the sure ones and asks the person about the probable ones, and draws them in the Graph as arrows with their own on/off option; later *Cites* and *Cited by* in the Info panel. All matching runs in the browser on the page text already stored for search; no outside service at first.
+2. **Citations between items: cites / cited by** (designed 2026-12-21, `docs/ui-spec.md` §11; **built; migration 019 applied 2026-12-21**: matching logic, data layer, a background pass with progress, the graph arrows, *Cites* / *Cited by* in the Info panel, *Copy as BibTeX*; left: outside works, backup, more exports, speed on the real library): Qipu finds, anywhere in the text of each PDF (footnotes included, no "references section" step), the DOI, ISBN or title of another item of the library, stores each citation in a new table `item_references` (migration shown and approved first), saves the sure ones and asks the person about the probable ones, and draws them in the Graph as arrows with their own on/off option; later *Cites* and *Cited by* in the Info panel. All matching runs in the browser on the page text already stored for search; no outside service at first.
 3. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
 4. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
 5. **Desktop version** (below).
@@ -319,7 +319,7 @@ src/
   messages/es.json, en.json, pt.json   every interface text
 public/csl/               bundled citation styles and locales (CC BY-SA)
 public/fonts/             EB Garamond (OFL), embedded in PDFs made from pasted texts
-supabase/migrations/      database changes, 001–016
+supabase/migrations/      database changes, 001–019
 src/content/guide/        the user guide, one Markdown file per language
 supabase/tests/           SQL tests for the migrations
 docs/                     this overview, the spec, setup notes, mockups
@@ -334,7 +334,7 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 - **Tags, projects, links:** list, set, add, rename, recolor, delete.
 - **Annotations:** list, create, import from a PDF, update, delete, restore, tags, notes made from them.
 - **Text and search:** save page texts, load an item's page texts, find pages, page passages, search.
-- **Citations between items** (written 2026-12-21, waiting for migration 019): list citations and which items were read, save what was found in one item, confirm or reject one, forget what was read, load an item's page texts.
+- **Citations between items** (built 2026-12-21, migration 019): list citations and which items were read, save what was found in one item, confirm or reject one, forget what was read, load an item's page texts.
 - **Backups:** library snapshot, restore records.
 - **Recently opened.**
 - **Comments and suggestions:** send one; list and delete them with the admin password.
@@ -343,7 +343,7 @@ The boundary every screen respects (screens get it with `getData()`; in sample m
 - **Tables:** `profiles` (language, palette, source types, Drive folder, citation style), `items`, `item_pages` (text per page, with a search index), `tags`, `item_tags`, `projects` (tree; a trigger prevents cycles), `item_projects`, `item_links`, `annotations`, `annotation_tags`, `note_annotations`, `note_versions`, `item_activity` (recently opened), `feedback` (comments and suggestions; anyone signed in adds, nobody reads directly), `private.admin_password` (a salted hash), `private.google_credentials` (the encrypted Google key; only the server reads it).
 - **Logic in the database:** derived fields from the CSL (year, date precision, authors text, sort key) and the citekey on creation; `updated_at` and `revision` on every change; note versions; a language-neutral, accent-free text search configuration; `search_pages` and `page_passages` for PDF text search in two steps.
 - **Security:** row-level security on every table; join tables check ownership of **both** sides; permissions granted explicitly (`authenticated` for the app, `service_role` for the server, nothing for `anon`).
-- **Migrations:** 001 initial (superseded) · 002 core model · 003 permissions · 004 Google credentials · 005 Drive folder · 006 keywords in search · 007 comment annotations · 008 faster deletes · 009 PDF highlights and new default colors · 010 matrices and canvases as notes · 011–013 PDF text search (each passage, then faster, then in two steps) · 014 citation style · 015 citekeys for sources · 016 comments and suggestions.
+- **Migrations:** 001 initial (superseded) · 002 core model · 003 permissions · 004 Google credentials · 005 Drive folder · 006 keywords in search · 007 comment annotations · 008 faster deletes · 009 PDF highlights and new default colors · 010 matrices and canvases as notes · 011–013 PDF text search (each passage, then faster, then in two steps) · 014 citation style · 015 citekeys for sources · 016 comments and suggestions · 017 and 018 (see `supabase/migrations/`) · 019 citations between items (`item_references`, `item_reference_checks`).
 
 ### 6.5 Outside services
 | Part | Depends on today | For |
