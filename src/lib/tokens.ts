@@ -28,6 +28,13 @@ export const C = {
   // search matches in the reader: all of them, and the current one
   searchHit:        '#b9d4f2',
   searchCurrent:    '#5b93d6',
+  // "Check citations": ready (green), in doubt (yellow), not in the library (red), with their underline
+  reviewReady:       '#e4f0dc',
+  reviewReadyLine:   '#7fa866',
+  reviewDoubt:       '#fbf0c4',
+  reviewDoubtLine:   '#d3b443',
+  reviewMissing:     '#f8e0da',
+  reviewMissingLine: '#c9715c',
 } as const;
 
 export type ColorToken = keyof typeof C;
@@ -59,6 +66,12 @@ export const C_DARK: Record<ColorToken, string> = {
   kindNote:         '#e3cbf5',
   searchHit:        '#2d4a6b',
   searchCurrent:    '#4f86c6',
+  reviewReady:       '#25331f',
+  reviewReadyLine:   '#6f9a55',
+  reviewDoubt:       '#3b3318',
+  reviewDoubtLine:   '#b89a35',
+  reviewMissing:     '#40241e',
+  reviewMissingLine: '#c46a55',
 };
 
 /** Default highlight colors (keys 1–5): yellow, red, blue, green, purple. Same as the database default (migration 009). */

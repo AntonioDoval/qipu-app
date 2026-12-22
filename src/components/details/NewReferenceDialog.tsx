@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from '@/components/ui/icons';
-import { getData } from '@/data';
+import { getData, type Item } from '@/data';
 import { lookupDetails, lookupIdentifier, type Candidate } from '@/lib/lookup';
 import { keysOf, type Identified } from '@/lib/lookup/identify';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -35,7 +35,7 @@ export function NewReferenceDialog({
   /** What is already known of the work (a note's citation): the form starts with it. */
   initial?: DetailsDraft;
   /** Instead of opening the new item: the person stays where they were. */
-  onSaved?: () => void;
+  onSaved?: (item: Item) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('newReference');
@@ -113,7 +113,7 @@ export function NewReferenceDialog({
       });
       lib.upsertItem(item);
       onClose();
-      if (onSaved) onSaved();
+      if (onSaved) onSaved(item);
       else nav.go(`/item/${item.id}`, item.title);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

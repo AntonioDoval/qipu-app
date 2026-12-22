@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '@/data/types';
-import { citationMarkdown, findNoteCitations, type NoteCitation } from './noteCitations';
+import { citationMarkdown, findNoteCitations, readSelection, selectionCitation, type NoteCitation } from './noteCitations';
 
 const item = (key: string, title: string, family: string[], year: number, extra: Partial<Item> = {}) =>
   ({ id: key, kind: 'bibliography', citekey: key, title, year, deletedAt: null, csl: { author: family.map((f) => ({ family: f })) }, ...extra }) as Item;
@@ -47,5 +47,50 @@ describe('findNoteCitations', () => {
   it('does not touch Qipu citations, code, links or plain years', () => {
     expect(run('[@mauss1925, p. 2] and @geertz1973, `(Mauss 1925)`, [[Mauss (1925)]], in 1925 (about 1973).')).toEqual([]);
     expect(run('```\n(Mauss 1925)\n```')).toEqual([]);
+  });
+});
+
+const years = (md: string) => run(md).map((c) => c.parts.map((p) => `${p.names} ${p.work.year} ${p.locator}`.trim()));
+
+describe('harder citations', () => {
+  it('reads several years of one author, never taking a year for a page', () => {
+    expect(years('(Marins 2020, 2020b, 2025)')).toEqual([['Marins 2020', 'Marins 2020b', 'Marins 2025']]);
+    const [c] = run('Marins (2020, 2025) sostiene…');
+    expect(c).toMatchObject({ text: '(2020, 2025)', mode: 'paren' });
+    expect(c.parts.map((p) => p.locator)).toEqual(['', '']);
+  });
+  it('reads works separated by commas, no date, original year, roman pages and particles', () => {
+    expect(years('(Marins, 2020, Zelizer, 2011)')).toEqual([['Marins 2020', 'Zelizer 2011']]);
+    expect(years('(Bourdieu s.f.) y (Marins en prensa)')).toEqual([['Bourdieu s.f.'], ['Marins en prensa']]);
+    expect(years('(Mauss [1925] 2009) y (Mauss 1925, XII)')).toEqual([['Mauss 2009'], ['Mauss 1925 p. XII']]);
+    expect(run('Van der Linden (2008)')[0].text).toBe('Van der Linden (2008)');
+    expect(years('(CEPAL [Comisión Económica] 2019)')).toEqual([['CEPAL 2019']]);
+  });
+  it('keeps the words around a citation inside its parentheses', () => {
+    const [c] = run('(véase Mauss 1925 para una discusión)');
+    expect(rewrite(c)).toBe('[véase @mauss1925, para una discusión]');
+  });
+  it('asks about places and about "Ibid."', () => {
+    expect(run('En Argentina (2006) hubo cambios.')[0].doubt).toBe('place');
+    const [, back] = run('(Mauss 1925: 12). Luego (Ibíd., p. 4).');
+    expect(back.doubt).toBe('back');
+    expect(rewrite(back)).toBe('[@mauss1925, p. 4]');
+    expect(run('[@geertz1973] dice. Ibid.')[0].parts[0].matches).toEqual([geertz]);
+    expect(run('Ibid., p. 3')).toEqual([]);
+  });
+  it('does not read other parentheses', () => {
+    expect(run('(published in 1925) (ver tabla 2) (1914-1918)')).toEqual([]);
+  });
+});
+
+describe('text marked by hand', () => {
+  it('guesses authors, year and page', () => {
+    expect(readSelection('Alberti y Mayer 1974: 21')).toEqual({ names: 'Alberti y Mayer', year: '1974', locator: 'p. 21' });
+  });
+  it('takes the parentheses around it and refuses a Qipu citation or several lines', () => {
+    const md = 'x (Mauss 1925) y [@geertz1973]\nz';
+    expect(selectionCitation(md, 3, 13)).toMatchObject({ text: '(Mauss 1925)' });
+    expect(selectionCitation(md, 17, 30)).toBeNull();
+    expect(selectionCitation(md, 0, md.length)).toBeNull();
   });
 });

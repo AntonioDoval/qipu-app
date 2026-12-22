@@ -178,7 +178,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Collapsing** sections and list items (remembered per note in that browser). **Properties** under the title (id, dates, projects).
 - Right panel: **Info** (Export to Markdown, Word or Google Docs; Open in Drive; dates; tags; projects; what it cites, works and highlights; mentions) and **Search** inside the note.
 - **Citing with `@`** (§3.7): a picker for references, sources and highlights; citations shown in the style, with a card. **Export** to Word or Google Docs.
-- **Check citations** (built 2026-12-22): a button above the text finds citations written by hand (author and year, full references, DOIs), shows them in a window, and writes the accepted ones as `[@key]`; a missing work can be added from there. Importing Google Docs and `.md` files as notes comes later.
+- **Check citations** (built 2026-12-22): a button above the text finds citations written by hand and shows the note with them highlighted next to a list (ready, in doubt, not in the library); text can be marked by hand, missing works added, and **Apply** writes the ready ones as `[@key]`. Importing Google Docs and `.md` files as notes comes later.
 
 ### 4.6 Matrices — **Built**
 A matrix is a note shown as a table, for qualitative analysis: everything about a theme, source by source.
