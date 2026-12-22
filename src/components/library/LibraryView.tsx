@@ -549,7 +549,7 @@ export function LibraryView() {
             onClick={() => setViewMode(showGraph ? 'list' : 'graph')}
             title={showGraph ? t('changeToList') : t('changeToGraph')}
             aria-label={showGraph ? t('changeToList') : t('changeToGraph')}
-            className="rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink"
+            className="rounded-md border border-accent bg-soft px-2 py-[5px] text-accent hover:bg-softer"
           >
             {showGraph ? <List size={15} /> : <GraphIcon size={15} />}
           </button>
