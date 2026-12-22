@@ -508,13 +508,13 @@ export function LibraryView() {
           <Popover
             button={() => (
               <>
-                <SlidersHorizontal size={14} />
+                <SlidersHorizontal size={15} />
                 {filterCount > 0 && <span className="rounded-full bg-soft px-1.5 font-mono text-[10.5px] text-accent">{filterCount}</span>}
               </>
             )}
             buttonLabel={t('filter')}
             title={t('filter')}
-            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 py-[4px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
+            buttonClassName="flex h-7 min-w-8 items-center justify-center gap-1.5 rounded-md border border-dust bg-surface px-2 text-[12.5px] hover:border-stone aria-expanded:border-accent2"
             align="right"
             panelClassName="max-h-[80vh] w-[22rem] overflow-y-auto"
           >
@@ -549,7 +549,7 @@ export function LibraryView() {
             onClick={() => setViewMode(showGraph ? 'list' : 'graph')}
             title={showGraph ? t('changeToList') : t('changeToGraph')}
             aria-label={showGraph ? t('changeToList') : t('changeToGraph')}
-            className="rounded-md border border-accent bg-soft px-2 py-[5px] text-accent hover:bg-softer"
+            className="flex h-7 min-w-8 items-center justify-center rounded-md border border-accent bg-soft px-2 text-accent hover:bg-softer"
           >
             {showGraph ? <List size={15} /> : <GraphIcon size={15} />}
           </button>
