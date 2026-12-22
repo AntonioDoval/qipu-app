@@ -346,8 +346,6 @@
     "noContent": "Sin PDF",
     "tags": "Etiquetas",
     "projects": "Proyectos",
-    "notesOn": "Notas sobre este texto",
-    "onCanvases": "En pizarras",
     "noTags": "Sin etiquetas",
     "noProjects": "Sin proyectos",
     "created": "Creado",
@@ -366,7 +364,7 @@
     "removeTag": "Quitar «{tag}» de este ítem",
     "tagRemoved": "«{tag}» quitada de este ítem",
     "newNoteOn": "Nueva nota",
-    "mentionedIn": "Notas que la mencionan",
+    "mentionedIn": "Mencionada en",
     "openInDrive": "Abrir en Drive",
     "openInDriveHint": "Abrir el PDF en tu Google Drive",
     "openNoteInDriveHint": "Abrir el archivo Markdown de esta nota en tu Google Drive",
@@ -404,7 +402,14 @@
     "reviewPages": "{count, plural, =0 {Sin página} one {p. {pages}} other {# veces: p. {pages}}}",
     "reviewOpenReader": "Abrir en el lector",
     "reviewYes": "Sí, es esta",
-    "reviewNeedsUpdate": "Para guardar esto falta actualizar la base de datos (migración 020)."
+    "reviewNeedsUpdate": "Para guardar esto falta actualizar la base de datos (migración 020).",
+    "citations": "Citas",
+    "refReview": "Revisar",
+    "creationsOn": "Creaciones",
+    "more": "{count} más",
+    "moreNotes": "Ver {count} notas más",
+    "moreCanvases": "Ver {count} pizarras más",
+    "moreMatrices": "Ver {count} matrices más"
   },
   "types": {
     "book": "Libro",

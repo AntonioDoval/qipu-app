@@ -103,6 +103,13 @@ code, kbd, samp, pre {
   .qipu-row .qipu-row-menu[aria-expanded='true'] { opacity: 1; }
 }
 
+/* A card in the Info panel: its × shows on hover with a mouse, always on touch screens. */
+@media (hover: hover) {
+  .qipu-card .qipu-card-action { opacity: 0; }
+  .qipu-card:hover .qipu-card-action,
+  .qipu-card .qipu-card-action:focus-visible { opacity: 1; }
+}
+
 /* Reader: highlights sit under pdf.js's text layer, so text stays selectable. */
 .qipu-hl-layer { position: absolute; inset: 0; pointer-events: none; }
 /* An image shown in the reader: the picture itself, over its (empty) page and under the marks. */

@@ -346,8 +346,6 @@
     "noContent": "No PDF",
     "tags": "Tags",
     "projects": "Projects",
-    "notesOn": "Notes on this text",
-    "onCanvases": "On canvases",
     "noTags": "No tags",
     "noProjects": "No projects",
     "created": "Created",
@@ -366,7 +364,7 @@
     "removeTag": "Remove “{tag}” from this item",
     "tagRemoved": "“{tag}” removed from this item",
     "newNoteOn": "New note",
-    "mentionedIn": "Notes that mention it",
+    "mentionedIn": "Mentioned in",
     "openInDrive": "Open in Drive",
     "openInDriveHint": "Open the PDF in your Google Drive",
     "openNoteInDriveHint": "Open this note's Markdown file in your Google Drive",
@@ -404,7 +402,14 @@
     "reviewPages": "{count, plural, =0 {No page} one {p. {pages}} other {# times: p. {pages}}}",
     "reviewOpenReader": "Open in the reader",
     "reviewYes": "Yes, this one",
-    "reviewNeedsUpdate": "This needs a database update (migration 020) before it can be saved."
+    "reviewNeedsUpdate": "This needs a database update (migration 020) before it can be saved.",
+    "citations": "Citations",
+    "refReview": "Review",
+    "creationsOn": "Creations",
+    "more": "{count} more",
+    "moreNotes": "Show {count} more notes",
+    "moreCanvases": "Show {count} more canvases",
+    "moreMatrices": "Show {count} more matrices"
   },
   "types": {
     "book": "Book",
