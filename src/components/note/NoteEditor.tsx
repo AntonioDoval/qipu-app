@@ -7,17 +7,16 @@
 // Two notes never share a title: a taken title is not saved, and leaving the title adds "(1)".
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useLocale, useTranslations } from 'next-intl';
-import { AtSign, Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
+import { AtSign, Bold, CheckCitationsIcon, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
 import type { EditorView } from '@codemirror/view';
 import { useCitations } from '@/components/citation/CitationProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
+import { ButtonCard, InfoSection, ItemCard, ShortList } from '@/components/library/infoParts';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { usePalette } from '@/components/reader/usePalette';
-import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useTagColor } from '@/components/tags/TagBadge';
 import { useToast } from '@/components/ui/Toaster';
@@ -30,6 +29,7 @@ import { citedKeys, parseCitations, type CiteCluster, type CiteItem } from '@/li
 import { findMatches } from '@/lib/textSearch';
 import { imageFileName, imageMarkdown } from '@/lib/noteImages';
 import { CitationCard } from './CitationCard';
+import { NoteCitationsDialog } from './NoteCitationsDialog';
 import { citationPreview } from './editor/citationPreview';
 import { citationEdit, citeMatches, citeOpen, fullCitationEdit, quoteEdit } from './editor/cite';
 import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
@@ -299,6 +299,9 @@ export function NoteEditor({ id }: { id: string }) {
     nav.go(page && /^(p|pp|pág|págs)?\.?\s*\d/i.test(part.suffix) ? `/item/${item.id}?p=${page}` : `/item/${item.id}`);
   };
 
+  /** "Check citations": the text it reads, while the dialog is open. */
+  const [checking, setChecking] = useState<string | null>(null);
+
   // ── The [[link]] / @citation / #tag picker ──
   const [trigger, setTrigger] = useState<{ trigger: Trigger; at: { left: number; top: number; bottom: number } } | null>(null);
   const [active, setActive] = useState(0);
@@ -544,6 +547,15 @@ export function NoteEditor({ id }: { id: string }) {
             ))}
           </span>
         ))}
+        <button
+          type="button"
+          onClick={() => setChecking(latest.current.body)}
+          disabled={saveState === 'conflict'}
+          title={t('checkCitationsHint')}
+          className="flex items-center gap-1 rounded-md bg-sand px-2 py-1 text-sage hover:text-ink disabled:opacity-40"
+        >
+          <CheckCitationsIcon size={14} /> {t('checkCitations')}
+        </button>
         <p aria-live="polite" className={`ml-auto text-[12px] ${saveState === 'error' ? 'text-danger' : 'text-stone'}`}>
           {status}
         </p>
@@ -629,6 +641,14 @@ export function NoteEditor({ id }: { id: string }) {
         </div>
       </div>
 
+      {checking !== null && (
+        <NoteCitationsDialog
+          body={checking}
+          onApply={(changes) => editor.current?.changeMany(changes)}
+          onClose={() => setChecking(null)}
+        />
+      )}
+
       {card && (
         <CitationCard
           key={`${card.cluster.from}:${card.cluster.to}`}
@@ -673,6 +693,7 @@ export function NoteEditor({ id }: { id: string }) {
  */
 function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: string; onOpenPassage: (annotationId: string) => void }) {
   const t = useTranslations('note');
+  const tDetails = useTranslations('details');
   const lib = useLibrary();
   const { palette } = usePalette();
   const [fromIds, setFromIds] = useState<string[]>([]);
@@ -703,47 +724,45 @@ function NoteConnections({ note, body, onOpenPassage }: { note: Item; body: stri
 
   if (!cited.length && !mentions.length && !sources.length) return null;
   return (
-    <div className="flex flex-col gap-4">
+    <>
       {(cited.length > 0 || sources.length > 0) && (
-        <section className="flex flex-col gap-1.5">
-          <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('cited')}</h3>
-          {cited.map((i) => (
-            <Link key={i.id} href={`/item/${i.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind={i.kind} type={i.type} size={13} />
-              <span className="min-w-0 flex-1 truncate">{i.title}</span>
-              <span className="shrink-0 font-mono text-[10.5px] text-stone">@{i.citekey}</span>
-            </Link>
-          ))}
-          {sources.map((a) => {
-            const item = lib.itemById(a.itemId);
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => onOpenPassage(a.id)}
-                className="-mx-1 flex items-start gap-2 rounded-md p-1 text-left text-[12.5px] hover:bg-softer"
-              >
-                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: annotationColor(a, palette.map((p) => p.color)) }} />
-                <span className="flex min-w-0 flex-col">
-                  <span className="line-clamp-2">{a.text || t('drawing')}</span>
-                  <span className="font-mono text-[10.5px] text-stone">{item ? citationFor(item, a.locator) : a.locator}</span>
-                </span>
-              </button>
-            );
-          })}
-        </section>
+        <InfoSection label={t('cited')} count={cited.length + sources.length}>
+          <ShortList
+            key={note.id}
+            entries={cited}
+            shown={6}
+            more={(count) => tDetails('refShowMore', { count })}
+            render={(i) => (
+              <ItemCard key={i.id} item={i}>
+                <span className="shrink-0 font-mono text-[10.5px] text-stone">@{i.citekey}</span>
+              </ItemCard>
+            )}
+          />
+          <ShortList
+            key={`${note.id}|quotes`}
+            entries={sources}
+            shown={6}
+            more={(count) => tDetails('refShowMore', { count })}
+            render={(a) => {
+              const item = lib.itemById(a.itemId);
+              return (
+                <ButtonCard key={a.id} onClick={() => onOpenPassage(a.id)}>
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: annotationColor(a, palette.map((p) => p.color)) }} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="line-clamp-2">{a.text || t('drawing')}</span>
+                    <span className="font-mono text-[10.5px] text-stone">{item ? citationFor(item, a.locator) : a.locator}</span>
+                  </span>
+                </ButtonCard>
+              );
+            }}
+          />
+        </InfoSection>
       )}
       {mentions.length > 0 && (
-        <section className="flex flex-col gap-1.5">
-          <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{t('mentions')}</h3>
-          {mentions.map((i) => (
-            <Link key={i.id} href={`/item/${i.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind={i.kind} type={i.type} size={13} />
-              <span className="truncate">{i.title}</span>
-            </Link>
-          ))}
-        </section>
+        <InfoSection label={t('mentions')} count={mentions.length}>
+          <ShortList key={note.id} entries={mentions} shown={6} more={(count) => tDetails('refShowMore', { count })} render={(i) => <ItemCard key={i.id} item={i} />} />
+        </InfoSection>
       )}
-    </div>
+    </>
   );
 }

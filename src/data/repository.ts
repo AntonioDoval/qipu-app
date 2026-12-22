@@ -224,6 +224,8 @@ export interface QipuData {
    */
   saveReferences(citingItemId: string, found: ReferenceDraft[], state: ReferenceCheck['state']): Promise<void>;
   setReferenceStatus(id: string, status: ItemReference['status']): Promise<void>;
+  /** The person's decision on one pair of items: updates the citation found, or adds it. */
+  decideReference(citingItemId: string, draft: ReferenceDraft, status: ItemReference['status']): Promise<void>;
   /** Forgets that these items were read, so the next pass reads them again (their title or authors changed). */
   clearReferenceChecks(itemIds: string[]): Promise<void>;
   /** The stored text of an item, one entry per page (page 1 first; pages with no text are ''). */

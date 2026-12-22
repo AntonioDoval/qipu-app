@@ -6,7 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useNavigation } from '@/components/shell/NavigationProvider';
-import { AttachIcon, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
+import { AttachIcon, DriveIcon, Loader2, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import { canAttachImage, canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -19,11 +19,13 @@ import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { DownloadButton } from './DownloadButton';
+import { QuickTip } from '@/components/ui/QuickTip';
 import { canDownload } from './useDownload';
 import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
 import { ConfirmTrash } from './ConfirmTrash';
 import { ReferencesSection } from './ReferencesSection';
+import { InfoSection, ItemCard, ShortList } from './infoParts';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
@@ -57,6 +59,8 @@ export function ItemDetails({
   connections?: React.ReactNode;
 }) {
   const t = useTranslations('details');
+  const tDownload = useTranslations('download');
+  const tNoteExport = useTranslations('note');
   const tLib = useTranslations('library');
   const typeLabel = useTypeLabel();
   const dates = useDates();
@@ -112,10 +116,15 @@ export function ItemDetails({
 
   const tagPaths = facts.tagPathsByItem.get(item.id) ?? [];
   const itemProjects = projects.filter((p) => facts.projectIdsByItem.get(item.id)?.has(p.id));
-  // Notes about this item: every note that mentions it with [[…]].
-  // Canvases that hold the item (or one of its highlights) are listed apart from the notes (spec §7D).
-  const notesOn = notesAbout(item.id).filter((n) => !isCanvas(n));
-  const canvasesOn = notesAbout(item.id).filter(isCanvas);
+  // The creations about this item: the notes that mention it with [[…]], the canvases that hold it
+  // (or one of its highlights) and the matrices with it in a row. Listed in that order, each kind
+  // cut short on its own, so many notes never hide the canvases and matrices.
+  const creations = notesAbout(item.id);
+  const creationLists = [
+    { key: 'moreNotes', list: creations.filter((n) => !isCanvas(n) && !isMatrix(n)) },
+    { key: 'moreCanvases', list: creations.filter(isCanvas) },
+    { key: 'moreMatrices', list: creations.filter(isMatrix) },
+  ] as const;
   const csl = item.csl;
   const people = [...(csl.author ?? []), ...(csl.editor ?? [])].map(fullName).filter(Boolean);
 
@@ -181,7 +190,7 @@ export function ItemDetails({
 
   const isNote = item.kind === 'note';
   // Icon-only buttons (Edit details, Download / Export): their name shows on hover.
-  const iconClass = 'flex items-center rounded-md border border-dust bg-surface p-1.5 hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
+  const iconClass = 'flex h-7 w-8 items-center justify-center rounded-md border border-dust bg-surface hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
   // When it was made and changed: right below the buttons for a note, at the end for other items.
   const datesList = (
     <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
@@ -199,13 +208,22 @@ export function ItemDetails({
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-2">
         <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-sage">
           <KindIcon kind={item.kind} type={item.type} size={13} />
           {typeLabel(item)}
         </p>
-        <h2 className="font-display text-[17px] font-medium leading-snug text-balance">{item.title}</h2>
+        <h2 className="font-display text-[17px] font-medium leading-snug text-balance">
+          {/* In the library the title opens the item; on the item's own screen it is just the title. */}
+          {showOpen && !inTrash ? (
+            <Link href={`/item/${item.id}`} title={tLib('open')} className="hover:text-accent hover:underline">
+              {item.title}
+            </Link>
+          ) : (
+            item.title
+          )}
+        </h2>
         {inTrash ? (
           <button
             type="button"
@@ -216,56 +234,49 @@ export function ItemDetails({
           </button>
         ) : (
           <div className="flex flex-wrap gap-2">
-            {showOpen && (
-              <Link href={`/item/${item.id}`} className="rounded-md bg-accent px-3 py-1 text-[12.5px] text-paper hover:opacity-90">
-                {tLib('open')}
-              </Link>
-            )}
             {item.kind !== 'note' && (
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                aria-label={tLib('editDetails')}
-                title={tLib('editDetails')}
-                className={iconClass}
-              >
-                <Pencil size={14} />
-              </button>
-            )}
-            {isNote && !isMatrix(item) && !isCanvas(item) ? (
-              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={iconClass} />
-            ) : (
-              canDownload(item) && <DownloadButton items={[item]} align="right" className={iconClass} />
+              <QuickTip label={tLib('editDetails')} align="left">
+                <button type="button" onClick={() => setEditing(true)} aria-label={tLib('editDetails')} className={iconClass}>
+                  <Pencil size={15} />
+                </button>
+              </QuickTip>
             )}
             {fileId ? (
-              <a
-                href={storedFileUrl(fileId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t(item.kind === 'note' ? 'openNoteInDriveHint' : copied ? 'openTextInDriveHint' : 'openInDriveHint')}
-                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
-              >
-                <OpenExternalIcon size={13} /> {t('openInDrive')}
-              </a>
+              <QuickTip label={t('openInDrive')} align={item.kind === 'note' ? 'left' : 'center'}>
+                <a href={storedFileUrl(fileId)} target="_blank" rel="noopener noreferrer" aria-label={t('openInDrive')} className={iconClass}>
+                  <DriveIcon size={15} />
+                </a>
+              </QuickTip>
             ) : (
               copied && (
-                <span
-                  title={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')}
-                  className="flex cursor-default items-center gap-1.5 rounded-md border border-dust px-3 py-1 text-[12.5px] text-stone"
-                >
-                  <OpenExternalIcon size={13} /> {t('openInDrive')}
-                </span>
+                <QuickTip label={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')} align="left" wide>
+                  <span tabIndex={0} aria-label={t('openInDrive')} className="flex h-7 w-8 cursor-default items-center justify-center rounded-md border border-dust text-stone">
+                    <DriveIcon size={15} />
+                  </span>
+                </QuickTip>
               )
             )}
-            <button
-              type="button"
-              onClick={() => setAskTrash(true)}
-              title={tLib('moveToTrash')}
-              aria-label={tLib('moveToTrash')}
-              className="flex items-center rounded-md border border-dust bg-surface px-2 py-1 text-danger hover:border-danger"
-            >
-              <TrashIcon size={14} />
-            </button>
+            {isNote && !isMatrix(item) && !isCanvas(item) ? (
+              <QuickTip label={tNoteExport('export')}>
+                <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={iconClass} />
+              </QuickTip>
+            ) : (
+              canDownload(item) && (
+                <QuickTip label={tDownload('download')}>
+                  <DownloadButton items={[item]} align="right" className={iconClass} />
+                </QuickTip>
+              )
+            )}
+            <QuickTip label={tLib('moveToTrash')}>
+              <button
+                type="button"
+                onClick={() => setAskTrash(true)}
+                aria-label={tLib('moveToTrash')}
+                className="flex h-7 w-8 items-center justify-center rounded-md border border-dust bg-surface text-danger hover:border-danger"
+              >
+                <TrashIcon size={15} />
+              </button>
+            </QuickTip>
           </div>
         )}
         {editing && <EditDetailsDialog item={item} onClose={() => setEditing(false)} />}
@@ -318,19 +329,28 @@ export function ItemDetails({
       )}
 
       {item.kind !== 'note' && (!inTrash || itemComment(item)) && (
-        <Section label={t('comment')}>
+        <InfoSection label={t('comment')}>
           <CommentBox key={`${item.id}|${itemComment(item)}`} item={item} readOnly={inTrash} />
-        </Section>
+        </InfoSection>
       )}
 
       {item.kind === 'note' && item.body && showOpen && (
-        <p className="line-clamp-6 whitespace-pre-line text-[12.5px] text-sage">{item.body}</p>
+        // The note's own words, in a tinted box without a border: content, not metadata, and not a
+        // field to type in (those are white with a border, like the comment).
+        <div className="rounded-lg bg-cream px-3.5 py-3">
+          <p className="line-clamp-6 whitespace-pre-line break-words text-[12.5px]">{item.body}</p>
+        </div>
       )}
 
-      <Section label={t('tags')}>
+      <InfoSection label={t('tags')} count={tagPaths.length}>
         {tagPaths.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {tagPaths.map((path) => (
+          <ShortList
+            key={item.id}
+            inline
+            entries={tagPaths}
+            shown={8}
+            more={(count) => t('more', { count })}
+            render={(path) => (
               <TagBadge
                 key={path}
                 path={path}
@@ -340,17 +360,22 @@ export function ItemDetails({
                 onRemove={item.kind !== 'note' && !inTrash ? () => void removeTag(path) : undefined}
                 removeLabel={t('removeTag', { tag: tagLabel(path) })}
               />
-            ))}
-          </div>
+            )}
+          />
         ) : (
           <Empty>{t('noTags')}</Empty>
         )}
-      </Section>
+      </InfoSection>
 
       {keywords.length > 0 && (
-        <Section label={t('keywords')}>
-          <div className="flex flex-wrap gap-1">
-            {keywords.map((k) => (
+        <InfoSection label={t('keywords')} count={keywords.length}>
+          <ShortList
+            key={item.id}
+            inline
+            entries={keywords}
+            shown={6}
+            more={(count) => t('more', { count })}
+            render={(k) => (
               <span key={k} className="group/kw inline-flex items-center rounded-full border border-dust text-[11.5px] text-sage">
                 <button type="button" onClick={() => showKeyword(k)} title={t('keywordFilter', { keyword: k })} className="px-2 py-px hover:text-ink">
                   {k}
@@ -367,15 +392,20 @@ export function ItemDetails({
                   </button>
                 )}
               </span>
-            ))}
-          </div>
-        </Section>
+            )}
+          />
+        </InfoSection>
       )}
 
-      <Section label={t('projects')}>
+      <InfoSection label={t('projects')} count={itemProjects.length}>
         {itemProjects.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {itemProjects.map((p) => (
+          <ShortList
+            key={item.id}
+            inline
+            entries={itemProjects}
+            shown={6}
+            more={(count) => t('more', { count })}
+            render={(p) => (
               <button
                 key={p.id}
                 type="button"
@@ -384,49 +414,45 @@ export function ItemDetails({
               >
                 {p.name}
               </button>
-            ))}
-          </div>
+            )}
+          />
         ) : (
           <Empty>{t('noProjects')}</Empty>
         )}
-      </Section>
+      </InfoSection>
 
       {connections}
 
-      {(notesOn.length > 0 || (item.kind !== 'note' && !inTrash)) && (
-        <Section label={item.kind === 'note' ? t('mentionedIn') : t('notesOn')}>
-          {item.kind !== 'note' && !inTrash && (
-            <button
-              type="button"
-              onClick={() => void newNote({ item })}
-              className="-ml-1 flex items-center gap-1.5 self-start rounded-md px-1 py-0.5 text-[12.5px] text-accent hover:bg-softer"
-            >
-              <Plus size={13} /> {t('newNoteOn')}
-            </button>
+      <ReferencesSection key={item.id} item={item} inTrash={inTrash} />
+
+      {(creations.length > 0 || (!isNote && !inTrash)) && (
+        <InfoSection
+          label={t(isNote ? 'mentionedIn' : 'creationsOn')}
+          count={creations.length}
+          action={
+            !isNote &&
+            !inTrash && (
+              <button
+                type="button"
+                onClick={() => void newNote({ item })}
+                className="flex items-center gap-1 rounded-md bg-kind-note px-2 py-[3px] text-[12px] leading-snug text-paper hover:opacity-90"
+              >
+                <Plus size={12} /> {t('newNoteOn')}
+              </button>
+            )
+          }
+        >
+          {creations.length > 0 && (
+            <div className="flex flex-col gap-1">
+              {creationLists.map(({ key, list }) => (
+                <ShortList key={`${item.id}|${key}`} entries={list} shown={4} more={(count) => t(key, { count })} render={(n) => <ItemCard key={n.id} item={n} />} />
+              ))}
+            </div>
           )}
-          {notesOn.map((n) => (
-            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind="note" type={n.type} size={13} />
-              <span className="truncate">{n.title}</span>
-            </Link>
-          ))}
-        </Section>
+        </InfoSection>
       )}
 
-      <ReferencesSection item={item} inTrash={inTrash} />
-
-      {canvasesOn.length > 0 && (
-        <Section label={t('onCanvases')}>
-          {canvasesOn.map((n) => (
-            <Link key={n.id} href={`/item/${n.id}`} className="flex items-center gap-2 py-0.5 text-[12.5px] hover:text-accent">
-              <KindIcon kind="note" type={n.type} size={13} />
-              <span className="truncate">{n.title}</span>
-            </Link>
-          ))}
-        </Section>
-      )}
-
-      {!isNote && datesList}
+      {!isNote && <div className="border-t border-dust pt-3">{datesList}</div>}
     </div>
   );
 }
@@ -464,15 +490,6 @@ function CommentBox({ item, readOnly }: { item: Item; readOnly: boolean }) {
       aria-label={t('comment')}
       className="w-full resize-y rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[12.5px] leading-snug outline-none placeholder:text-stone focus:border-accent2"
     />
-  );
-}
-
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-1.5">
-      <h3 className="font-mono text-[10px] font-normal uppercase tracking-wider text-sage">{label}</h3>
-      {children}
-    </section>
   );
 }
 

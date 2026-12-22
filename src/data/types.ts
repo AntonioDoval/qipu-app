@@ -323,7 +323,7 @@ export interface ItemReference {
   citedItemId: string | null;
   page: number;
   confidence: 'sure' | 'probable';
-  via: 'doi' | 'isbn' | 'title' | 'title-start' | 'title-only' | 'short-title' | 'edition';
+  via: 'doi' | 'isbn' | 'title' | 'title-start' | 'title-only' | 'short-title' | 'edition' | 'author-year' | 'manual';
   /** 'auto': found by Qipu · 'confirmed' / 'rejected': the person's decision (a rejected one stays, so it is not suggested again). */
   status: 'auto' | 'confirmed' | 'rejected';
   doi: string | null;

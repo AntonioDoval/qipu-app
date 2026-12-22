@@ -19,6 +19,7 @@ import {
   IconBrowser,
   IconCalendarTime,
   IconCheck,
+  IconListCheck,
   IconChevronDown,
   IconChevronRight,
   IconChevronUp,
@@ -198,6 +199,7 @@ export const Bold = outline(IconBold);
 export const BrowserIcon = outline(IconBrowser);
 export const CalendarClock = outline(IconCalendarTime);
 export const Check = outline(IconCheck);
+export const CheckCitationsIcon = outline(IconListCheck);
 export const ChevronDown = outline(IconChevronDown);
 export const ChevronRight = outline(IconChevronRight);
 export const ChevronUp = outline(IconChevronUp);

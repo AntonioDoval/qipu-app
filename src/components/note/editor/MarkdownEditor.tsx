@@ -62,6 +62,8 @@ export interface EditorHandle {
   replace: (from: number, to: number, text: string, cursor?: number) => void;
   /** Change a range without moving the cursor or the focus (edits made from a citation's card). */
   change: (from: number, to: number, text: string) => void;
+  /** Several changes at once (positions in the current text), undone together with one ⌘Z. */
+  changeMany: (changes: { from: number; to: number; insert: string }[]) => void;
   focus: () => void;
   /** Put the cursor at the end of the text, ready to write. */
   focusEnd: () => void;
@@ -218,6 +220,7 @@ export const MarkdownEditor = forwardRef<
       v.focus();
     },
     change: (from, to, text) => view.current?.dispatch({ changes: { from, to, insert: text } }),
+    changeMany: (changes) => view.current?.dispatch({ changes }),
     focus: () => view.current?.focus(),
     focusEnd: () => {
       const v = view.current;

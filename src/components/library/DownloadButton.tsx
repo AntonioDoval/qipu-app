@@ -22,7 +22,6 @@ export function DownloadButton({ items, className, align = 'left' }: { items: It
         disabled={busy || count === 0}
         onClick={() => void run(items, false)}
         aria-label={t('download')}
-        title={count ? t('download') : t('nothing')}
         className={className}
       >
         {icon}
@@ -31,7 +30,7 @@ export function DownloadButton({ items, className, align = 'left' }: { items: It
   }
   const option = 'flex w-full flex-col items-start rounded-md px-2.5 py-1.5 text-left hover:bg-sand';
   return (
-    <Popover button={() => icon} buttonLabel={t('download')} title={t('download')} buttonClassName={className} panelClassName="w-72 p-1" align={align}>
+    <Popover button={() => icon} buttonLabel={t('download')} buttonClassName={className} panelClassName="w-72 p-1" align={align}>
       {(close) => (
         <div className="flex flex-col">
           <button

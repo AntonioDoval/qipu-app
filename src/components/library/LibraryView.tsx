@@ -33,6 +33,7 @@ import {
   X,
 } from '@/components/ui/icons';
 import { Loading } from '@/components/ui/Loading';
+import { QuickTip } from '@/components/ui/QuickTip';
 import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -505,54 +506,56 @@ export function LibraryView() {
 
           <ScopeChoice value={query.scope} onChange={ui.setScope} />
 
-          <Popover
-            button={() => (
-              <>
-                <SlidersHorizontal size={14} />
-                {filterCount > 0 && <span className="rounded-full bg-soft px-1.5 font-mono text-[10.5px] text-accent">{filterCount}</span>}
-              </>
-            )}
-            buttonLabel={t('filter')}
-            title={t('filter')}
-            buttonClassName="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 py-[4px] text-[12.5px] hover:border-stone aria-expanded:border-accent2"
-            align="right"
-            panelClassName="max-h-[80vh] w-[22rem] overflow-y-auto"
-          >
-            <FilterPanel />
-            {!showGraph && (
-              <div className="mt-3 border-t border-sand pt-3">
-                <fieldset className="text-[13px]">
-                  <legend className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('columns')}</legend>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-                    {ALL_COLUMNS.map((c) => (
-                      <label key={c} className="flex items-center gap-2">
-                        <input type="checkbox" checked={show(c)} disabled={c === 'title'} onChange={() => ui.toggleColumn(c)} className="accent-accent" />
-                        {tCol(c)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="mt-3 flex flex-col gap-1.5 text-[13px]">
-                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('rowHeight')}</span>
-                  <input type="range" min={0} max={DENSITY.length - 1} step={1} value={density} onChange={(e) => setDensity(Number(e.target.value))} className="w-full accent-accent" />
-                  <span className="flex justify-between text-[11.5px] text-stone">
-                    <span>{t('compact')}</span>
-                    <span>{t('spacious')}</span>
-                  </span>
-                </label>
-              </div>
-            )}
-          </Popover>
+          <QuickTip label={t('filter')} align="right">
+            <Popover
+              button={() => (
+                <>
+                  <SlidersHorizontal size={15} />
+                  {filterCount > 0 && <span className="rounded-full bg-soft px-1.5 font-mono text-[10.5px] text-accent">{filterCount}</span>}
+                </>
+              )}
+              buttonLabel={t('filter')}
+              buttonClassName="flex h-7 min-w-8 items-center justify-center gap-1.5 rounded-md border border-dust bg-surface px-2 text-[12.5px] hover:border-stone aria-expanded:border-accent2"
+              align="right"
+              panelClassName="max-h-[80vh] w-[22rem] overflow-y-auto"
+            >
+              <FilterPanel />
+              {!showGraph && (
+                <div className="mt-3 border-t border-sand pt-3">
+                  <fieldset className="text-[13px]">
+                    <legend className="mb-1.5 font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('columns')}</legend>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                      {ALL_COLUMNS.map((c) => (
+                        <label key={c} className="flex items-center gap-2">
+                          <input type="checkbox" checked={show(c)} disabled={c === 'title'} onChange={() => ui.toggleColumn(c)} className="accent-accent" />
+                          {tCol(c)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <label className="mt-3 flex flex-col gap-1.5 text-[13px]">
+                    <span className="font-mono text-[10.5px] uppercase tracking-wider text-sage">{t('rowHeight')}</span>
+                    <input type="range" min={0} max={DENSITY.length - 1} step={1} value={density} onChange={(e) => setDensity(Number(e.target.value))} className="w-full accent-accent" />
+                    <span className="flex justify-between text-[11.5px] text-stone">
+                      <span>{t('compact')}</span>
+                      <span>{t('spacious')}</span>
+                    </span>
+                  </label>
+                </div>
+              )}
+            </Popover>
+          </QuickTip>
 
-          <button
-            type="button"
-            onClick={() => setViewMode(showGraph ? 'list' : 'graph')}
-            title={showGraph ? t('changeToList') : t('changeToGraph')}
-            aria-label={showGraph ? t('changeToList') : t('changeToGraph')}
-            className="rounded-md p-1.5 text-sage hover:bg-sand hover:text-ink"
-          >
-            {showGraph ? <List size={15} /> : <GraphIcon size={15} />}
-          </button>
+          <QuickTip label={showGraph ? t('changeToList') : t('changeToGraph')} align="right">
+            <button
+              type="button"
+              onClick={() => setViewMode(showGraph ? 'list' : 'graph')}
+              aria-label={showGraph ? t('changeToList') : t('changeToGraph')}
+              className="flex h-7 min-w-8 items-center justify-center rounded-md border border-accent bg-soft px-2 text-accent hover:bg-softer"
+            >
+              {showGraph ? <List size={15} /> : <GraphIcon size={15} />}
+            </button>
+          </QuickTip>
         </div>
       )}
 
@@ -655,7 +658,7 @@ export function LibraryView() {
 
         {lib.status === 'ready' && graph && visible.length > 0 && (
           <div className="relative h-full">
-            <GraphCanvas nodes={graph.nodes} edges={graph.edges} selectedId={ui.selectedId} onSelect={selectDot} onOpen={openDot} />
+            <GraphCanvas nodes={graph.nodes} edges={graph.edges} selectedId={ui.selectedId} onSelect={selectDot} onOpen={openDot} onDeselect={() => ui.select(null)} />
             <GraphOptionsCard options={{ ...gopt, lines: { ...DEFAULT_LINES, ...gopt.lines } }} onChange={setGopt} />
           </div>
         )}
@@ -827,19 +830,19 @@ function MenuItem(props: { icon: React.ReactNode; label: string; hint?: string; 
 function ScopeChoice({ value, onChange }: { value: SearchScope; onChange: (scope: SearchScope) => void }) {
   const t = useTranslations('library');
   return (
-    <div role="radiogroup" aria-label={t('scopeLabel')} title={t('scopeLabel')} className="flex shrink-0 gap-0.5 rounded-md bg-sand p-0.5">
+    <div role="radiogroup" aria-label={t('scopeLabel')} className="flex shrink-0 gap-0.5 rounded-md bg-sand p-0.5">
       {SEARCH_SCOPES.map((scope) => (
-        <button
-          key={scope}
-          type="button"
-          role="radio"
-          aria-checked={value === scope}
-          onClick={() => onChange(scope)}
-          title={t('scopeHint', { scope })}
-          className="whitespace-nowrap rounded px-2 py-0.5 text-[12px] text-sage hover:text-ink aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
-        >
-          {t('scope', { scope })}
-        </button>
+        <QuickTip key={scope} label={t('scopeHint', { scope })} wide>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={value === scope}
+            onClick={() => onChange(scope)}
+            className="whitespace-nowrap rounded px-2 py-0.5 text-[12px] text-sage hover:text-ink aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-sm"
+          >
+            {t('scope', { scope })}
+          </button>
+        </QuickTip>
       ))}
     </div>
   );

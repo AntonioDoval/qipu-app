@@ -188,7 +188,8 @@ export function BatchBar({
         </button>
       ) : (
         <>
-          {make?.(icon)}
+          {/* Makes creations: a button in their color. */}
+          {make?.('flex items-center rounded-md bg-kind-note p-1.5 text-paper hover:opacity-90 disabled:opacity-40')}
           <Popover button={() => <TagIcon size={15} />} buttonLabel={t('tag')} title={t('tag')} disabled={none} buttonClassName={icon} panelClassName="w-72 whitespace-normal">
             {(close) => (
               <SearchPick
