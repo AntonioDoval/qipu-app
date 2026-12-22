@@ -411,6 +411,14 @@
     "canvas": "Canvas"
   },
   "note": {
+    "checkCitations": "Check citations",
+    "checkCitationsHint": "Find citations written by hand and turn them into Qipu citations",
+    "citationsFound": "{count, plural, one {# citation is not a Qipu citation yet.} other {# citations are not Qipu citations yet.}} Nothing changes until you apply.",
+    "citationsNone": "No citations to convert. It looks for author and year, full references and DOIs.",
+    "citationsPick": "Several fit: choose one",
+    "citationsMissing": "{work} is not in your library.",
+    "citationsAdd": "Add",
+    "citationsApply": "{count, plural, =0 {Apply} one {Apply # citation} other {Apply # citations}}",
     "exportMdHint": "The note's text, as kept in Drive",
     "exportMd": "Download as Markdown (.md)",
     "export": "Export",

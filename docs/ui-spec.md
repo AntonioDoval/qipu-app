@@ -485,6 +485,15 @@ Mockup: `docs/design/mockup-citations.html`.
   - a citation whose key matches nothing, written as it is (`[@nadie2000]`), so nothing is lost silently.
 
 ---
+### Check citations in a note (decided 2026-12-22; built for existing text notes)
+A button above a text note's editor, **Check citations**, finds citations that are not Qipu citations yet and offers to write them as `[@key]`. Logic in `src/lib/noteCitations.ts` (tested); the dialog in `src/components/note/NoteCitationsDialog.tsx`.
+
+- **What it reads:** author and year in parentheses (`(see Mauss 1925: 12; Alberti & Mayer, 1974)`) or in the sentence (`Mauss (1925: 12)`); a whole reference on its own line or footnote (the author first, with the item's title, DOI or ISBN), written as `[@key, p. 5]{.full}`; DOIs inside such a reference. Qipu citations, code and links are left alone. A sentence that only names a title is not touched.
+- **The dialog (a modal):** one row per citation, with the matching item and how it will be written; ticked when exactly one item fits, a list to choose from when several do. **Nothing changes until Apply**, and one ⌘Z undoes all of it.
+- **Not in the library:** **Add** opens the new-reference form filled with author, year, title, DOI and ISBN, and looks it up (DOI or ISBN; otherwise only the title is sent). Once saved, the row is matched.
+- **Limits:** an author and year with no full reference gives little to search with; a footnote with other prose around the reference is only converted where it uses author and year.
+- **Later:** bringing text into notes from Google Docs and `.md` files, then offering the check right after (Word `.docx` after that).
+
 
 ## 9. Build plan
 

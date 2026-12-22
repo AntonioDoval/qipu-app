@@ -23,18 +23,34 @@ import { useSourceTypes } from './useDetails';
 
 type Notice = 'found' | 'notFound' | 'plainLink' | null;
 
-export function NewReferenceDialog({ identified, web = false, onClose }: { identified: Identified; web?: boolean; onClose: () => void }) {
+export function NewReferenceDialog({
+  identified,
+  web = false,
+  initial,
+  onSaved,
+  onClose,
+}: {
+  identified: Identified;
+  web?: boolean;
+  /** What is already known of the work (a note's citation): the form starts with it. */
+  initial?: DetailsDraft;
+  /** Instead of opening the new item: the person stays where they were. */
+  onSaved?: () => void;
+  onClose: () => void;
+}) {
   const t = useTranslations('newReference');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const nav = useNavigation();
   const [draft, setDraft] = useState<DetailsDraft>(() =>
-    web ? draftForLink(identified.kind === 'url' ? identified.url : '') : draftForIdentifier(identified),
+    initial ?? (web ? draftForLink(identified.kind === 'url' ? identified.url : '') : draftForIdentifier(identified)),
   );
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const keys = web ? {} : keysOf(identified);
   const canLookUp = !!(keys.doi || keys.isbn);
-  const [lookup, setLookup] = useState<LookupState>(canLookUp ? 'searching' : 'idle');
+  // Without a DOI or ISBN, a known title is looked up (the title is all that is sent).
+  const byTitle = !canLookUp && !!initial?.title;
+  const [lookup, setLookup] = useState<LookupState>(canLookUp || byTitle ? 'searching' : 'idle');
   const [notice, setNotice] = useState<Notice>(!web && identified.kind === 'url' && !canLookUp ? 'plainLink' : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +75,22 @@ export function NewReferenceDialog({ identified, web = false, onClose }: { ident
     };
   }, [identified, web]);
 
+  useEffect(() => {
+    if (!byTitle || !initial) return;
+    let alive = true;
+    void lookupDetails(cluesFromDraft(initial)).then((all) => {
+      if (!alive) return;
+      const found = all.filter((c) => c.source !== 'pdf');
+      setCandidates(found);
+      setLookup('done');
+      // Only a close match fills the form by itself; the others are there to choose.
+      if (found[0]?.confidence !== 'low' && found[0] && !dirty.current) setDraft((d) => applyKeepingTyped(d, found[0]));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [byTitle, initial]);
+
   const searchAgain = async () => {
     setLookup('searching');
     const found = (await lookupDetails(cluesFromDraft(draft))).filter((c) => c.source !== 'pdf');
@@ -81,7 +113,8 @@ export function NewReferenceDialog({ identified, web = false, onClose }: { ident
       });
       lib.upsertItem(item);
       onClose();
-      nav.go(`/item/${item.id}`, item.title);
+      if (onSaved) onSaved();
+      else nav.go(`/item/${item.id}`, item.title);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);

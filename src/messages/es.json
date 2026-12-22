@@ -411,6 +411,14 @@
     "canvas": "Pizarra"
   },
   "note": {
+    "checkCitations": "Revisar citas",
+    "checkCitationsHint": "Buscar citas escritas a mano y convertirlas en citas de Qipu",
+    "citationsFound": "{count, plural, one {# cita todavía no es una cita de Qipu.} other {# citas todavía no son citas de Qipu.}} Nada cambia hasta que apliques.",
+    "citationsNone": "No hay citas para convertir. Se buscan autor y año, referencias completas y DOI.",
+    "citationsPick": "Varias coinciden: elegí una",
+    "citationsMissing": "{work} no está en tu biblioteca.",
+    "citationsAdd": "Agregar",
+    "citationsApply": "{count, plural, =0 {Aplicar} one {Aplicar # cita} other {Aplicar # citas}}",
     "exportMdHint": "El texto de la nota, como se guarda en Drive",
     "exportMd": "Descargar como Markdown (.md)",
     "export": "Exportar",

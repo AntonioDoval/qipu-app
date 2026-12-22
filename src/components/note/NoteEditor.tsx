@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useLocale, useTranslations } from 'next-intl';
-import { AtSign, Bold, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
+import { AtSign, Bold, CheckCitationsIcon, ChevronDown, ChevronUp, Hash, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, Search, TextQuote, X } from '@/components/ui/icons';
 import type { EditorView } from '@codemirror/view';
 import { useCitations } from '@/components/citation/CitationProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
@@ -30,6 +30,7 @@ import { citedKeys, parseCitations, type CiteCluster, type CiteItem } from '@/li
 import { findMatches } from '@/lib/textSearch';
 import { imageFileName, imageMarkdown } from '@/lib/noteImages';
 import { CitationCard } from './CitationCard';
+import { NoteCitationsDialog } from './NoteCitationsDialog';
 import { citationPreview } from './editor/citationPreview';
 import { citationEdit, citeMatches, citeOpen, fullCitationEdit, quoteEdit } from './editor/cite';
 import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
@@ -299,6 +300,9 @@ export function NoteEditor({ id }: { id: string }) {
     nav.go(page && /^(p|pp|pág|págs)?\.?\s*\d/i.test(part.suffix) ? `/item/${item.id}?p=${page}` : `/item/${item.id}`);
   };
 
+  /** "Check citations": the text it reads, while the dialog is open. */
+  const [checking, setChecking] = useState<string | null>(null);
+
   // ── The [[link]] / @citation / #tag picker ──
   const [trigger, setTrigger] = useState<{ trigger: Trigger; at: { left: number; top: number; bottom: number } } | null>(null);
   const [active, setActive] = useState(0);
@@ -544,6 +548,15 @@ export function NoteEditor({ id }: { id: string }) {
             ))}
           </span>
         ))}
+        <button
+          type="button"
+          onClick={() => setChecking(latest.current.body)}
+          disabled={saveState === 'conflict'}
+          title={t('checkCitationsHint')}
+          className="flex items-center gap-1 rounded-md bg-sand px-2 py-1 text-sage hover:text-ink disabled:opacity-40"
+        >
+          <CheckCitationsIcon size={14} /> {t('checkCitations')}
+        </button>
         <p aria-live="polite" className={`ml-auto text-[12px] ${saveState === 'error' ? 'text-danger' : 'text-stone'}`}>
           {status}
         </p>
@@ -628,6 +641,14 @@ export function NoteEditor({ id }: { id: string }) {
           </div>
         </div>
       </div>
+
+      {checking !== null && (
+        <NoteCitationsDialog
+          body={checking}
+          onApply={(changes) => editor.current?.changeMany(changes)}
+          onClose={() => setChecking(null)}
+        />
+      )}
 
       {card && (
         <CitationCard

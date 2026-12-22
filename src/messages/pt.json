@@ -411,6 +411,14 @@
     "canvas": "Quadro"
   },
   "note": {
+    "checkCitations": "Revisar citações",
+    "checkCitationsHint": "Buscar citações escritas à mão e transformá-las em citações do Qipu",
+    "citationsFound": "{count, plural, one {# citação ainda não é uma citação do Qipu.} other {# citações ainda não são citações do Qipu.}} Nada muda até você aplicar.",
+    "citationsNone": "Não há citações para converter. São buscados autor e ano, referências completas e DOI.",
+    "citationsPick": "Várias correspondem: escolha uma",
+    "citationsMissing": "{work} não está na sua biblioteca.",
+    "citationsAdd": "Adicionar",
+    "citationsApply": "{count, plural, =0 {Aplicar} one {Aplicar # citação} other {Aplicar # citações}}",
     "exportMdHint": "O texto da nota, como fica guardado no Drive",
     "exportMd": "Baixar como Markdown (.md)",
     "export": "Exportar",
