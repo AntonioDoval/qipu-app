@@ -324,11 +324,8 @@
     "citedBy": "Cited by",
     "refNone": "None found",
     "refPage": "p. {page}",
-    "refProbable": "Probable",
-    "refConfirm": "Confirm",
     "refReject": "Not a citation",
     "refFind": "Find citations",
-    "refFinding": "Reading… {done} of {total}",
     "refCopyBibtex": "Copy as BibTeX",
     "refCopied": "{count, plural, one {# reference copied} other {# references copied}}",
     "authors": "Authors",
@@ -391,7 +388,23 @@
     "postText": "Text of the post",
     "imageFile": "Image ({name})",
     "attachHintImage": "It has no file yet. Attach its PDF or its screenshot to see and mark it.",
-    "attachPdfOrImage": "Attach PDF or image…"
+    "attachPdfOrImage": "Attach PDF or image…",
+    "refPossible": "{count, plural, one {# possible to review} other {# possible to review}}",
+    "refPossibleThere": "{count, plural, one {# possible: review it in the citing item} other {# possible: review them in the citing items}}",
+    "refOpenReview": "Open citation review",
+    "refShowMore": "Show {count} more",
+    "refShowLess": "Show fewer",
+    "reviewTitle": "Citation review",
+    "reviewHint": "The PDF is not changed. Select text to mark a citation that is missing.",
+    "reviewCount": "{count, plural, one {# work cited} other {# works cited}} · {ready} confirmed",
+    "reviewNone": "No citations found. Show all the text to mark one.",
+    "reviewAll": "Show all the text",
+    "reviewPassages": "Only passages with citations",
+    "reviewPage": "Page {page}",
+    "reviewPages": "{count, plural, =0 {No page} one {p. {pages}} other {# times: p. {pages}}}",
+    "reviewOpenReader": "Open in the reader",
+    "reviewYes": "Yes, this one",
+    "reviewNeedsUpdate": "This needs a database update (migration 020) before it can be saved."
   },
   "types": {
     "book": "Book",
@@ -510,7 +523,8 @@
     "unfold": "Expand",
     "folded": "Collapsed: click to expand",
     "properties": "Properties",
-    "qipuIdHint": "The note's identity: it stays the same when the title changes, in Qipu and in the note's file in Drive."
+    "qipuIdHint": "The note's identity: it stays the same when the title changes, in Qipu and in the note's file in Drive.",
+    "citationsEditors": "{names} (ed.)"
   },
   "storage": {
     "title": "Where should Qipu keep your files?",

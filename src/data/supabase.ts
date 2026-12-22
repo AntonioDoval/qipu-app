@@ -1169,7 +1169,9 @@ export function createSupabaseData(
           snippet: f.snippet.slice(0, 1000),
         }));
       for (const part of chunks(rows, 100)) {
-        const res = await client.from('item_references').insert(part);
+        let res = await client.from('item_references').insert(part);
+        // Before migration 020 the database refuses the newer kinds of match: save the rest.
+        if (res.error?.code === '23514') res = await client.from('item_references').insert(part.filter((r) => r.via !== 'author-year' && r.via !== 'manual'));
         check(res.error, 'save the citations');
       }
       const mark = await client.from('item_reference_checks').upsert({ item_id: citingItemId, state, checked_at: new Date().toISOString() }, { onConflict: 'item_id' });
@@ -1178,6 +1180,24 @@ export function createSupabaseData(
 
     async setReferenceStatus(id, status) {
       const res = await client.from('item_references').update({ status }).eq('id', id);
+      check(res.error, 'save your decision on the citation');
+    },
+
+    async decideReference(citingItemId, draft, status) {
+      if (!draft.citedItemId) return;
+      const updated = await client.from('item_references').update({ status }).eq('citing_item_id', citingItemId).eq('cited_item_id', draft.citedItemId).select('id');
+      check(updated.error, 'save your decision on the citation');
+      if (updated.data?.length) return;
+      const res = await client.from('item_references').insert({
+        citing_item_id: citingItemId,
+        cited_item_id: draft.citedItemId,
+        page: draft.page,
+        confidence: draft.confidence,
+        via: draft.via,
+        status,
+        snippet: draft.snippet.slice(0, 1000),
+      });
+      if (res.error?.code === '23514') throw new Error('MIGRATION_020');
       check(res.error, 'save your decision on the citation');
     },
 

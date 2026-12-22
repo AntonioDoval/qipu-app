@@ -96,7 +96,12 @@ const peopleOf = (item: Item) =>
   [item.csl.author, item.csl.editor, item.csl.interviewer].find((l) => l && l.length > 0) ?? [];
 
 /** A surname without its particles, so "Van der Linden" and "Linden" are the same. */
-const core = (name: string) => fold(name).replace(/^(?:(?:van|von|de|del|da|das|dos|di|du|la|le|der|den) )+/, '');
+const folded = new Map<string, string>();
+const core = (name: string) => {
+  let out = folded.get(name);
+  if (out === undefined) folded.set(name, (out = fold(name).replace(/^(?:(?:van|von|de|del|da|das|dos|di|du|la|le|der|den) )+/, '')));
+  return out;
+};
 
 /** Items by these authors (the first one first) and of this year (none for "s.f.", "in press"). */
 export function matchAuthorYear(items: Item[], names: string, year: string): Item[] {
@@ -172,7 +177,7 @@ function fullReference(line: string, start: number, items: Item[]): NoteCitation
 }
 
 /** Every citation in the note that is not yet a Qipu citation, in order. */
-export function findNoteCitations(markdown: string, items: Item[]): NoteCitation[] {
+export function findNoteCitations(markdown: string, items: Item[], options: { fullReferences?: boolean } = {}): NoteCitation[] {
   const library = items.filter((i) => !i.deletedAt && i.kind !== 'note' && i.citekey);
   const found: NoteCitation[] = [];
   const cited = parseCitations(markdown);
@@ -181,7 +186,7 @@ export function findNoteCitations(markdown: string, items: Item[]): NoteCitation
 
   // Whole references first (footnotes, bibliography lines), so their years are not read twice.
   let at = 0;
-  for (const line of markdown.split('\n')) {
+  for (const line of options.fullReferences === false ? [] : markdown.split('\n')) {
     // Lines inside code are blank in the masked text.
     if (masked.slice(at, at + line.length).trim()) {
       const ref = fullReference(line, at, library);

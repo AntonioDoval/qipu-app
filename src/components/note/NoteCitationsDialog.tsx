@@ -12,10 +12,9 @@ import { X } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
-import { draftForIdentifier, type DetailsDraft } from '@/components/details/detailsDraft';
+import { draftOf, identifiedOf, INPUT, ItemSearch, TONE, UNDERLINE, WorkDetails, type ReviewState as State } from '@/components/citation/reviewParts';
 import type { Item } from '@/data';
-import { authorsShort, foldText } from '@/lib/format';
-import type { Identified } from '@/lib/lookup/identify';
+import { authorsShort } from '@/lib/format';
 import {
   citationMarkdown,
   findNoteCitations,
@@ -26,21 +25,6 @@ import {
   type NoteCitation,
   type NoteCitationPart,
 } from '@/lib/noteCitations';
-
-function identifiedOf(work: CitedWork): Identified {
-  if (work.doi) return { kind: 'doi', doi: work.doi };
-  if (work.isbn) return { kind: 'isbn', isbn: work.isbn, valid: true };
-  return { kind: 'empty' };
-}
-
-/** The new reference's form, filled with what the note says of the work. */
-function draftOf(work: CitedWork): DetailsDraft {
-  const draft = draftForIdentifier(identifiedOf(work));
-  const date = /^\d{4}/.exec(work.year)?.[0] ?? '';
-  return { ...draft, title: work.title ?? '', authors: work.surname ? [{ family: work.surname, given: '' }] : [], date };
-}
-
-type State = 'ready' | 'doubt' | 'missing';
 
 /** What the person changed in one card. */
 interface Edit {
@@ -60,19 +44,8 @@ interface Card {
   state: State;
 }
 
-const TONE: Record<State, string> = {
-  ready: 'bg-review-ready',
-  doubt: 'bg-review-doubt',
-  missing: 'bg-review-missing',
-};
-const UNDERLINE: Record<State, string> = {
-  ready: 'border-review-ready-line',
-  doubt: 'border-review-doubt-line',
-  missing: 'border-review-missing-line',
-};
 
 const keyOf = (c: NoteCitation) => `${c.from}-${c.to}`;
-const INPUT = 'w-full min-w-0 rounded-md border border-dust bg-surface px-2 py-1 text-[13px]';
 
 export function NoteCitationsDialog({
   body,
@@ -93,7 +66,7 @@ export function NoteCitationsDialog({
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [open, setOpen] = useState<string | null>(null);
-  const [searching, setSearching] = useState<{ part: number; query: string } | null>(null);
+  const [searching, setSearching] = useState<number | null>(null);
   const [adding, setAdding] = useState<{ key: string; part: number; work: CitedWork } | null>(null);
   /** Text selected in the note, with where to show "Mark as citation". */
   const [selection, setSelection] = useState<{ citation: NoteCitation; left: number; top: number } | null>(null);
@@ -230,16 +203,6 @@ export function NoteCitationsDialog({
   pieces.push(<span key={`t${at}`} data-at={at}>{body.slice(at)}</span>);
 
   const describe = (item: Item) => `${authorsShort(item.csl)} ${item.year ?? ''}: ${item.title}`;
-  const library = searching
-    ? items
-        .filter((i) => !i.deletedAt && i.kind !== 'note' && i.citekey)
-        .filter((i) => {
-          const hay = foldText(`${i.title} ${i.citekey} ${(i.csl.author ?? []).map((a) => a.family ?? a.literal ?? '').join(' ')} ${i.year ?? ''}`);
-          return foldText(searching.query).split(/\s+/).every((w) => hay.includes(w));
-        })
-        .slice(0, 6)
-    : [];
-
   const summary = (card: Card) => {
     if (card.state === 'ready') return card.chosen.map((i) => <p key={i!.id} className="truncate text-[12.5px] text-sage">→ {describe(i!)}</p>);
     if (card.citation.doubt && !edits[card.key]?.confirmed && !card.chosen.every((c, i) => c && edits[card.key]?.picks?.[i])) {
@@ -272,21 +235,14 @@ export function NoteCitationsDialog({
             {options.map((m) => (
               <label key={m.id} className="flex cursor-pointer items-start gap-2 rounded-md border border-dust bg-surface px-2.5 py-1.5 text-[12.5px] has-[:checked]:border-accent">
                 <input type="radio" name={`${card.key}-${i}`} checked={chosen?.id === m.id} onChange={() => pick(card, i, m.id)} className="mt-1 accent-accent" />
-                <span className="min-w-0">{describe(m)}</span>
+                <WorkDetails item={m} />
               </label>
             ))}
-            {searching?.part === i ? (
-              <div className="flex flex-col gap-1">
-                <input autoFocus className={INPUT} placeholder={t('citationsSearch')} aria-label={t('citationsSearch')} value={searching.query} onChange={(e) => setSearching({ part: i, query: e.target.value })} />
-                {library.map((m) => (
-                  <button key={m.id} type="button" onClick={() => pick(card, i, m.id)} className="truncate rounded-md bg-surface px-2.5 py-1 text-left text-[12.5px] hover:bg-soft">
-                    {describe(m)}
-                  </button>
-                ))}
-              </div>
+            {searching === i ? (
+              <ItemSearch items={items} onPick={(m) => pick(card, i, m.id)} />
             ) : (
               <p className="flex flex-wrap gap-x-3 text-[12.5px]">
-                <button type="button" onClick={() => setSearching({ part: i, query: '' })} className="text-accent hover:underline">
+                <button type="button" onClick={() => setSearching(i)} className="text-accent hover:underline">
                   {t('citationsChoose')}
                 </button>
                 {!chosen && (

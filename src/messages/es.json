@@ -324,11 +324,8 @@
     "citedBy": "Citado por",
     "refNone": "No se encontró ninguna",
     "refPage": "p. {page}",
-    "refProbable": "Probable",
-    "refConfirm": "Confirmar",
     "refReject": "No es una cita",
     "refFind": "Buscar citas",
-    "refFinding": "Leyendo… {done} de {total}",
     "refCopyBibtex": "Copiar como BibTeX",
     "refCopied": "{count, plural, one {# referencia copiada} other {# referencias copiadas}}",
     "authors": "Autores",
@@ -391,7 +388,23 @@
     "postText": "Texto de la publicación",
     "imageFile": "Imagen ({name})",
     "attachHintImage": "Todavía no tiene archivo. Adjuntá su PDF o su captura de pantalla para verla y marcarla.",
-    "attachPdfOrImage": "Adjuntar PDF o imagen…"
+    "attachPdfOrImage": "Adjuntar PDF o imagen…",
+    "refPossible": "{count, plural, one {# posible por revisar} other {# posibles por revisar}}",
+    "refPossibleThere": "{count, plural, one {# posible: revisala en el ítem que cita} other {# posibles: revisalas en los ítems que citan}}",
+    "refOpenReview": "Abrir revisión de citas",
+    "refShowMore": "Ver {count} más",
+    "refShowLess": "Ver menos",
+    "reviewTitle": "Revisión de citas",
+    "reviewHint": "El PDF no se modifica. Seleccioná texto para marcar una cita que falte.",
+    "reviewCount": "{count, plural, one {# obra citada} other {# obras citadas}} · {ready, plural, one {# confirmada} other {# confirmadas}}",
+    "reviewNone": "No se encontraron citas. Mostrá todo el texto para marcar una.",
+    "reviewAll": "Ver todo el texto",
+    "reviewPassages": "Solo los pasajes con citas",
+    "reviewPage": "Página {page}",
+    "reviewPages": "{count, plural, =0 {Sin página} one {p. {pages}} other {# veces: p. {pages}}}",
+    "reviewOpenReader": "Abrir en el lector",
+    "reviewYes": "Sí, es esta",
+    "reviewNeedsUpdate": "Para guardar esto falta actualizar la base de datos (migración 020)."
   },
   "types": {
     "book": "Libro",
@@ -510,7 +523,8 @@
     "unfold": "Desplegar",
     "folded": "Contenido plegado: clic para desplegar",
     "properties": "Propiedades",
-    "qipuIdHint": "La identidad de la nota: no cambia aunque cambie el título, en Qipu y en el archivo de la nota en Drive."
+    "qipuIdHint": "La identidad de la nota: no cambia aunque cambie el título, en Qipu y en el archivo de la nota en Drive.",
+    "citationsEditors": "{names} (comp.)"
   },
   "storage": {
     "title": "¿Dónde guarda Qipu tus archivos?",

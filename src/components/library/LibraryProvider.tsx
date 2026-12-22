@@ -5,7 +5,7 @@
 // moving between the library and an open item.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemReference, type ItemTag, type Project, type ReferenceCheck, type Tag } from '@/data';
+import { getData, type Annotation, type AnnotationTag, type Item, type ItemLink, type ItemProject, type ItemReference, type ItemTag, type ReferenceDraft, type Project, type ReferenceCheck, type Tag } from '@/data';
 import { planAutoScan, planScan, runScan, type ScanPlanOptions, type ScanProgress } from '@/lib/referenceScan';
 import type { LibraryFacts } from '@/lib/libraryQuery';
 
@@ -59,6 +59,8 @@ interface LibraryState {
   cancelReferenceScan: () => void;
   /** Confirm or reject a citation that was found. */
   setReferenceStatus: (id: string, status: ItemReference['status']) => Promise<void>;
+  /** Saves what the person decided in the citation review. */
+  decideReferences: (citingItemId: string, decisions: { draft: ReferenceDraft; status: ItemReference['status'] }[]) => Promise<void>;
   /** True while something is being saved or reloaded (the top bar shows it). */
   busy: boolean;
   /** Mark a piece of work as in progress until it ends, so the top bar shows it. */
@@ -215,6 +217,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     await getData().setReferenceStatus(id, status);
     setReferences((list) => list.map((r) => (r.id === id ? { ...r, status } : r)));
   }, []);
+  const decideReferences = useCallback(
+    async (citingItemId: string, decisions: { draft: ReferenceDraft; status: ItemReference['status'] }[]) => {
+      try {
+        for (const d of decisions) await getData().decideReference(citingItemId, d.draft, d.status);
+      } finally {
+        await loadReferences();
+      }
+    },
+    [loadReferences],
+  );
   const unreadReferences = useMemo(() => (referencesAvailable ? planScan(items, referenceChecks).length : 0), [referencesAvailable, items, referenceChecks]);
 
   // What is added after the first reading is read by itself a few seconds later
@@ -281,6 +293,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       unreadReferences,
       scanReferences,
       cancelReferenceScan,
+      decideReferences,
       setReferenceStatus,
       itemById: (id) => byId.get(id),
       notesAbout: (id) => notesByItem.get(id) ?? [],
@@ -296,7 +309,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       upsertAnnotation,
       removeAnnotation,
     };
-  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, references, referenceChecks, referencesAvailable, referenceScan, unreadReferences, scanReferences, cancelReferenceScan, setReferenceStatus, reload, upsertItem, dropItems, reloadTags, reloadLinks, reloadProjects, busy, track, upsertAnnotation, removeAnnotation]);
+  }, [status, error, items, projects, tags, itemTags, itemProjects, annotations, annotationTags, links, references, referenceChecks, referencesAvailable, referenceScan, unreadReferences, scanReferences, cancelReferenceScan, setReferenceStatus, decideReferences, reload, upsertItem, dropItems, reloadTags, reloadLinks, reloadProjects, busy, track, upsertAnnotation, removeAnnotation]);
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

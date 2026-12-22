@@ -594,6 +594,12 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     async setReferenceStatus(id, status) {
       references = references.map((r) => (r.id === id ? { ...r, status } : r));
     },
+    async decideReference(citingItemId, draft, status) {
+      if (!draft.citedItemId) return;
+      const same = (r: ItemReference) => r.citingItemId === citingItemId && r.citedItemId === draft.citedItemId;
+      if (references.some(same)) references = references.map((r) => (same(r) ? { ...r, status } : r));
+      else references = [...references, { ...draft, id: crypto.randomUUID(), citingItemId, status }];
+    },
     async clearReferenceChecks(itemIds) {
       const gone = new Set(itemIds);
       referenceChecks = referenceChecks.filter((c) => !gone.has(c.itemId));
