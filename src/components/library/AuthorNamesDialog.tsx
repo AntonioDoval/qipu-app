@@ -2,7 +2,8 @@
 
 // "Check author names" (spec §4, Authors): which names in the library are the same person. Yellow
 // waits for the person, green is the same, grey is kept apart. Nothing is stored until "Save", and
-// the items keep their names as written.
+// the items keep their names as written. Opened from an author, it shows only the names that may be
+// theirs, with a link to all the others.
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -31,7 +32,7 @@ const pair = (x: string, y: string) => {
 };
 const sameAnswer = (x: Answer, y: Answer) => x === y || (!!x && !!y && typeof x === 'object' && typeof y === 'object' && x.is === y.is);
 
-export function AuthorNamesDialog({ onClose }: { onClose: () => void }) {
+export function AuthorNamesDialog({ author, onClose }: { author: string | null; onClose: () => void }) {
   const t = useTranslations('authors');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
@@ -47,6 +48,8 @@ export function AuthorNamesDialog({ onClose }: { onClose: () => void }) {
       ...index.automatic.map((m): Card => ({ id: `automatic|${m.other}`, kind: 'automatic', name: m.other, options: [m.name], start: { is: m.name } })),
     ];
   });
+  const about = author ? lib.authors.byForm.get(author) : undefined;
+  const [all, setAll] = useState(!about);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [adding, setAdding] = useState(false);
   const [first, setFirst] = useState<string | null>(null);
@@ -152,7 +155,10 @@ export function AuthorNamesDialog({ onClose }: { onClose: () => void }) {
         <ul className="flex flex-col gap-2">{list.map(show)}</ul>
       </section>
     );
-  const of = (...kinds: Card['kind'][]) => cards.filter((c) => kinds.includes(c.kind));
+  // What was joined by hand here always shows; the rest, only if it is about this author.
+  const shown = all || !about ? cards : cards.filter((c) => c.kind === 'hand' || [c.name, ...c.options].some((n) => about.forms.includes(n)));
+  const others = cards.filter((c) => c.kind === 'ask' && answerOf(c) === null && !shown.includes(c)).length;
+  const of = (...kinds: Card['kind'][]) => shown.filter((c) => kinds.includes(c.kind));
   const left = of('ask').filter((c) => answerOf(c) === null).length;
   const firstAuthor = first ? lib.authors.byForm.get(first) : undefined;
 
@@ -180,7 +186,7 @@ export function AuthorNamesDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <p className="text-[13px] text-sage">
-        {t('toCheck', { count: left })} {t('checkHint')}
+        {about && !all ? t('about', { name: about.label, count: left }) : t('toCheck', { count: left })} {t('checkHint')}
       </p>
       {section(null, of('ask'))}
       <section className="flex flex-col gap-2">
@@ -207,13 +213,22 @@ export function AuthorNamesDialog({ onClose }: { onClose: () => void }) {
             </button>
           </div>
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 self-start text-[13px] text-accent hover:underline">
-            <Plus size={13} /> {t('joinOther')}
+          <button type="button" onClick={() => {
+              if (about && !all) setFirst(about.name);
+              setAdding(true);
+            }}
+            className="flex items-center gap-1 self-start text-[13px] text-accent hover:underline">
+            <Plus size={13} /> {about && !all ? t('joinTo', { name: about.label }) : t('joinOther')}
           </button>
         )}
       </section>
       {section(t('yours'), of('hand', 'saved'))}
       {section(t('automatic'), of('automatic'))}
+      {about && !all && others > 0 && (
+        <button type="button" onClick={() => setAll(true)} className="self-start border-t border-dust pt-3 text-[13px] text-accent hover:underline">
+          {t('showAll', { count: others })}
+        </button>
+      )}
     </Modal>
   );
 }

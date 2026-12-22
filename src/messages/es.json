@@ -1688,6 +1688,9 @@
     "yours": "Tus respuestas",
     "joinOther": "Unir otros dos nombres…",
     "joinFirst": "Elegí el primer nombre",
-    "joinSecond": "¿Quién es la misma persona que {name}?"
+    "joinSecond": "¿Quién es la misma persona que {name}?",
+    "about": "{count, plural, =0 {Nada para revisar sobre {name}.} one {# nombre puede ser {name}.} other {# nombres pueden ser {name}.}}",
+    "joinTo": "Unir {name} con otro nombre…",
+    "showAll": "{count, plural, one {Ver # nombre más para revisar} other {Ver otros # nombres para revisar}}"
   }
 }
