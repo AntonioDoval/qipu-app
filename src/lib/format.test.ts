@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorsShort, foldText, shortLabel, smartDate, splitSnippet, timeAgo, trimLabel } from './format';
+import { authorsShort, foldText, fullLabel, shortLabel, smartDate, splitSnippet, tabLabel, timeAgo, trimLabel } from './format';
 
 describe('authorsShort', () => {
   it('follows the spec: one, two, three or more authors', () => {
@@ -26,6 +26,22 @@ describe('trimLabel and shortLabel', () => {
     expect(shortLabel({ kind: 'note', title: 'Kula as circulation, not exchange', year: null, csl: {} }))
       .toBe('Kula as circula…');
     expect(shortLabel({ kind: 'source', title: 'Precios de la feria', year: 2019, csl: {} })).toBe('Precios de la f…');
+  });
+});
+
+describe('fullLabel and tabLabel', () => {
+  const csl = { author: [{ family: 'Farkas' }, { family: 'Malone' }] };
+  const book = { kind: 'bibliography', title: 'A long enough title', year: 2024, csl } as const;
+  it('names a text by author, year and whole title in the top bar', () => {
+    expect(fullLabel(book)).toBe('Farkas & Malone, 2024: “A long enough title”');
+    expect(fullLabel({ ...book, year: null })).toBe('Farkas & Malone: “A long enough title”');
+    expect(fullLabel({ ...book, csl: {} })).toBe('A long enough title');
+    expect(fullLabel({ ...book, kind: 'note' })).toBe('A long enough title');
+  });
+  it('names the browser tab by author and year for bibliography only', () => {
+    expect(tabLabel(book)).toBe('Farkas & Malone, 2024');
+    expect(tabLabel({ ...book, csl: {} })).toBe('A long enough title');
+    expect(tabLabel({ ...book, kind: 'source' })).toBe('A long enough title');
   });
 });
 

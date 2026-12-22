@@ -11,6 +11,7 @@ import { NoteEditor } from '@/components/note/NoteEditor';
 import { MatrixView } from '@/components/matrix/MatrixView';
 import { isMatrix } from '@/lib/matrix';
 import { isCanvas } from '@/lib/canvas';
+import { tabLabel } from '@/lib/format';
 import { ItemPlaceholder } from './ItemPlaceholder';
 import { Reader } from '@/components/reader/Reader';
 import { TextReader } from '@/components/textReader/TextReader';
@@ -22,7 +23,7 @@ const CanvasView = dynamic(() => import('@/components/canvas/CanvasView').then((
   loading: () => <Loading className="mx-auto mt-16 justify-center" />,
 });
 
-/** The browser tab reads "<item's name> - Qipu" while an item is open, and "Qipu" again after. */
+/** The browser tab reads "<item's name> - Qipu" (bibliography: "Mauss, 1925 - Qipu") while an item is open, and "Qipu" again after. */
 function useTabTitle(name: string | undefined) {
   const title = name?.trim().replace(/\s+/g, ' '); // as the browser reads it back
   useEffect(() => {
@@ -46,7 +47,7 @@ export function ItemView() {
   const { id } = useParams<{ id: string }>();
   const { itemById, status } = useLibrary();
   const item = itemById(id);
-  useTabTitle(item?.title);
+  useTabTitle(item && tabLabel(item));
   if (status === 'loading' && !item) return <Loading className="mx-auto mt-16 justify-center" />;
   // key: a different note gets a fresh editor (no text carried over)
   if (item && isMatrix(item)) return <MatrixView key={id} id={id} />;

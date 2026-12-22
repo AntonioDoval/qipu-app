@@ -1,6 +1,6 @@
 'use client';
 
-// [◧] Qipu   ([← Back] [▤ Article] Malinowski, 1922)                           [◨]
+// [◧] Qipu   ([← Back] [▤ Article] Malinowski, 1922: “Argonauts of…”)          [◨]
 // The two toggles stay in the same place whether the panels are open or closed. ← Back returns
 // to the item opened before this one; on the first item it reads ← Library.
 
@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, PanelLeft, PanelRight } from '@/components/ui/icons';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
-import { shortLabel } from '@/lib/format';
+import { fullLabel, shortLabel } from '@/lib/format';
 import { useShortcutLabels } from '@/lib/shortcuts';
 import { useShell } from './ShellProvider';
 import { useTrail } from './useTrail';
@@ -70,8 +70,8 @@ export function TopBar() {
                 <KindIcon kind={openItem.kind} type={openItem.type} size={14} />
                 {typeLabel(openItem)}
               </span>
-              <span className="truncate text-[13.5px] text-ink" title={openItem.title}>
-                {shortLabel(openItem)}
+              <span className="truncate text-[13.5px] text-ink" title={fullLabel(openItem)}>
+                {fullLabel(openItem)}
               </span>
             </>
           )}
