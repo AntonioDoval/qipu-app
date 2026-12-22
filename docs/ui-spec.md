@@ -123,7 +123,7 @@ Trash
 
 ## 4. Library
 
-**Buttons of the right panel** (changed 2026-12-22): icon only, all the same size, in this order: edit details, open in Drive (the Drive icon; greyed out while there is no copy yet), download (export, for a note), move to the trash. Each shows its name under it almost at once when the pointer is over it (`QuickTip`).
+**Buttons of the right panel** (changed 2026-12-22): icon only, all the same size, in this order: edit details, open in Drive (the Drive icon; greyed out while there is no copy yet), download (export, for a note), move to the trash. Each shows its name under it almost at once when the pointer is over it (`QuickTip`). The Library's search row does the same: each search scope (Data, Text, Annotations, All) says what it searches, and the Filter and view buttons show their names.
 
 In the right panel of the Library, the selected item's **title opens it** (changed 2026-12-22; there is no separate Open button).
 
