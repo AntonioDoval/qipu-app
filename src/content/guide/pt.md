@@ -19,7 +19,7 @@ O Qipu é uma maneira de trabalhar sobre esses arquivos. Se um dia você deixar 
 
 1. **Entre.** Online, com a sua conta do Google. A versão para computador não vai precisar de conta.
 2. **Escolha para onde vão seus arquivos.** Online, o Qipu pede uma pasta do seu Google Drive (por padrão, ele cria `Qipu/`). O Qipu só vê os arquivos que cria ali ou os que você escolhe para ele, nunca o resto do seu Drive.
-3. **Traga o que você já tem.** Com **+ Adicionar → Bibliografia → Importar uma biblioteca** você pode importar uma biblioteca inteira do Paperpile (a exportação JSON dele, a mais completa) ou de qualquer gerenciador de referências em **BibTeX**, junto com os PDFs. Antes de importar, o Qipu mostra o que encontrou; clique no título de uma referência para conferir ou corrigir os dados dela na tela de dados de sempre. O que você não abrir é importado como vem.
+3. **Traga o que você já tem.** Com **+ Adicionar → Bibliografia → Importar uma biblioteca** você pode importar uma biblioteca inteira do Paperpile (a exportação JSON dele, a mais completa) ou de qualquer gerenciador de referências em **BibTeX**, junto com os PDFs. Antes de importar, o Qipu mostra o que encontrou; clique no título de uma referência para conferir ou corrigir os dados dela na tela de dados de sempre. O que você não abrir é importado como vem. As referências com estrela no Paperpile recebem a tag **⭐**.
 4. **Ou comece a adicionar um por um** com **+ Adicionar**, ou soltando PDFs em qualquer parte da tela. Enquanto a sua biblioteca está vazia, ela mostra essas três formas de começar bem no meio: **Adicionar PDFs**, **Importar uma biblioteca** e **Escrever uma nota**.
 
 ## Três tipos de coisas
@@ -195,6 +195,7 @@ Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações
 - **1–5:** destacar o texto selecionado com essa cor.
 - **⌘Z** (Ctrl+Z): desfazer no leitor.
 - **⌘O** (Ctrl+O): ir para qualquer item, projeto, tag ou ação.
+- **⌘F** (Ctrl+F): em uma nota, buscar dentro dela (**Enter** vai para a próxima ocorrência, **Escape** volta ao texto).
 - **⌃⌘S** (Ctrl+Alt+S): mostrar ou ocultar o painel esquerdo.
 - **⌃⌘I** (Ctrl+Alt+I): mostrar ou ocultar o painel direito.
 - **Enter** na caixa de busca: buscar no que você escolheu (Dados, Texto, Anotações ou Tudo).

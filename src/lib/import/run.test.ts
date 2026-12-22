@@ -177,25 +177,25 @@ describe('several references at once', () => {
 });
 
 describe('Paperpile comments and stars', () => {
-  it('new references get their comment and a yellow "starred" tag', async () => {
+  it('new references get their comment and a ⭐ tag on dark blue', async () => {
     const { parsePaperpileJson, STARRED_TAG } = await import('./paperpile');
     const data = createMemoryData({ sample: false });
     const { entries } = parsePaperpileJson(JSON.stringify([{ _id: 'a', citekey: 'S2017', pubtype: 'PP_REPORT', title: 'Digital labour', note: 'Buenísima!!', starred: 1 }]));
     const report = await runImport(data, entries.map((entry) => ({ entry, source: null })));
     expect(report.created[0].csl.annote).toBe('Buenísima!!');
     const tag = (await data.listTags()).find((t) => t.path === STARRED_TAG);
-    expect(tag?.color).toBe('#d9b545');
+    expect(tag?.color).toBe('#4a5b78');
   });
 
   it('a reference already imported only gets what it lacks', async () => {
     const data = createMemoryData({ sample: false });
     const existing = await data.createItem({ kind: 'bibliography', type: 'report', title: 'Digital labour', csl: {} });
-    await data.setTagColorByPath('starred', '#2f7470'); // the person's own color stays
-    const report = await runImport(data, [{ entry: null, source: null, attachTo: existing, fill: { annote: 'Buenísima!!', tags: ['starred'] } }]);
+    await data.setTagColorByPath('⭐', '#2f7470'); // the person's own color stays
+    const report = await runImport(data, [{ entry: null, source: null, attachTo: existing, fill: { annote: 'Buenísima!!', tags: ['⭐'] } }]);
     expect(report).toMatchObject({ created: [], attached: 0, filled: 1 });
     expect((await data.getItem(existing.id))?.csl.annote).toBe('Buenísima!!');
     const tags = await data.listTags();
-    expect(tags.find((t) => t.path === 'starred')?.color).toBe('#2f7470');
+    expect(tags.find((t) => t.path === '⭐')?.color).toBe('#2f7470');
     expect((await data.listItemTags()).filter((r) => r.itemId === existing.id)).toHaveLength(1);
     expect((await data.listItems()).length).toBe(1);
   });

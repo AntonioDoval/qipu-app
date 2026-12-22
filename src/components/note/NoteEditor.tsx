@@ -18,6 +18,7 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { usePalette } from '@/components/reader/usePalette';
 import { KindIcon } from '@/components/shell/KindIcon';
+import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useTagColor } from '@/components/tags/TagBadge';
 import { useToast } from '@/components/ui/Toaster';
@@ -27,6 +28,7 @@ import { readableOn } from '@/lib/color';
 import { foldText, timeAgo } from '@/lib/format';
 import { citationFor, freeTitle, linkableTitle, noteTitles } from '@/lib/noteFrom';
 import { citedKeys, parseCitations, type CiteCluster, type CiteItem } from '@/lib/pandocCite';
+import { isFindKey } from '@/lib/shortcuts';
 import { findMatches } from '@/lib/textSearch';
 import { imageFileName, imageMarkdown } from '@/lib/noteImages';
 import { CitationCard } from './CitationCard';
@@ -48,6 +50,7 @@ export function NoteEditor({ id }: { id: string }) {
   const lib = useLibrary();
   const ui = useLibraryUI();
   const nav = useNavigation();
+  const { panelOpen, togglePanel } = useShell();
   const { toast } = useToast();
   const uploads = useUploads();
   const tagColor = useTagColor();
@@ -66,6 +69,9 @@ export function NoteEditor({ id }: { id: string }) {
   const [tab, setTab] = useState<'info' | 'search'>('info');
   const [query, setQuery] = useState('');
   const [hitIndex, setHitIndex] = useState(0);
+  /** Goes up each time ⌘F is pressed: the search box takes the cursor. */
+  const [findCount, setFindCount] = useState(0);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [now, setNow] = useState(() => new Date());
 
@@ -186,6 +192,24 @@ export function NoteEditor({ id }: { id: string }) {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the note first loads
   }, [loaded.count]);
+
+  // ⌘F / Ctrl+F: the note's own search instead of the browser's (which misses text that is off screen).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isFindKey(e) || document.querySelector('[aria-modal="true"], dialog[open]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!panelOpen) togglePanel();
+      setTab('search');
+      setFindCount((n) => n + 1);
+    };
+    // Capture: runs before the text editor can take the key.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [panelOpen, togglePanel]);
+  useEffect(() => {
+    if (findCount) searchInput.current?.select();
+  }, [findCount]);
 
   // Mark the search matches in the text, and bring the current one into view.
   const matchKey = tab === 'search' && query.trim().length >= 2 ? `${query}\u0000${hitIndex}` : '';
@@ -454,6 +478,7 @@ export function NoteEditor({ id }: { id: string }) {
           <div className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2 focus-within:border-accent2">
             <Search size={14} className="shrink-0 text-stone" />
             <input
+              ref={searchInput}
               value={query}
               autoFocus
               onChange={(e) => {
@@ -464,7 +489,7 @@ export function NoteEditor({ id }: { id: string }) {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   goToHit(e.shiftKey ? current - 1 : current + 1);
-                }
+                } else if (e.key === 'Escape') editor.current?.focus(); // back to the text, at the match
               }}
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchPlaceholder')}

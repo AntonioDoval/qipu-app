@@ -218,6 +218,10 @@ function ShortcutsPanel() {
       </dt>
       <dd>{t('shortcutJump')}</dd>
       <dt>
+        <Kbd>{keys.find}</Kbd>
+      </dt>
+      <dd>{t('shortcutFind')}</dd>
+      <dt>
         <Kbd>{keys.toggleSidebar}</Kbd>
       </dt>
       <dd>{t('shortcutSidebar')}</dd>

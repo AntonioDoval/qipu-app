@@ -13,7 +13,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { pickDriveFilesById, pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
 import { parseBibtex, type BibEntry, type BibParseResult } from '@/lib/import/bibtex';
-import { looksLikePaperpileJson, parsePaperpileJson, STARRED_TAG } from '@/lib/import/paperpile';
+import { looksLikePaperpileJson, OLD_STARRED_TAG, parsePaperpileJson, STARRED_TAG } from '@/lib/import/paperpile';
 import { md5File } from '@/lib/md5';
 import { findDuplicates, matchByContent, matchByName, type Duplicate, type Match } from '@/lib/import/match';
 import { guessFolderNames, runImport, type ImportReport, type ImportSource, type PlanRow } from '@/lib/import/run';
@@ -574,7 +574,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 /** What an item already in the library lacks from its reference: its comment (if it has none) and the star. */
 function fillFrom(entry: BibEntry, item: Item, tags: string[]): PlanRow['fill'] {
   const annote = typeof entry.csl.annote === 'string' && entry.csl.annote && !itemComment(item) ? entry.csl.annote : undefined;
-  const star = entry.tags.includes(STARRED_TAG) && !tags.some((p) => p.toLowerCase() === STARRED_TAG);
+  const star = entry.tags.includes(STARRED_TAG) && !tags.some((p) => p === STARRED_TAG || p.toLowerCase() === OLD_STARRED_TAG);
   return annote || star ? { annote, tags: star ? [...tags, STARRED_TAG] : undefined } : undefined;
 }
 

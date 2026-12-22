@@ -3,6 +3,7 @@
 // An opened item: matrices open as a table; canvases as a board (loaded only then); other notes in the note editor; PDFs and images in the reader; pasted texts and Google Docs in
 // the text reader; anything else waits for later steps.
 
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -21,10 +22,31 @@ const CanvasView = dynamic(() => import('@/components/canvas/CanvasView').then((
   loading: () => <Loading className="mx-auto mt-16 justify-center" />,
 });
 
+/** The browser tab reads "<item's name> - Qipu" while an item is open, and "Qipu" again after. */
+function useTabTitle(name: string | undefined) {
+  const title = name?.trim().replace(/\s+/g, ' '); // as the browser reads it back
+  useEffect(() => {
+    if (!title) return;
+    const wanted = `${title} - Qipu`;
+    const apply = () => {
+      if (document.title !== wanted) document.title = wanted;
+    };
+    apply();
+    // Next.js writes the page's own title ("Qipu") a moment after the page shows: put the name back.
+    const watch = new MutationObserver(apply);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => {
+      watch.disconnect();
+      document.title = 'Qipu';
+    };
+  }, [title]);
+}
+
 export function ItemView() {
   const { id } = useParams<{ id: string }>();
   const { itemById, status } = useLibrary();
   const item = itemById(id);
+  useTabTitle(item?.title);
   if (status === 'loading' && !item) return <Loading className="mx-auto mt-16 justify-center" />;
   // key: a different note gets a fresh editor (no text carried over)
   if (item && isMatrix(item)) return <MatrixView key={id} id={id} />;

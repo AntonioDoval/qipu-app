@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { looksLikePaperpileJson, paperpileNote, paperpileType, parsePaperpileJson, STARRED_TAG } from './paperpile';
+import { looksLikePaperpileJson, paperpileNote, paperpileType, parsePaperpileJson } from './paperpile';
 
 const sample = readFileSync(join(__dirname, 'fixtures/paperpile-sample.json'), 'utf8');
 
@@ -63,14 +63,14 @@ describe('Paperpile notes and stars', () => {
     expect(paperpileNote('  <br> ')).toBeUndefined();
   });
 
-  it('a note becomes the comment, a star the "starred" tag', () => {
+  it('a note becomes the comment, a star the ⭐ tag', () => {
     const json = JSON.stringify([
       { _id: 'a', citekey: 'Schmidt2017-bf', pubtype: 'PP_REPORT', title: 'Digital labour markets', note: 'Buenísima clasificación de plataformas!!', starred: 1, labelsNamed: ['platform'] },
       { _id: 'b', citekey: 'Other2020', pubtype: 'PP_ARTICLE', title: 'Other' },
     ]);
     const [a, b] = parsePaperpileJson(json).entries;
     expect(a.csl.annote).toBe('Buenísima clasificación de plataformas!!');
-    expect(a.tags).toEqual(['platform', STARRED_TAG]);
+    expect(a.tags).toEqual(['platform', '⭐']);
     expect(b.csl.annote).toBeUndefined();
     expect(b.tags).toEqual([]);
   });

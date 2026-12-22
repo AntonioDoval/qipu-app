@@ -14,8 +14,8 @@ import type { BibEntry } from './bibtex';
 import { STARRED_TAG } from './paperpile';
 import { TAG_COLORS } from '@/lib/tokens';
 
-/** Yellow ("mustard" among the tag colors). */
-const STARRED_COLOR = TAG_COLORS.find((c) => c.key === 'mustard')!.hex;
+/** Dark blue, so the yellow star stands out. */
+const STARRED_COLOR = TAG_COLORS.find((c) => c.key === 'navy')!.hex;
 
 export type ImportSource = { kind: 'local'; file: File; name: string } | { kind: 'drive'; id: string; name: string };
 
@@ -30,7 +30,7 @@ export interface PlanRow {
   restore?: boolean;
   /**
    * The reference is already in the library: give it what it lacks from the export — its comment
-   * (only when it has none) and its full new list of tags (e.g. with "starred" added).
+   * (only when it has none) and its full new list of tags (e.g. with ⭐ added).
    */
   fill?: { annote?: string; tags?: string[] };
 }
@@ -133,7 +133,7 @@ export function projectResolver(data: QipuData) {
   };
 }
 
-/** The "starred" tag is yellow, unless the person already gave it a color. */
+/** The ⭐ tag gets its dark blue, unless the person already gave it a color. */
 async function colorStarredTag(data: QipuData, rows: PlanRow[]): Promise<void> {
   const starred = rows.some((r) => (!r.attachTo && r.entry?.tags.includes(STARRED_TAG)) || r.fill?.tags?.includes(STARRED_TAG));
   if (!starred) return;
