@@ -24,6 +24,7 @@ import {
   ImageFileIcon,
   PdfIcon,
   Plus,
+  PersonIcon,
   ProjectIcon,
   Search,
   SlidersHorizontal,
@@ -42,7 +43,6 @@ import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
 import { canAttachPdf, getData, storedFolderUrl, type Item } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
-import { authorsShort } from '@/lib/format';
 import { tagLabel } from '@/lib/tags';
 import { filterItems, scopeHasText, searchSuggestions, SEARCH_SCOPES, sortItems, typeKey, type SearchScope, type SortKey, type Suggestion } from '@/lib/libraryQuery';
 import { parseSearch } from '@/lib/searchWords';
@@ -59,6 +59,7 @@ import { ItemDetails } from './ItemDetails';
 import { RowMenu } from './RowMenu';
 import { BatchBar } from './BatchBar';
 import { FILTER_KINDS, FilterPanel, useKindTypes } from './FilterPanel';
+import { AuthorMaybeBar, AuthorsCell } from './Authors';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
@@ -126,6 +127,7 @@ export function LibraryView() {
   const typeLabel = useTypeLabel();
   const dates = useDates();
   const { query } = ui;
+  const tAuthors = useTranslations('authors');
   const { toast } = useToast();
   const uploads = useUploads();
   const actions = useItemActions();
@@ -269,19 +271,21 @@ export function LibraryView() {
     query.tags.length +
     query.excludedTags.length +
     (query.keyword ? 1 : 0) +
+    (query.author ? 1 : 0) +
     (hasYears ? 1 : 0);
   const activeFilters = filterCount > 0;
 
-  // Suggestions under the search bar: tags and projects whose name matches, to use as filters.
+  // Suggestions under the search bar: authors, tags and projects whose name matches, to use as filters.
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestIndex, setSuggestIndex] = useState(-1);
   const suggestions = useMemo(
-    () => searchSuggestions(query.text, [...new Set([...tagOptions, ...lib.tags.map((tg) => tg.path)])], lib.projects),
-    [query.text, tagOptions, lib.tags, lib.projects],
+    () => searchSuggestions(query.text, [...new Set([...tagOptions, ...lib.tags.map((tg) => tg.path)])], lib.projects, 4, lib.authors.authors),
+    [query.text, tagOptions, lib.tags, lib.projects, lib.authors],
   );
   const showSuggestions = suggestOpen && suggestions.length > 0;
   const pickSuggestion = (s: Suggestion) => {
     if (s.kind === 'tag') ui.addTag(s.path);
+    else if (s.kind === 'author') ui.setAuthor(s.name);
     else ui.setProject(s.id);
     ui.setText('');
     setSuggestIndex(-1);
@@ -291,6 +295,9 @@ export function LibraryView() {
   const badges: { key: string; node: React.ReactNode }[] = [
     ...query.hiddenKinds.map((k) => ({ key: `kind-${k}`, node: <Badge onRemove={() => ui.toggleKind(k)}>{t('kindHidden', { kind: tKinds(k) })}</Badge> })),
     ...(project ? [{ key: 'project', node: <Badge onRemove={() => ui.setProject(null)}>{project.name}</Badge> }] : []),
+    ...(query.author
+      ? [{ key: 'author', node: <Badge onRemove={() => ui.setAuthor(null)}>{tAuthors('badge', { name: lib.authors.byForm.get(query.author)?.label ?? query.author })}</Badge> }]
+      : []),
     ...query.tags.map((p) => ({
       key: `tag-${p}`,
       node: <Badge onRemove={() => ui.patch({ tags: query.tags.filter((x) => x !== p) })}>{`#${tagLabel(p)}`}</Badge>,
@@ -477,7 +484,7 @@ export function LibraryView() {
               >
                 {suggestions.map((sg, i) => (
                   <li
-                    key={sg.kind === 'tag' ? `t-${sg.path}` : `p-${sg.id}`}
+                    key={sg.kind === 'tag' ? `t-${sg.path}` : sg.kind === 'author' ? `a-${sg.name}` : `p-${sg.id}`}
                     id={`qipu-suggestion-${i}`}
                     role="option"
                     aria-selected={i === suggestIndex}
@@ -491,12 +498,14 @@ export function LibraryView() {
                   >
                     {sg.kind === 'tag' ? (
                       <TagIcon size={13} className="shrink-0 text-sage" />
+                    ) : sg.kind === 'author' ? (
+                      <PersonIcon size={13} className="shrink-0 text-sage" />
                     ) : (
                       <ProjectIcon size={13} className="shrink-0 text-sage" />
                     )}
                     <span className="truncate">{sg.label}</span>
                     <span className="ml-auto shrink-0 font-mono text-[10.5px] uppercase tracking-wider text-stone">
-                      {t(sg.kind === 'tag' ? 'suggestTag' : 'suggestProject')}
+                      {sg.kind === 'author' ? tAuthors('suggest', { count: sg.count }) : t(sg.kind === 'tag' ? 'suggestTag' : 'suggestProject')}
                     </span>
                   </li>
                 ))}
@@ -579,6 +588,8 @@ export function LibraryView() {
           ) : undefined
         }
       />
+
+      {!ui.trash && <AuthorMaybeBar />}
 
       {/* The list */}
       <div ref={scroller} onScroll={(e) => ui.rememberScroll(e.currentTarget.scrollTop)} className="qipu-list min-h-0 flex-1 overflow-auto">
@@ -934,8 +945,8 @@ function Row(props: {
       </td>
     ),
     authors: (
-      <td key="authors" className={`qipu-col-authors ${cell} ${small} truncate leading-snug`} title={item.creatorsText}>
-        {item.kind === 'note' ? '' : authorsShort(item.csl)}
+      <td key="authors" className={`qipu-col-authors ${cell} ${small} leading-snug`}>
+        <AuthorsCell item={item} plain={props.trash} />
       </td>
     ),
     year: (

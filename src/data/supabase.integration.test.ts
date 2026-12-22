@@ -70,6 +70,16 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     expect((await a.listLinks()).some((l) => l.fromItemId === note.id)).toBe(false);
   });
 
+  it('keeps the answers about author names, one per pair, for their owner only', async () => {
+    const pair = { a: 'Mauss, M.', b: 'Mauss, Marcel' };
+    await a.saveAuthorMatches([{ ...pair, same: true }], []);
+    await a.saveAuthorMatches([{ ...pair, same: false }], []);
+    expect(await a.listAuthorMatches()).toEqual([{ ...pair, same: false }]);
+    expect(await b.listAuthorMatches()).toEqual([]);
+    await a.saveAuthorMatches([], [pair]);
+    expect(await a.listAuthorMatches()).toEqual([]);
+  });
+
   it('refuses to overwrite a note changed elsewhere (two tabs)', async () => {
     const note = await a.createItem({ kind: 'note', type: 'note', title: 'Two tabs', body: 'v1' });
     await a.saveNote(note.id, { title: 'Two tabs', body: 'from tab 1' }, note.revision);

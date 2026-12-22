@@ -8,7 +8,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, Plus, ProjectIcon, TagIcon, X } from '@/components/ui/icons';
+import { ChevronDown, PersonIcon, Plus, ProjectIcon, TagIcon, X } from '@/components/ui/icons';
 import { SearchPick } from '@/components/ui/SearchPick';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -49,7 +49,7 @@ export function useKindTypes(): Map<ItemKind, { type: string; label: string; cou
 }
 
 /** The filters (a matrix keeps the same ones for its rows). */
-export type SourceValue = Pick<LibraryQuery, 'hiddenKinds' | 'hiddenTypes' | 'projectId' | 'tags' | 'tagMode' | 'excludedTags' | 'yearFrom' | 'yearTo' | 'has'>;
+export type SourceValue = Pick<LibraryQuery, 'hiddenKinds' | 'hiddenTypes' | 'projectId' | 'tags' | 'tagMode' | 'excludedTags' | 'author' | 'yearFrom' | 'yearTo' | 'has'>;
 
 /** The library's Filter panel, bound to the library's search. */
 export function FilterPanel() {
@@ -140,6 +140,7 @@ export function SourceFilters({ value, onChange, kinds, tagsHint }: { value: Sou
       </div>
 
       <ProjectFilter name={project?.name ?? null} onChange={(projectId) => onChange({ projectId })} />
+      <AuthorFilter author={value.author} onChange={(author) => onChange({ author })} />
       <TagsChoice
         title={tF('withTag')}
         paths={value.tags}
@@ -234,6 +235,60 @@ function ProjectFilter({ name, onChange }: { name: string | null; onChange: (id:
             placeholder={tF('projectSearch')}
             emptyLabel={tF('noProjects')}
             icon={<ProjectIcon size={13} />}
+            onPick={(o) => {
+              setAdding(false);
+              onChange(o.id);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The author to show (under any of their names), or "+ author" to choose one. */
+function AuthorFilter({ author, onChange }: { author: string | null; onChange: (author: string | null) => void }) {
+  const t = useTranslations('authors');
+  const tF = useTranslations('filters');
+  const lib = useLibrary();
+  const ui = useLibraryUI();
+  const [adding, setAdding] = useState(false);
+  const left = lib.authors.suggestions.length;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="mr-1">{t('author')}</span>
+        {author && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2 py-px text-[12px] text-accent">
+            <PersonIcon size={12} /> {lib.authors.byForm.get(author)?.label ?? author}
+            <button type="button" onClick={() => onChange(null)} aria-label={t('remove')} className="text-accent2 hover:text-ink">
+              <X size={12} />
+            </button>
+          </span>
+        )}
+        {!author && !adding && (
+          <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 rounded-full px-2 py-px text-[12px] text-accent hover:bg-softer">
+            <Plus size={12} /> {t('add')}
+          </button>
+        )}
+        {adding && (
+          <button type="button" onClick={() => setAdding(false)} aria-label={tF('closePicker')} className="ml-auto rounded p-0.5 text-sage hover:text-ink">
+            <X size={13} />
+          </button>
+        )}
+        {!adding && lib.authorMatchesAvailable && (
+          <button type="button" onClick={() => ui.checkNames()} className="ml-auto text-[12px] text-accent hover:underline">
+            {left ? t('checkNamesCount', { count: left }) : t('checkNames')}
+          </button>
+        )}
+      </div>
+      {adding && (
+        <div className="rounded-md border border-dust bg-surface p-2">
+          <SearchPick
+            options={lib.authors.authors.map((a) => ({ id: a.name, label: a.name, count: a.itemIds.size }))}
+            placeholder={t('search')}
+            emptyLabel={t('none')}
+            icon={<PersonIcon size={13} />}
             onPick={(o) => {
               setAdding(false);
               onChange(o.id);

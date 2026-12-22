@@ -327,6 +327,7 @@ function isWholeLibrary(q: LibraryQuery): boolean {
     !q.tags.length &&
     !q.excludedTags.length &&
     !q.keyword &&
+    !q.author &&
     q.yearFrom == null &&
     q.yearTo == null &&
     !Object.keys(q.has).length &&

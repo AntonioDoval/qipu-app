@@ -28,7 +28,7 @@ export interface MatrixComment {
 }
 
 /** The library's filters, as a matrix keeps them for its rows (spec §4 Filter). */
-export type MatrixSources = Pick<LibraryQuery, 'hiddenKinds' | 'hiddenTypes' | 'projectId' | 'tags' | 'tagMode' | 'excludedTags' | 'keyword' | 'yearFrom' | 'yearTo' | 'has'>;
+export type MatrixSources = Pick<LibraryQuery, 'hiddenKinds' | 'hiddenTypes' | 'projectId' | 'tags' | 'tagMode' | 'excludedTags' | 'keyword' | 'author' | 'yearFrom' | 'yearTo' | 'has'>;
 
 export interface MatrixSettings {
   version: 2;
@@ -144,6 +144,7 @@ export const EMPTY_MATRIX: MatrixSettings = {
     tagMode: 'any',
     excludedTags: [],
     keyword: null,
+    author: null,
     yearFrom: null,
     yearTo: null,
     has: {},
@@ -302,6 +303,7 @@ export const sourcesQuery = ({ rows: r }: MatrixSettings): LibraryQuery => ({
   tagMode: r.tagMode,
   excludedTags: r.excludedTags,
   keyword: r.keyword,
+  author: r.author,
   yearFrom: r.yearFrom,
   yearTo: r.yearTo,
   has: r.has,
@@ -446,6 +448,7 @@ export function rowsFromQuery(q: LibraryQuery): MatrixSettings['rows'] {
     tagMode: q.tagMode,
     excludedTags: [...q.excludedTags],
     keyword: q.keyword,
+    author: q.author,
     yearFrom: q.yearFrom,
     yearTo: q.yearTo,
     has: { ...q.has },
@@ -571,6 +574,7 @@ export function matrixYaml(settings: MatrixSettings, projectName: string | null)
     ...(r.tags.length > 1 ? [`  tags-needed: ${r.tagMode}`] : []),
     `  without-tags: ${list(r.excludedTags)}`,
     ...(r.keyword ? [`  keyword: ${JSON.stringify(r.keyword)}`] : []),
+    ...(r.author ? [`  author: ${JSON.stringify(r.author)}`] : []),
     ...(r.yearFrom != null || r.yearTo != null ? [`  years: ${list([r.yearFrom ?? '', r.yearTo ?? ''])}`] : []),
     ...(r.has.pdf ? [`  pdf: ${r.has.pdf === 'yes' ? 'with' : 'without'}`] : []),
     ...(r.has.annotations ? [`  annotations: ${r.has.annotations === 'yes' ? 'with' : 'without'}`] : []),

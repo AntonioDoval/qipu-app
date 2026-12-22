@@ -15,6 +15,16 @@ describe('memory data layer', () => {
     expect(items.filter((i) => i.kind === 'note')).toHaveLength(2);
   });
 
+  it('replaces and forgets answers about author names', async () => {
+    const data = createMemoryData();
+    const pair = { a: 'Mauss, M.', b: 'Mauss, Marcel' };
+    await data.saveAuthorMatches([{ ...pair, same: true }], []);
+    await data.saveAuthorMatches([{ ...pair, same: false }], []);
+    expect(await data.listAuthorMatches()).toEqual([{ ...pair, same: false }]);
+    await data.saveAuthorMatches([], [pair]);
+    expect(await data.listAuthorMatches()).toEqual([]);
+  });
+
   it('keeps note tags and links in sync with the text, and detects conflicts', async () => {
     const data = createMemoryData();
     const note = await data.createItem({ kind: 'note', type: 'note', title: 'Draft', body: 'About [[Essai sur le don]] #feria' });
