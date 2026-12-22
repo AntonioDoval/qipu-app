@@ -205,7 +205,16 @@ export function ItemDetails({
           <KindIcon kind={item.kind} type={item.type} size={13} />
           {typeLabel(item)}
         </p>
-        <h2 className="font-display text-[17px] font-medium leading-snug text-balance">{item.title}</h2>
+        <h2 className="font-display text-[17px] font-medium leading-snug text-balance">
+          {/* In the library the title opens the item; on the item's own screen it is just the title. */}
+          {showOpen && !inTrash ? (
+            <Link href={`/item/${item.id}`} title={tLib('open')} className="hover:text-accent hover:underline">
+              {item.title}
+            </Link>
+          ) : (
+            item.title
+          )}
+        </h2>
         {inTrash ? (
           <button
             type="button"
@@ -216,11 +225,6 @@ export function ItemDetails({
           </button>
         ) : (
           <div className="flex flex-wrap gap-2">
-            {showOpen && (
-              <Link href={`/item/${item.id}`} className="rounded-md bg-accent px-3 py-1 text-[12.5px] text-paper hover:opacity-90">
-                {tLib('open')}
-              </Link>
-            )}
             {item.kind !== 'note' && (
               <button
                 type="button"
