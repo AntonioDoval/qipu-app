@@ -19,7 +19,7 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 
 1. **Sign in.** Online, with your Google account. The desktop version will need no account.
 2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
-3. **Bring in what you already have.** With **+ Add → Bibliography → Import a library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes. References starred in Paperpile get the **⭐** tag.
+3. **Bring in what you already have.** With **+ Add → Bibliography → Import library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes. References starred in Paperpile get the **⭐** tag.
 4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen. While your library is still empty, it shows these three ways to start right in the middle: **Add PDFs**, **Import a library** and **Write a note**.
 
 ## Three kinds of things
@@ -56,12 +56,12 @@ Everything in your library is an **item**, of one of three kinds, each with its 
 - When a PDF arrives, Qipu **reads it** in your browser or computer: the text of every page (so you can search it), and any DOI or ISBN in it.
 - **For bibliography only,** Qipu looks up the details from that DOI, ISBN or title and shows you a form to check them before saving. Check them: citations and file names are built from them.
 - At the bottom of that window, **Save** saves the PDF and closes the window (with several PDFs, it goes to the next one first). If you leave before saving them all (**Cancel**, **×** or a click outside), Qipu asks: **Keep, complete later** leaves them in your library to finish with ⋯ → Edit details; **Remove them** takes them out of your library, and their copies in your Qipu folder go to your Drive's trash.
-- **A reference without a PDF:** in **+ Add → Bibliography**, type or paste a **DOI, ISBN or link** in the box under *Or add a reference without a PDF*. A small label says what Qipu recognised (DOI, ISBN, ISSN, Link…). Press **Enter**: Qipu looks up the details and opens the usual form, filled in, to check and save. Only the DOI or ISBN is sent to the public catalogues.
-  - A link to an article page usually contains its DOI, and Qipu uses it. For any other web page, the form opens with the link filled in and you complete the rest (reading web pages will come with the browser extension). If the page is already in your library, Qipu tells you, even when the link is written a little differently (with or without `www.` or `https`, a final `/`, or tracking bits like `?utm_source=…`).
+- **A reference without a PDF:** choose **+ Add → Bibliography → Add by hand**. In the window that opens, type or paste a **DOI, ISBN or link** in the box at the top and press **Search** (or Enter): Qipu looks up the details and fills in the form below, for you to check and save. A small label says what Qipu recognised (DOI, ISBN, ISSN, Link…). Only the DOI or ISBN is sent to the public catalogues.
+  - A link to an article page usually contains its DOI, and Qipu uses it. For any other web page, the link is put in the form and you complete the rest (reading web pages will come with the browser extension). If the page is already in your library, Qipu tells you, even when the link is written a little differently (with or without `www.` or `https`, a final `/`, or tracking bits like `?utm_source=…`).
   - An **ISSN** identifies a journal, not an article or a book: type the article's DOI or the book's ISBN instead.
   - If nothing is found (or you are offline), the form keeps what you typed; complete the rest by hand.
   - If the reference is **already in your library**, Qipu says so and offers to open it or add it anyway.
-  - **Add by hand** opens the same form empty, a blank reference card.
+  - **Without a DOI or ISBN,** leave the box empty and write the details in the form. Once there is a title, **Search by the title** looks for it online (only the title is sent) and lists what it finds: click **Use** on the right one, if it is there.
   - It is the same online and in the desktop version; looking details up needs an internet connection.
 - Files are renamed `Surname_Year.pdf` in your folder.
 - If you add **the same PDF twice**, Qipu notices and offers to open the one you already have.

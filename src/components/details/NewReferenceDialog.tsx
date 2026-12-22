@@ -1,9 +1,10 @@
 'use client';
 
-// "+ Add → Bibliography" without a PDF: a DOI, ISBN or link typed in the add dialog, or "Add by hand".
-// Opens the usual details form with what was typed in place, looks the details up (CrossRef,
+// "+ Add → Bibliography → Add by hand": a reference without a PDF. The usual details form, empty, with
+// a box on top (ReferenceSearch) for a DOI, ISBN or link: Search looks the details up (CrossRef,
 // OpenLibrary, Google Books: only the DOI or ISBN is sent) and fills the form with what is found.
 // Nothing found, offline, or a plain web page: the form keeps what was typed, with a short message.
+// From a citation that is not in the library (`initial`), the form starts with what is known instead.
 // Saving creates a reference without a PDF and opens it.
 // "+ Add → Source → A web page or post" (`web`): the same form as a *Web page* source (or a *Post*),
 // with today as the date accessed and no lookup; its PDF print is attached later (Attach PDF).
@@ -17,20 +18,24 @@ import { lookupDetails, lookupIdentifier, type Candidate } from '@/lib/lookup';
 import { keysOf, type Identified } from '@/lib/lookup/identify';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { DetailsScreen } from './DetailsScreen';
+import { ReferenceSearch } from './ReferenceSearch';
 import { DetailsForm, type LookupState } from './DetailsForm';
 import { applyKeepingTyped, cluesFromDraft, draftForIdentifier, draftForLink, draftToInput, type DetailsDraft } from './detailsDraft';
 import { useSourceTypes } from './useDetails';
 
 type Notice = 'found' | 'notFound' | 'plainLink' | null;
 
+const NOTHING: Identified = { kind: 'empty' };
+
 export function NewReferenceDialog({
-  identified,
+  identified = NOTHING,
   web = false,
   initial,
   onSaved,
   onClose,
 }: {
-  identified: Identified;
+  /** The DOI, ISBN or link of a note's citation, looked up at once. */
+  identified?: Identified;
   web?: boolean;
   /** What is already known of the work (a note's citation): the form starts with it. */
   initial?: DetailsDraft;
@@ -39,6 +44,7 @@ export function NewReferenceDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('newReference');
+  const tForm = useTranslations('form');
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const nav = useNavigation();
@@ -52,11 +58,14 @@ export function NewReferenceDialog({
   const byTitle = !canLookUp && !!initial?.title;
   const [lookup, setLookup] = useState<LookupState>(canLookUp || byTitle ? 'searching' : 'idle');
   const [notice, setNotice] = useState<Notice>(!web && identified.kind === 'url' && !canLookUp ? 'plainLink' : null);
+  /** With the search box: what its last search says under it. */
+  const [result, setResult] = useState<{ found: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sourceTypes, addSourceType] = useSourceTypes();
   // Once the person types in the form, a late answer from the lookup no longer overwrites it.
   const dirty = useRef(false);
+  const withSearch = !web && !initial;
 
   useEffect(() => {
     if (web) return;
@@ -98,6 +107,50 @@ export function NewReferenceDialog({
     setLookup('done');
   };
 
+  /** Fill the form with what a search found, unless the person wrote in it meanwhile (then it is there to choose). */
+  const fillWith = (found: Candidate[], { fill, wrote }: { fill: boolean; wrote: boolean }) => {
+    const applied = fill && !dirty.current ? found[0] : undefined;
+    if (applied) setDraft((d) => applyKeepingTyped(d, applied));
+    // What was written by hand before the search is still there: the next search must keep it too.
+    else if (wrote) dirty.current = true;
+    // One result, already in the form: nothing to choose from.
+    setCandidates(applied && found.length === 1 ? null : found);
+    setLookup('done');
+  };
+
+  /** The search box: a DOI, ISBN or link. */
+  const search = async (id: Identified) => {
+    const keys = keysOf(id);
+    const typed = keys.doi ?? keys.isbn ?? keys.url ?? '';
+    const start = draftForIdentifier(id);
+    // Written by hand: keep it and add the identifier. Otherwise (empty, or from an earlier search) start again.
+    const wrote = dirty.current;
+    if (wrote) setDraft((d) => ({ ...d, fields: { ...d.fields, ...start.fields } }));
+    else setDraft(start);
+    setCandidates(null);
+    if (!keys.doi && !keys.isbn) {
+      setLookup('idle');
+      return setResult({ found: false, text: t('plainLink') });
+    }
+    setLookup('searching');
+    dirty.current = false;
+    const found = await lookupIdentifier(keys);
+    setResult(found.length ? { found: true, text: t('foundIn', { source: tForm(`from_${found[0].source}`) }) } : { found: false, text: t('notFound', { id: typed }) });
+    fillWith(found, { fill: true, wrote });
+  };
+
+  /** Without an identifier: by the title written in the form. */
+  const searchTitle = async () => {
+    const wrote = dirty.current;
+    setLookup('searching');
+    setCandidates(null);
+    dirty.current = false;
+    const found = (await lookupDetails({ ...cluesFromDraft(draft), dois: [], isbns: [] })).filter((c) => c.source !== 'pdf');
+    setResult({ found: found.length > 0, text: t(found.length ? 'foundByTitle' : 'notFoundByTitle') });
+    // By title it may be another work: always for the person to choose.
+    fillWith(found, { fill: false, wrote });
+  };
+
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -132,7 +185,7 @@ export function NewReferenceDialog({
 
   return (
     <DetailsScreen
-      title={t(web ? 'titleWeb' : identified.kind === 'empty' ? 'titleByHand' : 'title')}
+      title={t(web ? 'titleWeb' : 'title')}
       onClose={onClose}
       busy={busy}
       notice={notice ? t(notice, { id: typed }) : undefined}
@@ -164,6 +217,17 @@ export function NewReferenceDialog({
         candidates={web ? undefined : candidates}
         lookup={web ? undefined : lookup}
         onLookup={web ? undefined : () => void searchAgain()}
+        search={
+          withSearch ? (
+            <ReferenceSearch
+              onSearch={(id) => void search(id)}
+              searching={lookup === 'searching'}
+              result={result}
+              onSearchTitle={draft.title.trim() && !result?.found ? () => void searchTitle() : undefined}
+              onClose={onClose}
+            />
+          ) : undefined
+        }
         fixedKind
         noFile={web}
       />

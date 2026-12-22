@@ -41,7 +41,6 @@ import { StorageSetupDialog } from './StorageSetupDialog';
 import { AddFilesDialog } from './AddFilesDialog';
 import dynamic from 'next/dynamic';
 import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
-import type { Identified } from '@/lib/lookup/identify';
 import { UploadDialog } from './UploadDialog';
 import { AttachConfirmDialog, AttachPdfDialog } from './AttachPdf';
 import { imageExtension, imageSize } from '@/lib/images';
@@ -193,8 +192,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
   const [adding, setAdding] = useState<{ kind: UploadKind | null } | null>(null);
-  /** A new reference without a PDF: from a DOI / ISBN / link typed in the add dialog, or by hand. */
-  const [newReference, setNewReference] = useState<Identified | null>(null);
+  /** A new reference without a PDF: by hand, or from a DOI / ISBN / link. */
+  const [newReference, setNewReference] = useState(false);
   /** Import a whole library, chosen in the Bibliography window (+ Add → Bibliography). */
   const [importingLibrary, setImportingLibrary] = useState(false);
   /** + Add → Source → A web page or post: the form for one saved from its link. */
@@ -906,9 +905,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             setAdding(null);
             setWebLink(true);
           }}
-          onReference={(id) => {
+          onReference={() => {
             setAdding(null);
-            setNewReference(id);
+            setNewReference(true);
           }}
           onImportLibrary={() => {
             setAdding(null);
@@ -919,8 +918,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       )}
 
       {importingLibrary && <ImportDialog onClose={() => setImportingLibrary(false)} />}
-      {newReference && <NewReferenceDialog identified={newReference} onClose={() => setNewReference(null)} />}
-      {webLink && <NewReferenceDialog identified={{ kind: 'empty' }} web onClose={() => setWebLink(false)} />}
+      {newReference && <NewReferenceDialog onClose={() => setNewReference(false)} />}
+      {webLink && <NewReferenceDialog web onClose={() => setWebLink(false)} />}
 
       {pasting && <PasteTextDialog onClose={() => setPasting(false)} />}
 
