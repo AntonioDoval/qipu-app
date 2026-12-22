@@ -6,7 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useNavigation } from '@/components/shell/NavigationProvider';
-import { AttachIcon, Loader2, OpenExternalIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
+import { AttachIcon, DriveIcon, Loader2, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import { canAttachImage, canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -19,6 +19,7 @@ import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { useLibrary } from './LibraryProvider';
 import { DownloadButton } from './DownloadButton';
+import { QuickTip } from '@/components/ui/QuickTip';
 import { canDownload } from './useDownload';
 import { useLibraryUI } from './LibraryUIProvider';
 import { useItemActions } from './itemActions';
@@ -57,6 +58,8 @@ export function ItemDetails({
   connections?: React.ReactNode;
 }) {
   const t = useTranslations('details');
+  const tDownload = useTranslations('download');
+  const tNoteExport = useTranslations('note');
   const tLib = useTranslations('library');
   const typeLabel = useTypeLabel();
   const dates = useDates();
@@ -181,7 +184,7 @@ export function ItemDetails({
 
   const isNote = item.kind === 'note';
   // Icon-only buttons (Edit details, Download / Export): their name shows on hover.
-  const iconClass = 'flex items-center rounded-md border border-dust bg-surface p-1.5 hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
+  const iconClass = 'flex h-7 w-8 items-center justify-center rounded-md border border-dust bg-surface hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
   // When it was made and changed: right below the buttons for a note, at the end for other items.
   const datesList = (
     <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
@@ -226,50 +229,48 @@ export function ItemDetails({
         ) : (
           <div className="flex flex-wrap gap-2">
             {item.kind !== 'note' && (
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                aria-label={tLib('editDetails')}
-                title={tLib('editDetails')}
-                className={iconClass}
-              >
-                <Pencil size={14} />
-              </button>
-            )}
-            {isNote && !isMatrix(item) && !isCanvas(item) ? (
-              <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={iconClass} />
-            ) : (
-              canDownload(item) && <DownloadButton items={[item]} align="right" className={iconClass} />
+              <QuickTip label={tLib('editDetails')} align="left">
+                <button type="button" onClick={() => setEditing(true)} aria-label={tLib('editDetails')} className={iconClass}>
+                  <Pencil size={15} />
+                </button>
+              </QuickTip>
             )}
             {fileId ? (
-              <a
-                href={storedFileUrl(fileId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t(item.kind === 'note' ? 'openNoteInDriveHint' : copied ? 'openTextInDriveHint' : 'openInDriveHint')}
-                className="flex items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
-              >
-                <OpenExternalIcon size={13} /> {t('openInDrive')}
-              </a>
+              <QuickTip label={t('openInDrive')} align={item.kind === 'note' ? 'left' : 'center'}>
+                <a href={storedFileUrl(fileId)} target="_blank" rel="noopener noreferrer" aria-label={t('openInDrive')} className={iconClass}>
+                  <DriveIcon size={15} />
+                </a>
+              </QuickTip>
             ) : (
               copied && (
-                <span
-                  title={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')}
-                  className="flex cursor-default items-center gap-1.5 rounded-md border border-dust px-3 py-1 text-[12.5px] text-stone"
-                >
-                  <OpenExternalIcon size={13} /> {t('openInDrive')}
-                </span>
+                <QuickTip label={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')} align="left" wide>
+                  <span tabIndex={0} aria-label={t('openInDrive')} className="flex h-7 w-8 cursor-default items-center justify-center rounded-md border border-dust text-stone">
+                    <DriveIcon size={15} />
+                  </span>
+                </QuickTip>
               )
             )}
-            <button
-              type="button"
-              onClick={() => setAskTrash(true)}
-              title={tLib('moveToTrash')}
-              aria-label={tLib('moveToTrash')}
-              className="flex items-center rounded-md border border-dust bg-surface px-2 py-1 text-danger hover:border-danger"
-            >
-              <TrashIcon size={14} />
-            </button>
+            {isNote && !isMatrix(item) && !isCanvas(item) ? (
+              <QuickTip label={tNoteExport('export')}>
+                <NoteExport note={noteText ? { ...item, ...noteText } : item} align="right" className={iconClass} />
+              </QuickTip>
+            ) : (
+              canDownload(item) && (
+                <QuickTip label={tDownload('download')}>
+                  <DownloadButton items={[item]} align="right" className={iconClass} />
+                </QuickTip>
+              )
+            )}
+            <QuickTip label={tLib('moveToTrash')}>
+              <button
+                type="button"
+                onClick={() => setAskTrash(true)}
+                aria-label={tLib('moveToTrash')}
+                className="flex h-7 w-8 items-center justify-center rounded-md border border-dust bg-surface text-danger hover:border-danger"
+              >
+                <TrashIcon size={15} />
+              </button>
+            </QuickTip>
           </div>
         )}
         {editing && <EditDetailsDialog item={item} onClose={() => setEditing(false)} />}

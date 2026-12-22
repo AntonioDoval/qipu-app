@@ -100,7 +100,6 @@ export function NoteExport({ note, className, align = 'left' }: { note: Item; cl
   return (
     <Popover
       buttonLabel={busy ? t('exporting') : t('export')}
-      title={busy ? t('exporting') : t('export')}
       buttonClassName={className}
       button={() => (busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />)}
       panelClassName="w-72 p-1"
