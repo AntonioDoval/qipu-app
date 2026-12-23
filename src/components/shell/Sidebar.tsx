@@ -30,6 +30,8 @@ import { authorsShort, foldText } from '@/lib/format';
 import { tagAndParents, tagLabel } from '@/lib/tags';
 import type { LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
+import { GettingStarted } from '@/components/onboarding/GettingStarted';
+import { DriveStateLine } from '@/components/backup/DriveStateLine';
 import { KindIcon } from './KindIcon';
 import { SettingsButton } from './SettingsButton';
 import { useShell } from './ShellProvider';
@@ -187,7 +189,7 @@ export function Sidebar() {
             </button>
           </DropZone>
 
-          <div>
+          <div data-tour="sidebar">
             <DropZone
               accept={(p) => p.kind === 'project'}
               onDrop={(p) => p.kind === 'project' && void drops.nestProject(p.id, null)}
@@ -228,7 +230,7 @@ export function Sidebar() {
               ))}
           </div>
 
-          <div>
+          <div data-tour="sidebar">
             <DropZone
               accept={(p) => p.kind === 'tag' && p.path.includes('/')}
               onDrop={(p) => p.kind === 'tag' && void drops.nestTag(p.path, null)}
@@ -282,6 +284,7 @@ export function Sidebar() {
         </div>
       </div>
 
+      <GettingStarted />
       <DropZone
         accept={looseItems}
         onDrop={(p) => p.kind === 'items' && setTrashing(p.ids)}
@@ -307,8 +310,11 @@ export function Sidebar() {
           onClose={() => setTrashing(null)}
         />
       )}
-      <div className="border-t border-dust p-2">
-        <SettingsButton />
+      <div data-tour="settings">
+        <DriveStateLine />
+        <div className="border-t border-dust p-2">
+          <SettingsButton />
+        </div>
       </div>
     </nav>
   );

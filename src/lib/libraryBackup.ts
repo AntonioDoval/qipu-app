@@ -57,6 +57,16 @@ export function backupFolderName(date: Date, taken: Iterable<string> = []): stri
 
 const localDay = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
+/**
+ * Browser library: the backup to bring up to date after a change, which must be from today and made by
+ * this same browser. Anything else gets a new backup, so a browser whose data was erased, or another
+ * computer, never writes over a good one.
+ */
+export function backupToUpdate(existing: BackupFolder[], madeHere: string | null, now: Date = new Date()): BackupFolder | null {
+  const mine = existing.find((b) => b.folderId === madeHere);
+  return mine && !backupDue(mine, now) ? mine : null;
+}
+
 /** A backup is due once a day: when there is none from today (local time). */
 export function backupDue(newest: BackupFolder | undefined, now: Date = new Date()): boolean {
   return !newest || localDay(new Date(newest.createdAt)) !== localDay(now);

@@ -40,6 +40,7 @@ import {
   uploadFile,
   type DriveCopy,
 } from './drive';
+import { accountOnboarding } from './onboarding';
 import type { QipuData } from './repository';
 import { storedFileIds } from './links';
 import { passagesInBatches } from './pageSearch';
@@ -246,7 +247,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export function createSupabaseData(
   client: QipuSupabaseClient,
-  options: { userId?: string; driveToken?: () => Promise<string> } = {},
+  options: { userId?: string; driveToken?: () => Promise<string>; backupFolder?: string } = {},
 ): QipuData {
   // Drive access tokens come from our server (lib/google/driveAuth); tests can pass their own.
   const textFolders = new Map<string, { id: string; name: string }>();
@@ -255,6 +256,7 @@ export function createSupabaseData(
   const driveToken = options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken());
   // `userId` is only passed by tests (their database has no sign-in service); the app asks Supabase.
   let userId: string | null = options.userId ?? null;
+  const backupFolder = options.backupFolder ?? BACKUP_FOLDER_NAME;
 
   async function uid(): Promise<string> {
     if (userId) return userId;
@@ -272,7 +274,7 @@ export function createSupabaseData(
     const known = qipuFolders.get(root) ?? {};
     qipuFolders.set(root, known);
     if (!known[which]) {
-      const names: readonly string[] = { notes: NOTE_FOLDER_NAMES, references: REFERENCE_FOLDER_NAMES, exports: EXPORT_FOLDER_NAMES, trash: TRASH_FOLDER_NAMES, backup: [BACKUP_FOLDER_NAME] }[which];
+      const names: readonly string[] = { notes: NOTE_FOLDER_NAMES, references: REFERENCE_FOLDER_NAMES, exports: EXPORT_FOLDER_NAMES, trash: TRASH_FOLDER_NAMES, backup: [backupFolder] }[which];
       known[which] = (await findFolder(token, root, [...names, ...(create ? [create] : [])]))?.id;
       if (!known[which] && create) known[which] = (await createFolder(token, create, root)).id;
     }
@@ -450,6 +452,8 @@ export function createSupabaseData(
   }
 
   const api: QipuData = {
+    ...accountOnboarding(() => client.auth),
+
     // ── Profile ──────────────────────────────────────────────────────────────
     async getProfile(): Promise<Profile> {
       const id = await uid();
@@ -642,7 +646,7 @@ export function createSupabaseData(
       const profile = await api.getProfile();
       if (!profile.storage) throw new StorageNotSetUpError();
       const token = await driveToken();
-      const parent = (await qipuFolder(token, profile.storage.folderId, 'backup', BACKUP_FOLDER_NAME))!;
+      const parent = (await qipuFolder(token, profile.storage.folderId, 'backup', backupFolder))!;
       let folder: { id: string; name: string };
       try {
         folder = await createFolder(token, folderName, parent);
@@ -650,10 +654,21 @@ export function createSupabaseData(
         // The Backup folder was removed in Drive since Qipu found it: look for it again.
         if (!(e instanceof DriveError) || e.status !== 404) throw e;
         qipuFolders.delete(profile.storage.folderId);
-        folder = await createFolder(token, folderName, (await qipuFolder(token, profile.storage.folderId, 'backup', BACKUP_FOLDER_NAME))!);
+        folder = await createFolder(token, folderName, (await qipuFolder(token, profile.storage.folderId, 'backup', backupFolder))!);
       }
       for (const f of files) await uploadFile(token, folder.id, new Blob([f.content], { type: f.type }), f.name);
       return { folderId: folder.id, name: folder.name, createdAt: now() };
+    },
+
+    async updateBackup(folderId, files) {
+      const token = await driveToken();
+      const there = new Map((await listChildren(token, folderId, 'files')).map((f) => [f.name, f.id]));
+      for (const f of files) {
+        const blob = new Blob([f.content], { type: f.type });
+        const id = there.get(f.name);
+        if (id) await replaceFileContent(token, id, blob);
+        else await uploadFile(token, folderId, blob, f.name);
+      }
     },
 
     async listBackups() {

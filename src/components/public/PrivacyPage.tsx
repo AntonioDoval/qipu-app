@@ -4,6 +4,7 @@
 // Each section is a heading and a few paragraphs from the messages (privacy.<section>.p1, p2…).
 
 import { useLocale, useTranslations } from 'next-intl';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { PublicFrame } from './PublicFrame';
 import { OPERATOR, PRIVACY_UPDATED } from './operator';
 
@@ -22,6 +23,8 @@ const link = (href: string) =>
 
 export function PrivacyPage() {
   const t = useTranslations('privacy');
+  // The paragraphs that differ when the library lives in the browser (lib/libraryMode.ts).
+  const tBrowser = useTranslations('privacyBrowser');
   const locale = useLocale();
   const updated = new Date(`${PRIVACY_UPDATED}T12:00:00Z`).toLocaleDateString(locale, { dateStyle: 'long' });
   const rich = {
@@ -51,7 +54,7 @@ export function PrivacyPage() {
               .filter((p) => t.has(`${s}.${p}`))
               .map((p) => (
                 <p key={p} className="text-[15px] leading-relaxed">
-                  {t.rich(`${s}.${p}`, rich)}
+                  {BROWSER_LIBRARY && tBrowser.has(`${s}.${p}` as 'keeps.p2') ? tBrowser.rich(`${s}.${p}` as 'keeps.p2', rich) : t.rich(`${s}.${p}`, rich)}
                 </p>
               ))}
           </section>

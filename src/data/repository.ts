@@ -38,9 +38,22 @@ import type {
   PagePassage,
   Tag,
 } from './types';
+import type { Onboarding } from '@/lib/onboarding';
 import type { ParsedSearch } from '@/lib/searchWords';
 
+/** Only when the library lives in this browser (the browser-data trial). */
+export interface BrowserLibrary {
+  /** Since when there are changes that no backup in Drive has (null: Drive has everything), and a count of all changes. */
+  unsaved(): Promise<{ since: string | null; changes: number }>;
+  /** A backup in Drive has everything up to this count of changes. */
+  markSaved(changes: number): Promise<void>;
+  /** Delete the library from this browser; every Qipu tab goes to the front page. Drive is not touched. */
+  erase(): Promise<void>;
+}
+
 export interface QipuData {
+  inBrowser?: BrowserLibrary;
+
   // ── Profile and settings ──────────────────────────────────────────────────
   getProfile(): Promise<Profile>;
   /** Five slots (keys 1–5). */
@@ -54,6 +67,9 @@ export interface QipuData {
   setCitationStyle(style: string, customStyle?: string): Promise<void>;
   /** The uploaded .csl style, or null. */
   getCustomStyle(): Promise<string | null>;
+  /** What this person has seen of the tour, and their Getting started list. Kept in the account. */
+  getOnboarding(): Promise<Onboarding>;
+  saveOnboarding(state: Onboarding): Promise<void>;
 
   // ── Files (Google Drive today; a local folder in a future desktop version) ──
   /**
@@ -110,6 +126,8 @@ export interface QipuData {
   // ── Library backups (Qipu/Backup/<date>/ in the user's storage) ─────────
   /** Write one backup: a new folder with these files (the Backup folder is made if missing). */
   writeBackup(folderName: string, files: BackupFile[]): Promise<BackupFolder>;
+  /** Bring a backup up to date: its files get this content (the browser-data trial; same files as writeBackup). */
+  updateBackup(folderId: string, files: BackupFile[]): Promise<void>;
   /** The backups in the Backup folder, newest first (none while it does not exist). */
   listBackups(): Promise<BackupFolder[]>;
   /** One file of a backup as text; null when that backup has no such file. */

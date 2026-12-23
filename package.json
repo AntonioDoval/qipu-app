@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:browser": "NEXT_PUBLIC_QIPU_LIBRARY=browser next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -11,7 +12,8 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "test": "vitest run",
     "preview:sample": "NEXT_PUBLIC_QIPU_SAMPLE=1 next dev",
-    "postinstall": "node scripts/copy-pdf-worker.mjs"
+    "postinstall": "node scripts/copy-pdf-worker.mjs",
+    "speed-test": "node scripts/speed-test/serve.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",
@@ -22,6 +24,7 @@
     "@lezer/highlight": "1.2.5",
     "@lezer/markdown": "1.8.1",
     "@pdf-lib/fontkit": "1.1.1",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@supabase/ssr": "0.12.4",
     "@supabase/supabase-js": "2.112.2",
     "@tabler/icons-react": "3.59.0",

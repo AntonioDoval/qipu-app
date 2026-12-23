@@ -13,6 +13,7 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { fullLabel, shortLabel } from '@/lib/format';
 import { useShortcutLabels } from '@/lib/shortcuts';
+import { useLibraryBackup } from '@/components/backup/LibraryBackupProvider';
 import { useShell } from './ShellProvider';
 import { useTrail } from './useTrail';
 import { KindIcon } from './KindIcon';
@@ -25,6 +26,10 @@ export function TopBar() {
   const keys = useShortcutLabels();
   const typeLabel = useTypeLabel();
   const { resetAll } = useLibraryUI();
+  // The warning that work isn't reaching Drive is in the sidebar: a red dot says so while it is hidden.
+  const { drive } = useLibraryBackup();
+  const tDrive = useTranslations('driveState');
+  const hiddenWarning = !sidebarOpen && !!drive?.problem;
   const pathname = usePathname();
   const openId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
   const openItem = openId ? itemById(openId) : undefined;
@@ -36,8 +41,9 @@ export function TopBar() {
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-dust bg-cream px-3 md:px-4">
-      <ToggleButton label={t('toggleSidebar', { keys: keys.toggleSidebar })} pressed={sidebarOpen} onClick={toggleSidebar}>
+      <ToggleButton label={t('toggleSidebar', { keys: keys.toggleSidebar }) + (hiddenWarning ? ` · ${tDrive('hidden')}` : '')} pressed={sidebarOpen} onClick={toggleSidebar}>
         <PanelLeft size={18} />
+        {hiddenWarning && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-danger" />}
       </ToggleButton>
 
       {/* prefetch: the library page is fetched in the background, so going back to it is instant. */}
@@ -118,7 +124,7 @@ function ToggleButton(props: { label: string; pressed: boolean; onClick: () => v
       aria-pressed={props.pressed}
       aria-label={props.label}
       title={props.label}
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-sage hover:bg-sand hover:text-ink aria-pressed:text-accent"
+      className="relative grid h-8 w-8 shrink-0 place-items-center rounded-md text-sage hover:bg-sand hover:text-ink aria-pressed:text-accent"
     >
       {props.children}
     </button>

@@ -17,6 +17,8 @@ O Qipu é uma maneira de trabalhar sobre esses arquivos. Se um dia você deixar 
 
 ## Para começar
 
+Na primeira vez que você entra, o Qipu oferece um tour rápido: cinco cartões curtos na sua própria tela (com **Pular** você sai quando quiser). Depois, **Primeiros passos**, uma lista curta no painel esquerdo, acompanha você no primeiro texto, no primeiro destaque, na primeira nota e na primeira citação. Cada passo se marca sozinho quando você o faz, e um clique leva você até o lugar certo. O **×** oculta a lista. Para ver qualquer um dos dois de novo: *Configurações → Ajuda e sugestões*. O Qipu lembra disso na sua conta, então você vê uma vez só, não uma por computador.
+
 1. **Entre.** Online, com a sua conta do Google. A versão para computador não vai precisar de conta.
 2. **Escolha para onde vão seus arquivos.** Online, o Qipu pede uma pasta do seu Google Drive (por padrão, ele cria `Qipu/`). O Qipu só vê os arquivos que cria ali ou os que você escolhe para ele, nunca o resto do seu Drive.
 3. **Traga o que você já tem.** Com **+ Adicionar → Bibliografia → Importar biblioteca** você pode importar uma biblioteca inteira do Paperpile (a exportação JSON dele, a mais completa) ou de qualquer gerenciador de referências em **BibTeX**, junto com os PDFs. Antes de importar, o Qipu mostra o que encontrou; clique no título de uma referência para conferir ou corrigir os dados dela na tela de dados de sempre. O que você não abrir é importado como vem. As referências com estrela no Paperpile recebem a tag **⭐**.
@@ -175,22 +177,30 @@ Online, na sua pasta do Google Drive (no computador: em uma pasta do seu computa
 - `Referências/`: um arquivo Markdown por referência ou fonte, com seus destaques e comentários;
 - `textosimples/`: o texto de cada PDF;
 - `library.json`: a biblioteca inteira em CSL-JSON;
-- `Backup/`: cópias de segurança diárias;
+- `Backup (browser)/`: cópias de segurança diárias;
 - `Exportações/` e `Lixeira/`.
 
 Online, você pode mover arquivos para outras pastas dentro do Drive: o Qipu os encontra por uma etiqueta invisível. Exclua as coisas pela lixeira do Qipu, não diretamente no Drive.
 
 Se o Qipu disser que **não tem acesso aos seus arquivos do Drive**, vá em *Configurações → Sincronização*, clique em **Conectar o Drive** e, na tela do Google, **marque a caixa dos arquivos do Drive**. O Qipu só vê os arquivos que ele cria ou que você escolhe, nunca o resto do seu Drive.
 
+Sua **biblioteca** (detalhes, destaques, notas, tags, projetos e o texto dos seus PDFs) fica guardada **no seu navegador, no seu computador**, não nos servidores do Qipu. Por isso, use sempre o mesmo navegador no mesmo computador e não limpe os dados dele. Embaixo no painel esquerdo, o Qipu diz se o seu trabalho também está no Drive:
+
+- **Tudo está no Drive:** está tudo bem.
+- **Salvando as últimas alterações no Drive…:** seu trabalho está salvo no navegador e chega ao Drive em alguns minutos.
+- Uma **caixa vermelha:** o Drive está desconectado (o Google pede isso de vez em quando), não há pasta ou não foi possível salvar. Você pode continuar trabalhando, mas o trabalho novo fica só neste navegador até você clicar no botão da caixa. Se o painel esquerdo estiver escondido, aparece um ponto vermelho no botão que o abre.
+
+Quando você **sai**, o Qipu primeiro salva o que falta e depois pergunta o que fazer com a biblioteca deste navegador: **deixá-la** (ela vai estar ali quando você voltar) ou **apagá-la**, para computadores compartilhados ou emprestados. Seu Drive nunca é tocado. Para usar de novo uma biblioteca apagada, entre e escolha *Configurações → Sincronização → Restaurar*.
+
 ## Cópias de segurança e mudar sua biblioteca de lugar
 
-- Todo dia, na primeira vez que você abre o Qipu, ele salva uma **cópia de segurança** em `Backup/`: a biblioteca inteira (`qipu.json`), mais `library.json` e `library.bib`. As 14 mais recentes são mantidas. Você também pode escolher *Fazer uma cópia agora* em *Configurações → Sincronização*.
-- **Restaurar** traz de volta o que falta a partir de uma cópia de segurança, sem mudar nada do que já está lá.
+- Todo dia o Qipu salva uma **cópia de segurança** em `Backup (browser)/`, e a atualiza a cada poucos minutos enquanto você trabalha: a biblioteca inteira (`qipu.json`), mais `library.json` e `library.bib`. As 14 mais recentes são mantidas. Você também pode escolher *Fazer uma cópia agora* em *Configurações → Sincronização*.
+- **Restaurar** traz de volta o que falta a partir de uma cópia de segurança, sem mudar nada do que já está lá. As cópias não incluem versões anteriores das notas, as citações encontradas entre textos nem o texto dos seus PDFs (selecione-os e escolha *Processar* para voltar a buscar dentro deles).
 - Uma cópia de segurança também é como você vai **levar uma biblioteca** da versão online para a versão para computador e vice-versa.
 
 ## Configurações
 
-Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações têm: **Conta** (sair), **Idioma** (Español, English ou Português), **Tema** (**Claro**, **Escuro** ou **Sistema**, que segue o seu computador; lembrado em cada dispositivo), **Sincronização** (sua pasta do Drive e as cópias de segurança), **Citações** (seu estilo de citação), **Atalhos de teclado** e **Ajuda e sugestões**.
+Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações têm: **Conta** (sair), **Idioma** (Español, English ou Português), **Tema** (**Claro**, **Escuro** ou **Sistema**, que segue o seu computador; lembrado em cada dispositivo), **Sincronização** (sua pasta do Drive e as cópias de segurança), **Citações** (seu estilo de citação), **Atalhos de teclado** e **Ajuda e sugestões** (o tour, este guia e um formulário para escrever para nós).
 
 ## Atalhos de teclado
 

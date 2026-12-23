@@ -1,21 +1,23 @@
 'use client';
 
-// Settings → Help and suggestions (2026-12-17): a link to the user guide (/guide, in a new tab)
+// Settings → Help and suggestions (2026-12-17): the tour and the Getting started list again, a link to the user guide (/guide, in a new tab)
 // and a short form to send a comment or suggestion. Only the message, and the name and email if
 // given, are kept; the developer reads them at /admin.
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { getData } from '@/data';
-import { Loader2, OpenExternalIcon } from '@/components/ui/icons';
+import { useOnboarding } from '@/components/onboarding/OnboardingProvider';
+import { Loader2, OpenExternalIcon, RefreshCw } from '@/components/ui/icons';
 import { useToast } from '@/components/ui/Toaster';
 
 const LABEL = 'font-mono text-[10.5px] uppercase tracking-wider text-sage';
 const FIELD = 'w-full rounded-md border border-dust bg-surface px-3 py-1.5 text-[14px] outline-none placeholder:text-stone focus:border-accent2';
 
-export function HelpPanel() {
+export function HelpPanel({ onLeave }: { onLeave: () => void }) {
   const t = useTranslations('settings.help');
   const { toast } = useToast();
+  const { startTour, showList } = useOnboarding();
   const [message, setMessage] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -42,7 +44,36 @@ export function HelpPanel() {
 
   return (
     <div className="flex max-w-[30rem] flex-col gap-6">
-      <section aria-labelledby="qipu-guide" className="flex flex-col gap-2">
+      <section aria-labelledby="qipu-tour" className="flex flex-col gap-2">
+        <h4 id="qipu-tour" className="text-[14px] font-medium">
+          {t('tourTitle')}
+        </h4>
+        <p className="text-[13px] text-sage">{t('tourText')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onLeave();
+              startTour();
+            }}
+            className="flex w-fit items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1.5 text-[13px] text-ink hover:border-stone"
+          >
+            <RefreshCw size={14} className="text-sage" /> {t('tourAgain')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onLeave();
+              showList();
+            }}
+            className="rounded-md px-2 py-1.5 text-[13px] text-sage hover:text-ink"
+          >
+            {t('showList')}
+          </button>
+        </div>
+      </section>
+
+      <section aria-labelledby="qipu-guide" className="flex flex-col gap-2 border-t border-sand pt-5">
         <h4 id="qipu-guide" className="text-[14px] font-medium">
           {t('guideTitle')}
         </h4>

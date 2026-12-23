@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Qipu speed test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  button { font: inherit; padding: .4rem .8rem; margin: 0 .4rem .5rem 0; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+  td, th { text-align: left; padding: .3rem .6rem .3rem 0; border-bottom: 1px solid GrayText; }
+  progress { width: 100%; }
+  textarea { width: 100%; height: 10rem; font: 13px ui-monospace, monospace; }
+</style>
+<h1>Qipu speed test</h1>
+<p>Fills a database in this browser with <b>made-up text</b> and measures it. It does not touch your library, Google Drive or Supabase, and sends nothing anywhere.</p>
+<p>
+  <button data-size="small">1. Small library (50 PDFs)</button>
+  <button data-size="large">2. Library like yours (541 PDFs)</button><br>
+  <button id="reopen">3. Search again after reloading the page</button>
+  <button id="delete">4. Delete the test data</button>
+</p>
+<p id="status" role="status">Ready.</p>
+<progress id="bar" max="1" value="0" hidden></progress>
+<div id="results"></div>
+<script type="module">
+  const sizes = {
+    small: { items: 50, pages: 5000, annotations: 1000 },
+    large: { items: 541, pages: 52514, annotations: 10000 },
+  };
+  const $ = (id) => document.getElementById(id);
+  const buttons = [...document.querySelectorAll('button')];
+  const worker = new Worker('./worker.mjs', { type: 'module' });
+  let title = '';
+  // The longest time the page could not respond while the work ran.
+  let longest = 0;
+  let last = 0;
+  let watching = false;
+  const watch = () => {
+    if (!watching) return;
+    const t = performance.now();
+    longest = Math.max(longest, t - last);
+    last = t;
+    setTimeout(watch, 10);
+  };
+  const start = (message, status) => {
+    title = status;
+    $('status').textContent = `${status}…`;
+    $('results').replaceChildren();
+    $('bar').hidden = message.action !== 'build';
+    $('bar').value = 0;
+    buttons.forEach((b) => (b.disabled = true));
+    longest = 0;
+    last = performance.now();
+    watching = true;
+    watch();
+    worker.postMessage(message);
+  };
+  const stop = (status) => {
+    watching = false;
+    $('bar').hidden = true;
+    $('status').textContent = status;
+    buttons.forEach((b) => (b.disabled = false));
+  };
+  const table = (rows) => {
+    const t = document.createElement('table');
+    for (const row of rows) {
+      const tr = t.insertRow();
+      for (const cell of row) tr.insertCell().textContent = cell;
+    }
+    return t;
+  };
+  buttons.filter((b) => b.dataset.size).forEach((b) => (b.onclick = () => start({ action: 'build', ...sizes[b.dataset.size] }, b.textContent)));
+  $('reopen').onclick = () => start({ action: 'reopen' }, $('reopen').textContent);
+  $('delete').onclick = () => start({ action: 'delete' }, 'Deleting');
+  worker.onerror = (e) => {
+    stop(`It did not work: ${e.message || 'this browser could not start the database.'} Reload the page to try again.`);
+    buttons.forEach((b) => (b.disabled = true));
+  };
+  worker.onmessage = async ({ data }) => {
+    if (data.progress) {
+      $('bar').value = data.progress;
+      $('status').textContent = `${title}: ${data.label}`;
+      return;
+    }
+    if (data.error) return stop(`It did not work: ${data.error}`);
+    if (data.deleted) return stop('The test data is deleted.');
+    if (data.empty) return stop('There is no test data yet. Start with 1 or 2.');
+    stop(`Done: ${title}`);
+    const room = await navigator.storage?.estimate?.().catch(() => null);
+    const summary = [
+      ...Object.entries(data.done),
+      ['Loading all items, notes and highlights (ms)', data.library.ms],
+      ['Longest pause of the page (ms)', Math.round(longest)],
+      ...(room?.quota ? [['Room this browser allows (GB)', Math.round(room.quota / 1e9)]] : []),
+    ];
+    const found = [['Search', 'PDFs', 'Pages', 'List (ms)', 'First passages (ms)'], ...data.searches.map((s) => [s.name, s.items, s.pages, s.listMs, s.passagesMs])];
+    const copy = document.createElement('textarea');
+    copy.readOnly = true;
+    copy.value = [title, navigator.userAgent, ...summary.map((r) => r.join(': ')), ...found.map((r) => r.join(' | '))].join('\n');
+    const label = document.createElement('p');
+    label.textContent = 'To share the result, copy this:';
+    $('results').append(table(summary), table(found), label, copy);
+  };
+</script>
+</html>

@@ -37,7 +37,7 @@ export function SettingsButton() {
         className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-[13px] text-ink hover:bg-sand"
       >
         <Avatar name={name} url={profile?.avatarUrl ?? null} size={22} />
-        <span className="min-w-0 truncate">{profile ? firstName(name) : t('title')}</span>
+        <span className="min-w-0 truncate">{profile ? firstName(profile) : t('title')}</span>
       </button>
     </>
   );
@@ -48,4 +48,4 @@ export function displayName(profile: Profile): string {
   return profile.fullName?.trim() || profile.email.split('@')[0] || '';
 }
 
-const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
+export const firstName = (profile: Profile) => displayName(profile).split(/\s+/)[0];

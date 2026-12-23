@@ -8,6 +8,7 @@ import { DriveSyncProvider } from '@/components/backup/DriveSyncProvider';
 import { LibraryBackupProvider } from '@/components/backup/LibraryBackupProvider';
 import { ShellProvider } from '@/components/shell/ShellProvider';
 import { NavigationProvider } from '@/components/shell/NavigationProvider';
+import { OnboardingProvider } from '@/components/onboarding/OnboardingProvider';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
 import { createClient } from '@/lib/supabase/server';
 
@@ -30,7 +31,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <CitationProvider>
                 <DriveSyncProvider>
                   <LibraryBackupProvider>
-                    <AppShell>{children}</AppShell>
+                    <OnboardingProvider>
+                      <AppShell>{children}</AppShell>
+                    </OnboardingProvider>
                   </LibraryBackupProvider>
                 </DriveSyncProvider>
               </CitationProvider>

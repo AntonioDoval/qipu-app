@@ -15,6 +15,9 @@ interface ShellState {
   toggleSidebar: () => void;
   togglePanel: () => void;
   closeSidebarIfNarrow: () => void;
+  /** Show or hide a panel whatever it was (the tour). */
+  setSidebar: (open: boolean) => void;
+  setPanel: (open: boolean) => void;
 }
 
 const ShellContext = createContext<ShellState | null>(null);
@@ -38,6 +41,8 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     if (narrow) setPhoneSidebarOpen(false);
   }, [narrow]);
 
+  const setSidebar = narrow ? setPhoneSidebarOpen : setWideSidebarOpen;
+
   // ⌃⌘S / ⌃⌘I (Ctrl+Alt+S / Ctrl+Alt+I): letters, so they work on any keyboard layout.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,8 +57,8 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   }, [toggleSidebar, togglePanel]);
 
   const value = useMemo(
-    () => ({ sidebarOpen, panelOpen, narrow, toggleSidebar, togglePanel, closeSidebarIfNarrow }),
-    [sidebarOpen, panelOpen, narrow, toggleSidebar, togglePanel, closeSidebarIfNarrow],
+    () => ({ sidebarOpen, panelOpen, narrow, toggleSidebar, togglePanel, closeSidebarIfNarrow, setSidebar, setPanel: setPanelOpen }),
+    [sidebarOpen, panelOpen, narrow, toggleSidebar, togglePanel, closeSidebarIfNarrow, setSidebar, setPanelOpen],
   );
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
 }

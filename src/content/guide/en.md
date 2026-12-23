@@ -17,6 +17,8 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 
 ## Getting started
 
+The first time you sign in, Qipu offers a quick look around: five short cards on your own screen (**Skip** leaves whenever you like). Then **Getting started**, a short list in the left panel, takes you through your first text, your first highlight, your first note and your first citation. Each step ticks itself when you do it, and a click on one takes you there. The **×** hides the list. To see either again: *Settings → Help and suggestions*. Qipu remembers it in your account, so you see it once, not once per computer.
+
 1. **Sign in.** Online, with your Google account. The desktop version will need no account.
 2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
 3. **Bring in what you already have.** With **+ Add → Bibliography → Import library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes. References starred in Paperpile get the **⭐** tag.
@@ -175,22 +177,30 @@ Online, in your Google Drive folder (desktop: in a folder on your computer):
 - `References/`: a Markdown file per reference or source with its highlights and comments;
 - `plaintext/`: the text of each PDF;
 - `library.json`: the whole library as CSL-JSON;
-- `Backup/`: daily backups;
+- `Backup (browser)/`: daily backups;
 - `Exports/` and `Trash/`.
 
 Online, you can move files to other folders inside Drive: Qipu finds them by an invisible label. Delete things from Qipu's trash, not directly in Drive.
 
 If Qipu says it has **no access to your Drive files**, go to *Settings → Sync*, click **Connect Drive**, and on Google's screen **tick the box for Drive files**. Qipu only sees the files it creates or that you pick, never the rest of your Drive.
 
+Your **library** itself (details, highlights, notes, tags, projects and the text of your PDFs) is kept **in your browser, on your computer**, not on Qipu's servers. So use the same browser on the same computer, and don't clear its data. At the bottom of the left panel, Qipu tells you whether your work is also in Drive:
+
+- **Everything is in Drive:** all is well.
+- **Saving your last changes to Drive…:** your work is saved in the browser, and reaches Drive in a few minutes.
+- A **red box:** Drive is disconnected (Google asks for this now and then), there is no folder, or saving failed. You can keep working, but your new work is only in this browser until you click the button in the box. If the left panel is hidden, a red dot appears on the button that opens it.
+
+When you **sign out**, Qipu first saves what is missing, and then asks what to do with the library in this browser: **keep it** (it will be there when you come back) or **erase it**, for shared or borrowed computers. Your Drive is never touched. To use an erased library again, sign in and choose *Settings → Sync → Restore*.
+
 ## Backups and moving your library
 
-- Every day, the first time you open Qipu, it saves a **backup** in `Backup/`: the whole library (`qipu.json`), plus `library.json` and `library.bib`. The newest 14 are kept. You can also choose *Back up now* in *Settings → Sync*.
-- **Restore** brings back what is missing from a backup, without changing anything that is already there.
+- Every day Qipu saves a **backup** in `Backup (browser)/`, and brings it up to date every few minutes while you work: the whole library (`qipu.json`), plus `library.json` and `library.bib`. The newest 14 are kept. You can also choose *Back up now* in *Settings → Sync*.
+- **Restore** brings back what is missing from a backup, without changing anything that is already there. Backups don't include earlier versions of notes, the citations found between texts, or the text of your PDFs (select them and choose *Process* to search inside them again).
 - A backup is also how you will **move a library** between the online and the desktop version.
 
 ## Settings
 
-Click your picture and name at the bottom of the left panel. Settings has: **Account** (sign out), **Language** (Español, English or Português), **Theme** (**Light**, **Dark** or **System**, which follows your computer; remembered on each device), **Sync** (your Drive folder and backups), **Citations** (your citation style), **Keyboard shortcuts**, and **Help and suggestions**.
+Click your picture and name at the bottom of the left panel. Settings has: **Account** (sign out), **Language** (Español, English or Português), **Theme** (**Light**, **Dark** or **System**, which follows your computer; remembered on each device), **Sync** (your Drive folder and backups), **Citations** (your citation style), **Keyboard shortcuts**, and **Help and suggestions** (the tour, this guide and a form to write to us).
 
 ## Keyboard shortcuts
 

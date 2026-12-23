@@ -85,6 +85,15 @@ export function fullDate(value: string | Date, locale: string): string {
   return d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+/** "today, 14:20", "Tuesday, 14:20" (this week) or the full date: since when something is waiting. */
+export function sinceWhen(value: string | Date, locale: string, now: Date = new Date()): string {
+  const d = typeof value === 'string' ? new Date(value) : value;
+  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return `${new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day')}, ${time}`;
+  if (now.getTime() - d.getTime() < 6 * 24 * 3600 * 1000) return `${d.toLocaleDateString(locale, { weekday: 'long' })}, ${time}`;
+  return fullDate(d, locale);
+}
+
 // Letters that are not "letter + accent" in Unicode, so removing accents alone misses them.
 // Same as Postgres unaccent: ł→l, ø→o, æ→ae, ß→ss…
 const SPECIAL_LETTERS: Record<string, string> = {
