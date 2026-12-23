@@ -300,7 +300,9 @@ describe.each(LAYERS)('$name', ({ dataFor, remote }) => {
     await b.restoreRecords(plan.records);
     const back = await b.librarySnapshot();
     expect(back.items.find((i) => i.id === work.id)).toMatchObject({ title: 'Trial: Marking time', citekey: work.citekey, year: 2007, creatorsText: 'Rabinow' });
-    expect(back.items.find((i) => i.id === note.id)).toMatchObject({ body: note.body, createdAt: note.createdAt });
+    const noteBack = back.items.find((i) => i.id === note.id)!;
+    expect(noteBack.body).toBe(note.body);
+    expect(Date.parse(noteBack.createdAt)).toBe(Date.parse(note.createdAt)); // the same moment (…Z or …+00:00)
     expect(back.itemProjects).toContainEqual({ itemId: work.id, projectId: project.id });
     expect(back.links).toContainEqual({ fromItemId: note.id, toItemId: work.id, origin: 'text' });
     const tagged = (id: string) => back.itemTags.filter((r) => r.itemId === id).map((r) => back.tags.find((t) => t.id === r.tagId)?.path);
