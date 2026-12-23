@@ -2,6 +2,7 @@
 // served by PostgREST (what Supabase uses to answer the app's requests).
 // Runs in the GitHub check ("Data layer against a real database"); skipped elsewhere.
 // Two users (A and B) prove that row-level security keeps their libraries apart.
+// The same tests run everywhere on the database in the browser (./browser), which must answer alike.
 
 import { parseSearch } from '@/lib/searchWords';
 import { createHmac } from 'node:crypto';
@@ -12,7 +13,8 @@ import type { Database } from '@/types/database';
 import type { QipuData } from './repository';
 import { createSupabaseData } from './supabase';
 import { ConflictError, WrongPasswordError, type Annotation, type Item, type LibrarySnapshot } from './types';
-import { emptySnapshot, nothingToRestore, restorePlan } from '@/lib/libraryBackup';
+import { createTestBrowserData } from './browser/testing';
+import { BACKUP_FILE, backupFiles, emptySnapshot, nothingToRestore, parseBackup, restorePlan } from '@/lib/libraryBackup';
 
 const URL_ = process.env.QIPU_PGRST_URL;
 const SECRET = process.env.QIPU_JWT_SECRET ?? '';
@@ -28,7 +30,7 @@ function jwtFor(sub: string): string {
   return `${head}.${body}.${sig}`;
 }
 
-function dataFor(userId: string): QipuData {
+function supabaseDataFor(userId: string): QipuData {
   // PostgREST answers at the root; Supabase serves it under /rest/v1.
   const rewrite: typeof fetch = (input, init) => fetch(String(input).replace('/rest/v1', ''), init);
   const client = createClient<Database>(URL_!, 'test-anon-key', {
@@ -38,13 +40,18 @@ function dataFor(userId: string): QipuData {
   return createSupabaseData(client as unknown as QipuSupabaseClient, { userId });
 }
 
-describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
+const LAYERS = [
+  ...(URL_ ? [{ name: 'Supabase data layer against a real database', dataFor: async (id: string) => supabaseDataFor(id), remote: true }] : []),
+  { name: 'Data layer with the library in the browser', dataFor: createTestBrowserData, remote: false },
+];
+
+describe.each(LAYERS)('$name', ({ dataFor, remote }) => {
   let a: QipuData;
   let b: QipuData;
 
-  beforeAll(() => {
-    a = dataFor(USER_A);
-    b = dataFor(USER_B);
+  beforeAll(async () => {
+    a = await dataFor(USER_A);
+    b = await dataFor(USER_B);
   });
 
   it('creates bibliography items with automatic, unique citekeys', async () => {
@@ -209,7 +216,7 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     await expect(a.setCitationStyle('Not a style!')).rejects.toThrow();
   });
 
-  it('sends a comment, which only the admin password reads', async () => {
+  it.runIf(remote)('sends a comment, which only the admin password reads', async () => {
     await a.sendFeedback({ message: '  Love the reader  ', name: ' ', email: 'a@example.com' });
     // no password is set in the test database, so every password is wrong
     await expect(a.listFeedback('anything-at-all')).rejects.toBeInstanceOf(WrongPasswordError);
@@ -277,5 +284,26 @@ describe.skipIf(!URL_)('Supabase data layer against a real database', () => {
     // Again: nothing to add. And the other user sees none of it.
     expect(nothingToRestore(restorePlan(backup, await a.librarySnapshot()))).toBe(true);
     expect(await b.getItem(bookId)).toBeNull();
+  });
+
+  // The way back if the browser-data trial fails (docs/browser-data-plan.md): its backup, restored here.
+  it('restores a backup made with the library in the browser', async () => {
+    const trial = await createTestBrowserData(USER_B);
+    const work = await trial.createItem({ kind: 'bibliography', type: 'book', title: 'Trial: Marking time', csl: { author: [{ family: 'Rabinow' }], issued: { 'date-parts': [[2007]] } } });
+    const note = await trial.createItem({ kind: 'note', type: 'note', title: 'Trial: nota', body: 'Ver [[Trial: Marking time]] #trial/ayni' });
+    const project = await trial.createProject({ name: 'Trial project' });
+    await trial.addItemsToProject([work.id], project.id);
+    await trial.setItemTags(work.id, ['trial/teoría']);
+    const file = backupFiles(await trial.librarySnapshot(), new Date()).find((f) => f.name === BACKUP_FILE.qipu)!;
+
+    const plan = restorePlan(parseBackup(file.content as string).library, await b.librarySnapshot());
+    await b.restoreRecords(plan.records);
+    const back = await b.librarySnapshot();
+    expect(back.items.find((i) => i.id === work.id)).toMatchObject({ title: 'Trial: Marking time', citekey: work.citekey, year: 2007, creatorsText: 'Rabinow' });
+    expect(back.items.find((i) => i.id === note.id)).toMatchObject({ body: note.body, createdAt: note.createdAt });
+    expect(back.itemProjects).toContainEqual({ itemId: work.id, projectId: project.id });
+    expect(back.links).toContainEqual({ fromItemId: note.id, toItemId: work.id, origin: 'text' });
+    const tagged = (id: string) => back.itemTags.filter((r) => r.itemId === id).map((r) => back.tags.find((t) => t.id === r.tagId)?.path);
+    expect([tagged(work.id), tagged(note.id)]).toEqual([['trial/teoría'], ['trial/ayni']]);
   });
 });

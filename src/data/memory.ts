@@ -308,6 +308,10 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       backups.set(folder.folderId, { ...folder, files: files.map((f) => ({ ...f })) });
       return later(folder);
     },
+    async updateBackup(folderId, files) {
+      const folder = backups.get(folderId);
+      if (folder) folder.files = files.map((f) => ({ ...f }));
+    },
     async listBackups() {
       const list = [...backups.values()].map(({ folderId, name, createdAt }) => ({ folderId, name, createdAt }));
       return later(list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));

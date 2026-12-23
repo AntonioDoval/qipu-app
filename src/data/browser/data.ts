@@ -1,0 +1,49 @@
+// The data layer with the library in this browser (the browser-data trial). It is the Supabase data
+// layer, Drive included, talking to a database in the browser through a stand-in client, so both
+// versions behave the same and a change to one reaches the other. Only the search in the text of
+// PDFs is written apart: the query language differs, and passages are made here.
+
+import type { QipuSupabaseClient } from '@/lib/supabase/client';
+import { passagesOf } from '@/lib/searchWords';
+import type { QipuData } from '../repository';
+import { createSupabaseData } from '../supabase';
+import { DataError } from '../types';
+import { createBrowserClient, type Remote } from './client';
+import { toFtsQuery } from './ftsQuery';
+import type { EngineRequest, Row, Send } from './protocol';
+
+/** The trial keeps its backups apart, so the current app never counts or removes them. */
+export const BROWSER_BACKUP_FOLDER = 'Backup (browser)';
+
+export function createBrowserData(send: Send, options: { userId: string | (() => Promise<string>); remote: () => Remote; driveToken?: () => Promise<string> }): QipuData {
+  const client = createBrowserClient(send, options.remote, options.userId) as unknown as QipuSupabaseClient;
+  const api = createSupabaseData(client, { driveToken: options.driveToken, backupFolder: BROWSER_BACKUP_FOLDER });
+
+  async function ask(request: EngineRequest): Promise<Row[]> {
+    const { data, error } = await send(request);
+    if (error) throw new DataError(`Could not search: ${error.message}`, error);
+    return data as Row[];
+  }
+
+  return Object.assign(api, {
+    async findPages(search, itemIds) {
+      const query = toFtsQuery(search);
+      if (!query || itemIds?.length === 0) return [];
+      const rows = await ask({ type: 'findPages', query, itemIds: itemIds ?? null });
+      return rows.map((r) => ({ itemId: r.item_id as string, page: r.page as number, pageCount: r.page_count as number }));
+    },
+
+    async pagePassages(search, pages) {
+      if (!search.length || !pages.length) return [];
+      const rows = await ask({ type: 'pageTexts', pages: pages.map(({ itemId, page }) => ({ itemId, page })) });
+      return rows.flatMap((r) =>
+        passagesOf(r.text as string, search)
+          .slice(0, MAX_PASSAGES)
+          .map((snippet) => ({ itemId: r.item_id as string, page: r.page as number, snippet })),
+      );
+    },
+  } satisfies Partial<QipuData>);
+}
+
+/** Passages per page, as in Supabase (migration 013). */
+const MAX_PASSAGES = 5;

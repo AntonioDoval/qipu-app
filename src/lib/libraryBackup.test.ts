@@ -5,6 +5,7 @@ import {
   backupFiles,
   backupFolderName,
   backupsToTrash,
+  backupToUpdate,
   BackupFormatError,
   emptySnapshot,
   nothingToRestore,
@@ -57,6 +58,15 @@ describe('library backups', () => {
     expect(code('{"format":"qipu-backup","version":99,"library":{}}')).toBe('tooNew');
     expect(code('{"format":"qipu-backup","version":1,"library":{"items":"x"}}')).toBe('notQipu');
     expect(parseBackup('{"format":"qipu-backup","version":1,"library":{}}').library.items).toEqual([]);
+  });
+
+  it('only brings up to date a backup from today made by this browser', () => {
+    const now = new Date(2026, 11, 14, 18, 30);
+    const made = (folderId: string, day: number): BackupFolder => ({ folderId, name: folderId, createdAt: new Date(2026, 11, day, 9).toISOString() });
+    const existing = [made('other computer', 14), made('mine', 14), made('mine, old', 13)];
+    expect(backupToUpdate(existing, 'mine', now)?.folderId).toBe('mine');
+    expect(backupToUpdate(existing, 'mine, old', now)).toBeNull();
+    expect(backupToUpdate(existing, null, now)).toBeNull(); // the browser's data was erased
   });
 
   it('names, schedules and prunes backups', () => {

@@ -110,6 +110,8 @@ export interface QipuData {
   // ── Library backups (Qipu/Backup/<date>/ in the user's storage) ─────────
   /** Write one backup: a new folder with these files (the Backup folder is made if missing). */
   writeBackup(folderName: string, files: BackupFile[]): Promise<BackupFolder>;
+  /** Bring a backup up to date: its files get this content (the browser-data trial; same files as writeBackup). */
+  updateBackup(folderId: string, files: BackupFile[]): Promise<void>;
   /** The backups in the Backup folder, newest first (none while it does not exist). */
   listBackups(): Promise<BackupFolder[]>;
   /** One file of a backup as text; null when that backup has no such file. */

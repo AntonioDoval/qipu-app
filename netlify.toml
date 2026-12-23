@@ -8,3 +8,8 @@
   # compare with, or when the same commit is deployed again by hand.
   # The browser-data trial branch never builds for now (docs/browser-data-plan.md).
   ignore = "test \"$BRANCH\" = browser-data || { test \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- . ':(exclude)docs/' ':(exclude)README.md' ':(exclude)CLAUDE.md' ':(exclude)AGENTS.md'; }"
+
+# The browser-data trial (docs/browser-data-plan.md): on this branch, and only here, the library
+# lives in the browser instead of Supabase.
+[context.browser-data.environment]
+  NEXT_PUBLIC_QIPU_LIBRARY = "browser"
