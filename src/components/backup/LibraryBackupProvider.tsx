@@ -29,7 +29,7 @@ const LibraryBackupContext = createContext<LibraryBackupApi | null>(null);
 
 export function LibraryBackupProvider({ children }: { children: React.ReactNode }) {
   const lib = useLibrary();
-  const { storage } = useUploads();
+  const { storage, refreshStorage } = useUploads();
   const [phase, setPhase] = useState<LibraryBackupPhase>('waiting');
   const [last, setLast] = useState<BackupFolder | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,9 +65,13 @@ export function LibraryBackupProvider({ children }: { children: React.ReactNode 
     }
   };
 
-  // Once per opening, when the library is loaded and there is a Qipu folder.
+  // Once per opening, when the library is loaded and there is a Qipu folder. The folder is looked up
+  // here: otherwise it is only known after adding a PDF or opening Settings.
   const ready = lib.status === 'ready';
   const folderId = storage?.folderId;
+  useEffect(() => {
+    if (ready && storage === undefined) void refreshStorage().catch(() => undefined);
+  }, [ready, storage, refreshStorage]);
   useEffect(() => {
     if (!ready || !folderId) return;
     const timer = setTimeout(() => void run(false), AFTER_OPEN_MS);
