@@ -11,7 +11,8 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "test": "vitest run",
     "preview:sample": "NEXT_PUBLIC_QIPU_SAMPLE=1 next dev",
-    "postinstall": "node scripts/copy-pdf-worker.mjs"
+    "postinstall": "node scripts/copy-pdf-worker.mjs",
+    "speed-test": "node scripts/speed-test/serve.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",
@@ -41,6 +42,7 @@
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@types/d3-force": "3.0.10",
     "@types/node": "20.19.25",
     "@types/react": "19.3.0",
