@@ -1,6 +1,6 @@
 # Library in the browser: plan of the trial
 
-Branch `browser-data`, started 2026-12-23. **Status: step 1 built (the app works with its library in the browser); not online yet. Next: step 2, with the user.**
+Branch `browser-data`, started 2026-12-23. **Status: step 1 built (the app works with its library in the browser); online since 2026-12-23 at https://browser-data--qipu-app.netlify.app. Now: step 2, with the user.**
 
 ## Why
 
