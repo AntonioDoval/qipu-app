@@ -16,7 +16,7 @@ What it does not solve: people still trust Google with their files, and trust th
    - The current library is removed **only when step 1 can be used**: Settings → Sync → *Clear all data*, then *Empty trash* (clearing alone leaves the text in Supabase and the files in Qipu's trash folder, and leftover labelled PDFs would count as already added when importing).
    - After that, only one version may hold a library: both write `library.json` in the same folder. An empty current app writes no `library.json` or copies, but it does add a daily backup and drops the oldest, so the trial keeps its backups in a folder of its own.
    - **Way back:** the trial writes its backups in the current `qipu.json` format, so if it fails the current app can bring the work back with *Restore*. Tested automatically (below).
-4. **Netlify:** this branch does not build (`netlify.toml`) until there is something to try online. Then: turn on the branch in Netlify, and allow its address in Supabase and Google sign-in.
+4. **Netlify:** this branch builds like `develop` (branch deploy, https://browser-data--qipu-app.netlify.app), so its pushes also use the 300 minutes a month: push rarely.
 5. Bibliography only, or invented material, until the trial is accepted.
 
 ## How it works
@@ -52,7 +52,7 @@ Each ends with something to try. Stop or change course at any of them.
 
 0. **Speed test** (built). `npm run speed-test`, below.
 1. **The whole app on the browser's database** (built 2026-12-23; not yet tried by the user). It includes what were steps 2 and 3 (notes, annotations, comments, matrices, canvases, citations), since the data layer is shared.
-2. **Online for the user to try:** speed test on the Mac, the branch turned on in Netlify and its address allowed in Supabase and Google sign-in, the current library cleared, the Paperpile library imported.
+2. **Online for the user to try** (under way, first on an older Windows laptop; the Mac, with Safari, later): the branch turned on in Netlify and its address allowed in Supabase and Google sign-in, the current library cleared, the Paperpile library imported.
 3. **What is not in Drive yet:** a visible sign, also before signing out or closing. Two computers changing the same note: ask which to keep, never lose either.
 4. **A new computer:** everything rebuilt from Drive alone. The proof that nothing lives only in one browser. Clearing the browser's copy when signing out.
 5. **Light version** for phones, tablets and old computers: no text index (searching inside PDFs through Drive's own search, to be tested), some actions left for a computer, with a message.
