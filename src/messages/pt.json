@@ -566,7 +566,7 @@
     "processAgain": "Tentar de novo",
     "reviewTitle": "Adicionar {count, plural, one {# arquivo} other {# arquivos}}",
     "whatAreThey": "O que você está adicionando?",
-    "whatHint": "Você pode mudar isso depois, arquivo por arquivo. Só para a Bibliografia o Qipu busca detalhes na internet (CrossRef, Open Library, Google Books); as fontes nunca são pesquisadas, e seus arquivos vão só para o seu Google Drive.",
+    "whatHint": "Você pode mudar isso depois, arquivo por arquivo. Só para a Bibliografia o Qipu busca detalhes na internet (CrossRef, Open Library, Google Books); as fontes nunca são pesquisadas: ficam na sua biblioteca do Qipu e no seu Google Drive.",
     "chooseBibliography": "Bibliografia",
     "chooseBibliographyHint": "Artigos, livros, capítulos, teses…",
     "chooseSource": "Fontes",
@@ -640,7 +640,7 @@
     "confidence_high": "muito provável",
     "confidence_medium": "provável",
     "confidence_low": "conferir",
-    "sourcesPrivate": "As fontes nunca são pesquisadas na internet: preencha os detalhes à mão. O arquivo vai só para o seu Google Drive.",
+    "sourcesPrivate": "As fontes nunca são pesquisadas na internet: preencha os detalhes à mão. Elas ficam na sua biblioteca do Qipu e no seu Google Drive.",
     "aliasOnly": "Só um pseudônimo, nunca o nome real.",
     "fields": {
       "container-title": "Periódico / livro",
@@ -1205,7 +1205,7 @@
     "where": {
       "title": "Onde fica guardado e quem mais participa",
       "p1": "O banco de dados do Qipu é hospedado pela Supabase, e o aplicativo, pela Netlify. Essas empresas operam os servidores e tratam os dados apenas em nome do Qipu. Cada conta só pode ler os próprios dados (o próprio banco de dados garante isso), e tudo trafega criptografado.",
-      "p2": "Quando você pede ao Qipu para encontrar os detalhes de um item da Bibliografia, ele envia apenas o DOI, o ISBN ou o título para CrossRef, Open Library, Google Books ou doi.org. <b>As fontes (cadernos de campo, entrevistas e afins) nunca são pesquisadas: seus arquivos e seu texto vão só para o seu próprio Google Drive.</b>",
+      "p2": "Quando você pede ao Qipu para encontrar os detalhes de um item da Bibliografia, ele envia apenas o DOI, o ISBN ou o título para CrossRef, Open Library, Google Books ou doi.org. <b>As fontes (cadernos de campo, entrevistas e afins) nunca são pesquisadas na internet nem enviadas a outros serviços: ficam na sua biblioteca do Qipu e no seu próprio Google Drive.</b>",
       "p3": "As fontes tipográficas são servidas pelo próprio Qipu, então visitar o Qipu não envia requisições a outros sites."
     },
     "storage": {

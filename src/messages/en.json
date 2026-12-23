@@ -566,7 +566,7 @@
     "processAgain": "Try again",
     "reviewTitle": "Add {count, plural, one {# file} other {# files}}",
     "whatAreThey": "What are you adding?",
-    "whatHint": "You can change it later file by file. Only for Bibliography does Qipu look up details online (CrossRef, Open Library, Google Books); sources are never looked up, and their files go only to your Google Drive.",
+    "whatHint": "You can change it later file by file. Only for Bibliography does Qipu look up details online (CrossRef, Open Library, Google Books); sources are never looked up: they stay in your Qipu library and your Google Drive.",
     "chooseBibliography": "Bibliography",
     "chooseBibliographyHint": "Articles, books, chapters, theses…",
     "chooseSource": "Sources",
@@ -640,7 +640,7 @@
     "confidence_high": "very likely",
     "confidence_medium": "likely",
     "confidence_low": "check",
-    "sourcesPrivate": "Sources are never looked up online: fill in the details by hand. The file goes only to your Google Drive.",
+    "sourcesPrivate": "Sources are never looked up online: fill in the details by hand. They stay in your Qipu library and your Google Drive.",
     "aliasOnly": "Alias only, never the real name.",
     "fields": {
       "container-title": "Journal / book",
@@ -1205,7 +1205,7 @@
     "where": {
       "title": "Where it is kept, and who else is involved",
       "p1": "Qipu's database is hosted by Supabase, and the app by Netlify. These companies run the servers and handle data only on Qipu's behalf. Each account can only read its own data (the database itself enforces it), and everything travels encrypted.",
-      "p2": "When you ask Qipu to find the details of a Bibliography item, it sends only its DOI, ISBN or title to CrossRef, Open Library, Google Books or doi.org. <b>Sources (fieldnotes, interviews and the like) are never looked up: their files and text go only to your own Google Drive.</b>",
+      "p2": "When you ask Qipu to find the details of a Bibliography item, it sends only its DOI, ISBN or title to CrossRef, Open Library, Google Books or doi.org. <b>Sources (fieldnotes, interviews and the like) are never looked up online or sent to other services: they stay in your Qipu library and your own Google Drive.</b>",
       "p3": "Fonts are served by Qipu itself, so visiting Qipu sends no requests to other sites."
     },
     "storage": {
