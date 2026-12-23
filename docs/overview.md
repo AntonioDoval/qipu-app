@@ -147,7 +147,7 @@ Every file carries an invisible Drive label with its item's ID, so Qipu finds it
 - **Row menu ⋯:** edit details, open, process, **Attach PDF…** (a reference without a file), trash.
 - **Details panel:** details, comment, content (PDF with N pages / scanned / not read yet), tags, keywords, projects, citations, creations, Open in Drive, dates. Sections have a line above and a title that stands out; listed items are small cards; long lists are cut short with *N more* (2026-12-22).
 - **Trash:** restore, **Empty trash** (files go to Drive's own trash, recoverable there for 30 days), Open the Trash folder in Drive.
-- **First run:** while the library is empty, three ways to start: Add PDFs, Import a library, Write a note (built 2026-12-17).
+- **First run:** while the library is empty, four ways to start: Add bibliography, Add a source, Import your library, Make a note (built 2026-12-17; four since 2026-12-23).
 
 ### 4.3 Adding to the library — **Built**
 - **+ Add** menu (2026-12-19): **Creations** (asks Text · Matrix · Canvas) · **Sources** · **Bibliography**. The three windows share one shape (2026-12-22): 520 wide, square cards with an icon, a name and a short line; Sources and Bibliography have a drop area above them. Creations, *Text note* · *Matrix* · *Canvas*; Sources, *From Google Drive* · *Paste text* · *Add web page*; Bibliography, *From Google Drive* · *Add by hand* · *Import library* (importing is also in Jump to and on the empty library).

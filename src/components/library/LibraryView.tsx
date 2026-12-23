@@ -41,7 +41,7 @@ import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
-import { canAttachPdf, getData, storedFolderUrl, type Item } from '@/data';
+import { canAttachPdf, getData, storedFolderUrl, type Item, type ItemKind } from '@/data';
 import { useToast } from '@/components/ui/Toaster';
 import { tagLabel } from '@/lib/tags';
 import { filterItems, scopeHasText, searchSuggestions, SEARCH_SCOPES, sortItems, typeKey, type SearchScope, type SortKey, type Suggestion } from '@/lib/libraryQuery';
@@ -622,29 +622,14 @@ export function LibraryView() {
 
         {/* First run (spec §1, Empty library): nothing in the library at all, not a search that found nothing. */}
         {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
-          <div className="mx-auto mt-14 flex w-full max-w-[640px] flex-col items-center gap-3 px-6 pb-10 text-center">
+          <div className="mx-auto mt-14 flex w-full max-w-[760px] flex-col items-center gap-3 px-6 pb-10 text-center">
             <Inbox size={36} className="text-stone" />
             <h2 className="font-display text-[21px] font-medium">{t('emptyTitle')}</h2>
-            <p className="text-[14px] text-sage">{t('emptyBody')}</p>
-            <div className="mt-4 grid w-full gap-2.5 sm:grid-cols-3">
-              <FirstStep
-                icon={<BibliographyIcon size={20} className="text-kind-bibliography" />}
-                label={t('emptyAddPdfs')}
-                hint={t('emptyAddPdfsHint')}
-                onClick={() => uploads.addFiles('bibliography')}
-              />
-              <FirstStep
-                icon={<LibraryIcon size={20} className="text-kind-bibliography" />}
-                label={t('emptyImport')}
-                hint={t('emptyImportHint')}
-                onClick={() => setImporting(true)}
-              />
-              <FirstStep
-                icon={<NoteIcon size={20} className="text-kind-note" />}
-                label={t('emptyNote')}
-                hint={t('emptyNoteHint')}
-                onClick={() => void newNote()}
-              />
+            <div className="mb-3 mt-5 grid w-full grid-cols-2 gap-3 xl:grid-cols-4">
+              <FirstStep kind="bibliography" types={['article-journal', 'book', 'chapter', 'thesis']} label={t('emptyAddBibliography')} onClick={() => uploads.addFiles('bibliography')} />
+              <FirstStep kind="source" types={['interview', 'archival', 'image', 'webpage']} label={t('emptyAddSource')} onClick={() => uploads.addFiles('source')} />
+              <FirstStep icon={<LibraryIcon size={26} className="text-kind-bibliography" />} label={t('emptyImport')} onClick={() => setImporting(true)} />
+              <FirstStep icon={<NoteIcon size={26} className="text-kind-note" />} label={t('emptyNote')} onClick={() => void newNote()} />
             </div>
             <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>
           </div>
@@ -804,17 +789,18 @@ function NoteChoice({ onClose, onText, onMatrix, onCanvas }: { onClose: () => vo
   );
 }
 
-/** One of the first-run screen's three ways to start. */
-function FirstStep(props: { icon: React.ReactNode; label: string; hint: string; onClick: () => void }) {
+/** One of the first-run screen's four ways to start: the whole card is the button. Adding shows several of its kind's types. */
+function FirstStep(props: { label: string; onClick: () => void } & ({ icon: React.ReactNode } | { kind: ItemKind; types: string[] })) {
   return (
     <button
       type="button"
       onClick={props.onClick}
-      className="flex flex-col items-start gap-2 rounded-lg border border-sand bg-surface px-4 py-3.5 text-left transition-colors hover:border-dust hover:bg-softer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent2"
+      className="flex flex-col items-center gap-3 rounded-lg border border-dust bg-surface px-2.5 pb-5 pt-6 text-center shadow-sm transition-colors hover:border-accent hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent2"
     >
-      {props.icon}
-      <span className="text-[14px] font-medium text-ink">{props.label}</span>
-      <span className="text-[12px] leading-snug text-sage">{props.hint}</span>
+      <span className="flex h-7 items-center gap-1.5">
+        {'icon' in props ? props.icon : props.types.map((type) => <KindIcon key={type} kind={props.kind} type={type} size={21} />)}
+      </span>
+      <span className="flex min-h-[38px] items-center text-[14.5px] font-semibold leading-tight text-ink">{props.label}</span>
     </button>
   );
 }
