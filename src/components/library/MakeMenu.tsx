@@ -1,11 +1,11 @@
 'use client';
 
 // The selection bar's pencil (spec §4, Selection bar): make a note, a matrix or a canvas from the
-// ticked items, or, with none ticked, from every item the list shows, with the passages the search
-// shows under each (lib/fromList.ts). Above WARN_AT items (or cards, or rows) it asks first; a
+// ticked items, with the passages the search shows under each (lib/fromList.ts). Greyed out while
+// nothing is ticked. Above WARN_AT items (or cards, or rows) it asks first; a
 // note or canvas above LIMIT is not made.
 
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, CanvasIcon, MatrixIcon, NoteIcon, Plus } from '@/components/ui/icons';
@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/Toaster';
 import { getData, type Item } from '@/data';
 import { CANVAS_TYPE, canvasText } from '@/lib/canvas';
 import { canvasCardCount, canvasFromList, LIMIT, noteFromList, WARN_AT, type ListEntry } from '@/lib/fromList';
-import { isMatrix, matrixFromQuery, matrixRows, newFromQuery, searchFromQuery, searchIsEmpty } from '@/lib/matrix';
+import { isMatrix, matrixFromQuery, newFromQuery, searchFromQuery, searchIsEmpty } from '@/lib/matrix';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
 import { tagLabel } from '@/lib/tags';
 import { useAddSearchColumn, useNewMatrix } from '@/components/matrix/useNewMatrix';
@@ -26,7 +26,7 @@ import { printedPageOf } from './Passages';
 type What = 'note' | 'matrix' | 'canvas';
 type Step = { at: 'menu' } | { at: 'matrix' } | { at: 'ask'; what: What; count: number };
 
-export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEntry[]; ticked: boolean; buttonClassName: string }) {
+export function MakeMenu({ entries, buttonClassName }: { entries: ListEntry[]; buttonClassName: string }) {
   const t = useTranslations('batch');
   const tLib = useTranslations('library');
   const tCanvas = useTranslations('canvas');
@@ -47,13 +47,8 @@ export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEn
   const counts: Record<What, number> = {
     note: entries.length,
     canvas: canvasCardCount(entries),
-    matrix: ticked ? rowIds.length : 0,
+    matrix: rowIds.length,
   };
-  const liveRows = useMemo(
-    () => (ticked ? 0 : matrixRows(newFromQuery(query), lib.items, lib.facts).length),
-    [ticked, query, lib.items, lib.facts],
-  );
-  if (!ticked) counts.matrix = liveRows;
   const search = searchFromQuery(query);
   const matrices = lib.items.filter((i) => isMatrix(i) && !i.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
@@ -101,7 +96,7 @@ export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEn
     });
   };
 
-  const makeMatrix = () => void newMatrix(matrixFromQuery(query, lib, ticked ? rowIds : undefined));
+  const makeMatrix = () => void newMatrix(matrixFromQuery(query, lib, rowIds));
 
   const run = (what: What, close: () => void) => {
     close();
@@ -115,7 +110,7 @@ export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEn
     if (counts[what] > WARN_AT) setStep({ at: 'ask', what, count: counts[what] });
     else run(what, close);
   };
-  // A note or canvas copies every item in; a matrix keeps only its filters (or its ticked rows).
+  // A note or canvas copies every item in; a matrix keeps only its rows.
   const tooMany = (what: What) => what !== 'matrix' && counts[what] > LIMIT;
   const hint = (what: What, usual: string) => (tooMany(what) ? t('makeTooMany', { count: counts[what], limit: LIMIT }) : usual);
 
@@ -131,7 +126,7 @@ export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEn
       {(close) => (
         <div role="menu" className="flex flex-col">
           <p className="px-2.5 pb-1 pt-1 text-[11.5px] text-stone">
-            {ticked ? t('makeFromTicked', { count: entries.length }) : t('makeFromShown', { count: entries.length })}
+            {t('makeFromTicked', { count: entries.length })}
           </p>
 
           {step.at === 'menu' && (
@@ -165,8 +160,8 @@ export function MakeMenu({ entries, ticked, buttonClassName }: { entries: ListEn
               <Choice
                 icon={<Plus size={15} className="text-accent" />}
                 label={t('makeNewMatrix')}
-                hint={ticked ? (rowIds.length ? t('makeNewMatrixTicked') : t('makeNoRows')) : t('makeNewMatrixShown')}
-                disabled={ticked && rowIds.length === 0}
+                hint={rowIds.length ? t('makeNewMatrixTicked') : t('makeNoRows')}
+                disabled={rowIds.length === 0}
                 onClick={() => choose('matrix', close)}
               />
               {!searchIsEmpty(search) && matrices.length > 0 && (

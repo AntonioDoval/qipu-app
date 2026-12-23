@@ -346,10 +346,10 @@ export function LibraryView() {
     })),
     ...(query.fullText ? [{ key: 'search', node: <Badge onRemove={ui.clearFullText}>{t('fullText', { query: query.fullText })}</Badge> }] : []),
   ];
-  // What the pencil makes things from: the ticked items, else every item shown; with their passages.
+  // What the pencil makes things from: the ticked items, with their passages.
   const makeFrom = useMemo(
-    () => (checkedItems.length ? checkedItems : visible).map((item) => ({ item, passages: results?.get(item.id)?.passages ?? [] })),
-    [checkedItems, visible, results],
+    () => checkedItems.map((item) => ({ item, passages: results?.get(item.id)?.passages ?? [] })),
+    [checkedItems, results],
   );
   const heading = ui.trash ? t('trashTitle') : t('title');
   const show = (c: Column) => ui.columns.includes(c);
@@ -572,7 +572,7 @@ export function LibraryView() {
       <BatchBar
         items={checkedItems}
         onClear={() => setChecked(new Set())}
-        make={(className) => <MakeMenu entries={makeFrom} ticked={checkedItems.length > 0} buttonClassName={className} />}
+        make={(className) => <MakeMenu entries={makeFrom} buttonClassName={className} />}
         filters={
           !ui.trash && badges.length > 0 ? (
             <FitRow
