@@ -38,7 +38,10 @@ import { QuickTip } from '@/components/ui/QuickTip';
 import { ChoiceCard, ChoiceCards } from '@/components/ui/ChoiceCard';
 import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
+import { BringLibrary } from '@/components/phone/BringLibrary';
+import { PhoneLibrary } from '@/components/phone/PhoneLibrary';
 import { KindIcon } from '@/components/shell/KindIcon';
+import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Popover } from '@/components/ui/Popover';
 import { canAttachPdf, getData, storedFolderUrl, type Item, type ItemKind } from '@/data';
@@ -120,6 +123,7 @@ export function LibraryView() {
   const tCommon = useTranslations('common');
   const lib = useLibrary();
   const ui = useLibraryUI();
+  const { narrow } = useShell();
   const [density, setDensity] = useStored<number>('qipu.library.density', DEFAULT_DENSITY);
   const rows = DENSITY[Math.min(DENSITY.length - 1, Math.max(0, Math.round(density)))] ?? DENSITY[DEFAULT_DENSITY];
   const [viewMode, setViewMode] = useStored<'list' | 'graph'>('qipu.library.view', 'list');
@@ -380,6 +384,109 @@ export function LibraryView() {
     <p className="text-[13px] italic text-sage">{t('selectHint')}</p>
   );
 
+  // Loading, a problem, the first run and "nothing found": the same on a computer and on a phone.
+  const states = (
+    <>
+      {lib.status === 'loading' && <Loading />}
+
+      {lib.status === 'error' && (
+        <div className="m-6 rounded-lg border border-dust bg-surface p-4 text-[13.5px]">
+          <p className="font-medium text-danger">{t('loadError')}</p>
+          <p className="mt-1 font-mono text-[11.5px] text-sage">{lib.error}</p>
+          <button
+            type="button"
+            onClick={() => void lib.reload()}
+            className="mt-3 rounded-md border border-dust px-3 py-1 text-[13px] hover:border-stone"
+          >
+            {tCommon('retry')}
+          </button>
+        </div>
+      )}
+
+      {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'searching' && (
+        <p className="flex items-center gap-2 px-6 py-3 text-[13px] text-sage">
+          <Loader2 size={15} className="animate-spin" /> {t('searching')}
+        </p>
+      )}
+      {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'error' && (
+        <p className="px-6 py-3 text-[13px] text-danger">
+          {t('searchError')} {ui.searchError && <span className="block text-[12px] text-stone">{ui.searchError}</span>}
+        </p>
+      )}
+
+      {/* First run (spec §1, Empty library): nothing in the library at all, not a search that found nothing. */}
+      {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
+        <div className="mx-auto mt-14 flex w-full max-w-[760px] max-md:mt-8 flex-col items-center gap-3 px-6 pb-10 text-center">
+          <Inbox size={36} className="text-stone" />
+          <h2 className="font-display text-[21px] font-medium">{t('emptyTitle')}</h2>
+          <div className="mb-3 mt-5 grid w-full grid-cols-2 gap-3 max-md:[&>:last-child]:col-span-2 xl:grid-cols-4">
+            <FirstStep text kind="bibliography" types={['article-journal', 'book', 'chapter', 'thesis']} label={t('emptyAddBibliography')} onClick={() => uploads.addFiles('bibliography')} />
+            <FirstStep text kind="source" types={['interview', 'archival', 'image', 'webpage']} label={t('emptyAddSource')} onClick={() => uploads.addFiles('source')} />
+            {!narrow && <FirstStep text icon={<LibraryIcon size={26} className="text-kind-bibliography" />} label={t('emptyImport')} onClick={() => setImporting(true)} />}
+            <FirstStep icon={<NoteIcon size={26} className="text-kind-note" />} label={t('emptyNote')} onClick={() => void newNote()} />
+          </div>
+          {narrow ? <BringLibrary /> : <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>}
+        </div>
+      )}
+
+      {lib.status === 'ready' && visible.length === 0 && (ui.trash || lib.items.length > 0) && !(scopeHasText(query.scope) && ui.searchStatus === 'searching') && (
+        <div className="mx-auto mt-12 flex max-w-md flex-col items-center gap-3 px-6 text-center text-[14px] text-sage">
+          <p className="italic">{ui.trash ? t('trashEmpty') : t('noMatches')}</p>
+          {!ui.trash && (activeFilters || query.text) && (
+            <button
+              type="button"
+              onClick={() => {
+                ui.clearFilters();
+                ui.clearFullText();
+              }}
+              className="text-[13px] text-accent hover:underline"
+            >
+              {t('clearFilters')}
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+  const dialogs = (
+    <>
+      {choosingNote && (
+        <NoteChoice onClose={() => setChoosingNote(false)} onText={() => void newNote()} onMatrix={() => void newMatrix()} onCanvas={() => void newCanvas()} />
+      )}
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
+      {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
+      {trashing && <ConfirmTrash items={[trashing]} onConfirm={() => actions.trash(trashing)} onClose={() => setTrashing(null)} />}
+    </>
+  );
+
+  if (narrow)
+    return (
+      <ViewWithPanel panelLabel={t('title')} panel={selected && panel}>
+        <PhoneLibrary
+          scrollerRef={scroller}
+          items={lib.status === 'ready' ? visible : []}
+          results={results}
+          passageCount={passageCount}
+          readerWord={readerWord}
+          colors={paletteColors}
+          badges={badges}
+          filterCount={filterCount}
+          suggestions={showSuggestions ? suggestions : []}
+          onPickSuggestion={pickSuggestion}
+          onSuggest={setSuggestOpen}
+          onSearchKey={onSearchKey}
+          states={states}
+          trashTools={
+            <>
+              <TrashFolderLink />
+              <EmptyTrashButton count={ui.trashItems.length} />
+            </>
+          }
+        />
+        {dialogs}
+      </ViewWithPanel>
+    );
+
   return (
     <ViewWithPanel panelLabel={t('title')} panel={panel}>
       {/* Heading */}
@@ -593,65 +700,7 @@ export function LibraryView() {
 
       {/* The list */}
       <div ref={scroller} onScroll={(e) => ui.rememberScroll(e.currentTarget.scrollTop)} className="qipu-list min-h-0 flex-1 overflow-auto">
-        {lib.status === 'loading' && <Loading />}
-
-        {lib.status === 'error' && (
-          <div className="m-6 rounded-lg border border-dust bg-surface p-4 text-[13.5px]">
-            <p className="font-medium text-danger">{t('loadError')}</p>
-            <p className="mt-1 font-mono text-[11.5px] text-sage">{lib.error}</p>
-            <button
-              type="button"
-              onClick={() => void lib.reload()}
-              className="mt-3 rounded-md border border-dust px-3 py-1 text-[13px] hover:border-stone"
-            >
-              {tCommon('retry')}
-            </button>
-          </div>
-        )}
-
-        {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'searching' && (
-          <p className="flex items-center gap-2 px-6 py-3 text-[13px] text-sage">
-            <Loader2 size={15} className="animate-spin" /> {t('searching')}
-          </p>
-        )}
-        {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'error' && (
-          <p className="px-6 py-3 text-[13px] text-danger">
-            {t('searchError')} {ui.searchError && <span className="block text-[12px] text-stone">{ui.searchError}</span>}
-          </p>
-        )}
-
-        {/* First run (spec §1, Empty library): nothing in the library at all, not a search that found nothing. */}
-        {lib.status === 'ready' && !ui.trash && lib.items.length === 0 && (
-          <div className="mx-auto mt-14 flex w-full max-w-[760px] flex-col items-center gap-3 px-6 pb-10 text-center">
-            <Inbox size={36} className="text-stone" />
-            <h2 className="font-display text-[21px] font-medium">{t('emptyTitle')}</h2>
-            <div className="mb-3 mt-5 grid w-full grid-cols-2 gap-3 xl:grid-cols-4">
-              <FirstStep text kind="bibliography" types={['article-journal', 'book', 'chapter', 'thesis']} label={t('emptyAddBibliography')} onClick={() => uploads.addFiles('bibliography')} />
-              <FirstStep text kind="source" types={['interview', 'archival', 'image', 'webpage']} label={t('emptyAddSource')} onClick={() => uploads.addFiles('source')} />
-              <FirstStep text icon={<LibraryIcon size={26} className="text-kind-bibliography" />} label={t('emptyImport')} onClick={() => setImporting(true)} />
-              <FirstStep icon={<NoteIcon size={26} className="text-kind-note" />} label={t('emptyNote')} onClick={() => void newNote()} />
-            </div>
-            <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>
-          </div>
-        )}
-
-        {lib.status === 'ready' && visible.length === 0 && (ui.trash || lib.items.length > 0) && !(scopeHasText(query.scope) && ui.searchStatus === 'searching') && (
-          <div className="mx-auto mt-12 flex max-w-md flex-col items-center gap-3 px-6 text-center text-[14px] text-sage">
-            <p className="italic">{ui.trash ? t('trashEmpty') : t('noMatches')}</p>
-            {!ui.trash && (activeFilters || query.text) && (
-              <button
-                type="button"
-                onClick={() => {
-                  ui.clearFilters();
-                  ui.clearFullText();
-                }}
-                className="text-[13px] text-accent hover:underline"
-              >
-                {t('clearFilters')}
-              </button>
-            )}
-          </div>
-        )}
+        {states}
 
         {lib.status === 'ready' && graph && visible.length > 0 && (
           <div className="relative h-full">
@@ -761,12 +810,7 @@ export function LibraryView() {
           </table>
         )}
       </div>
-      {choosingNote && (
-        <NoteChoice onClose={() => setChoosingNote(false)} onText={() => void newNote()} onMatrix={() => void newMatrix()} onCanvas={() => void newCanvas()} />
-      )}
-      {importing && <ImportDialog onClose={() => setImporting(false)} />}
-      {editing && <EditDetailsDialog item={lib.itemById(editing.id) ?? editing} onClose={() => setEditing(null)} />}
-      {trashing && <ConfirmTrash items={[trashing]} onConfirm={() => actions.trash(trashing)} onClose={() => setTrashing(null)} />}
+      {dialogs}
     </ViewWithPanel>
   );
 }

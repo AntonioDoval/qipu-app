@@ -34,9 +34,11 @@ describe('placeCallout', () => {
 describe('placeOnPhone', () => {
   const phone = { width: 390, height: 800 };
   const wide = { width: 366, height: 200 };
-  it('sits at the bottom, or at the top when what it points at is down there', () => {
+  it('sits at the bottom, or right above what it points at when that is down there', () => {
     expect(placeOnPhone({ left: 300, top: 60, width: 60, height: 30 }, wide, phone).top).toBe(588);
-    expect(placeOnPhone({ left: 0, top: 720, width: 280, height: 80 }, wide, phone).top).toBe(12);
+    expect(placeOnPhone({ left: 0, top: 720, width: 280, height: 80 }, wide, phone).top).toBe(720 - 200 - 24);
+    // No room above it: at the top.
+    expect(placeOnPhone({ left: 0, top: 420, width: 390, height: 380 }, { width: 366, height: 400 }, phone).top).toBe(12);
   });
 });
 

@@ -20,8 +20,10 @@ const config: Config = {
         },
         // The "Opening…" card: shows only after 0.3 s, so quick moves don't flicker.
         'wait-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        // A phone's sheet coming up. Ends with no transform, so dialogs opened from it still cover the screen.
+        'sheet-in': { from: { transform: 'translateY(40px)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
       },
-      animation: { 'toast-in': 'toast-in 180ms ease-out', 'wait-in': 'wait-in 150ms ease-out 300ms both' },
+      animation: { 'toast-in': 'toast-in 180ms ease-out', 'wait-in': 'wait-in 150ms ease-out 300ms both', 'sheet-in': 'sheet-in 180ms ease-out' },
       fontFamily: {
         display: ['var(--font-display)', 'Georgia', 'serif'],
         body: ['var(--font-body)', 'Georgia', 'serif'],
@@ -30,6 +32,8 @@ const config: Config = {
     },
   },
   plugins: [
+    // touch:… for screens without a mouse, where nothing can wait for the pointer to pass over it.
+    plugin(({ addVariant }) => addVariant('touch', '@media (hover: none)')),
     // Writes every token as a CSS variable on :root, so tokens.ts stays the only place with hex values.
     // Light: <html data-theme="light"> (or none). Dark: <html data-theme="dark"> (src/lib/theme.ts).
     // Inside the dark theme, anything marked data-theme="light" keeps the light colors: the pages of

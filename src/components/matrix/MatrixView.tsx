@@ -23,6 +23,7 @@ import { NoteProperties } from '@/components/note/NoteProperties';
 import { annotationTop } from '@/components/reader/geometry';
 import { usePalette } from '@/components/reader/usePalette';
 import { KindIcon } from '@/components/shell/KindIcon';
+import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Loading } from '@/components/ui/Loading';
 import { Popover } from '@/components/ui/Popover';
@@ -59,6 +60,7 @@ import { parseSearch } from '@/lib/searchWords';
 import type { SearchPassage } from '@/lib/searchResults';
 import { tagLabel } from '@/lib/tags';
 import { cachedPages, pageQueries, rememberPages } from './matrixPages';
+import { PhoneMatrix } from './PhoneMatrix';
 import { useMatrixFiles } from './useMatrixFiles';
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
@@ -73,6 +75,8 @@ export function MatrixView({ id }: { id: string }) {
   const locale = useLocale();
   const lib = useLibrary();
   const files = useMatrixFiles();
+  /** On a phone the matrix is only read: nothing is saved but a change made just before (a window made narrow). */
+  const { narrow } = useShell();
   const { palette } = usePalette();
   const colors = palette.map((p) => p.color);
 
@@ -155,7 +159,7 @@ export function MatrixView({ id }: { id: string }) {
   const saving = useRef(false);
   const save = async (): Promise<void> => {
     const { title: tNow, settings: sNow, note: base } = latest.current;
-    if (saving.current || !sNow || !base) return;
+    if (saving.current || !sNow || !base || (narrow && saveState !== 'unsaved')) return;
     const metadata = { ...base.metadata, matrix: sNow };
     // While text passages are being fetched, the text (the table) waits for them.
     const body = pages ? files.markdown({ ...base, metadata }, pages) : saved.current.body;
@@ -206,10 +210,10 @@ export function MatrixView({ id }: { id: string }) {
     [note, settings, files, pages],
   );
   useEffect(() => {
-    if (!note || !settings || tableNow == null || saveState !== 'saved' || tableNow === saved.current.body) return;
+    if (narrow || !note || !settings || tableNow == null || saveState !== 'saved' || tableNow === saved.current.body) return;
     const timer = setTimeout(() => void saveNow.current(), AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [tableNow, note, settings, saveState]);
+  }, [narrow, tableNow, note, settings, saveState]);
 
   // Leaving: save what is left.
   useEffect(
@@ -295,6 +299,12 @@ export function MatrixView({ id }: { id: string }) {
           : tNote('saved', { ago: timeAgo(note.updatedAt, locale, now) });
 
   const panel = <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />;
+  if (narrow)
+    return (
+      <ViewWithPanel panelLabel={t('panel')} panel={panel}>
+        <PhoneMatrix title={title || tNote('untitled')} settings={settings} rows={visible} cells={cells} colors={colors} searching={!pages} textError={textError} />
+      </ViewWithPanel>
+    );
   const rowsButton = <RowsButton settings={settings} rows={rows} onRows={patchRows} />;
 
   return (
@@ -444,7 +454,7 @@ export function MatrixView({ id }: { id: string }) {
                           onClick={() => removeRow(row)}
                           aria-label={t('removeRow', { source: matrixRowLabel(row) })}
                           title={t('removeRow', { source: matrixRowLabel(row) })}
-                          className="rounded p-0.5 text-stone opacity-0 hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                          className="rounded p-0.5 text-stone opacity-0 touch:opacity-100 hover:text-ink focus:opacity-100 group-hover:opacity-100"
                         >
                           <X size={13} />
                         </button>
@@ -588,7 +598,7 @@ function MatrixCell(props: { passages: SearchPassage[]; colors: string[]; commen
               type="button"
               onClick={startEditing}
               aria-label={t('commentOn', { where: props.where })}
-              className="flex items-center gap-1 rounded px-1 text-[11.5px] text-accent opacity-0 hover:underline focus:opacity-100 group-hover:opacity-100"
+              className="flex items-center gap-1 rounded px-1 text-[11.5px] text-accent opacity-0 touch:opacity-100 hover:underline focus:opacity-100 group-hover:opacity-100"
             >
               <Plus size={11} /> {t('addComment')}
             </button>

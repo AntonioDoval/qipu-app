@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import { imageAsPdf, imageExtension, storedExtension } from './images';
+import { imageAsPdf, imageExtension, photoFileName, storedExtension } from './images';
 
 // A 3×2 red JPG.
 const JPG = Uint8Array.from(
@@ -17,6 +17,12 @@ describe('images', () => {
     expect(imageExtension({ name: 'x.webp' })).toBe('webp');
     expect(imageExtension({ name: 'IMG_1.HEIC', type: 'image/heic' })).toBeNull();
     expect(imageExtension({ name: 'a.pdf', type: 'application/pdf' })).toBeNull();
+  });
+
+  it('names a photo just taken by its moment, whatever the phone calls it', () => {
+    const taken = new Date(2026, 2, 5, 9, 7);
+    expect(photoFileName('Photo', { name: 'image.jpg', type: 'image/jpeg' }, taken)).toBe('Photo 2026-03-05 09.07.jpg');
+    expect(photoFileName('Foto', { name: 'IMG_1.HEIC', type: 'image/heic' }, taken)).toBe('Foto 2026-03-05 09.07.HEIC');
   });
 
   it('keeps an image’s own extension when its file is renamed', () => {

@@ -98,7 +98,7 @@ export function ProjectMenu({ project, itemCount }: { project: Project; itemCoun
         align="right"
         buttonLabel={t('menu', { name: project.name })}
         button={() => <MoreHorizontal size={14} />}
-        buttonClassName="grid h-6 w-6 shrink-0 place-items-center rounded text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 aria-expanded:opacity-100 group-hover/row:opacity-100"
+        buttonClassName="grid h-6 w-6 shrink-0 place-items-center rounded text-stone opacity-0 touch:opacity-100 hover:bg-sand hover:text-ink focus:opacity-100 aria-expanded:opacity-100 group-hover/row:opacity-100 max-md:h-11 max-md:w-9"
         panelClassName="w-[180px] p-1"
       >
         {(closeMenu) => (

@@ -8,11 +8,13 @@ import { useTranslations } from 'next-intl';
 import { Check, X } from '@/components/ui/icons';
 import { useToast } from '@/components/ui/Toaster';
 import { STEPS, type Step } from '@/lib/onboarding';
+import { useShell } from '@/components/shell/ShellProvider';
 import { useOnboarding } from './OnboardingProvider';
 
 export function GettingStarted() {
   const t = useTranslations('onboarding');
   const { toast } = useToast();
+  const { narrow } = useShell();
   const { listShown, done, reviewing, hideList, goToStep } = useOnboarding();
   const [picked, setPicked] = useState<Step | null>(null);
   if (!listShown) return null;
@@ -83,7 +85,7 @@ export function GettingStarted() {
                     {t(`steps.${step}.title`)}
                     {isDone && <span className="sr-only"> ({t('stepDone')})</span>}
                   </span>
-                  {step === explained && <span className="text-[12px] leading-snug text-sage">{t(`steps.${step}.hint`)}</span>}
+                  {step === explained && <span className="text-[12px] leading-snug text-sage">{t(narrow ? `steps.${step}.phone` : `steps.${step}.hint`)}</span>}
                 </span>
               </button>
             </li>

@@ -14,6 +14,7 @@ import { ChoiceCard, ChoiceCards } from '@/components/ui/ChoiceCard';
 import { pickDrivePdfs, type PickerDoc } from '@/lib/google/picker';
 import type { UploadKind } from './UploadProvider';
 import { IMAGE_ACCEPT } from '@/lib/images';
+import { useShell } from '@/components/shell/ShellProvider';
 
 export function AddFilesDialog(props: {
   /** Chosen in + Add (null: asked after the files are chosen). */
@@ -32,6 +33,7 @@ export function AddFilesDialog(props: {
 }) {
   const t = useTranslations('addFiles');
   const locale = useLocale();
+  const { narrow } = useShell();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -83,8 +85,8 @@ export function AddFilesDialog(props: {
           className="flex min-h-[158px] flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-dust bg-surface px-4 py-5 text-center hover:border-accent2 hover:bg-softer data-[over]:border-accent2 data-[over]:bg-soft"
         >
           <Upload size={26} className="text-sage" />
-          <span className="text-[14px] font-medium">{t('deviceTitle')}</span>
-          <span className="text-[12.5px] text-sage">{t(props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
+          <span className="text-[14px] font-medium">{t(narrow ? 'phoneTitle' : 'deviceTitle')}</span>
+          <span className="text-[12.5px] text-sage">{t(narrow ? (props.kind === 'bibliography' ? 'phoneHint' : 'phoneHintImages') : props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
         </button>
         {/* The other ways in, as squares side by side. */}
         <ChoiceCards>
@@ -98,7 +100,8 @@ export function AddFilesDialog(props: {
           {props.kind === 'bibliography' && (
             <>
               <ChoiceCard icon={<Pencil size={24} className="text-sage" />} label={t('byHand')} hint={t('byHandHint')} onClick={props.onReference} />
-              <ChoiceCard icon={<LibraryIcon size={24} className="text-sage" />} label={t('importLibrary')} hint={t('importLibraryHint')} onClick={props.onImportLibrary} />
+              {/* A whole library is imported on a computer. */}
+              {!narrow && <ChoiceCard icon={<LibraryIcon size={24} className="text-sage" />} label={t('importLibrary')} hint={t('importLibraryHint')} onClick={props.onImportLibrary} />}
             </>
           )}
           {props.kind === 'source' && (

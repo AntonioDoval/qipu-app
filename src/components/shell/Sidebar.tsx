@@ -1,6 +1,8 @@
 'use client';
 
 // The left sidebar, the same everywhere:
+// (On a phone it is the Browse screen: the same parts with room for a finger, max-md:…, without the
+// Library line, which has its own button, and without Settings, which is in the header.)
 //   Library (the whole library, no filters) · Projects (tree with their items) · Tags (tree) · Trash (with count) · Settings
 // Drag and drop (2026-12-17, see components/dnd): items dropped on a project or tag go into it or
 // get it (⌥ Option moves them from the project they were shown in); projects and tags dropped on
@@ -169,13 +171,13 @@ export function Sidebar() {
 
   return (
     <nav aria-label="Qipu" className="flex h-full min-h-0 flex-col bg-cream">
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-3 max-md:px-4">
         <div className="flex flex-col gap-3">
           <DropZone
             accept={(p) => p.kind === 'items' && p.trash}
             onDrop={(p) => p.kind === 'items' && void drops.restore(p.ids)}
             effect={() => 'move'}
-            className={`-mx-1 px-1 ${DROP_STYLE}`}
+            className={`-mx-1 px-1 max-md:hidden ${DROP_STYLE}`}
           >
             <button
               type="button"
@@ -251,7 +253,7 @@ export function Sidebar() {
                       if (p.kind === 'tag') void drops.nestTag(p.path, tg.path);
                     }}
                     effect={(p) => (p.kind === 'tag' ? 'move' : 'copy')}
-                    className={`group/tag flex items-center gap-1 py-[2px] pr-1 ${DROP_STYLE}`}
+                    className={`group/tag flex items-center gap-1 py-[2px] pr-1 max-md:min-h-11 max-md:py-0 max-md:pr-0 ${DROP_STYLE}`}
                     style={{ paddingLeft: 8 + tg.depth * 14 }}
                   >
                     <span
@@ -266,9 +268,10 @@ export function Sidebar() {
                         active={inLibrary && !ui.trash && ui.query.tags.length === 1 && ui.query.tags[0] === tg.path}
                         onClick={() => showTag(tg.path)}
                         size="md"
+                        className="max-md:px-3 max-md:py-1.5 max-md:text-[14px]"
                       />
                     </span>
-                    <span className="ml-auto font-mono text-[10px] text-stone">{tg.count}</span>
+                    <span className="ml-auto font-mono text-[10px] text-stone max-md:pl-2 max-md:text-[12px]">{tg.count}</span>
                     <TagMenu
                       path={tg.path}
                       color={tags.find((x) => x.path.toLowerCase() === tg.path.toLowerCase())?.color ?? null}
@@ -289,13 +292,13 @@ export function Sidebar() {
         accept={looseItems}
         onDrop={(p) => p.kind === 'items' && setTrashing(p.ids)}
         effect={() => 'move'}
-        className="border-t border-dust px-2 py-1.5 data-[drop-over]:bg-soft"
+        className="border-t border-dust px-2 py-1.5 data-[drop-over]:bg-soft max-md:px-4"
       >
         <button
           type="button"
           onClick={showTrash}
           aria-current={(inLibrary && ui.trash) || undefined}
-          className="flex w-full items-center gap-1 rounded px-1 py-1 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:bg-soft aria-[current]:text-accent"
+          className="flex w-full items-center gap-1 rounded px-1 py-1 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink aria-[current]:bg-soft aria-[current]:text-accent max-md:gap-2 max-md:py-2.5 max-md:text-[12px]"
         >
           <TrashIcon size={12} />
           {t('trash')}
@@ -310,7 +313,7 @@ export function Sidebar() {
           onClose={() => setTrashing(null)}
         />
       )}
-      <div data-tour="settings">
+      <div data-tour="settings" className="max-md:hidden">
         <DriveStateLine />
         <div className="border-t border-dust p-2">
           <SettingsButton />
@@ -320,7 +323,7 @@ export function Sidebar() {
   );
 }
 
-const rowClass = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[12.5px] text-ink hover:bg-sand';
+const rowClass = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[12.5px] text-ink hover:bg-sand max-md:min-h-11 max-md:text-[15.5px]';
 
 /** No filter or search on: the library as a whole. */
 function isWholeLibrary(q: LibraryQuery): boolean {
@@ -354,7 +357,7 @@ function SectionHeader(props: {
         type="button"
         onClick={props.onToggle}
         aria-expanded={props.open}
-        className="group flex flex-1 items-center gap-1 px-1 py-0.5 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink"
+        className="group flex flex-1 items-center gap-1 px-1 py-0.5 text-left font-mono text-[10px] uppercase tracking-wider text-sage hover:text-ink max-md:min-h-11 max-md:text-[12px]"
       >
         <ChevronRight size={12} className="transition-transform group-aria-expanded:rotate-90" />
         {props.label}
@@ -366,7 +369,7 @@ function SectionHeader(props: {
           onClick={props.action.onClick}
           aria-label={props.action.label}
           title={props.action.label}
-          className="grid h-6 w-6 place-items-center rounded text-stone hover:bg-sand hover:text-ink"
+          className="grid h-6 w-6 place-items-center rounded text-stone hover:bg-sand hover:text-ink max-md:size-11"
         >
           <Plus size={14} />
         </button>
@@ -452,7 +455,7 @@ function ProjectTree(props: {
                 onClick={() => props.onToggle(p.id)}
                 aria-expanded={isOpen}
                 aria-label={p.name}
-                className={`group grid h-6 w-5 shrink-0 place-items-center rounded text-stone hover:bg-sand hover:text-ink ${hasContent ? '' : 'invisible'}`}
+                className={`group grid h-6 w-5 shrink-0 place-items-center rounded text-stone hover:bg-sand hover:text-ink max-md:h-11 max-md:w-8 ${hasContent ? '' : 'invisible'}`}
               >
                 <ChevronRight size={12} className="transition-transform group-aria-expanded:rotate-90" />
               </button>
@@ -478,7 +481,7 @@ function ProjectTree(props: {
                   onClick={() => props.onAddInside(p.id)}
                   aria-label={props.addInsideLabel(p.name)}
                   title={props.addInsideLabel(p.name)}
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 group-hover/row:opacity-100"
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded text-stone opacity-0 touch:opacity-100 hover:bg-sand hover:text-ink focus:opacity-100 group-hover/row:opacity-100 max-md:h-11 max-md:w-9"
                 >
                   <Plus size={13} />
                 </button>

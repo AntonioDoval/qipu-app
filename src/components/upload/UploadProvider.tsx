@@ -18,6 +18,7 @@ import { usePathname } from 'next/navigation';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from '@/components/ui/icons';
+import { useShell } from '@/components/shell/ShellProvider';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { md5File } from '@/lib/md5';
 import { attachedImageName, attachedPdfName, attachStoredImage, attachStoredPdf, canAttachImage, canAttachPdf, getData, pdfMismatch, saveItemDetails, StorageNotSetUpError, type Item, type PdfMismatch, type StorageLocation } from '@/data';
@@ -115,6 +116,10 @@ interface Review {
 interface UploadApi {
   /** "+ Add → Source / Bibliography": from this computer or from Google Drive (sources: or pasted text). */
   addFiles: (kind?: UploadKind) => void;
+  /** Paste a text as a source (asks for the Qipu folder first, if there is none yet). */
+  pasteText: () => Promise<void>;
+  /** A reference without a PDF: by hand, or from a DOI, ISBN or link. */
+  addReference: () => void;
   /**
    * Start adding files from this computer (chooser or drag & drop); asks the kind when not given.
    * `onSaved` runs for each file once its details are saved (a canvas puts its card where it was
@@ -852,9 +857,18 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     if (pdfs.length) setColorsFor({ items: pdfs });
   }, []);
 
+  // A pasted text becomes a PDF in the Qipu folder: the first time, choose the folder first.
+  const pasteText = useCallback(async () => {
+    const location = storage === undefined ? await refreshStorage().catch(() => null) : storage;
+    if (location) setPasting(true);
+    else setSetup({ pending: [], kind: 'source', paste: true });
+  }, [storage, refreshStorage]);
+
   const api = useMemo<UploadApi>(
     () => ({
       addFiles: (kind?: UploadKind) => setAdding({ kind: kind ?? null }),
+      pasteText,
+      addReference: () => setNewReference(true),
       upload,
       uploadFromDrive,
       openStorageSetup: () => setSetup({ pending: [] }),
@@ -868,7 +882,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       chooseAttach: (item: Item) => setAttachFor(item),
       attaching,
     }),
-    [upload, uploadFromDrive, storage, refreshStorage, process, processing, readInBackground, importHighlights, attachPdf, attaching],
+    [pasteText, upload, uploadFromDrive, storage, refreshStorage, process, processing, readInBackground, importHighlights, attachPdf, attaching],
   );
 
   const reviewEntries = review ? review.keys.map((k) => queue.find((u) => u.key === k)).filter((u): u is Upload => !!u) : [];
@@ -878,6 +892,21 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const active = queue.length > 0 && !dialogOpen;
   const finished = queue.every((u) => u.status !== 'waiting' && u.status !== 'uploading' && u.status !== 'processing');
   const uploading = queue.some((u) => u.status === 'waiting' || u.status === 'uploading');
+  // On a phone the list covers what is being read: once all went well, with nothing to answer, it goes away.
+  const { narrow } = useShell();
+  const allWell =
+    narrow &&
+    active &&
+    toReview === 0 &&
+    queue.every((u) => u.status === 'done' && !u.pdfAnnotations && !u.batch?.failed && !(u.result && ('failed' in u.result || u.result.copyFailed)));
+  useEffect(() => {
+    if (!allWell) return;
+    const timer = setTimeout(() => {
+      setQueue([]);
+      setReview(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [allWell]);
 
   return (
     <UploadContext.Provider value={api}>
@@ -894,12 +923,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             setAdding(null);
             void uploadFromDrive(docs, adding.kind ?? undefined);
           }}
-          onPaste={async () => {
+          onPaste={() => {
             setAdding(null);
-            // A pasted text becomes a PDF in the Qipu folder: the first time, choose the folder first.
-            const location = storage === undefined ? await refreshStorage().catch(() => null) : storage;
-            if (location) setPasting(true);
-            else setSetup({ pending: [], kind: 'source', paste: true });
+            void pasteText();
           }}
           onWebLink={() => {
             setAdding(null);
@@ -1026,7 +1052,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       {active && (
         <section
           aria-label={t('title')}
-          className="fixed bottom-4 right-4 z-[80] flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border border-dust bg-surface p-3 shadow-xl"
+          className="fixed bottom-4 right-4 z-[80] max-md:z-[55] flex w-[340px] max-md:bottom-[calc(76px+env(safe-area-inset-bottom))] max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border border-dust bg-surface p-3 shadow-xl"
         >
           <header className="flex items-center gap-2">
             <h2 className="flex-1 font-mono text-[10.5px] uppercase tracking-wider text-sage">

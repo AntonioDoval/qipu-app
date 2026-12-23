@@ -5,6 +5,8 @@
 import { createContext, useContext } from 'react';
 
 export interface BoardApi {
+  /** On a phone: the board is only looked at. */
+  readOnly: boolean;
   /** The card or arrow whose text is being written. */
   editing: string | null;
   startEditing: (id: string) => void;

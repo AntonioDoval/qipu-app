@@ -11,7 +11,11 @@ import { sinceWhen } from '@/lib/format';
 import { connectDrive } from '@/lib/google/driveAuth';
 import { useLibraryBackup } from './LibraryBackupProvider';
 
-export function DriveStateLine() {
+/**
+ * `only`, on a phone: 'state' is the short line in the header (nothing when there is a problem),
+ * 'problem' the red box alone, at the top of the library.
+ */
+export function DriveStateLine({ only }: { only?: 'state' | 'problem' } = {}) {
   const t = useTranslations('driveState');
   const locale = useLocale();
   const pathname = usePathname();
@@ -20,8 +24,16 @@ export function DriveStateLine() {
   if (!drive) return null;
   const { since, problem } = drive;
 
+  if (only && (only === 'problem') !== !!problem) return null;
   if (!problem) {
     const Icon = since ? CloudSavingIcon : CloudSavedIcon;
+    if (only)
+      return (
+        <span role="status" className="flex items-center gap-1.5 text-[13px]">
+          <Icon size={18} className={since ? 'shrink-0 text-accent' : 'shrink-0 text-sage'} />
+          {t(since ? 'savingShort' : 'savedShort')}
+        </span>
+      );
     return (
       <p role="status" title={since ? t('savingHint') : undefined} className="flex items-center gap-2 border-t border-dust px-4 py-2 text-[12.5px] text-sage">
         <Icon size={15} className={since ? 'shrink-0 text-accent' : 'shrink-0'} />

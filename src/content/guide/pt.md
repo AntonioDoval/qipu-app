@@ -198,6 +198,22 @@ Quando você **sai**, o Qipu primeiro salva o que falta e depois pergunta o que 
 - **Restaurar** traz de volta o que falta a partir de uma cópia de segurança, sem mudar nada do que já está lá. As cópias não incluem versões anteriores das notas, as citações encontradas entre textos nem o texto dos seus PDFs (selecione-os e escolha *Processar* para voltar a buscar dentro deles).
 - Uma cópia de segurança também é como você vai **levar uma biblioteca** da versão online para a versão para computador e vice-versa.
 
+## No seu celular
+
+Abra o Qipu no navegador do celular, no mesmo endereço, e ele toma a forma do celular: uma barra embaixo com **Biblioteca**, **+ Adicionar** e **Explorar** (seus projetos, suas tags e a lixeira). Foi pensado para ler, buscar e anotar coisas longe da mesa.
+
+- **Sua biblioteca, em um celular novo.** Cada navegador guarda a sua própria biblioteca, então um celular começa com uma vazia. Toque em **Trazer minha biblioteca do Drive** e escolha a última cópia que seu computador fez.
+
+> O que você faz no celular e no computador ainda não se junta: cada um guarda as suas próprias mudanças. Por enquanto, use um dos dois para o seu trabalho principal.
+
+- **Ler.** Mova a página com um dedo e aproxime com dois. **Texto**, embaixo, mostra as mesmas palavras em um tamanho confortável, só para ler; **Aa** aumenta ou diminui. Não aparece em imagens nem em digitalizações sem texto.
+- **Destacar.** Segure o dedo sobre uma palavra, estique a seleção e toque em uma cor. Dali você também pode copiar o trecho com a citação, ou comentá-lo. Toque em um destaque para mudá-lo, colocar tags ou criar uma nota com ele.
+- **Comentar.** Toque em **Comentário** e depois no lugar da página.
+- **Escrever.** Os botões de títulos, negrito, listas, citações, tags e links ficam acima do teclado. O botão da câmera põe uma foto na nota.
+- **Tirar uma foto.** Com **+ Adicionar → Tirar uma foto**, uma página, uma placa ou um objeto fica salvo como imagem, entre as suas fontes.
+- **Detalhes.** **⋯** ao lado de um texto na lista, ou **ⓘ** quando ele está aberto.
+- **As matrizes e os quadros** podem ser vistos, mas não mudados. Uma matriz mostra uma coluna por vez; em um quadro, toque em um cartão para abrir o texto. Para começá-los ou mudá-los, ou para importar uma biblioteca, use um computador.
+
 ## Configurações
 
 Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações têm: **Conta** (sair), **Idioma** (Español, English ou Português), **Tema** (**Claro**, **Escuro** ou **Sistema**, que segue o seu computador; lembrado em cada dispositivo), **Sincronização** (sua pasta do Drive e as cópias de segurança), **Citações** (seu estilo de citação), **Atalhos de teclado** e **Ajuda e sugestões** (o tour, este guia e um formulário para escrever para nós).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorsShort, foldText, fullLabel, shortLabel, smartDate, splitSnippet, tabLabel, timeAgo, trimLabel } from './format';
+import { authorsShort, foldText, fullLabel, phoneLabel, shortLabel, smartDate, splitSnippet, tabLabel, timeAgo, trimLabel } from './format';
 
 describe('authorsShort', () => {
   it('follows the spec: one, two, three or more authors', () => {
@@ -93,5 +93,13 @@ describe('timeAgo', () => {
     expect(timeAgo(new Date(2026, 10, 27, 14, 58, 0), 'es', now)).toBe('hace 2 minutos');
     expect(timeAgo(new Date(2026, 10, 27, 12, 0, 0), 'es', now)).toBe('hace 3 horas');
     expect(timeAgo(new Date(2026, 10, 26, 15, 0, 0), 'es', now)).toBe('ayer');
+  });
+});
+
+describe('phoneLabel', () => {
+  it('is the author and year, or the title of notes and texts without an author', () => {
+    const work = { kind: 'bibliography', title: 'Argonauts', year: 1922, csl: { author: [{ family: 'Malinowski' }] } } as unknown as Parameters<typeof phoneLabel>[0];
+    expect(phoneLabel(work)).toBe('Malinowski, 1922');
+    expect(phoneLabel({ ...work, kind: 'note', title: ' The hau ' })).toBe('The hau');
   });
 });

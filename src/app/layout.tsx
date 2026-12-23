@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Fraunces, JetBrains_Mono, Lora } from 'next/font/google';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { LocaleProvider } from '@/components/i18n/LocaleProvider';
@@ -12,6 +12,9 @@ import './globals.css';
 const display = Fraunces({ subsets: ['latin', 'latin-ext'], variable: '--font-display', display: 'swap' });
 const body = Lora({ subsets: ['latin', 'latin-ext'], variable: '--font-body', display: 'swap', style: ['normal', 'italic'] });
 const mono = JetBrains_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font-mono', display: 'swap' });
+
+// Phones: use the whole screen (the bars leave room for the notch), and make room for the keyboard.
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', interactiveWidget: 'resizes-content' };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('app');

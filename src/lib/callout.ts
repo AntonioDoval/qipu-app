@@ -61,8 +61,13 @@ export function placeCallout(target: Box | null, card: Size, view: Size, sides: 
   return { left: centered, top: Math.max(MARGIN, view.height - card.height - 2 * MARGIN), arrow: null };
 }
 
-/** On a phone: as wide as the window, at the bottom, or at the top when it would cover more of the target there. */
+/**
+ * On a phone: as wide as the window; right above what it points at when that is low on the screen (a
+ * bar at the foot). Otherwise at the bottom, or at the top when it would cover more of the target there.
+ */
 export function placeOnPhone(target: Box | null, card: Size, view: Size): Place {
+  const above = target ? target.top - card.height - 2 * MARGIN : 0;
+  if (target && target.top > view.height / 2 && above >= MARGIN) return { left: MARGIN, top: above, arrow: null };
   const bottom = view.height - card.height - MARGIN;
   const covered = (top: number) => (target ? Math.max(0, Math.min(top + card.height, target.top + target.height) - Math.max(top, target.top)) : 0);
   return { left: MARGIN, top: Math.max(MARGIN, covered(bottom) > covered(MARGIN) ? MARGIN : bottom), arrow: null };

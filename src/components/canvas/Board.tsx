@@ -90,7 +90,11 @@ export function Board(props: {
   /** For the new-card dialog's library list: this canvas, and what is on it already. */
   canvasId: string;
   placed: { items: ReadonlySet<string>; highlights: ReadonlySet<string> };
+  /** On a phone: to look at and open its cards, not to change it. */
+  readOnly: boolean;
 }) {
+  const { readOnly } = props;
+  const tPhone = useTranslations('phone');
   const t = useTranslations('canvas');
   const nav = useNavigation();
   const makeCard = useCardMaker();
@@ -207,6 +211,7 @@ export function Board(props: {
 
   const api = useMemo<BoardApi>(
     () => ({
+      readOnly,
       editing,
       startEditing: edit,
       stopEditing: (id) => {
@@ -237,7 +242,7 @@ export function Board(props: {
         ),
       remove: ({ nodes: n = [], edges: e = [] }) => void flow.deleteElements({ nodes: n.map((id) => ({ id })), edges: e.map((id) => ({ id })) }),
     }),
-    [editing, edit, flow],
+    [readOnly, editing, edit, flow],
   );
 
   const wrapper = useRef<HTMLDivElement>(null);
@@ -321,6 +326,7 @@ export function Board(props: {
     };
   });
   useEffect(() => {
+    if (readOnly) return;
     const onPaste = (e: ClipboardEvent) => {
       const box = wrapper.current;
       const focus = document.activeElement;
@@ -334,7 +340,7 @@ export function Board(props: {
     };
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
-  }, []);
+  }, [readOnly]);
 
   // Dragging a group moves the cards wholly inside it (where it was when the drag began).
   const carried = useRef<{ group: string; from: { x: number; y: number }; cards: Map<string, { x: number; y: number }> } | null>(null);
@@ -413,6 +419,7 @@ export function Board(props: {
    * text; on a group's empty space, the new-card dialog. (A link in a card opens with a click on it.)
    */
   const open = (node: CardNode, event: React.MouseEvent) => {
+    if (readOnly && !cardItemId(node.data.card) && !cardAnnotationId(node.data.card)) return;
     if (node.type === 'text' || node.type === 'free' || node.type === 'link') return edit(node.id);
     if (node.type === 'group') {
       return setNewCardAt(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
@@ -428,7 +435,7 @@ export function Board(props: {
 
   return (
     <BoardContext.Provider value={api}>
-      <div role="toolbar" aria-label={t('toolbar')} className="flex flex-wrap items-center gap-1 border-b border-dust px-4 py-1.5 text-[12.5px]">
+      <div role="toolbar" aria-label={t('toolbar')} className="flex flex-wrap items-center gap-1 border-b border-dust px-4 py-1.5 text-[12.5px] max-md:hidden">
         <button type="button" onClick={addInView} title={t('addCardHint')} className={toolButton}>
           <Plus size={14} /> {t('addCard')}
         </button>
@@ -447,19 +454,19 @@ export function Board(props: {
         </button>
         <div className="ml-auto">{props.status}</div>
       </div>
-      {props.header}
+      {!readOnly && props.header}
       <div
         ref={wrapper}
-        className="qipu-canvas relative min-h-[420px] flex-1"
-        onDrop={onFileDrop}
+        className="qipu-canvas relative flex-1 md:min-h-[420px]"
+        onDrop={readOnly ? undefined : onFileDrop}
         onDoubleClick={(e) => {
-          if (!(e.target as Element).classList.contains('react-flow__pane')) return;
+          if (readOnly || !(e.target as Element).classList.contains('react-flow__pane')) return;
           setNewCardAt(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
         }}
         onKeyDown={(e) => {
           // Enter on one chosen card writes in it (a group: its label).
           const target = e.target as Element;
-          if (e.key !== 'Enter' || editing || target.closest('input, textarea, button')) return;
+          if (readOnly || e.key !== 'Enter' || editing || target.closest('input, textarea, button')) return;
           const chosen = nodes.filter((n) => n.selected && (n.type === 'text' || n.type === 'free' || n.type === 'group' || n.type === 'link'));
           if (chosen.length !== 1) return;
           e.preventDefault();
@@ -477,17 +484,22 @@ export function Board(props: {
           onConnect={onConnect}
           onConnectEnd={onConnectEnd}
           onDelete={onDelete}
-          onNodeDoubleClick={(event, node) => open(node, event)}
+          // On a phone, one tap opens a card's item.
+          onNodeClick={readOnly ? (event, node) => open(node, event) : undefined}
+          onNodeDoubleClick={readOnly ? undefined : (event, node) => open(node, event)}
+          nodesDraggable={!readOnly}
+          nodesConnectable={!readOnly}
+          elementsSelectable={!readOnly}
           onNodeDragStart={onNodeDragStart}
           onNodeDrag={onNodeDrag}
           onNodeDragStop={onNodeDragStop}
           elevateNodesOnSelect={false}
           // Shift-click (as in Obsidian), Cmd-click or Ctrl-click adds a card to the chosen ones.
           multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
-          onEdgeDoubleClick={(_, edge) => setEditing(edge.id)}
+          onEdgeDoubleClick={readOnly ? undefined : (_, edge) => setEditing(edge.id)}
           connectionMode={ConnectionMode.Loose}
           connectionRadius={24}
-          deleteKeyCode={['Backspace', 'Delete']}
+          deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
           zoomOnDoubleClick={false}
           panOnScroll
           minZoom={0.1}
@@ -499,7 +511,20 @@ export function Board(props: {
         >
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} />
         </ReactFlow>
-        {!nodes.length && (
+        {readOnly && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-3 px-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
+            <p className="flex-1 rounded-lg bg-paper/90 px-3 py-2 text-[13.5px] leading-snug text-sage">{tPhone('canvasHint')}</p>
+            <button
+              type="button"
+              onClick={() => void flow.fitView({ padding: 0.1, maxZoom: 1, duration: 200 })}
+              aria-label={t('fit')}
+              className="pointer-events-auto grid size-12 shrink-0 place-items-center rounded-xl border border-dust bg-surface shadow-sm"
+            >
+              <FitView size={21} />
+            </button>
+          </div>
+        )}
+        {!nodes.length && !readOnly && (
           <p className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto max-w-sm px-6 text-center text-[13.5px] text-sage">{t('empty')}</p>
         )}
       </div>

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useNavigation } from '@/components/shell/NavigationProvider';
-import { AttachIcon, DriveIcon, Loader2, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
+import { AttachIcon, BookIcon, DriveIcon, Loader2, NoteIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import { canAttachImage, canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
 import { useToast } from '@/components/ui/Toaster';
@@ -31,6 +31,8 @@ import { InfoSection, ItemCard, ShortList } from './infoParts';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
 import { EditDetailsDialog } from '@/components/details/EditDetailsDialog';
 import { useNewNote } from '@/components/note/useNewNote';
+import { AddToProject, AddTag } from '@/components/phone/AddToItem';
+import { useShell } from '@/components/shell/ShellProvider';
 import { NoteExport } from '@/components/note/NoteExport';
 import { isMatrix } from '@/lib/matrix';
 import { isCanvas, webAddress } from '@/lib/canvas';
@@ -194,8 +196,12 @@ export function ItemDetails({
   const restore = () => actions.restore(item);
 
   const isNote = item.kind === 'note';
+  // On a phone: the two things one does most, as big buttons; and tags and projects are added here,
+  // since there is nothing to drag and no row to tick.
+  const { narrow, setPanel } = useShell();
+  const bigButton = 'flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl text-[15px]';
   // Icon-only buttons (Edit details, Download / Export): their name shows on hover.
-  const iconClass = 'flex h-7 w-8 items-center justify-center rounded-md border border-dust bg-surface hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
+  const iconClass = 'flex h-7 w-8 max-md:h-11 max-md:w-12 max-md:rounded-lg items-center justify-center rounded-md border border-dust bg-surface hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
   // When it was made and changed: right below the buttons for a note, at the end for other items.
   const datesList = (
     <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
@@ -229,11 +235,27 @@ export function ItemDetails({
             item.title
           )}
         </h2>
+        {narrow && !inTrash && (showOpen || !isNote) && (
+          <div className="mb-1 mt-1 flex gap-2">
+            {showOpen && (
+              <Link href={`/item/${item.id}`} onClick={() => setPanel(false)} className={`${bigButton} bg-accent text-paper`}>
+                {isNote ? <NoteIcon size={18} /> : <BookIcon size={18} />}
+                {t(isNote || item.contentSource === 'none' ? 'openItem' : 'readItem')}
+              </Link>
+            )}
+            {!isNote && (
+              <button type="button" onClick={() => void newNote({ item })} className={`${bigButton} border border-dust bg-surface`}>
+                <NoteIcon size={18} className="text-kind-note" />
+                {t('newNoteOn')}
+              </button>
+            )}
+          </div>
+        )}
         {inTrash ? (
           <button
             type="button"
             onClick={() => void restore()}
-            className="flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
+            className="max-md:h-11 max-md:px-4 flex items-center gap-1.5 self-start rounded-md border border-dust bg-surface px-3 py-1 text-[12.5px] hover:border-stone"
           >
             <RotateCcw size={14} /> {tLib('restore')}
           </button>
@@ -255,7 +277,7 @@ export function ItemDetails({
             ) : (
               copied && (
                 <QuickTip label={t(item.kind === 'note' ? 'notCopiedYet' : 'textNotCopiedYet')} align="left" wide>
-                  <span tabIndex={0} aria-label={t('openInDrive')} className="flex h-7 w-8 cursor-default items-center justify-center rounded-md border border-dust text-stone">
+                  <span tabIndex={0} aria-label={t('openInDrive')} className="flex h-7 w-8 max-md:h-11 max-md:w-12 max-md:rounded-lg cursor-default items-center justify-center rounded-md border border-dust text-stone">
                     <DriveIcon size={15} />
                   </span>
                 </QuickTip>
@@ -277,7 +299,7 @@ export function ItemDetails({
                 type="button"
                 onClick={() => setAskTrash(true)}
                 aria-label={tLib('moveToTrash')}
-                className="flex h-7 w-8 items-center justify-center rounded-md border border-dust bg-surface text-danger hover:border-danger"
+                className="flex h-7 w-8 items-center justify-center rounded-md max-md:h-11 max-md:w-12 max-md:rounded-lg border border-dust bg-surface text-danger hover:border-danger"
               >
                 <TrashIcon size={15} />
               </button>
@@ -347,7 +369,7 @@ export function ItemDetails({
         </div>
       )}
 
-      <InfoSection label={t('tags')} count={tagPaths.length}>
+      <InfoSection label={t('tags')} count={tagPaths.length} action={narrow && !inTrash && !isNote && <AddTag item={item} />}>
         {tagPaths.length ? (
           <ShortList
             key={item.id}
@@ -391,7 +413,7 @@ export function ItemDetails({
                     onClick={() => void promote(k)}
                     title={t('keywordToTag', { keyword: k })}
                     aria-label={t('keywordToTag', { keyword: k })}
-                    className="-ml-1 hidden pr-1.5 text-stone hover:text-accent group-hover/kw:inline focus:inline"
+                    className="-ml-1 hidden pr-1.5 text-stone hover:text-accent touch:inline group-hover/kw:inline focus:inline"
                   >
                     <Plus size={11} />
                   </button>
@@ -402,7 +424,7 @@ export function ItemDetails({
         </InfoSection>
       )}
 
-      <InfoSection label={t('projects')} count={itemProjects.length}>
+      <InfoSection label={t('projects')} count={itemProjects.length} action={narrow && !inTrash && <AddToProject item={item} />}>
         {itemProjects.length ? (
           <ShortList
             key={item.id}
@@ -440,7 +462,7 @@ export function ItemDetails({
               <button
                 type="button"
                 onClick={() => void newNote({ item })}
-                className="flex items-center gap-1 rounded-md bg-kind-note px-2 py-[3px] text-[12px] leading-snug text-paper hover:opacity-90"
+                className="flex max-md:hidden items-center gap-1 rounded-md bg-kind-note px-2 py-[3px] text-[12px] leading-snug text-paper hover:opacity-90"
               >
                 <Plus size={12} /> {t('newNoteOn')}
               </button>

@@ -13,6 +13,7 @@ import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { NoteProperties } from '@/components/note/NoteProperties';
 import { useFind } from '@/components/shell/useFind';
+import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Loading } from '@/components/ui/Loading';
 import { ConflictError, getData, type Item } from '@/data';
@@ -45,6 +46,8 @@ export function CanvasView({ id }: { id: string }) {
   const locale = useLocale();
   const lib = useLibrary();
   const files = useCanvasFiles();
+  /** On a phone the canvas is only looked at: nothing is saved but a change made just before (a window made narrow). */
+  const { narrow, setPanel } = useShell();
   const [tab, setTab] = useState<'info' | 'search'>('info');
   const searchInput = useFind(() => setTab('search'));
   /** The board as it is now (for the Search tab and the new-card dialog's checks). */
@@ -99,7 +102,7 @@ export function CanvasView({ id }: { id: string }) {
   const saving = useRef(false);
   const save = async (): Promise<void> => {
     const { title: tNow, data, note: base } = latest.current;
-    if (saving.current || !data || !base) return;
+    if (saving.current || !data || !base || (narrow && saveState !== 'unsaved')) return;
     // Item and highlight cards as they are now (file names, highlights' text and color).
     const board = refreshCards(data, files);
     const metadata = { ...base.metadata, canvas: board };
@@ -243,7 +246,14 @@ export function CanvasView({ id }: { id: string }) {
       {tab === 'info' ? (
         <ItemDetails item={lib.itemById(id) ?? note} inTrash={false} showOpen={false} />
       ) : (
-        <CanvasSearch inputRef={searchInput} board={live} onShow={(cardId) => focusRef.current?.(cardId)} />
+        <CanvasSearch
+          inputRef={searchInput}
+          board={live}
+          onShow={(cardId) => {
+            if (narrow) setPanel(false);
+            focusRef.current?.(cardId);
+          }}
+        />
       )}
     </div>
   );
@@ -259,6 +269,7 @@ export function CanvasView({ id }: { id: string }) {
           focusRef={focusRef}
           canvasId={id}
           placed={placed}
+          readOnly={narrow}
         />
       </ReactFlowProvider>
     </ViewWithPanel>

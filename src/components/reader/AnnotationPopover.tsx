@@ -55,14 +55,14 @@ export function AnnotationPopover(props: {
     <FloatingPanel
       anchor={props.anchor}
       onClose={props.onClose}
-      label={t("annotation")}
+      label={[t(`kind_${a.kind}`), a.locator].filter(Boolean).join(", ")}
       width={300}
     >
       {a.kind === "highlight" && (
         <button
           type="button"
           onClick={props.onContinue}
-          className="flex items-center gap-1.5 self-start rounded-md border border-dust px-2 py-1 text-[12.5px] hover:border-accent2 hover:bg-softer"
+          className="flex items-center gap-1.5 self-start rounded-md border border-dust px-2 py-1 text-[12.5px] hover:border-accent2 hover:bg-softer max-md:order-last max-md:h-11 max-md:px-3"
         >
           <Link2 size={13} /> {t("continue")}
         </button>
@@ -76,7 +76,7 @@ export function AnnotationPopover(props: {
             aria-pressed={a.color === i + 1}
             title={`${i + 1}${p.name ? ` · ${p.name}` : ""}`}
             aria-label={t("colorN", { n: i + 1 })}
-            className="h-5 w-5 rounded-full border border-ink/20 aria-pressed:ring-2 aria-pressed:ring-accent2 aria-pressed:ring-offset-1 aria-pressed:ring-offset-surface"
+            className="h-5 w-5 max-md:mr-2 max-md:size-9 rounded-full border border-ink/20 aria-pressed:ring-2 aria-pressed:ring-accent2 aria-pressed:ring-offset-1 aria-pressed:ring-offset-surface"
             style={{ background: p.color }}
           />
         ))}
@@ -90,7 +90,7 @@ export function AnnotationPopover(props: {
           onClick={props.onDelete}
           aria-label={t("delete")}
           title={t("delete")}
-          className="ml-auto rounded p-1 text-danger hover:bg-sand"
+          className="ml-auto rounded p-1 text-danger hover:bg-sand max-md:grid max-md:size-11 max-md:place-items-center"
         >
           <TrashIcon size={14} />
         </button>
@@ -98,7 +98,7 @@ export function AnnotationPopover(props: {
           type="button"
           onClick={props.onClose}
           aria-label={t("close")}
-          className="rounded p-1 text-stone hover:bg-sand hover:text-ink"
+          className="rounded p-1 text-stone hover:bg-sand hover:text-ink max-md:hidden"
         >
           <X size={14} />
         </button>
@@ -201,7 +201,7 @@ export function AnnotationPopover(props: {
         <button
           type="button"
           onClick={props.onNewNote}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand"
+          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand max-md:h-11 max-md:px-3"
         >
           <NoteIcon size={13} /> {t("note")}
         </button>
@@ -209,7 +209,7 @@ export function AnnotationPopover(props: {
           <button
             type="button"
             onClick={props.onCopy}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand"
+            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] hover:bg-sand max-md:h-11 max-md:px-3"
           >
             <Copy size={13} /> {t("copy")}
           </button>

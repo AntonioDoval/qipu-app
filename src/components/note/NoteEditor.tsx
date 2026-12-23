@@ -4,6 +4,7 @@
 // annotation bar) and the text, written in Markdown with live preview (like Obsidian). Typing
 // [[, @ or # opens a picker for links, citations and tags. Saved automatically. The right panel shows what the
 // note's details (what it mentions and was made from right below the title), and a search inside it.
+// On a phone the formatting bar is at the foot (PhoneNoteBar) and the header says whether it is saved.
 // Two notes never share a title: a taken title is not saved, and leaving the title adds "(1)".
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,6 +19,8 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { useLibraryUI } from '@/components/library/LibraryUIProvider';
 import { usePalette } from '@/components/reader/usePalette';
 import { useFind } from '@/components/shell/useFind';
+import { useShell } from '@/components/shell/ShellProvider';
+import { usePhoneSubtitle } from '@/components/phone/subtitle';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useTagColor } from '@/components/tags/TagBadge';
 import { useToast } from '@/components/ui/Toaster';
@@ -39,6 +42,7 @@ import { FirstTip } from '@/components/onboarding/FirstTip';
 import { useOnboarding } from '@/components/onboarding/OnboardingProvider';
 import { citeOptions, NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
 import { NoteProperties } from './NoteProperties';
+import { PhoneNoteBar } from './PhoneNoteBar';
 import { annotationColor } from '@/lib/pdfColors';
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
@@ -52,6 +56,7 @@ export function NoteEditor({ id }: { id: string }) {
   const ui = useLibraryUI();
   const { markDone } = useOnboarding();
   const nav = useNavigation();
+  const { narrow, setPanel } = useShell();
   const { toast } = useToast();
   const uploads = useUploads();
   const tagColor = useTagColor();
@@ -378,6 +383,17 @@ export function NoteEditor({ id }: { id: string }) {
     return true;
   };
 
+  const status = !note
+    ? null
+    : saveState === 'saving'
+      ? t('saving')
+      : saveState === 'unsaved'
+        ? t('unsaved')
+        : saveState === 'error'
+          ? t('saveError')
+          : t('saved', { ago: timeAgo(note.updatedAt, locale, now) });
+  usePhoneSubtitle(status);
+
   if (missing) {
     return <p className="mx-auto mt-16 max-w-md px-6 text-center text-[14px] text-sage">{t('missing')}</p>;
   }
@@ -388,15 +404,6 @@ export function NoteEditor({ id }: { id: string }) {
       </p>
     );
   }
-
-  const status =
-    saveState === 'saving'
-      ? t('saving')
-      : saveState === 'unsaved'
-        ? t('unsaved')
-        : saveState === 'error'
-          ? t('saveError')
-          : t('saved', { ago: timeAgo(note.updatedAt, locale, now) });
 
   // ── Search inside the note ──
   const hits = tab === 'search' && query.trim().length >= 2 ? findMatches(body, query) : [];
@@ -514,7 +521,10 @@ export function NoteEditor({ id }: { id: string }) {
                   )}
                   <button
                     type="button"
-                    onClick={() => goToHit(i)}
+                    onClick={() => {
+                      goToHit(i);
+                      if (narrow) setPanel(false);
+                    }}
                     aria-current={i === current || undefined}
                     className="mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
                   >
@@ -533,9 +543,24 @@ export function NoteEditor({ id }: { id: string }) {
     </div>
   );
 
+  const picker = pickerOpen && trigger && (
+    <NotePicker
+      kind={trigger.trigger.kind}
+      query={trigger.trigger.query}
+      options={options}
+      highlightColor={(a) => annotationColor(a, paletteColors)}
+      active={Math.min(active, Math.max(0, options.length - 1))}
+      at={trigger.at}
+      docked={narrow}
+      tagColor={tagColor}
+      onHover={setActive}
+      onChoose={(o) => void choose(o)}
+    />
+  );
+
   return (
     <ViewWithPanel panelLabel={t('details')} panel={panel}>
-      <div role="toolbar" aria-label={t('formatting')} className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px]">
+      <div role="toolbar" aria-label={t('formatting')} className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px] max-md:hidden">
         {buttons.map((group, g) => (
           <span key={g} className="flex items-center gap-0.5 rounded-md bg-sand p-0.5">
             {group.map((b) => (
@@ -677,21 +702,24 @@ export function NoteEditor({ id }: { id: string }) {
         />
       )}
 
+      {narrow && (
+        <>
+          {picker}
+          <PhoneNoteBar
+            run={(command) => editor.current?.run(command)}
+            onPhoto={(file) =>
+              void uploads.upload([file], undefined, (item) => {
+                const picture = imageMarkdown(item);
+                if (picture) editor.current?.run((v) => (v.dispatch(v.state.replaceSelection(`\n${picture}\n`)), true));
+              })
+            }
+          />
+        </>
+      )}
+
       <FirstTip tip="note" hidden={!!trigger || !!card || checking !== null} />
 
-      {pickerOpen && trigger && (
-        <NotePicker
-          kind={trigger.trigger.kind}
-          query={trigger.trigger.query}
-          options={options}
-          highlightColor={(a) => annotationColor(a, paletteColors)}
-          active={Math.min(active, Math.max(0, options.length - 1))}
-          at={trigger.at}
-          tagColor={tagColor}
-          onHover={setActive}
-          onChoose={(o) => void choose(o)}
-        />
-      )}
+      {!narrow && picker}
     </ViewWithPanel>
   );
 }

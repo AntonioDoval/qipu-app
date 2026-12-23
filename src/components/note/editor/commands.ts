@@ -49,6 +49,12 @@ export function setHeading(view: EditorView, level: number): boolean {
   return true;
 }
 
+/** The phone's one heading button: title, subtitle, smaller subtitle, and back to plain text. */
+export function cycleHeading(view: EditorView): boolean {
+  const level = HEADING.exec(selectedLines(view.state)[0].text)?.[1].length ?? 0;
+  return setHeading(view, Math.min(3, level + 1) === level || level > 3 ? level : level + 1);
+}
+
 /** Bullet list, numbered list or quote on the selected lines (again: removed). */
 export function toggleLines(view: EditorView, kind: 'bullet' | 'ordered' | 'quote'): boolean {
   const lines = selectedLines(view.state).filter((l, i, all) => l.text.trim() || all.length === 1);

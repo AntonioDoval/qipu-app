@@ -34,6 +34,15 @@ export function loadReadingPlace(itemId: string): number | null {
   return typeof at === 'number' && Number.isFinite(at) ? at : null;
 }
 
+/** The texts read last, newest first (the phone's "Continue reading"). */
+export function lastRead(): { id: string; at: number }[] {
+  const places = readAll();
+  return Object.keys(places)
+    .sort((a, b) => (places[b].when ?? 0) - (places[a].when ?? 0))
+    .map((id) => ({ id, at: places[id].at }))
+    .filter((p) => Number.isFinite(p.at));
+}
+
 /** Remembers where the person is in an item. */
 export function saveReadingPlace(itemId: string, at: number): void {
   if (!Number.isFinite(at)) return;

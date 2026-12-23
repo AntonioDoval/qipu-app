@@ -2,8 +2,11 @@
 
 // A small panel floating next to something on screen (a selection, a highlight).
 // Goes below it, or above when there is no room; closes with Escape or a click outside.
+// On a phone it comes up from the bottom of the screen instead (a sheet).
 
 import { useEffect, useRef } from 'react';
+import { useShell } from '@/components/shell/ShellProvider';
+import { Sheet } from '@/components/ui/Sheet';
 
 export function FloatingPanel(props: {
   anchor: DOMRect;
@@ -16,9 +19,11 @@ export function FloatingPanel(props: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const { onClose, compact } = props;
+  const { narrow } = useShell();
+  const asSheet = narrow && !compact;
 
   useEffect(() => {
-    if (compact) return;
+    if (compact || asSheet) return;
     const onDown = (e: MouseEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) onClose();
     };
@@ -28,7 +33,14 @@ export function FloatingPanel(props: {
       clearTimeout(timer);
       document.removeEventListener('mousedown', onDown);
     };
-  }, [onClose, compact]);
+  }, [onClose, compact, asSheet]);
+
+  if (asSheet)
+    return (
+      <Sheet title={props.label} onClose={onClose}>
+        <div className="qipu-larger flex flex-col gap-3 pt-1">{props.children}</div>
+      </Sheet>
+    );
 
   const vw = typeof window === 'undefined' ? 1200 : window.innerWidth;
   const vh = typeof window === 'undefined' ? 800 : window.innerHeight;

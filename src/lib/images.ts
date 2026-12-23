@@ -113,3 +113,11 @@ export async function imageSize(image: Blob): Promise<{ width: number; height: n
     return null;
   }
 }
+
+/** "Photo 2026-12-23 14.05.jpg": the name of a picture just taken with the phone's camera. */
+export function photoFileName(word: string, file: { name: string; type?: string }, taken: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const when = `${taken.getFullYear()}-${two(taken.getMonth() + 1)}-${two(taken.getDate())} ${two(taken.getHours())}.${two(taken.getMinutes())}`;
+  // A type Qipu can't take keeps its own ending, so the upload can say so.
+  return `${word} ${when}.${imageExtension(file) ?? file.name.split('.').pop() ?? 'jpg'}`;
+}

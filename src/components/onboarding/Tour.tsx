@@ -9,6 +9,7 @@ import { useLibraryBackup } from '@/components/backup/LibraryBackupProvider';
 import type { Side } from '@/lib/callout';
 import { TOUR_STOPS, type TourStop } from '@/lib/onboarding';
 import { Callout, MainButton, QuietButton } from './Callout';
+import { useShell } from '@/components/shell/ShellProvider';
 import { useOnboarding } from './OnboardingProvider';
 
 const SIDES: Record<TourStop, readonly Side[]> = {
@@ -19,12 +20,16 @@ const SIDES: Record<TourStop, readonly Side[]> = {
   settings: ['right', 'top'],
 };
 
+/** On a phone, the parts that are elsewhere: Browse in place of the sidebar, and a text's ⋯ in place of the panel. */
+const ON_PHONE: Partial<Record<TourStop, string>> = { sidebar: '[data-tour="browse"]', details: 'li:first-child [data-tour="more"]' };
+
 const bold = (chunks: React.ReactNode) => <b className="font-semibold">{chunks}</b>;
 
 export function Tour() {
   const t = useTranslations('onboarding');
   const { onScreen, name, startTour, goToStop, endTour, closeFirstText } = useOnboarding();
   const { drive } = useLibraryBackup();
+  const { narrow } = useShell();
 
   if (onScreen === null) return null;
 
@@ -57,7 +62,7 @@ export function Tour() {
   return (
     <Callout
       modal
-      target={`[data-tour="${stop}"]`}
+      target={(narrow && ON_PHONE[stop]) || `[data-tour="${stop}"]`}
       sides={SIDES[stop]}
       title={t(`stops.${stop}.title`)}
       onEscape={endTour}
@@ -73,7 +78,7 @@ export function Tour() {
       }
     >
       {/* The line about Drive is there only when the library lives in this browser. */}
-      {stop === 'settings' && !drive ? t('stops.settings.textOnly') : t.rich(`stops.${stop}.text`, { b: bold })}
+      {narrow ? t.rich(`stops.${stop}.phone`, { b: bold }) : stop === 'settings' && !drive ? t('stops.settings.textOnly') : t.rich(`stops.${stop}.text`, { b: bold })}
     </Callout>
   );
 }
@@ -81,6 +86,7 @@ export function Tour() {
 /** Points at the ways to add a text: the cards of an empty library, or + Add. They can be clicked right away. */
 function FirstText({ onClose }: { onClose: () => void }) {
   const t = useTranslations('onboarding');
+  const { narrow } = useShell();
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.target instanceof Element && e.target.closest('[data-tour="add"], [data-tour-first]')) onClose();
@@ -91,14 +97,15 @@ function FirstText({ onClose }: { onClose: () => void }) {
   return (
     <Callout
       modal
-      target="[data-tour-first], main:not(:has([data-tour-first])) [data-tour='add']"
+      // On a phone, + Add is in the bar at the foot.
+      target={narrow ? '[data-tour="add"]' : "[data-tour-first], main:not(:has([data-tour-first])) [data-tour='add']"}
       sides={['bottom', 'top', 'left']}
       title={t('firstText.title')}
       onTarget={onClose}
       onEscape={onClose}
       footer={<MainButton onClick={onClose}>{t('gotIt')}</MainButton>}
     >
-      {t('firstText.text')}
+      {t(narrow ? 'firstText.phone' : 'firstText.text')}
     </Callout>
   );
 }

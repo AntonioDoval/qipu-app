@@ -412,7 +412,9 @@
     "more": "mais {count}",
     "moreNotes": "Ver mais {count} notas",
     "moreCanvases": "Ver mais {count} quadros",
-    "moreMatrices": "Ver mais {count} matrizes"
+    "moreMatrices": "Ver mais {count} matrizes",
+    "readItem": "Ler",
+    "openItem": "Abrir"
   },
   "types": {
     "book": "Livro",
@@ -1011,7 +1013,10 @@
     "webLink": "Adicionar página web",
     "deviceHintImages": "Solte PDFs ou imagens (JPG, PNG, WebP) aqui, ou clique para escolhê-los",
     "pasteHint": "O Qipu salva como PDF",
-    "webLinkHint": "Uma página ou publicação, pelo link"
+    "webLinkHint": "Uma página ou publicação, pelo link",
+    "phoneTitle": "Deste celular",
+    "phoneHint": "Toque para escolher os PDFs",
+    "phoneHintImages": "Toque para escolher PDFs ou imagens"
   },
   "public": {
     "language": "Idioma",
@@ -1529,11 +1534,11 @@
     "intro": "O Qipu traz de volta o que falta na sua biblioteca. Tudo o que já está lá continua como está.",
     "loading": "Procurando cópias de segurança…",
     "none": "Ainda não há cópias de segurança na pasta Backup.",
-    "cannotList": "O Qipu não conseguiu ler as cópias de segurança no Drive. Você pode escolher um arquivo qipu.json deste computador.",
+    "cannotList": "O Qipu não conseguiu ler as cópias de segurança no Drive. Você pode escolher um arquivo qipu.json deste dispositivo.",
     "choose": "Cópia de segurança",
     "newest": "a mais recente",
     "openInDrive": "Abrir no Drive",
-    "fromFile": "Escolher um arquivo qipu.json deste computador…",
+    "fromFile": "Escolher um arquivo qipu.json deste dispositivo…",
     "checking": "Verificando a cópia de segurança…",
     "back": "Voltar",
     "cancel": "Cancelar",
@@ -1719,7 +1724,9 @@
     "chooseFolder": "Escolher pasta",
     "tryAgain": "Tentar de novo",
     "hidden": "seu trabalho não está chegando ao Drive",
-    "backupHint": "A cada poucos minutos, enquanto você trabalha, o Qipu salva sua biblioteca inteira na pasta “Backup (browser)”: referências, anotações, tags, projetos e notas. Cada dia tem a sua cópia e as 14 mais recentes são mantidas; as mais antigas vão para a lixeira do Drive."
+    "backupHint": "A cada poucos minutos, enquanto você trabalha, o Qipu salva sua biblioteca inteira na pasta “Backup (browser)”: referências, anotações, tags, projetos e notas. Cada dia tem a sua cópia e as 14 mais recentes são mantidas; as mais antigas vão para a lixeira do Drive.",
+    "savedShort": "No Drive",
+    "savingShort": "Salvando…"
   },
   "signOut": {
     "title": "Sair",
@@ -1760,24 +1767,29 @@
     "stops": {
       "add": {
         "title": "Tudo começa aqui",
-        "text": "Adicione artigos e livros, suas próprias fontes ou sua biblioteca inteira do Paperpile ou do Zotero. Você também pode soltar PDFs em qualquer parte da tela."
+        "text": "Adicione artigos e livros, suas próprias fontes ou sua biblioteca inteira do Paperpile ou do Zotero. Você também pode soltar PDFs em qualquer parte da tela.",
+        "phone": "Escreva uma nota, tire uma foto ou adicione um PDF deste celular ou do seu Drive. Para importar uma biblioteca inteira do Paperpile ou do Zotero, use um computador."
       },
       "search": {
         "title": "Busque dentro de tudo",
-        "text": "Procure um título ou um autor, ou mude para <b>Texto</b> ou <b>Anotações</b> para buscar dentro dos seus PDFs e dos seus destaques."
+        "text": "Procure um título ou um autor, ou mude para <b>Texto</b> ou <b>Anotações</b> para buscar dentro dos seus PDFs e dos seus destaques.",
+        "phone": "Procure um título ou um autor, ou mude para <b>Texto</b> ou <b>Anotações</b> para buscar dentro dos seus PDFs e dos seus destaques."
       },
       "sidebar": {
         "title": "Seus projetos e tags",
-        "text": "Agrupe seu trabalho em projetos e marque com tags por tema. Clique em um projeto ou em uma tag para ver só o que pertence a ele."
+        "text": "Agrupe seu trabalho em projetos e marque com tags por tema. Clique em um projeto ou em uma tag para ver só o que pertence a ele.",
+        "phone": "Estão em <b>Explorar</b>. Toque em um projeto ou em uma tag para ver só o que pertence a ele."
       },
       "details": {
         "title": "Os detalhes do que você seleciona",
-        "text": "Escolha algo na lista e este painel mostra as informações, o seu comentário, as tags e as notas que usam o item."
+        "text": "Escolha algo na lista e este painel mostra as informações, o seu comentário, as tags e as notas que usam o item.",
+        "phone": "Toque em um texto para abri-lo. Os <b>⋯</b> mostram as informações, o seu comentário, as tags e as notas que usam o item."
       },
       "settings": {
         "title": "Drive, configurações e ajuda",
         "text": "A linha acima do seu nome diz se todo o seu trabalho está no seu Drive. Clique no seu nome para ver as configurações e o guia, ou para repetir este tour.",
-        "textOnly": "Clique no seu nome para ver as configurações, sua pasta do Drive e o guia, ou para repetir este tour."
+        "textOnly": "Clique no seu nome para ver as configurações, sua pasta do Drive e o guia, ou para repetir este tour.",
+        "phone": "Toque na sua foto para ver as configurações, sua pasta do Drive e o guia, ou para repetir este tour."
       }
     },
     "listTitle": "Primeiros passos",
@@ -1788,19 +1800,23 @@
     "steps": {
       "text": {
         "title": "Adicione seu primeiro texto",
-        "hint": "Um PDF, um DOI ou sua biblioteca inteira"
+        "hint": "Um PDF, um DOI ou sua biblioteca inteira",
+        "phone": "Um PDF, ou uma referência pelo DOI"
       },
       "highlight": {
         "title": "Destaque um trecho",
-        "hint": "Selecione um texto e aperte de 1 a 5"
+        "hint": "Selecione um texto e aperte de 1 a 5",
+        "phone": "Segure o dedo sobre o texto e toque em uma cor"
       },
       "note": {
         "title": "Crie uma nota com ele",
-        "hint": "Clique no destaque e em Criar nota"
+        "hint": "Clique no destaque e em Criar nota",
+        "phone": "Toque no destaque e depois em Criar nota"
       },
       "cite": {
         "title": "Cite algo com @",
-        "hint": "Digite @ em uma nota e escolha uma obra"
+        "hint": "Digite @ em uma nota e escolha uma obra",
+        "phone": "Toque em @ em uma nota e escolha uma obra"
       }
     },
     "allDone": "Você já sabe o básico",
@@ -1809,17 +1825,69 @@
     "close": "Fechar",
     "firstText": {
       "title": "Escolha uma destas opções",
-      "text": "Adicione bibliografia ou uma fonte, ou importe sua biblioteca inteira. Quando seu primeiro texto estiver aqui, este passo se marca sozinho."
+      "text": "Adicione bibliografia ou uma fonte, ou importe sua biblioteca inteira. Quando seu primeiro texto estiver aqui, este passo se marca sozinho.",
+      "phone": "Toque em Adicionar para trazer um PDF, ou uma referência pelo DOI. Quando seu primeiro texto estiver aqui, este passo se marca sozinho."
     },
     "tips": {
       "reader": {
         "title": "Selecione um texto e aperte de 1 a 5",
-        "text": "Ou clique em uma cor. Você pode dar nomes a elas: <k>1</k> pode ser “argumento-chave” em tudo o que você lê. Seu PDF nunca é alterado."
+        "text": "Ou clique em uma cor. Você pode dar nomes a elas: <k>1</k> pode ser “argumento-chave” em tudo o que você lê. Seu PDF nunca é alterado.",
+        "phoneTitle": "Segure o dedo sobre o texto para destacar",
+        "phone": "Estique a seleção e toque em uma cor. Se a letra for pequena, toque em <k>Texto</k> para ler em um tamanho confortável. Seu PDF nunca é alterado."
       },
       "note": {
         "title": "Digite @ para citar",
-        "text": "Busque na sua biblioteca por autor ou título e aperte Enter: o Qipu escreve a citação no seu estilo. <k>[[</k> cria um link para outra nota e <k>#</k> adiciona uma tag."
+        "text": "Busque na sua biblioteca por autor ou título e aperte Enter: o Qipu escreve a citação no seu estilo. <k>[[</k> cria um link para outra nota e <k>#</k> adiciona uma tag.",
+        "phone": "Toque em <k>@</k> abaixo e busque na sua biblioteca por autor ou título: o Qipu escreve a citação no seu estilo. <k>#</k> adiciona uma tag."
       }
     }
+  },
+  "phone": {
+    "browse": "Explorar",
+    "library": "Biblioteca",
+    "add": "Adicionar",
+    "details": "Detalhes",
+    "onComputer": "Para importar uma biblioteca, ou começar uma matriz ou um quadro, use um computador.",
+    "photo": "Foto",
+    "ways": {
+      "note": "Nota de texto",
+      "noteHint": "Comece a escrever",
+      "photo": "Tirar uma foto",
+      "photoHint": "Uma página, uma placa, um objeto: fica como imagem",
+      "file": "PDF ou imagem",
+      "fileHint": "Deste celular ou do Google Drive",
+      "paste": "Colar texto",
+      "pasteHint": "Vira um PDF, como no computador",
+      "pdf": "PDF",
+      "pdfHint": "Deste celular ou do Google Drive",
+      "reference": "DOI, ISBN ou link",
+      "referenceHint": "O Qipu preenche os dados"
+    },
+    "search": "Buscar títulos, autores, texto…",
+    "all": "Tudo",
+    "show": "{count, plural, =0 {Nada para mostrar} one {Ver # item} other {Ver # itens}}",
+    "sortBy": "Ordenar por",
+    "continue": "Continuar lendo",
+    "continuePage": "página {page}",
+    "bring": "Trazer minha biblioteca do Drive",
+    "bringText": "Você já usa o Qipu em um computador? Este celular começa com a biblioteca vazia. Traga a última cópia que seu computador salvou no Drive.",
+    "pageOf": "p. {page} de {pages}",
+    "view": "Como ler",
+    "viewPage": "Página",
+    "viewText": "Texto",
+    "previousPage": "Página anterior",
+    "noTextHere": "Esta página não tem texto. Veja em Página.",
+    "textSize": "Tamanho do texto",
+    "placeComment": "Toque na página onde vai o comentário",
+    "foundOf": "{at} de {total}",
+    "searchHint": "Digite uma palavra e toque em um resultado para ir à página.",
+    "noteFrom": "{count, plural, one {Criar uma nota com ela} other {Criar uma nota com as #}}",
+    "heading": "Título",
+    "matrixHint": "Uma coluna por vez. Para mudar linhas e colunas, abra em um computador.",
+    "columns": "Colunas",
+    "noColumns": "Esta matriz ainda não tem colunas. Adicione-as em um computador.",
+    "nothingHere": "Nada nesta coluna",
+    "canvasHint": "Toque em um cartão para abrir o texto. Para mudar o quadro, use um computador.",
+    "pageAt": "p. {page} ({at} de {pages})"
   }
 }

@@ -60,7 +60,7 @@ Each ends with something to try. Stop or change course at any of them.
 2. **Online for the user to try** (under way, first on an older Windows laptop; the Mac, with Safari, later): the branch turned on in Netlify and its address allowed in Supabase and Google sign-in, the current library cleared, the Paperpile library imported.
 3. **What is not in Drive yet:** a visible sign, also before signing out or closing (built 2026-12-23). Still to do: two computers changing the same note: ask which to keep, never lose either.
 4. **A new computer:** everything rebuilt from Drive alone. The proof that nothing lives only in one browser.
-5. **Light version** for phones, tablets and old computers: no text index (searching inside PDFs through Drive's own search, to be tested), some actions left for a computer, with a message.
+5. **Light version** for phones, tablets and old computers: no text index (searching inside PDFs through Drive's own search, to be tested), some actions left for a computer, with a message. The **phone's screens are built** (2026-12-23, `docs/ui-spec.md` §10, *On a phone*); they still keep the whole library and its text index in the phone's browser, and a phone and a computer are not joined: the phone brings the library with Restore, and each keeps its own backup in Drive. The lighter data is still to do.
 6. **Decision:** bring it to `main`, or turn the switch off on `develop` and restore a backup there.
 
 ## Risks to watch

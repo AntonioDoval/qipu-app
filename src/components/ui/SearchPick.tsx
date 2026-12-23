@@ -60,9 +60,9 @@ export function SearchPick(props: {
         }}
         placeholder={props.placeholder}
         aria-label={props.placeholder}
-        className="rounded-md border border-dust bg-surface px-2 py-1 text-[13px] outline-none placeholder:text-stone focus:border-accent2"
+        className="rounded-md border border-dust bg-surface px-2 py-1 text-[13px] outline-none max-md:px-3 max-md:py-2.5 placeholder:text-stone focus:border-accent2"
       />
-      <ul role="listbox" aria-label={props.placeholder} className="flex max-h-60 flex-col overflow-y-auto">
+      <ul role="listbox" aria-label={props.placeholder} className="flex max-h-60 flex-col overflow-y-auto max-md:max-h-none">
         {matches.map((o, i) => (
           <li key={o.id} role="option" aria-selected={i === index}>
             <button
@@ -70,7 +70,7 @@ export function SearchPick(props: {
               disabled={props.busy}
               onClick={() => choose(i)}
               onMouseEnter={() => setIndex(i)}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] ${i === index ? 'bg-softer' : ''}`}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] max-md:py-2.5 max-md:text-[16px] ${i === index ? 'bg-softer' : ''}`}
             >
               <span className="shrink-0 text-sage">{props.icon}</span>
               <span className="truncate">{o.label}</span>
@@ -85,7 +85,7 @@ export function SearchPick(props: {
               disabled={props.busy}
               onClick={() => choose(matches.length)}
               onMouseEnter={() => setIndex(matches.length)}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-accent ${index === matches.length ? 'bg-softer' : ''}`}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] max-md:py-2.5 max-md:text-[16px] text-accent ${index === matches.length ? 'bg-softer' : ''}`}
             >
               <Plus size={13} className="shrink-0" />
               <span className="truncate">{props.createLabel?.(text.trim())}</span>

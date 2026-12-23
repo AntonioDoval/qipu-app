@@ -8,7 +8,8 @@ import { getData, type Profile } from '@/data';
 import { Avatar } from './Avatar';
 import { SettingsDialog } from './SettingsDialog';
 
-export function SettingsButton() {
+/** `compact`: only the picture (the phone's header). */
+export function SettingsButton({ compact }: { compact?: boolean } = {}) {
   const t = useTranslations('settings');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [open, setOpen] = useState(false);
@@ -34,10 +35,12 @@ export function SettingsButton() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         title={t('open')}
-        className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-[13px] text-ink hover:bg-sand"
+        aria-label={compact ? t('open') : undefined}
+        data-tour={compact ? 'settings' : undefined}
+        className={compact ? '-mr-1.5 grid size-11 shrink-0 place-items-center rounded-lg' : 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-[13px] text-ink hover:bg-sand'}
       >
-        <Avatar name={name} url={profile?.avatarUrl ?? null} size={22} />
-        <span className="min-w-0 truncate">{profile ? firstName(profile) : t('title')}</span>
+        <Avatar name={name} url={profile?.avatarUrl ?? null} size={compact ? 32 : 22} />
+        {!compact && <span className="min-w-0 truncate">{profile ? firstName(profile) : t('title')}</span>}
       </button>
     </>
   );

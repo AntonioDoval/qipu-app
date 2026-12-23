@@ -9,6 +9,7 @@ import { Handle, NodeResizer, NodeToolbar, Position } from '@xyflow/react';
 import { Palette, X } from '@/components/ui/icons';
 import { CANVAS_COLOR_KEYS, CANVAS_SIDES, canvasColor, type CanvasSide } from '@/lib/canvas';
 import { CANVAS_COLORS } from '@/lib/tokens';
+import { useBoard } from './boardContext';
 
 const POSITION: Record<CanvasSide, Position> = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left };
 
@@ -37,6 +38,8 @@ export function CardFrame(props: {
   minWidth?: number;
   minHeight?: number;
 }) {
+  const { readOnly } = useBoard();
+  if (readOnly) return <Sides />;
   return (
     <>
       <NodeResizer

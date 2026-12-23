@@ -412,7 +412,9 @@
     "more": "{count} more",
     "moreNotes": "Show {count} more notes",
     "moreCanvases": "Show {count} more canvases",
-    "moreMatrices": "Show {count} more matrices"
+    "moreMatrices": "Show {count} more matrices",
+    "readItem": "Read",
+    "openItem": "Open"
   },
   "types": {
     "book": "Book",
@@ -1011,7 +1013,10 @@
     "webLink": "Add web page",
     "deviceHintImages": "Drop PDFs or images (JPG, PNG, WebP) here, or click to choose them",
     "pasteHint": "Qipu saves it as a PDF",
-    "webLinkHint": "A page or post, from its link"
+    "webLinkHint": "A page or post, from its link",
+    "phoneTitle": "From this phone",
+    "phoneHint": "Tap to choose PDFs",
+    "phoneHintImages": "Tap to choose PDFs or images"
   },
   "public": {
     "language": "Language",
@@ -1529,11 +1534,11 @@
     "intro": "Qipu adds back what is missing from your library. Everything already there stays as it is.",
     "loading": "Looking for backups…",
     "none": "There are no backups in the Backup folder yet.",
-    "cannotList": "Qipu could not read the backups in Drive. You can choose a qipu.json file from this computer.",
+    "cannotList": "Qipu could not read the backups in Drive. You can choose a qipu.json file from this device.",
     "choose": "Backup",
     "newest": "newest",
     "openInDrive": "Open in Drive",
-    "fromFile": "Choose a qipu.json file from this computer…",
+    "fromFile": "Choose a qipu.json file from this device…",
     "checking": "Checking the backup…",
     "back": "Back",
     "cancel": "Cancel",
@@ -1719,7 +1724,9 @@
     "chooseFolder": "Choose folder",
     "tryAgain": "Try again",
     "hidden": "your work isn’t reaching Drive",
-    "backupHint": "Every few minutes while you work, Qipu saves your whole library to the “Backup (browser)” folder: references, annotations, tags, projects and notes. Each day has its own backup and the newest 14 are kept; older ones go to Drive’s trash."
+    "backupHint": "Every few minutes while you work, Qipu saves your whole library to the “Backup (browser)” folder: references, annotations, tags, projects and notes. Each day has its own backup and the newest 14 are kept; older ones go to Drive’s trash.",
+    "savedShort": "In Drive",
+    "savingShort": "Saving…"
   },
   "signOut": {
     "title": "Sign out",
@@ -1760,24 +1767,29 @@
     "stops": {
       "add": {
         "title": "Everything starts here",
-        "text": "Add articles and books, your own sources, or your whole library from Paperpile or Zotero. You can also drop PDFs anywhere on the screen."
+        "text": "Add articles and books, your own sources, or your whole library from Paperpile or Zotero. You can also drop PDFs anywhere on the screen.",
+        "phone": "Write a note, take a photo, or add a PDF from this phone or your Drive. To import a whole library from Paperpile or Zotero, use a computer."
       },
       "search": {
         "title": "Search inside everything",
-        "text": "Look for a title or an author, or switch to <b>Text</b> or <b>Annotations</b> to search inside your PDFs and your highlights."
+        "text": "Look for a title or an author, or switch to <b>Text</b> or <b>Annotations</b> to search inside your PDFs and your highlights.",
+        "phone": "Look for a title or an author, or switch to <b>Text</b> or <b>Annotations</b> to search inside your PDFs and your highlights."
       },
       "sidebar": {
         "title": "Your projects and tags",
-        "text": "Group your work into projects and tag it by theme. Click a project or a tag to see only what belongs to it."
+        "text": "Group your work into projects and tag it by theme. Click a project or a tag to see only what belongs to it.",
+        "phone": "They are in <b>Browse</b>. Tap a project or a tag to see only what belongs to it."
       },
       "details": {
         "title": "The details of what you select",
-        "text": "Choose something in the list and this panel shows its information, your comment, its tags, and the notes that use it."
+        "text": "Choose something in the list and this panel shows its information, your comment, its tags, and the notes that use it.",
+        "phone": "Tap a text to open it. Its <b>⋯</b> shows its information, your comment, its tags, and the notes that use it."
       },
       "settings": {
         "title": "Drive, settings and help",
         "text": "The line above your name tells you whether all your work is in your Drive. Click your name for settings and the guide, or to see this tour again.",
-        "textOnly": "Click your name for settings, your Drive folder and the guide, or to see this tour again."
+        "textOnly": "Click your name for settings, your Drive folder and the guide, or to see this tour again.",
+        "phone": "Tap your picture for settings, your Drive folder and the guide, or to see this tour again."
       }
     },
     "listTitle": "Getting started",
@@ -1788,19 +1800,23 @@
     "steps": {
       "text": {
         "title": "Add your first text",
-        "hint": "A PDF, a DOI or your whole library"
+        "hint": "A PDF, a DOI or your whole library",
+        "phone": "A PDF, or a reference from its DOI"
       },
       "highlight": {
         "title": "Highlight a passage",
-        "hint": "Select text and press 1 to 5"
+        "hint": "Select text and press 1 to 5",
+        "phone": "Hold your finger on the text, then tap a color"
       },
       "note": {
         "title": "Make a note from it",
-        "hint": "Click the highlight, then Make note"
+        "hint": "Click the highlight, then Make note",
+        "phone": "Tap the highlight, then Make note"
       },
       "cite": {
         "title": "Cite something with @",
-        "hint": "Type @ in a note and pick a work"
+        "hint": "Type @ in a note and pick a work",
+        "phone": "Tap @ in a note and pick a work"
       }
     },
     "allDone": "You know the basics",
@@ -1809,17 +1825,69 @@
     "close": "Close",
     "firstText": {
       "title": "Pick one of these",
-      "text": "Add bibliography or a source, or import your whole library. When your first text is in, this step ticks itself."
+      "text": "Add bibliography or a source, or import your whole library. When your first text is in, this step ticks itself.",
+      "phone": "Tap Add to bring in a PDF, or a reference from its DOI. When your first text is in, this step ticks itself."
     },
     "tips": {
       "reader": {
         "title": "Select text and press 1 to 5",
-        "text": "Or click a color. You can name them: <k>1</k> could be “key argument” in everything you read. Your PDF is never changed."
+        "text": "Or click a color. You can name them: <k>1</k> could be “key argument” in everything you read. Your PDF is never changed.",
+        "phoneTitle": "Hold your finger on the text to highlight",
+        "phone": "Stretch the selection, then tap a color. For small letters, tap <k>Text</k> to read it at a comfortable size. Your PDF is never changed."
       },
       "note": {
         "title": "Type @ to cite",
-        "text": "Search your library by author or title and press Enter: Qipu writes the citation in your style. <k>[[</k> links to another note and <k>#</k> adds a tag."
+        "text": "Search your library by author or title and press Enter: Qipu writes the citation in your style. <k>[[</k> links to another note and <k>#</k> adds a tag.",
+        "phone": "Tap <k>@</k> below and search your library by author or title: Qipu writes the citation in your style. <k>#</k> adds a tag."
       }
     }
+  },
+  "phone": {
+    "browse": "Browse",
+    "library": "Library",
+    "add": "Add",
+    "details": "Details",
+    "onComputer": "To import a library, or start a matrix or a canvas, use a computer.",
+    "photo": "Photo",
+    "ways": {
+      "note": "Text note",
+      "noteHint": "Start writing",
+      "photo": "Take a photo",
+      "photoHint": "A page, a sign, an object: saved as an image",
+      "file": "PDF or image",
+      "fileHint": "From this phone or from Google Drive",
+      "paste": "Paste text",
+      "pasteHint": "Becomes a PDF, as on the computer",
+      "pdf": "PDF",
+      "pdfHint": "From this phone or from Google Drive",
+      "reference": "DOI, ISBN or link",
+      "referenceHint": "Qipu fills in the details"
+    },
+    "search": "Search titles, authors, text…",
+    "all": "All",
+    "show": "{count, plural, =0 {Nothing to show} one {Show # item} other {Show # items}}",
+    "sortBy": "Sort by",
+    "continue": "Continue reading",
+    "continuePage": "page {page}",
+    "bring": "Bring my library from Drive",
+    "bringText": "Do you already use Qipu on a computer? This phone starts with an empty library. Bring the last copy your computer saved in Drive.",
+    "pageOf": "p. {page} of {pages}",
+    "view": "How to read it",
+    "viewPage": "Page",
+    "viewText": "Text",
+    "previousPage": "Previous page",
+    "noTextHere": "No text on this page. See it in Page.",
+    "textSize": "Text size",
+    "placeComment": "Tap the page where the comment goes",
+    "foundOf": "{at} of {total}",
+    "searchHint": "Type a word and tap a result to go to its page.",
+    "noteFrom": "{count, plural, one {Make a note from it} other {Make a note from all #}}",
+    "heading": "Heading",
+    "matrixHint": "One column at a time. To change rows and columns, open it on a computer.",
+    "columns": "Columns",
+    "noColumns": "This matrix has no columns yet. Add them on a computer.",
+    "nothingHere": "Nothing in this column",
+    "canvasHint": "Tap a card to open its text. To change the canvas, use a computer.",
+    "pageAt": "p. {page} ({at} of {pages})"
   }
 }

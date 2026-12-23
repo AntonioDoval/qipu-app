@@ -12,6 +12,7 @@ import type { GoogleDocInfo, Item } from '@/data/types';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useTypeLabel } from '@/components/library/labels';
+import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useToast } from '@/components/ui/Toaster';
 import { dateText } from '@/components/details/detailsDraft';
@@ -39,6 +40,7 @@ export function TextReader({ item }: { item: Item }) {
   const tCommon = useTranslations('common');
   const locale = useLocale();
   const lib = useLibrary();
+  const { narrow } = useShell();
   const { toast } = useToast();
   const typeLabel = useTypeLabel();
   const [zoom, setZoom] = useState(1);
@@ -147,17 +149,17 @@ export function TextReader({ item }: { item: Item }) {
 
   return (
     <ViewWithPanel panelLabel={t('panel')} panel={<ItemDetails item={item} inTrash={false} showOpen={false} />}>
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px]">
+      {/* Toolbar (on a phone, at the foot) */}
+      <div className="qipu-bar-bottom flex flex-wrap items-center gap-2 border-dust px-4 py-1.5 text-[12.5px] max-md:order-last max-md:border-t max-md:bg-surface max-md:text-[14px] md:border-b max-md:[&_a]:min-h-11 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11 max-md:[&_button]:justify-center">
         <span className="font-mono text-sage">{t('words', { count: words })}</span>
         <span className="ml-2 flex items-center gap-0.5">
-          <button type="button" onClick={() => step(-1)} disabled={zoom === ZOOMS[0]} aria-label={t('zoomOut')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink disabled:opacity-40">
+          <button type="button" onClick={() => step(-1)} disabled={zoom === ZOOMS[0]} aria-label={t('zoomOut')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink disabled:opacity-40 max-md:grid max-md:place-items-center">
             <Minus size={14} />
           </button>
           <button type="button" onClick={() => zoomTo(1)} title={t('zoomReset')} className="min-w-[46px] rounded px-1 py-0.5 font-mono text-sage hover:bg-sand hover:text-ink">
             {Math.round(zoom * 100)}%
           </button>
-          <button type="button" onClick={() => step(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label={t('zoomIn')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink disabled:opacity-40">
+          <button type="button" onClick={() => step(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label={t('zoomIn')} className="rounded p-1 text-sage hover:bg-sand hover:text-ink disabled:opacity-40 max-md:grid max-md:place-items-center">
             <Plus size={14} />
           </button>
         </span>
@@ -183,12 +185,12 @@ export function TextReader({ item }: { item: Item }) {
       </div>
 
       {/* The page: white in the dark theme too, like a PDF page (decided 2026-12-16) */}
-      <div ref={desk} onScroll={onScroll} className="min-h-[60vh] flex-1 overflow-y-auto bg-sand px-3 py-6 sm:px-6 sm:py-8">
+      <div ref={desk} onScroll={onScroll} className="flex-1 md:min-h-[60vh] overflow-y-auto bg-sand max-md:min-h-0 max-md:bg-surface md:px-6 md:py-8">
         <article
           ref={page}
           data-theme="light"
-          className="mx-auto w-full max-w-[44em] bg-surface px-[clamp(1.25rem,6vw,4.5em)] py-[clamp(1.5rem,6vw,4em)] font-body leading-[1.7] text-ink shadow-md"
-          style={{ fontSize: `${16 * zoom}px` }}
+          className="mx-auto w-full max-w-[44em] bg-surface px-[clamp(1.25rem,6vw,4.5em)] py-[clamp(1.5rem,6vw,4em)] font-body leading-[1.7] text-ink max-md:min-h-full md:shadow-md"
+          style={{ fontSize: `${(narrow ? 17.5 : 16) * zoom}px` }}
         >
           <header className="mb-[2em] border-b border-sand pb-[1.2em]">
             <p className="mb-[0.6em] font-mono text-[0.7em] uppercase tracking-wider text-kind-source">{typeLabel(item)}</p>

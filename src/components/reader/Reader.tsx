@@ -3,8 +3,10 @@
 // The reader (spec §6, build order 1): the PDF, highlights with keys 1–5 or the color dots,
 // a click on a highlight to change it, Cmd/Ctrl+Z to undo, and the right panel
 // (Info · Annotations · Search).
+// On a phone: the page takes the screen, a bar at the foot has the tools (PhoneReaderBar), the panel
+// comes up as a sheet, and the text can also be read as running text (PdfTextView).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
@@ -14,6 +16,8 @@ import { blankPagePdf, imageAsPdf, imageSize } from '@/lib/images';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useFind } from '@/components/shell/useFind';
+import { useShell } from '@/components/shell/ShellProvider';
+import { usePhoneSubtitle } from '@/components/phone/subtitle';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useNewNote } from '@/components/note/useNewNote';
 import { useToast } from '@/components/ui/Toaster';
@@ -33,6 +37,8 @@ import { annotationTop, commentAt, continueHighlight, fragmentsOf, locatorForPag
 import { PaletteDialog } from './PaletteDialog';
 import { exportAnnotations, noteAsComment } from './annotationExport';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
+import { PdfTextView } from './PdfTextView';
+import { PhoneReaderBar } from './PhoneReaderBar';
 import { FirstTip } from '@/components/onboarding/FirstTip';
 import { usePalette } from './usePalette';
 import { annotationColor } from '@/lib/pdfColors';
@@ -75,6 +81,8 @@ const isTyping = (e: KeyboardEvent) => {
 export function Reader({ item }: { item: Item }) {
   const t = useTranslations('reader');
   const tCommon = useTranslations('common');
+  const tPhone = useTranslations('phone');
+  const { narrow, setPanel } = useShell();
   const lib = useLibrary();
   const citations = useCitations();
   const { toast } = useToast();
@@ -246,6 +254,27 @@ export function Reader({ item }: { item: Item }) {
     }
   };
 
+  // ── On a phone: the page, or its words as running text ──
+  const [textPage, setTextPage] = useState<number | null>(null);
+  /** A finger is on the bar at the foot. */
+  const barHeld = useRef(false);
+  const canReadAsText = !image && item.hasTextLayer !== false;
+  const textView = narrow && canReadAsText && textPage !== null && !!page;
+  /** Back to the page itself, at `at` or where the text was. */
+  const leaveTextView = (at: number | null = textPage) => {
+    if (textPage === null) return;
+    setTextPage(null);
+    if (at) pdf.current?.scrollToPage(at);
+  };
+  const pageItems = useCallback(async (n: number) => (await pdf.current?.pageItems(n)) ?? [], []);
+  const onTextPage = useCallback(
+    (n: number) => {
+      setTextPage(n);
+      saveReadingPlace(item.id, n);
+    },
+    [item.id],
+  );
+
   // ── Search: every match in the text, listed page by page ──
   useEffect(() => {
     const q = query.trim();
@@ -270,7 +299,7 @@ export function Reader({ item }: { item: Item }) {
             const n = list.findIndex((h) => h.page >= want);
             if (n >= 0 && list[n].page === want) {
               setHitIndex(n);
-              void pdf.current?.selectHit(list[n], q);
+              void pdf.current?.selectHit(list[n], q).then(() => narrow && window.getSelection()?.removeAllRanges());
             } else pdf.current?.scrollToPage(want);
           }
         })
@@ -284,15 +313,28 @@ export function Reader({ item }: { item: Item }) {
 
   const goToHit = (i: number) => {
     if (!hits?.length) return;
+    if (narrow) {
+      setPanel(false);
+      leaveTextView();
+    }
     const n = (i + hits.length) % hits.length;
     setHitIndex(n);
-    void pdf.current?.selectHit(hits[n], query);
+    // On a phone the bar goes through the results: the word is marked, not selected.
+    void pdf.current?.selectHit(hits[n], query).then(() => narrow && window.getSelection()?.removeAllRanges());
   };
 
   // ── Page numbers to cite: printed page, not PDF page ──
   const firstPage = typeof item.metadata.firstPage === 'number' ? item.metadata.firstPage : null;
   const labelOf = (n: number, pdfLabel: string | null = pdfLabels?.[n - 1] ?? null) =>
     printedPage({ page: n, pdfLabel, firstPage, pagesField: item.csl.page, pageCount: page?.pages ?? item.pageCount });
+
+  /** "p. 3 of 20", or "p. 83 (3 of 20)" when the printed number is another. */
+  const phonePlace = (label: string, at: number, pages: number) =>
+    label === String(at) ? tPhone('pageOf', { page: label, pages }) : tPhone('pageAt', { page: label, at, pages });
+  const shownPage = textView ? textPage : (page?.page ?? null);
+  usePhoneSubtitle(
+    page && shownPage && !image ? phonePlace(labelOf(shownPage, textView ? undefined : page.label), shownPage, page.pages) : null,
+  );
 
   // Highlights made before this rule existed say "p. 1" for PDF page 1: give them the printed page.
   const relabelled = useRef(false);
@@ -388,6 +430,15 @@ export function Reader({ item }: { item: Item }) {
   };
 
   // ── Comments: placed with the Text or Comment tool, typed in their box, dragged to move ──
+  /** On a phone, "Comment" with text selected: the comment goes at the end of that text. */
+  const commentOnSelection = () => {
+    const last = pending?.list.at(-1);
+    const rect = last?.rects.at(-1);
+    setPending(null);
+    window.getSelection()?.removeAllRanges();
+    if (last && rect) void placeComment({ page: last.page, at: [rect[2] + 2, rect[3] + 4], show: 'icon' });
+  };
+
   const placeComment = async (c: { page: number; at: Point; show: 'text' | 'icon' }) => {
     try {
       const a = await getData().createAnnotation({
@@ -614,7 +665,7 @@ export function Reader({ item }: { item: Item }) {
     }
   };
 
-  const copy = async (a: Annotation) => {
+  const copy = async (a: Pick<Annotation, 'kind' | 'text' | 'locator'>) => {
     const c = citations.cite(item, a.locator);
     const words = a.text ?? '';
     const quoted = (s: string) => (a.kind === 'comment' ? s : `“${s}”`);
@@ -628,7 +679,18 @@ export function Reader({ item }: { item: Item }) {
     }
   };
 
+  /** On a phone: the selected text with its citation, without making a highlight. */
+  const copySelection = async () => {
+    if (!pending) return;
+    const words = pending.list.map((p) => p.text).join(' ');
+    const locator = locatorForPages(pending.list.map((p) => p.page), (n) => labelOf(n)) || null;
+    setPending(null);
+    window.getSelection()?.removeAllRanges();
+    await copy({ kind: 'highlight', text: words, locator });
+  };
+
   const select = (a: Annotation) => {
+    if (narrow) leaveTextView(null);
     setSelectedId(a.id);
     pdf.current?.scrollToAnnotation(a);
   };
@@ -697,6 +759,20 @@ export function Reader({ item }: { item: Item }) {
     return annWords.every((w) => hay.includes(w));
   });
 
+  // On a phone, the bar's buttons open the sheet at their tab; ⓘ, in the header, at Info.
+  const openSheet = (at: Tab) => {
+    setTab(at);
+    setPanel(true);
+  };
+  const closeSheet = () => {
+    setPanel(false);
+    if (tab !== 'search' || hitIndex < 0) stopSearch();
+  };
+  const stopSearch = () => {
+    setTab('info');
+    setQuery('');
+  };
+
   // ── Right panel ──
   const tabButton = (id: Tab, label: string, count?: number) => (
     <button
@@ -713,7 +789,7 @@ export function Reader({ item }: { item: Item }) {
   );
 
   // A button on the bar over the list of annotations (grey until one is ticked).
-  const tickIcon = 'flex h-6 w-6 items-center justify-center rounded hover:bg-sand disabled:cursor-default disabled:text-stone disabled:hover:bg-transparent';
+  const tickIcon = 'flex h-6 w-6 max-md:size-11 items-center justify-center rounded hover:bg-sand disabled:cursor-default disabled:text-stone disabled:hover:bg-transparent';
   const panel = (
     <div className="flex flex-col gap-4">
       {/* Tabs (and, in Annotations, search, color filters and actions) stay at the top while the panel scrolls */}
@@ -871,7 +947,7 @@ export function Reader({ item }: { item: Item }) {
                         });
                       }}
                       aria-label={t('tick', { text: (a.text ?? '').slice(0, 40) })}
-                      className={`mt-2 accent-accent ${ticked.size ? '' : 'opacity-0 focus:opacity-100 group-hover/ann:opacity-100'}`}
+                      className={`mt-2 accent-accent ${ticked.size ? '' : 'opacity-0 touch:opacity-100 focus:opacity-100 group-hover/ann:opacity-100'}`}
                     />
                     <div
                       aria-current={a.id === selectedId || undefined}
@@ -881,8 +957,11 @@ export function Reader({ item }: { item: Item }) {
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <button
                           type="button"
-                          onClick={() => select(a)}
-                          className={`pr-5 text-left text-[12.5px] ${expanded.has(a.id) ? 'whitespace-pre-line' : 'line-clamp-4'}`}
+                          onClick={() => {
+                            select(a);
+                            if (narrow) closeSheet();
+                          }}
+                          className={`pr-5 max-md:pr-9 text-left text-[12.5px] ${expanded.has(a.id) ? 'whitespace-pre-line' : 'line-clamp-4'}`}
                         >
                           {a.kind === 'highlight' ? (
                             a.text
@@ -937,7 +1016,7 @@ export function Reader({ item }: { item: Item }) {
                       aria-label={t('annotationMenu', { text: (a.text ?? '').slice(0, 40) })}
                       title={t('annotationMenuShort')}
                       aria-expanded={open?.id === a.id}
-                      className="absolute right-1 top-1 rounded p-0.5 text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 group-hover/ann:opacity-100 aria-expanded:bg-sand aria-expanded:text-ink aria-expanded:opacity-100"
+                      className="absolute right-1 top-1 rounded p-0.5 text-stone opacity-0 touch:opacity-100 hover:bg-sand hover:text-ink focus:opacity-100 group-hover/ann:opacity-100 aria-expanded:bg-sand aria-expanded:text-ink aria-expanded:opacity-100"
                     >
                       <MoreHorizontal size={15} />
                     </button>
@@ -955,12 +1034,14 @@ export function Reader({ item }: { item: Item }) {
             <Search size={14} className="shrink-0 text-stone" />
             <input
               ref={searchInput}
+              autoFocus={narrow}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  goToHit(e.shiftKey ? hitIndex - 1 : hitIndex + 1);
+                  if (narrow) e.currentTarget.blur(); // the keyboard goes, the list shows
+                  else goToHit(e.shiftKey ? hitIndex - 1 : hitIndex + 1);
                 }
               }}
               placeholder={t('searchPlaceholder')}
@@ -1018,7 +1099,7 @@ export function Reader({ item }: { item: Item }) {
               ))}
             </ol>
           ) : (
-            <p className="text-[12px] text-stone">{t('searchHint')}</p>
+            <p className="text-[12px] text-stone">{narrow ? tPhone('searchHint') : t('searchHint')}</p>
           )}
         </div>
       )}
@@ -1026,9 +1107,25 @@ export function Reader({ item }: { item: Item }) {
   );
 
   return (
-    <ViewWithPanel panelLabel={t('panel')} panel={panel}>
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px]">
+    <ViewWithPanel
+      panelLabel={t('panel')}
+      panel={panel}
+      sheetTall
+      onSheetClose={closeSheet}
+      sheetFooter={
+        tab === 'annotations' && shown.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => void newNote(ticked.size ? [...ticked] : shown.map((a) => a.id))}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[16px] text-paper"
+          >
+            <NoteIcon size={18} /> {tPhone('noteFrom', { count: ticked.size || shown.length })}
+          </button>
+        ) : undefined
+      }
+    >
+      {/* Toolbar (on a phone, the bar at the foot) */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-dust px-4 py-1.5 text-[12.5px] max-md:hidden">
         <button
           type="button"
           disabled={!page}
@@ -1100,10 +1197,10 @@ export function Reader({ item }: { item: Item }) {
       </div>
 
       {/* The first PDF: how to highlight. Only once its pages are there, with text to select. */}
-      <FirstTip tip="reader" hidden={image || !page || item.hasTextLayer === false || !!pending || !!open} />
+      <FirstTip tip="reader" hidden={textView || image || !page || item.hasTextLayer === false || !!pending || !!open} />
 
       {/* The document */}
-      <div className="relative min-h-[60vh] flex-1">
+      <div className="relative flex-1 md:min-h-[60vh]">
         {!item.drive ? (
           <p className="p-8 text-center text-[14px] text-sage">{t('noPdf')}</p>
         ) : loadError ? (
@@ -1131,7 +1228,8 @@ export function Reader({ item }: { item: Item }) {
               const focus = params.get('a');
               const target = focus ? annotations.find((x) => x.id === focus) : undefined;
               if (target) {
-                setTab('annotations');
+                // (On a phone the page is what shows; ⓘ goes on opening Info.)
+                if (!narrow) setTab('annotations');
                 setSelectedId(target.id);
                 setTimeout(() => pdf.current?.scrollToAnnotation(target), 50);
               }
@@ -1162,7 +1260,11 @@ export function Reader({ item }: { item: Item }) {
               // shown while loading doesn't replace the remembered one.
               if (placeRestored.current) saveReadingPlace(item.id, info.page);
             }}
-            onSelection={(list, anchor) => setPending(list && anchor ? { list, anchor } : null)}
+            onSelection={(list, anchor) => {
+              // A finger on the phone's bar may drop the selection before its button acts.
+              if (!list && barHeld.current) return;
+              setPending(list && anchor ? { list, anchor } : null);
+            }}
             onAnnotationClick={(id, anchor) => {
               if (open && open.id !== id) dropIfEmpty(open.id);
               setFresh(null);
@@ -1183,8 +1285,9 @@ export function Reader({ item }: { item: Item }) {
             onError={setLoadError}
           />
         )}
+        {textView && <PdfTextView start={textPage} pages={page.pages} items={pageItems} label={(n) => labelOf(n)} onPage={onTextPage} />}
         {continuing && (
-          <p className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-3 py-1 text-[12.5px] text-paper shadow">
+          <p className="absolute left-1/2 top-3 z-10 flex max-md:w-max max-md:max-w-[94%] max-md:py-2 -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-3 py-1 text-[12.5px] text-paper shadow">
             <Link2 size={13} /> {t('continueBanner')}
             <button type="button" onClick={() => setContinuing(null)} className="ml-1 underline opacity-80 hover:opacity-100">
               {t('continueCancel')}
@@ -1196,8 +1299,46 @@ export function Reader({ item }: { item: Item }) {
         )}
       </div>
 
+      {narrow && item.drive && data && !loadError && (
+        <PhoneReaderBar
+          onHeld={(held) => {
+            barHeld.current = held;
+          }}
+          mode={
+            tool === 'comment' ? 'place' : pending && !open ? (continuing ? 'continue' : 'selected') : tab === 'search' && hitIndex >= 0 && hits?.length ? 'found' : 'read'
+          }
+          view={textView ? 'text' : 'page'}
+          onView={canReadAsText && page ? (v) => (v === 'page' ? leaveTextView() : setTextPage(textPage ?? page.page)) : null}
+          onSearch={image ? null : () => openSheet('search')}
+          onComment={() => {
+            leaveTextView();
+            setTool('comment');
+          }}
+          onAnnotations={() => openSheet('annotations')}
+          annotationCount={annotations.length}
+          palette={palette}
+          onColor={(slot) => void create(slot)}
+          onCopy={() => void copySelection()}
+          onCommentHere={commentOnSelection}
+          onContinue={() => continuing && void appendTo(continuing)}
+          found={hits?.length ? { at: hitIndex + 1, total: hits.length } : null}
+          onFound={(step) => goToHit(hitIndex + step)}
+          onFoundList={() => openSheet('search')}
+          onCancel={() => {
+            if (tool === 'comment') return setTool('select');
+            if (pending) {
+              setPending(null);
+              setContinuing(null);
+              window.getSelection()?.removeAllRanges();
+              return;
+            }
+            stopSearch();
+          }}
+        />
+      )}
+
       {/* Continuing a highlight: add the selected text to it */}
-      {continuing && pending && !open && (
+      {continuing && pending && !open && !narrow && (
         <FloatingPanel anchor={pending.anchor} onClose={() => setPending(null)} label={t('continueAdd')} width={230} compact>
           <div className="flex items-center gap-1.5">
             <button
@@ -1215,7 +1356,7 @@ export function Reader({ item }: { item: Item }) {
       )}
 
       {/* Color dots next to a text selection: click, or press 1–5 */}
-      {pending && !open && !continuing && (
+      {pending && !open && !continuing && !narrow && (
         <FloatingPanel anchor={pending.anchor} onClose={() => setPending(null)} label={t('highlightWith')} width={176} compact>
           <div className="flex items-center gap-1.5">
             {palette.map((p, i) => (

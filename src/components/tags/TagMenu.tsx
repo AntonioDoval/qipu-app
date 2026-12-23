@@ -92,7 +92,7 @@ export function TagMenu(props: { path: string; color: string | null; allPaths: s
         align="right"
         buttonLabel={t('menu', { tag: tagLabel(props.path) })}
         button={() => <MoreHorizontal size={14} />}
-        buttonClassName="grid h-5 w-5 place-items-center rounded text-stone opacity-0 hover:bg-sand hover:text-ink focus:opacity-100 aria-expanded:opacity-100 group-hover/tag:opacity-100"
+        buttonClassName="grid h-5 w-5 place-items-center rounded text-stone opacity-0 touch:opacity-100 hover:bg-sand hover:text-ink focus:opacity-100 aria-expanded:opacity-100 group-hover/tag:opacity-100 max-md:h-11 max-md:w-9"
         panelClassName="w-[200px] p-1"
       >
         {(closeMenu) => (

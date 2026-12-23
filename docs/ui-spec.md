@@ -635,6 +635,21 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 - **Empty trash** (decided 2026-12-08): a button in the Trash view, greyed out when it is empty. It asks twice (see *Deleting asks twice*), saying how many items go. The items leave Qipu for good, with their annotations, tags, links and places in projects. Their files (PDF, `.txt` and `.md` copies) go to **Google Drive's own trash**, where Google keeps them 30 days, so they can still be recovered from Drive; a file still used by an item outside the trash stays. While it works, the dialog shows how many files have gone to Drive's trash ("34 of 210"); several files are moved at once, a file already deleted in Drive counts as done, and a request that hangs is given up after 30 seconds. If Drive is not connected, nothing is removed and Qipu says to connect it first. Files Drive refuses to move stay in `Papelera`, and Qipu says how many.
 - The Trash view has **Open the Trash folder in Drive** and **Empty trash** at the top right (the first greyed out until that folder exists), in place of a link back to the library (decided 2026-12-08).
 
+- **On a phone** (first version built 2026-12-23, from the mockups shown that day; the user has not answered its open questions, so the choices marked * are provisional). Applies up to 767 px wide.
+  - **Header:** in the library, *Qipu* (or *Browse*), whether the work is in Drive, and the person's picture (Settings). In an open item: ←, *Author, year* or the title, a second line (*p. 81 of 527*; *p. 30 (1 of 4)* when the printed number is another; whether a note is saved), and ⓘ (details).
+  - **Bar in the library:** Library · **+ Add** · Browse. In an open item, the item's own bar.
+  - **Sheets:** the right panel, the filters, + Add and an annotation's card come up from the bottom; closed with ×, Escape, a tap outside or pulling the top edge down. They stay above the keyboard. The panel is always closed when an item opens.
+  - **Targets** of about 44 px; text fields of at least 16 px (iPhones zoom into smaller ones). What shows on hover on a computer always shows on touch screens.
+  - **Library:** search with its scopes, tabs *All · Bibliography · Sources · Creations*, a *Filter* sheet with *Sort by*, *Continue reading* (the text read last on this device), rows with ⋯ (details). No selection of several rows and no graph.
+  - **Empty library:** *Bring my library from Drive* opens Restore (only when the library lives in the browser).
+  - **+ Add:** text note; take a photo* (named *Photo 2026-12-23 14.05*, saved as an image source); PDF or image; paste text; DOI, ISBN or link. A line says that importing a library, and starting a matrix or a canvas, is done on a computer.
+  - **Reader:** bar with *Page | Text*, Search, Comment, Annotations. With text selected, the bar becomes the five colors, *Copy with citation* and *Comment* (placed at the end of the passage). *Comment*: tap the page. Choosing a search result closes the sheet and the bar goes through the results. One finger scrolls, two zoom; turning the phone fits the page again. No shapes, pen or eraser; what was drawn on a computer shows.
+  - **Text*:** the page's words as running text, joined into paragraphs from the lines' position, spacing and size, without page numbers or running titles. Goes on page by page, keeps the page in both views, six sizes (*Aa*, remembered). Reading only: no highlighting or marks in it. Not for images or PDFs without text. Pages with columns, tables or formulas may come out in the wrong order; *Page* always has the original.
+  - **Notes:** the bar above the keyboard has heading (goes through the three levels), bold, list, @, #, link, camera (the photo goes to the library and into the note) and undo. The @, # and [[ lists open above the bar.
+  - **Matrices*:** one column at a time; sources with something in it first, the rest named at the end. **Canvases*:** move, zoom, and tap a card to open its item. Both are view-only and are never saved from a phone.
+  - **Finished uploads** leave the screen by themselves after 4 seconds when all went well.
+  - **Tour:** the same five cards with the phone's words; the sidebar's points at Browse and the details' at ⋯.
+
 ---
 
 ## 11. Future directions (not built now, but designed for)

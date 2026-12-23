@@ -112,8 +112,14 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     (stop: number) => {
       const target = TOUR_STOPS[stop];
       if (!target) return;
+      if (narrow) {
+        // Everything it points at is on the library's own screen.
+        setSidebar(false);
+        setAt(stop);
+        return;
+      }
       const inSidebar = target === 'sidebar' || target === 'settings';
-      if (inSidebar || narrow) setSidebar(inSidebar);
+      if (inSidebar) setSidebar(true);
       if (target === 'details') setPanel(true);
       setAt(stop);
     },
@@ -126,11 +132,11 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   }, [trash, resetAll, nav]);
 
   const startTour = useCallback(() => {
-    panelBefore.current ??= panelOpen;
+    if (!narrow) panelBefore.current ??= panelOpen;
     update((s) => ({ ...s, tour: true }));
     toLibrary();
     goToStop(0);
-  }, [panelOpen, update, toLibrary, goToStop]);
+  }, [narrow, panelOpen, update, toLibrary, goToStop]);
 
   const endTour = useCallback(() => {
     if (panelBefore.current !== null) setPanel(panelBefore.current);

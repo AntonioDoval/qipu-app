@@ -347,3 +347,30 @@ body.qipu-resizing * { cursor: col-resize !important; }
 /* Markdown on a card: no space above its first line, smaller headings */
 .qipu-canvas-card > :first-child { margin-top: 0; }
 .qipu-canvas-card > :last-child { margin-bottom: 0; }
+
+/* ─── The phone's version (screens up to 767px wide; see components/phone) ───────────────────── */
+/* The part of the screen not under the keyboard (set by phone/useVisibleArea.ts). */
+.qipu-visible-area { top: var(--visible-top, 0px); height: var(--visible-height, 100dvh); }
+/* Room for the phone's home bar and its notch. */
+.qipu-safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.qipu-safe-top { padding-top: env(safe-area-inset-top); }
+.qipu-bar-bottom { padding-bottom: env(safe-area-inset-bottom); }
+:root[data-keyboard] .qipu-safe-bottom { padding-bottom: 6px; }
+:root[data-keyboard] .qipu-bar-bottom { padding-bottom: 0; }
+@media (max-width: 767px) {
+  html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  /* iPhones zoom the whole page into any text field smaller than this. */
+  input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, .cm-editor .cm-content { font-size: max(16px, 1em) !important; }
+  button, a, [role='button'], summary { touch-action: manipulation; }
+  /* A finger scrolls the page; two fingers zoom it (PdfView), not the whole app. */
+  .qipu-pdf[data-tool='select'] { touch-action: pan-x pan-y; }
+}
+/* Names that show on hover would stay on screen after a tap. */
+@media (hover: none) { [role='tooltip'] { display: none; } }
+/* The panels made for a computer's narrow column, shown in a phone's sheet: larger words. */
+.qipu-larger :is(.text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\]) { font-size: 15px; }
+.qipu-larger :is(.text-\[11px\], .text-\[11\.5px\], .text-\[12px\]) { font-size: 13.5px; }
+.qipu-larger :is(.text-\[10px\], .text-\[10\.5px\]) { font-size: 12px; }
+.qipu-larger .text-\[17px\] { font-size: 21px; }
+.qipu-larger :is(input:not([type='checkbox'], [type='radio']), select) { min-height: 44px; }
+.qipu-larger .qipu-card { min-height: 42px; }

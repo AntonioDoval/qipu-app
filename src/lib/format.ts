@@ -30,6 +30,11 @@ function authorYear(item: Named): string {
   return authors && item.year != null ? `${authors}, ${item.year}` : authors;
 }
 
+/** The phone's header: "Malinowski, 1922"; notes and texts without an author, the title. */
+export function phoneLabel(item: Named): string {
+  return (item.kind !== 'note' && authorYear(item)) || item.title.trim();
+}
+
 /** Top bar, uncut (the bar shortens it to the room it has): "Malinowski, 1922: “Argonauts”"; notes and texts without an author, the title. */
 export function fullLabel(item: Named): string {
   const who = item.kind === 'note' ? '' : authorYear(item);

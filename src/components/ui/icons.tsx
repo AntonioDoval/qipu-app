@@ -11,6 +11,8 @@ import {
   IconArrowDown,
   IconArrowLeft,
   IconArrowUp,
+  IconArrowBackUp,
+  IconCamera,
   IconAt,
   IconBlockquote,
   IconBold,
@@ -268,6 +270,9 @@ export const Upload = outline(IconUpload);
 /** Attach PDF (a reference without a file). */
 export const AttachIcon = outline(IconPaperclip);
 export const X = outline(IconX);
+// on the phone: take a photo, undo in a note
+export const CameraIcon = outline(IconCamera);
+export const UndoIcon = outline(IconArrowBackUp);
 // zoom on a canvas
 export const ZoomIn = outline(IconZoomIn);
 export const ZoomOut = outline(IconZoomOut);

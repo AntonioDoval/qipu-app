@@ -85,6 +85,8 @@ export function NotePicker(props: {
   tagColor: (path: string) => string | null;
   /** A highlight's color (its palette slot, or its original color). */
   highlightColor?: (annotation: Annotation) => string;
+  /** On a phone: in its place above the formatting bar, not beside the cursor. */
+  docked?: boolean;
   onHover: (i: number) => void;
   onChoose: (option: PickerOption) => void;
 }) {
@@ -102,8 +104,12 @@ export function NotePicker(props: {
     <div
       role="listbox"
       aria-label={t(LABEL[props.kind])}
-      style={style}
-      className="fixed z-50 flex max-h-[420px] flex-col gap-0.5 overflow-y-auto rounded-lg border border-dust bg-surface p-1 shadow-lg"
+      style={props.docked ? undefined : style}
+      className={
+        props.docked
+          ? 'qipu-larger flex max-h-[min(40%,300px)] shrink-0 flex-col overflow-y-auto overscroll-contain border-t border-dust bg-surface px-2 py-1 shadow-lg [&_[role=option]]:min-h-11'
+          : 'fixed z-50 flex max-h-[420px] flex-col gap-0.5 overflow-y-auto rounded-lg border border-dust bg-surface p-1 shadow-lg'
+      }
       // Keep the cursor in the text while clicking an option.
       onMouseDown={(e) => e.preventDefault()}
     >
@@ -171,7 +177,7 @@ export function NotePicker(props: {
           </button>
         </div>
       ))}
-      {props.kind === 'cite' && props.options.length > 0 && (
+      {props.kind === 'cite' && props.options.length > 0 && !props.docked && (
         <p role="presentation" className="mt-0.5 border-t border-dust px-2 pb-0.5 pt-1.5 text-[11px] text-stone">
           {t(props.options[props.active]?.kind === 'highlight' ? 'citeKeysQuote' : 'citeKeysRef')}
         </p>

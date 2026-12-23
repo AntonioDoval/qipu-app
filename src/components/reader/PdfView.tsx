@@ -10,6 +10,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Annotation, TextQuote } from '@/data';
 import { boxFrom, cleanSelectedText, commentAt, COMMENT_BOX, contains, drawingTop, fragmentsOf, hitsDrawing, mergeLines, simplifyPath, starPoints, type Point, type Rect } from './geometry';
 import { annotationColor } from '@/lib/pdfColors';
+import type { PageItem } from '@/lib/pdf/reflow';
 
 /** A text selection ready to become a highlight (one per page it covers). */
 export interface PendingHighlight {
@@ -136,6 +137,8 @@ export interface PdfHandle {
   pdfLabel: (page: number) => string | null;
   /** The text inside a box on a page (for a note made from a shape), in reading order. */
   textIn: (page: number, box: Rect) => Promise<string>;
+  /** A page's pieces of text as the PDF has them (the phone's Text view joins them into paragraphs). */
+  pageItems: (page: number) => Promise<PageItem[]>;
 }
 
 /** Drawing tools; 'select' is reading and highlighting text. 'text' and 'comment' place a comment. */
@@ -193,6 +196,7 @@ type Viewer = any;
 type PageView = any;
 
 const LAYER = 'qipu-hl-layer';
+const onPhone = () => window.matchMedia('(max-width: 767px)').matches;
 
 export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref) {
   const container = useRef<HTMLDivElement>(null);
@@ -467,6 +471,8 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
           findController,
           textLayerMode: 1,
           annotationMode: pdfjs.AnnotationMode.DISABLE,
+          // On a phone the page takes the whole width.
+          removePageBorders: onPhone(),
         });
         linkService.setViewer(v);
         viewer.current = v;
@@ -512,6 +518,50 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     };
     // Only when the file changes: pdf.js callbacks read the latest props through `latest`.
   }, [props.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Phones and tablets: two fingers zoom the page (not the whole app), and turning the phone fits it again ──
+  useEffect(() => {
+    const root = container.current;
+    if (!root) return;
+    let from: { distance: number; scale: number } | null = null;
+    const distance = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onTouchStart = (e: TouchEvent) => {
+      from = e.touches.length === 2 && viewer.current ? { distance: distance(e.touches), scale: viewer.current.currentScale } : null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const v = viewer.current;
+      if (!from || !v || e.touches.length !== 2) return;
+      e.preventDefault();
+      const scale = Math.min(6, Math.max(0.3, (from.scale * distance(e.touches)) / from.distance));
+      const factor = scale / v.currentScale;
+      if (Math.abs(factor - 1) < 0.02) return;
+      const [a, b] = [e.touches[0], e.touches[1]];
+      // Drawn sharp once the fingers rest; until then the page is only stretched.
+      const box = root.getBoundingClientRect();
+      v.updateScale({ scaleFactor: factor, origin: [(a.clientX + b.clientX) / 2 - box.left, (a.clientY + b.clientY) / 2 - box.top], drawingDelay: 300 });
+    };
+    const onTouchEnd = () => (from = null);
+    let width = root.clientWidth;
+    const resized = new ResizeObserver(() => {
+      const now = root.clientWidth;
+      if (!now || now === width) return;
+      width = now;
+      const v = viewer.current;
+      if (onPhone() && v?.currentScaleValue === 'page-width') v.currentScaleValue = 'page-width';
+    });
+    resized.observe(root);
+    root.addEventListener('touchstart', onTouchStart, { passive: true });
+    root.addEventListener('touchmove', onTouchMove, { passive: false });
+    root.addEventListener('touchend', onTouchEnd);
+    root.addEventListener('touchcancel', onTouchEnd);
+    return () => {
+      resized.disconnect();
+      root.removeEventListener('touchstart', onTouchStart);
+      root.removeEventListener('touchmove', onTouchMove);
+      root.removeEventListener('touchend', onTouchEnd);
+      root.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
 
   // While drawing, text is not selectable and the cursor shows the tool.
   useEffect(() => {
@@ -829,6 +879,11 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
         if (it.hasEOL) out += ' ';
       }
       return cleanSelectedText(out.replace(/\s+/g, ' ').trim());
+    },
+    pageItems: async (page) => {
+      const d = doc.current;
+      if (!d || page < 1 || page > d.numPages) return [];
+      return (await (await d.getPage(page)).getTextContent()).items as PageItem[];
     },
     searchAll: async (query, onProgress) => {
       const d = doc.current;
