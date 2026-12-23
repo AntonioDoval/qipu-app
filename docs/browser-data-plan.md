@@ -11,8 +11,11 @@ What it does not solve: people still trust Google with their files, and trust th
 ## Rules while the trial lasts
 
 1. `develop` and `main` keep working as they are. `develop` is merged into this branch now and then, never the other way unless the user explicitly says so.
-2. **No migrations** and no writing to the library in Supabase. Supabase is used for sign-in and the Drive key only. The choice of Drive folder, kept in Supabase today, is kept in the browser here.
-3. **Drive: own folder and own labels.** The trial writes only to its own folder, `Qipu (test)`. A folder is not enough: the current app finds its files by hidden labels (`qipu`, `qipuId`) *anywhere* in Drive, so files made by the trial must use other label names (`qipuTest`, `qipuTestId`), or the current app would take them for its own. Existing PDFs and `.txt` files are only read: never renamed, labelled, moved or deleted.
+2. **No migrations.** Supabase is used for sign-in and the Drive key only. The choice of Drive folder, kept in Supabase today, is kept in the browser here.
+3. **Start empty, same Drive folder** (decided by the user 2026-12-23; replaces the separate folder and labels). The current library holds no real work, so it is not moved: the trial starts with an empty library, filled from the Paperpile export and the PDFs in Drive. It uses the same Qipu folder and the same hidden labels.
+   - The current library is removed **only when step 1 can be used**: Settings → Sync → *Clear all data*, then *Empty trash* (clearing alone leaves the text in Supabase and the files in Qipu's trash folder, and leftover labelled PDFs would count as already added when importing).
+   - After that, only one version may hold a library: both write `library.json` in the same folder. An empty current app writes no `library.json` or copies, but it does add a daily backup and drops the oldest, so the trial keeps its backups in a folder of its own.
+   - **Way back:** the trial writes its backups in the current `qipu.json` format, so if it fails the current app can bring the work back with *Restore*. To be tested in every step.
 4. **Netlify:** this branch does not build (`netlify.toml`) until there is something to try online. Then: turn on the branch in Netlify, and allow its address in Supabase and Google sign-in.
 5. Bibliography only, or invented material, until the trial is accepted.
 
@@ -37,12 +40,12 @@ One file per item, rather than one for the whole library, so that two computers 
 Each ends with something to try. Stop or change course at any of them.
 
 0. **Speed test** (built). `npm run speed-test`, below.
-1. **Library and search.** Start from a copy of the current library (`qipu.json` backup, plus the `.txt` files from Drive). Browse, filter and search. Several tabs.
+1. **Library and search.** Empty library; import from Paperpile and PDFs from Drive, with details, tags and projects. Browse, read, filter and search. Several tabs. A backup the current app can restore.
 2. **Notes**, saved to Drive as the original. Two computers changing the same note: ask which to keep, never lose either.
-3. **Annotations, comments, tags, projects, matrices, canvases, citations.**
+3. **Annotations, comments, matrices, canvases, citations.**
 4. **A new computer:** everything rebuilt from Drive alone. The proof that nothing lives only in one browser. Clearing the browser's copy when signing out.
 5. **Light version** for phones, tablets and old computers: no text index (searching inside PDFs through Drive's own search, to be tested), some actions left for a computer, with a message.
-6. **Decision:** merge into `develop` and move the real library, or drop the branch.
+6. **Decision:** merge into `develop`, or restore a backup in the current app and drop the branch.
 
 ## Risks to watch
 
