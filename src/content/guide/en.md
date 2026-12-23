@@ -17,6 +17,8 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 
 ## Getting started
 
+The first time you sign in, Qipu offers a quick look around: five short cards on your own screen (**Skip** leaves whenever you like). Then **Getting started**, a short list in the left panel, takes you through your first text, your first highlight, your first note and your first citation. Each step ticks itself when you do it, and a click on one takes you there. The **×** hides the list. To see either again: *Settings → Help and suggestions*. Qipu remembers it in your account, so you see it once, not once per computer.
+
 1. **Sign in.** Online, with your Google account. The desktop version will need no account.
 2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
 3. **Bring in what you already have.** With **+ Add → Bibliography → Import library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes. References starred in Paperpile get the **⭐** tag.
@@ -198,7 +200,7 @@ When you **sign out**, Qipu first saves what is missing, and then asks what to d
 
 ## Settings
 
-Click your picture and name at the bottom of the left panel. Settings has: **Account** (sign out), **Language** (Español, English or Português), **Theme** (**Light**, **Dark** or **System**, which follows your computer; remembered on each device), **Sync** (your Drive folder and backups), **Citations** (your citation style), **Keyboard shortcuts**, and **Help and suggestions**.
+Click your picture and name at the bottom of the left panel. Settings has: **Account** (sign out), **Language** (Español, English or Português), **Theme** (**Light**, **Dark** or **System**, which follows your computer; remembered on each device), **Sync** (your Drive folder and backups), **Citations** (your citation style), **Keyboard shortcuts**, and **Help and suggestions** (the tour, this guide and a form to write to us).
 
 ## Keyboard shortcuts
 

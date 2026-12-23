@@ -17,6 +17,7 @@ export function ViewWithPanel(props: { children: React.ReactNode; panel: React.R
       {panelOpen && (
         <aside
           aria-label={props.panelLabel}
+          data-tour="details"
           className={narrow ? 'border-t border-dust bg-paper p-4' : 'relative flex shrink-0 border-l border-dust bg-paper'}
           style={narrow ? undefined : { width }}
         >

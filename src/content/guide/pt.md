@@ -17,6 +17,8 @@ O Qipu é uma maneira de trabalhar sobre esses arquivos. Se um dia você deixar 
 
 ## Para começar
 
+Na primeira vez que você entra, o Qipu oferece um tour rápido: cinco cartões curtos na sua própria tela (com **Pular** você sai quando quiser). Depois, **Primeiros passos**, uma lista curta no painel esquerdo, acompanha você no primeiro texto, no primeiro destaque, na primeira nota e na primeira citação. Cada passo se marca sozinho quando você o faz, e um clique leva você até o lugar certo. O **×** oculta a lista. Para ver qualquer um dos dois de novo: *Configurações → Ajuda e sugestões*. O Qipu lembra disso na sua conta, então você vê uma vez só, não uma por computador.
+
 1. **Entre.** Online, com a sua conta do Google. A versão para computador não vai precisar de conta.
 2. **Escolha para onde vão seus arquivos.** Online, o Qipu pede uma pasta do seu Google Drive (por padrão, ele cria `Qipu/`). O Qipu só vê os arquivos que cria ali ou os que você escolhe para ele, nunca o resto do seu Drive.
 3. **Traga o que você já tem.** Com **+ Adicionar → Bibliografia → Importar biblioteca** você pode importar uma biblioteca inteira do Paperpile (a exportação JSON dele, a mais completa) ou de qualquer gerenciador de referências em **BibTeX**, junto com os PDFs. Antes de importar, o Qipu mostra o que encontrou; clique no título de uma referência para conferir ou corrigir os dados dela na tela de dados de sempre. O que você não abrir é importado como vem. As referências com estrela no Paperpile recebem a tag **⭐**.
@@ -198,7 +200,7 @@ Quando você **sai**, o Qipu primeiro salva o que falta e depois pergunta o que 
 
 ## Configurações
 
-Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações têm: **Conta** (sair), **Idioma** (Español, English ou Português), **Tema** (**Claro**, **Escuro** ou **Sistema**, que segue o seu computador; lembrado em cada dispositivo), **Sincronização** (sua pasta do Drive e as cópias de segurança), **Citações** (seu estilo de citação), **Atalhos de teclado** e **Ajuda e sugestões**.
+Clique na sua foto e no seu nome, embaixo no painel esquerdo. As configurações têm: **Conta** (sair), **Idioma** (Español, English ou Português), **Tema** (**Claro**, **Escuro** ou **Sistema**, que segue o seu computador; lembrado em cada dispositivo), **Sincronização** (sua pasta do Drive e as cópias de segurança), **Citações** (seu estilo de citação), **Atalhos de teclado** e **Ajuda e sugestões** (o tour, este guia e um formulário para escrever para nós).
 
 ## Atalhos de teclado
 

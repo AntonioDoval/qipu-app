@@ -397,7 +397,7 @@ export function LibraryView() {
             <EmptyTrashButton count={ui.trashItems.length} />
           </div>
         ) : (
-          <div className="ml-auto self-center">
+          <div data-tour="add" className="ml-auto self-center">
             <Popover
               align="right"
               button={() => (
@@ -446,7 +446,7 @@ export function LibraryView() {
 
       {/* Search, kind, filters, columns */}
       {!ui.trash && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-sand px-5 py-1.5 md:px-6">
+        <div data-tour="search" className="flex flex-wrap items-center gap-2 border-b border-sand px-5 py-1.5 md:px-6">
           <div className="relative flex min-w-0 flex-[1_1_260px]">
             <label className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-dust bg-surface px-2.5 py-1 focus-within:border-accent2">
               <Search size={14} className="shrink-0 text-sage" />
@@ -626,9 +626,9 @@ export function LibraryView() {
             <Inbox size={36} className="text-stone" />
             <h2 className="font-display text-[21px] font-medium">{t('emptyTitle')}</h2>
             <div className="mb-3 mt-5 grid w-full grid-cols-2 gap-3 xl:grid-cols-4">
-              <FirstStep kind="bibliography" types={['article-journal', 'book', 'chapter', 'thesis']} label={t('emptyAddBibliography')} onClick={() => uploads.addFiles('bibliography')} />
-              <FirstStep kind="source" types={['interview', 'archival', 'image', 'webpage']} label={t('emptyAddSource')} onClick={() => uploads.addFiles('source')} />
-              <FirstStep icon={<LibraryIcon size={26} className="text-kind-bibliography" />} label={t('emptyImport')} onClick={() => setImporting(true)} />
+              <FirstStep text kind="bibliography" types={['article-journal', 'book', 'chapter', 'thesis']} label={t('emptyAddBibliography')} onClick={() => uploads.addFiles('bibliography')} />
+              <FirstStep text kind="source" types={['interview', 'archival', 'image', 'webpage']} label={t('emptyAddSource')} onClick={() => uploads.addFiles('source')} />
+              <FirstStep text icon={<LibraryIcon size={26} className="text-kind-bibliography" />} label={t('emptyImport')} onClick={() => setImporting(true)} />
               <FirstStep icon={<NoteIcon size={26} className="text-kind-note" />} label={t('emptyNote')} onClick={() => void newNote()} />
             </div>
             <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>
@@ -790,11 +790,13 @@ function NoteChoice({ onClose, onText, onMatrix, onCanvas }: { onClose: () => vo
 }
 
 /** One of the first-run screen's four ways to start: the whole card is the button. Adding shows several of its kind's types. */
-function FirstStep(props: { label: string; onClick: () => void } & ({ icon: React.ReactNode } | { kind: ItemKind; types: string[] })) {
+/** `text`: it brings a text in (the Getting started list points at these). */
+function FirstStep(props: { label: string; text?: boolean; onClick: () => void } & ({ icon: React.ReactNode } | { kind: ItemKind; types: string[] })) {
   return (
     <button
       type="button"
       onClick={props.onClick}
+      data-tour-first={props.text || undefined}
       className="flex flex-col items-center gap-3 rounded-lg border border-dust bg-surface px-2.5 pb-5 pt-6 text-center shadow-sm transition-colors hover:border-accent hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent2"
     >
       <span className="flex h-7 items-center gap-1.5">

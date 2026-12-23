@@ -38,6 +38,7 @@ import type {
   PagePassage,
   Tag,
 } from './types';
+import type { Onboarding } from '@/lib/onboarding';
 import type { ParsedSearch } from '@/lib/searchWords';
 
 /** Only when the library lives in this browser (the browser-data trial). */
@@ -66,6 +67,9 @@ export interface QipuData {
   setCitationStyle(style: string, customStyle?: string): Promise<void>;
   /** The uploaded .csl style, or null. */
   getCustomStyle(): Promise<string | null>;
+  /** What this person has seen of the tour, and their Getting started list. Kept in the account. */
+  getOnboarding(): Promise<Onboarding>;
+  saveOnboarding(state: Onboarding): Promise<void>;
 
   // ── Files (Google Drive today; a local folder in a future desktop version) ──
   /**

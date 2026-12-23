@@ -35,6 +35,8 @@ import { citationPreview } from './editor/citationPreview';
 import { citationEdit, citeMatches, citeOpen, fullCitationEdit, quoteEdit } from './editor/cite';
 import { setHeading, startCite, startLink, startTag, toggleLines, toggleWrap, type Trigger } from './editor/commands';
 import { MarkdownEditor, type EditorHandle, type OpenTarget, type PickerKeys } from './editor/MarkdownEditor';
+import { FirstTip } from '@/components/onboarding/FirstTip';
+import { useOnboarding } from '@/components/onboarding/OnboardingProvider';
 import { citeOptions, NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
 import { NoteProperties } from './NoteProperties';
 import { annotationColor } from '@/lib/pdfColors';
@@ -48,6 +50,7 @@ export function NoteEditor({ id }: { id: string }) {
   const locale = useLocale();
   const lib = useLibrary();
   const ui = useLibraryUI();
+  const { markDone } = useOnboarding();
   const nav = useNavigation();
   const { toast } = useToast();
   const uploads = useUploads();
@@ -342,6 +345,7 @@ export function NoteEditor({ id }: { id: string }) {
             ? citationEdit(at, key, o.annotation.locator)
             : quoteEdit(at, o.annotation.text ?? '', key, o.annotation.locator);
       editor.current?.replace(edit.from, edit.to, edit.insert, edit.cursor);
+      markDone('cite');
       // The note keeps the highlight it cites, so the citation can open the text right there.
       if (o.kind === 'highlight') void getData().attachNoteToAnnotations(id, [o.annotation.id]).catch(() => undefined);
       return;
@@ -672,6 +676,8 @@ export function NoteEditor({ id }: { id: string }) {
           onClose={() => setCard(null)}
         />
       )}
+
+      <FirstTip tip="note" hidden={!!trigger || !!card || checking !== null} />
 
       {pickerOpen && trigger && (
         <NotePicker

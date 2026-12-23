@@ -126,6 +126,10 @@
     "desktopSoon": "Disponible pronto",
     "themeHintSystem": "Sigue el modo claro u oscuro de tu computadora, y cambia cuando ella cambia (acá: claro a la izquierda, oscuro a la derecha). Se recuerda en este dispositivo.",
     "help": {
+      "tourTitle": "Recorrido por Qipu",
+      "tourText": "Las cinco tarjetas de tu primera visita y la lista Primeros pasos.",
+      "tourAgain": "Ver el recorrido de nuevo",
+      "showList": "Mostrar Primeros pasos",
       "guideTitle": "Guía de uso",
       "guideText": "Cómo funciona Qipu y buenas maneras de usarlo.",
       "guideOpen": "Abrir la guía de uso",
@@ -1690,7 +1694,7 @@
   },
   "privacyBrowser": {
     "keeps": {
-      "p2": "Tu biblioteca (los datos de tus ítems, el texto de tus PDF, tus resaltados, comentarios, notas, etiquetas y proyectos) se guarda <b>en tu navegador, en tu computadora</b>, con una copia en tu Google Drive. <b>No está en los servidores de Qipu.</b> Ahí, además de tu cuenta, Qipu guarda solo algunas preferencias (idioma, estilo de citas, colores, qué carpeta de Drive usás) y las sugerencias que envíes."
+      "p2": "Tu biblioteca (los datos de tus ítems, el texto de tus PDF, tus resaltados, comentarios, notas, etiquetas y proyectos) se guarda <b>en tu navegador, en tu computadora</b>, con una copia en tu Google Drive. <b>No está en los servidores de Qipu.</b> Ahí, además de tu cuenta, Qipu guarda solo algunas preferencias (idioma, estilo de citas, colores, qué carpeta de Drive usás, qué viste del recorrido inicial) y las sugerencias que envíes."
     },
     "use": {
       "p2": "No hay publicidad, ni analítica, ni rastreo. Tus datos no se venden, no se comparten con fines publicitarios y no se usan para entrenar inteligencia artificial. Nadie en Qipu puede mirar tu biblioteca, porque Qipu no la tiene."
@@ -1740,5 +1744,82 @@
     "eraseHint": "Para computadoras compartidas o prestadas. Tu Drive no se toca: para volver a usar la biblioteca, entrá y andá a Configuración → Sincronización → Restaurar. La copia no incluye las versiones anteriores de las notas, las citas encontradas entre textos ni el texto de los PDF (Procesar lo vuelve a leer).",
     "signOut": "Cerrar sesión",
     "eraseAndSignOut": "Borrar y cerrar sesión"
+  },
+  "onboarding": {
+    "welcome": "Te damos la bienvenida a Qipu",
+    "welcomeName": "{name}, te damos la bienvenida a Qipu",
+    "welcomeText": "¿Querés una vuelta rápida? Son cinco tarjetas cortas sobre tu propia pantalla, menos de un minuto.",
+    "notNow": "Ahora no",
+    "start": "Mostrame",
+    "skip": "Saltar",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "finish": "Listo",
+    "gotIt": "Entendido",
+    "stopOf": "Tarjeta {n} de {total}",
+    "stops": {
+      "add": {
+        "title": "Todo empieza acá",
+        "text": "Agregá artículos y libros, tus propias fuentes o tu biblioteca entera desde Paperpile o Zotero. También podés soltar PDF en cualquier parte de la pantalla."
+      },
+      "search": {
+        "title": "Buscá adentro de todo",
+        "text": "Buscá un título o un autor, o cambiá a <b>Texto</b> o <b>Anotaciones</b> para buscar adentro de tus PDF y tus resaltados."
+      },
+      "sidebar": {
+        "title": "Tus proyectos y etiquetas",
+        "text": "Agrupá tu trabajo en proyectos y etiquetalo por tema. Hacé clic en un proyecto o una etiqueta para ver solo lo que le corresponde."
+      },
+      "details": {
+        "title": "Los datos de lo que elegís",
+        "text": "Elegí algo en la lista y este panel muestra su información, tu comentario, sus etiquetas y las notas que lo usan."
+      },
+      "settings": {
+        "title": "Drive, configuración y ayuda",
+        "text": "La línea arriba de tu nombre te dice si todo tu trabajo está en tu Drive. Hacé clic en tu nombre para ver la configuración y la guía, o para repetir este recorrido.",
+        "textOnly": "Hacé clic en tu nombre para ver la configuración, tu carpeta de Drive y la guía, o para repetir este recorrido."
+      }
+    },
+    "listTitle": "Primeros pasos",
+    "progress": "{done} de {total} listos",
+    "hide": "Ocultar Primeros pasos",
+    "hidden": "Lista oculta. Si la querés de vuelta, está en Configuración → Ayuda y sugerencias.",
+    "stepDone": "listo",
+    "steps": {
+      "text": {
+        "title": "Agregá tu primer texto",
+        "hint": "Un PDF, un DOI o tu biblioteca entera"
+      },
+      "highlight": {
+        "title": "Resaltá un pasaje",
+        "hint": "Seleccioná texto y apretá del 1 al 5"
+      },
+      "note": {
+        "title": "Hacé una nota con eso",
+        "hint": "Hacé clic en el resaltado y en Hacer nota"
+      },
+      "cite": {
+        "title": "Citá algo con @",
+        "hint": "Escribí @ en una nota y elegí una obra"
+      }
+    },
+    "allDone": "Ya sabés lo básico",
+    "allDoneText": "Las matrices, las pizarras y el grafo están en la guía de uso, para cuando los necesites.",
+    "openGuide": "Abrir la guía",
+    "close": "Cerrar",
+    "firstText": {
+      "title": "Elegí una de estas opciones",
+      "text": "Agregá bibliografía o una fuente, o importá tu biblioteca entera. Cuando tengas tu primer texto, este paso se marca solo."
+    },
+    "tips": {
+      "reader": {
+        "title": "Seleccioná texto y apretá del 1 al 5",
+        "text": "O hacé clic en un color. Podés ponerles nombre: <k>1</k> puede ser «argumento clave» en todo lo que leés. Tu PDF nunca se modifica."
+      },
+      "note": {
+        "title": "Escribí @ para citar",
+        "text": "Buscá en tu biblioteca por autor o título y apretá Enter: Qipu escribe la cita en tu estilo. <k>[[</k> enlaza otra nota y <k>#</k> agrega una etiqueta."
+      }
+    }
   }
 }

@@ -17,6 +17,8 @@ Qipu es una manera de trabajar sobre esos archivos. Si algún día dejás de usa
 
 ## Para empezar
 
+La primera vez que entrás, Qipu te ofrece una vuelta rápida: cinco tarjetas cortas sobre tu propia pantalla (con **Saltar** salís cuando quieras). Después, **Primeros pasos**, una lista corta en el panel izquierdo, te acompaña en tu primer texto, tu primer resaltado, tu primera nota y tu primera cita. Cada paso se marca solo cuando lo hacés, y un clic te lleva a donde se hace. La **×** oculta la lista. Para ver cualquiera de los dos de nuevo: *Configuración → Ayuda y sugerencias*. Qipu lo recuerda en tu cuenta, así que lo ves una sola vez, no una por computadora.
+
 1. **Entrá.** Online, con tu cuenta de Google. La versión de escritorio no va a necesitar cuenta.
 2. **Elegí dónde van tus archivos.** Online, Qipu pide una carpeta de tu Google Drive (crea `Qipu/` de forma predeterminada). Qipu solo ve los archivos que crea ahí o los que le elegís, nunca el resto de tu Drive.
 3. **Traé lo que ya tenés.** Con **+ Agregar → Bibliografía → Importar biblioteca** podés importar una biblioteca entera desde Paperpile (su exportación JSON, la más completa) o desde cualquier gestor de referencias en **BibTeX**, junto con los PDF. Antes de importar, Qipu muestra lo que encontró; hacé clic en el título de una referencia para revisar o corregir sus datos en la pantalla de datos de siempre. Lo que no abrís se importa tal como viene. Las referencias con estrella en Paperpile reciben la etiqueta **⭐**.
@@ -198,7 +200,7 @@ Cuando **cerrás sesión**, Qipu primero guarda lo que falta y después te pregu
 
 ## Configuración
 
-Hacé clic en tu foto y tu nombre, abajo en el panel izquierdo. La configuración tiene: **Cuenta** (cerrar sesión), **Idioma** (Español, English o Português), **Tema** (**Claro**, **Oscuro** o **Sistema**, que sigue a tu computadora; se recuerda en cada dispositivo), **Sincronización** (tu carpeta de Drive y las copias de seguridad), **Citas** (tu estilo de citas), **Atajos de teclado** y **Ayuda y sugerencias**.
+Hacé clic en tu foto y tu nombre, abajo en el panel izquierdo. La configuración tiene: **Cuenta** (cerrar sesión), **Idioma** (Español, English o Português), **Tema** (**Claro**, **Oscuro** o **Sistema**, que sigue a tu computadora; se recuerda en cada dispositivo), **Sincronización** (tu carpeta de Drive y las copias de seguridad), **Citas** (tu estilo de citas), **Atajos de teclado** y **Ayuda y sugerencias** (el recorrido, esta guía y un formulario para escribirnos).
 
 ## Atajos de teclado
 

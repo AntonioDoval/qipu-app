@@ -3,7 +3,7 @@
 // The Settings window (decided 2026-12-16), opened from the person's name at the bottom of the
 // sidebar: a menu on the left, the chosen section on the right. Sections: Account (with sign out and
 // the desktop version, available soon), Language, Theme, Sync (Google Drive, backups and, for the
-// testing stage, Clear all data), Citations, Shortcuts, and Help and suggestions (the user guide and
+// testing stage, Clear all data), Citations, Shortcuts, and Help and suggestions (the tour, the user guide and
 // a form to send a comment). It always opens on Account.
 
 import { useEffect, useState } from 'react';
@@ -115,7 +115,7 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
               </div>
             )}
             {section === 'shortcuts' && <ShortcutsPanel />}
-            {section === 'help' && <HelpPanel />}
+            {section === 'help' && <HelpPanel onLeave={onClose} />}
           </div>
         </div>
       </Modal>

@@ -2,6 +2,7 @@
 // (`from('items').select(…).eq(…)`) become requests to the database in the browser. A call it does
 // not know is an error when types are checked or tests run, never a silent difference.
 
+import type { AccountAuth } from '../onboarding';
 import type { EngineError, EngineRequest, Filter, Row, Send, TableRequest } from './protocol';
 
 interface Answer {
@@ -105,8 +106,10 @@ class Query implements PromiseLike<Answer> {
   }
 }
 
-/** What still goes to Supabase in the trial: comments and suggestions sent to the developer. */
+/** What still goes to Supabase in the trial: comments and suggestions sent to the developer, and the tour. */
 export interface Remote {
+  /** The account: whether the tour was seen (../onboarding.ts). */
+  auth: AccountAuth;
   from: (table: never) => unknown;
   rpc: (name: never, args: never) => unknown;
 }

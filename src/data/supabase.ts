@@ -40,6 +40,7 @@ import {
   uploadFile,
   type DriveCopy,
 } from './drive';
+import { accountOnboarding } from './onboarding';
 import type { QipuData } from './repository';
 import { storedFileIds } from './links';
 import { passagesInBatches } from './pageSearch';
@@ -451,6 +452,8 @@ export function createSupabaseData(
   }
 
   const api: QipuData = {
+    ...accountOnboarding(() => client.auth),
+
     // ── Profile ──────────────────────────────────────────────────────────────
     async getProfile(): Promise<Profile> {
       const id = await uid();

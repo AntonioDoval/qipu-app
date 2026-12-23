@@ -3,6 +3,7 @@
 // It follows the same contract as the Supabase version (and a future offline version would).
 
 import { foldText } from '@/lib/format';
+import { FIRST_VISIT, type Onboarding } from '@/lib/onboarding';
 import { passagesOf } from '@/lib/searchWords';
 import { HIGHLIGHT_DEFAULTS } from '@/lib/tokens';
 import { parseNoteLinks, parseNoteTags, removeTrailingTag, renameLinks, renameTagInText, unTagInText } from '@/lib/notes';
@@ -60,6 +61,8 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
     citationStyle: 'apa',
   };
   let customStyle: string | null = null;
+  // The sample library is for trying things out: the tour does not open by itself there (Settings → Help does).
+  let onboarding: Onboarding = options.sample ? { ...FIRST_VISIT, tour: true, list: false } : FIRST_VISIT;
   let feedback: Feedback[] = [];
   // Sample mode has no admin password: any non-empty one opens /admin.
   const checkPassword = (password: string) => {
@@ -264,6 +267,10 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       profile.citationStyle = style;
     },
     getCustomStyle: () => later(customStyle),
+    getOnboarding: () => later(onboarding),
+    async saveOnboarding(state) {
+      onboarding = structuredClone(state);
+    },
 
     async createStorageFolder(name) {
       profile.storage = { folderId: newId(), folderName: name.trim() || 'Qipu' };

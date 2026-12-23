@@ -5,6 +5,7 @@
 
 import type { QipuSupabaseClient } from '@/lib/supabase/client';
 import { passagesOf } from '@/lib/searchWords';
+import { accountOnboarding } from '../onboarding';
 import type { QipuData } from '../repository';
 import { createSupabaseData } from '../supabase';
 import { DataError } from '../types';
@@ -32,6 +33,8 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
   };
 
   return Object.assign(api, {
+    ...accountOnboarding(() => options.remote().auth),
+
     inBrowser: {
       async unsaved() {
         const [state] = (await tell({ type: 'unsaved' })) as { changes: number; since: string | null }[];

@@ -33,6 +33,7 @@ import { annotationTop, commentAt, continueHighlight, fragmentsOf, locatorForPag
 import { PaletteDialog } from './PaletteDialog';
 import { exportAnnotations, noteAsComment } from './annotationExport';
 import { PdfView, type NewDrawing, type PageInfo, type PdfHandle, type PendingHighlight, type SearchHit, type Tool } from './PdfView';
+import { FirstTip } from '@/components/onboarding/FirstTip';
 import { usePalette } from './usePalette';
 import { annotationColor } from '@/lib/pdfColors';
 import { linkPointsSomewhere, loadReadingPlace, saveReadingPlace } from '@/lib/readingPlace';
@@ -1065,7 +1066,7 @@ export function Reader({ item }: { item: Item }) {
             </button>
           ))}
         </span>
-        <span className="ml-auto flex items-center gap-1.5">
+        <span data-tour="colors" className="ml-auto flex items-center gap-1.5">
           {palette.map((p, i) => (
             <button
               key={i}
@@ -1097,6 +1098,9 @@ export function Reader({ item }: { item: Item }) {
           </button>
         </span>
       </div>
+
+      {/* The first PDF: how to highlight. Only once its pages are there, with text to select. */}
+      <FirstTip tip="reader" hidden={image || !page || item.hasTextLayer === false || !!pending || !!open} />
 
       {/* The document */}
       <div className="relative min-h-[60vh] flex-1">
