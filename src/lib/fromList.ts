@@ -1,5 +1,5 @@
 // Making something from the library's list (spec §4, Selection bar: the pencil): a note, a canvas
-// or a matrix from the ticked items, or (with none ticked) from every item the list shows, with the
+// or a matrix from the ticked items, with the
 // passages the search shows under each.
 // - Note: for each item its citation (@citekey, or [[Title]]) and then its passages: an
 //   annotation as a note made from it would have it; a passage of the text as a quote with its page.
