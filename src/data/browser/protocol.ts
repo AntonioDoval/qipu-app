@@ -35,7 +35,12 @@ export type EngineRequest =
   | { type: 'nextCitekey'; base: string }
   | { type: 'findPages'; query: string; itemIds: string[] | null }
   | { type: 'pageTexts'; pages: { itemId: string; page: number }[] }
-  | { type: 'ensureProfile'; row: Row };
+  | { type: 'ensureProfile'; row: Row }
+  /** Since when there are changes that no backup in Drive has (and up to which change one has them all). */
+  | { type: 'unsaved' }
+  | { type: 'markSaved'; changes: number }
+  /** Delete the whole library from this browser (./host.ts; every tab leaves). */
+  | { type: 'erase' };
 
 /** The same shape as Supabase's errors; `code` uses Postgres' numbers (23505: already exists…). */
 export interface EngineError {

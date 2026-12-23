@@ -7,7 +7,7 @@ import { foldText } from '@/lib/format';
 import { citekeyBase, deriveFromCsl, nextCitekey } from '../derive';
 import type { CslData } from '../types';
 import type { EngineError, EngineRequest, EngineResult, Row, TableRequest } from './protocol';
-import { BOOLEAN_COLUMNS, JSON_COLUMNS, MIGRATIONS, NAME_COLUMNS, TIME_COLUMNS } from './schema';
+import { BACKED_UP_TABLES, BOOLEAN_COLUMNS, JSON_COLUMNS, MIGRATIONS, NAME_COLUMNS, TIME_COLUMNS } from './schema';
 
 /** An earlier text of a note is kept at most this often, so saving while typing doesn't fill the history. */
 const VERSION_EVERY_MS = 10 * 60 * 1000;
@@ -288,6 +288,17 @@ export function createEngine(db: Database, userId: string): Engine {
         return ok(pageTexts(request.pages));
       case 'ensureProfile':
         return insert({ type: 'table', table: 'profiles', op: 'upsert', filters: [], columns: null, rows: [request.row], onConflict: 'id', ignoreDuplicates: true });
+      case 'unsaved':
+        return ok(rowsOf('select changes, since from drive_state'));
+      case 'markSaved':
+        // Changes made while the backup was being uploaded are still missing from it.
+        db.exec({
+          sql: 'update drive_state set saved = max(saved, min(?1, changes)), since = case when changes <= ?1 then null else ?2 end where since is not null',
+          bind: [request.changes, now()],
+        });
+        return ok(null);
+      case 'erase':
+        throw new RequestError('Only the tab that holds the library can erase it', 'QIPU_LIBRARY');
       case 'table':
         switch (request.op) {
           case 'select':
@@ -303,7 +314,9 @@ export function createEngine(db: Database, userId: string): Engine {
     }
   }
 
-  const changes = (request: EngineRequest) => request.type === 'ensureProfile' || (request.type === 'table' && request.op !== 'select');
+  const changes = (request: EngineRequest) =>
+    request.type === 'ensureProfile' || request.type === 'markSaved' || (request.type === 'table' && request.op !== 'select');
+  const reachesDrive = (request: EngineRequest) => request.type === 'table' && BACKED_UP_TABLES.has(request.table);
 
   return {
     run(request, id) {
@@ -315,7 +328,9 @@ export function createEngine(db: Database, userId: string): Engine {
             const before = db.selectValue('select answer from answered where id = ?', [id]);
             if (before) return JSON.parse(before as string) as EngineResult;
           }
+          const began = now(); // not later than the dates of the rows it changes
           const result = answer(request);
+          if (reachesDrive(request)) db.exec({ sql: 'update drive_state set changes = changes + 1, since = coalesce(since, ?)', bind: [began] });
           if (id) {
             db.exec({ sql: 'insert into answered (id, answer, at) values (?, ?, ?)', bind: [id, JSON.stringify(result), now()] });
             db.exec(`delete from answered where rowid <= (select max(rowid) from answered) - ${ANSWERS_KEPT}`);

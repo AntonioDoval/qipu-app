@@ -566,7 +566,7 @@
     "processAgain": "Reintentar",
     "reviewTitle": "Agregar {count, plural, one {# archivo} other {# archivos}}",
     "whatAreThey": "¿Qué estás agregando?",
-    "whatHint": "Podés cambiarlo después archivo por archivo. Solo para Bibliografía Qipu busca los datos en línea (CrossRef, OpenLibrary); las fuentes nunca se envían a ningún lado.",
+    "whatHint": "Podés cambiarlo después archivo por archivo. Solo para Bibliografía Qipu busca los datos en línea (CrossRef, Open Library, Google Books); las fuentes nunca se buscan, y sus archivos van solo a tu Google Drive.",
     "chooseBibliography": "Bibliografía",
     "chooseBibliographyHint": "Artículos, libros, capítulos, tesis…",
     "chooseSource": "Fuentes",
@@ -640,7 +640,7 @@
     "confidence_high": "muy probable",
     "confidence_medium": "probable",
     "confidence_low": "revisar",
-    "sourcesPrivate": "Las fuentes nunca se envían a ningún servicio: completá los datos a mano.",
+    "sourcesPrivate": "Las fuentes nunca se buscan en línea: completá los datos a mano. El archivo va solo a tu Google Drive.",
     "aliasOnly": "Solo alias, nunca el nombre real.",
     "fields": {
       "container-title": "Revista / libro",
@@ -1207,7 +1207,7 @@
     "where": {
       "title": "Dónde se guarda, y quién más interviene",
       "p1": "La base de datos de Qipu está alojada en Supabase, y la aplicación en Netlify. Estas empresas operan los servidores y tratan los datos solo por cuenta de Qipu. Cada cuenta puede leer solo sus propios datos (lo garantiza la propia base de datos), y todo viaja cifrado.",
-      "p2": "Cuando le pedís a Qipu que busque los datos de un ítem de Bibliografía, envía solo su DOI, ISBN o título a CrossRef, Open Library o doi.org. <b>Las fuentes (notas de campo, entrevistas y similares) nunca se envían a ningún lado.</b>",
+      "p2": "Cuando le pedís a Qipu que busque los datos de un ítem de Bibliografía, envía solo su DOI, ISBN o título a CrossRef, Open Library, Google Books o doi.org. <b>Las fuentes (notas de campo, entrevistas y similares) nunca se buscan: sus archivos y su texto van solo a tu propio Google Drive.</b>",
       "p3": "Las tipografías las sirve el propio Qipu, así que visitar Qipu no genera pedidos a otros sitios."
     },
     "storage": {
@@ -1692,5 +1692,58 @@
     "about": "{count, plural, =0 {Nada para revisar sobre {name}.} one {# nombre puede ser {name}.} other {# nombres pueden ser {name}.}}",
     "joinTo": "Unir {name} con otro nombre…",
     "showAll": "{count, plural, one {Ver # nombre más para revisar} other {Ver otros # nombres para revisar}}"
+  },
+  "privacyBrowser": {
+    "keeps": {
+      "p2": "Tu biblioteca (los datos de tus ítems, el texto de tus PDF, tus resaltados, comentarios, notas, etiquetas y proyectos) se guarda <b>en tu navegador, en tu computadora</b>, con una copia en tu Google Drive. <b>No está en los servidores de Qipu.</b> Ahí, además de tu cuenta, Qipu guarda solo algunas preferencias (idioma, estilo de citas, colores, qué carpeta de Drive usás) y las sugerencias que envíes."
+    },
+    "use": {
+      "p2": "No hay publicidad, ni analítica, ni rastreo. Tus datos no se venden, no se comparten con fines publicitarios y no se usan para entrenar inteligencia artificial. Nadie en Qipu puede mirar tu biblioteca, porque Qipu no la tiene."
+    },
+    "where": {
+      "p1": "Tu cuenta y tus preferencias están en una base de datos alojada en Supabase, y la aplicación está alojada en Netlify. Estas empresas operan los servidores y tratan los datos solo por cuenta de Qipu. Tu biblioteca está en tu navegador y en tu Google Drive, donde rigen los términos de Google. Todo viaja cifrado."
+    },
+    "storage": {
+      "p1": "Qipu usa una cookie para mantener tu sesión y otra para recordar tu idioma. Tu biblioteca, los PDF recientes y algunas preferencias de visualización se guardan en el almacenamiento de tu navegador. Qipu no lo cifra: alguien que pueda usar tu cuenta de la computadora podría llegar a él. Al cerrar sesión, elegís si la biblioteca queda ahí o se borra. Borrar los datos del navegador también la borra. No hay cookies publicitarias ni de terceros."
+    }
+  },
+  "driveState": {
+    "saved": "Todo está en Drive",
+    "saving": "Guardando los últimos cambios en Drive…",
+    "savingHint": "Tu trabajo ya está guardado en este navegador. Qipu lo copia a Drive cada pocos minutos.",
+    "noDriveTitle": "Drive está desconectado",
+    "noFolderTitle": "Todavía no hay carpeta de Drive",
+    "errorTitle": "Qipu no puede guardar en Drive",
+    "onlyHere": "Lo que hiciste desde <b>{when}</b> está solo en este navegador.",
+    "nothingLost": "Tu trabajo hasta ahora está en Drive, pero los cambios nuevos van a quedar solo en este navegador.",
+    "connect": "Conectar Drive",
+    "chooseFolder": "Elegir carpeta",
+    "tryAgain": "Reintentar",
+    "hidden": "tu trabajo no está llegando a Drive",
+    "backupHint": "Cada pocos minutos, mientras trabajás, Qipu guarda toda tu biblioteca en la carpeta «Backup (browser)»: referencias, anotaciones, etiquetas, proyectos y notas. Cada día tiene su copia y se guardan las 14 más recientes; las anteriores van a la papelera de Drive."
+  },
+  "signOut": {
+    "title": "Cerrar sesión",
+    "saving": "Comprobando que todo esté en tu Drive…",
+    "missingTitle": "Hay trabajo que todavía no está en Drive",
+    "missing": "Si cerrás sesión ahora, esto queda solo en este navegador: <b>{what}</b>, desde {when}.",
+    "cannotCheck": "Qipu no puede revisar tu Drive en este momento. Si cerrás sesión, tu biblioteca queda en este navegador tal como está.",
+    "noDriveHint": "Conectá Drive y Qipu guarda todo ahí antes de que cierres sesión.",
+    "noFolderHint": "Elegí primero una carpeta de tu Drive, para que Qipu pueda guardar una copia de tu trabajo.",
+    "errorHint": "Revisá tu conexión a internet y probá de nuevo.",
+    "notes": "{count, plural, one {# nota} other {# notas}}",
+    "references": "{count, plural, one {# referencia o fuente} other {# referencias o fuentes}}",
+    "highlights": "{count, plural, one {# resaltado o comentario} other {# resaltados y comentarios}}",
+    "lastChanges": "tus últimos cambios",
+    "listLocale": "es",
+    "anyway": "Cerrar sesión igual",
+    "connectAndSave": "Conectar y guardar",
+    "question": "Todo está en tu Drive. ¿Qué hacemos con la biblioteca de este navegador?",
+    "keep": "Dejarla en esta computadora",
+    "keepHint": "Va a estar acá cuando vuelvas a entrar. Alguien con acceso a esta computadora podría encontrarla.",
+    "erase": "Borrarla de esta computadora",
+    "eraseHint": "Para computadoras compartidas o prestadas. Tu Drive no se toca: para volver a usar la biblioteca, entrá y andá a Configuración → Sincronización → Restaurar. La copia no incluye las versiones anteriores de las notas, las citas encontradas entre textos ni el texto de los PDF (Procesar lo vuelve a leer).",
+    "signOut": "Cerrar sesión",
+    "eraseAndSignOut": "Borrar y cerrar sesión"
   }
 }

@@ -6,7 +6,10 @@ import { toFtsQuery } from './ftsQuery';
 import { createHost, type HostOptions } from './host';
 import type { EngineResult, Row, TableRequest } from './protocol';
 import { createTestBrowserData, createTestEngine } from './testing';
-import type { Engine } from './engine';
+import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
+import { createEngine, type Engine } from './engine';
+import { MIGRATIONS } from './schema';
+import { settingsForAccount } from './profile';
 
 const table = (r: Partial<TableRequest> & Pick<TableRequest, 'table' | 'op'>): TableRequest => ({ type: 'table', filters: [], columns: null, ...r });
 const newTag = (path: string) => table({ table: 'tags', op: 'insert', rows: [{ path }], columns: 'id, path' });
@@ -70,6 +73,24 @@ describe('one database, several tabs', () => {
     expect(saved.error).toBeNull();
     expect(paths(await two.ask(allTags))).toEqual(['after', 'before']);
     expect(browser.opened()).toBe(2);
+  });
+
+  it('erasing the library reaches every tab, and none opens it again', async () => {
+    const engine = await createTestEngine();
+    let [erased, opened] = [0, 0];
+    const left: string[] = [];
+    browser = browserWith(engine);
+    const open = async () => (opened++, { ...engine, erase: async () => void erased++ });
+    const [one, two, three] = ['one', 'two', 'three'].map((name) => browser.tab({ open, onErased: () => left.push(name) }));
+    await one.ask(allTags); // `one` holds it
+    await two.ask(allTags);
+    await three.ask(allTags);
+    expect(await two.ask({ type: 'erase' })).toMatchObject({ error: null });
+    await new Promise((r) => setTimeout(r, 600));
+    expect(erased).toBe(1);
+    expect(left.sort()).toEqual(['one', 'three', 'two']);
+    expect((await three.ask(allTags)).error?.message).toMatch(/erased/);
+    expect(opened).toBe(1); // opening again would make a new, empty one
   });
 
   it('a change whose answer was lost is sent again but done once', async () => {
@@ -183,4 +204,55 @@ describe('toFtsQuery', () => {
     expect(toFtsQuery(parseSearch('"todos deben" deud* -banco -"la feria"'))).toBe('(("todos deben" AND "deud" *) NOT ("banco" OR "la feria"))');
     expect(toFtsQuery(parseSearch(''))).toBeNull();
   });
+});
+
+describe('what is not in Drive yet', () => {
+  const state = (r: EngineResult) => (r.data as { changes: number; since: string | null }[])[0];
+
+  it('counts changes until a backup has them, also those made meanwhile', async () => {
+    const engine = await createTestEngine();
+    const look = () => state(engine.run({ type: 'unsaved' }));
+    expect(look().since).toBeNull(); // a new library
+    engine.run(newTag('a'));
+    const first = look();
+    expect(first.since).toBeTruthy();
+    engine.run(newTag('b'));
+    expect(look().since).toBe(first.since); // since the first one
+    engine.run({ type: 'markSaved', changes: first.changes }); // a backup taken before `b`
+    expect(look().since).toBeTruthy();
+    engine.run({ type: 'markSaved', changes: look().changes });
+    expect(look().since).toBeNull();
+  });
+
+  it('opening items, reading and failed changes do not count', async () => {
+    const data = await createTestBrowserData();
+    const item = await data.createItem({ kind: 'source', type: 'document', title: 'A' });
+    const drive = data.inBrowser!;
+    await drive.markSaved((await drive.unsaved()).changes);
+    await data.markOpened(item.id);
+    await data.listItems();
+    expect((await drive.unsaved()).since).toBeNull();
+    const engine = await createTestEngine();
+    expect(engine.run(table({ table: 'tags', op: 'insert', rows: [{ nothing: 1 }] })).error).toBeTruthy();
+    expect(state(engine.run({ type: 'unsaved' })).since).toBeNull();
+  });
+});
+
+it('only the Drive folder goes to the account; colors, types and the rest stay in the browser', () => {
+  const update = (row: Row) => settingsForAccount(table({ table: 'profiles', op: 'update', rows: [row] }));
+  expect(update({ drive_folder_id: 'f', drive_folder_name: 'Qipu' })).toEqual({ drive_folder_id: 'f', drive_folder_name: 'Qipu' });
+  expect(update({ palette: [{ color: '#F0E442', name: 'ayni' }] })).toBeNull();
+  expect(update({ source_types: ['Price list'] })).toBeNull();
+  expect(settingsForAccount(table({ table: 'items', op: 'update', rows: [{ drive_folder_id: 'x' }] }))).toBeNull();
+});
+
+it('a library made with the first version of the trial opens, and counts as not in Drive yet', async () => {
+  const sqlite3 = await sqlite3InitModule();
+  const db = new sqlite3.oo1.DB(':memory:');
+  db.exec(MIGRATIONS[0]);
+  db.exec("pragma user_version = 1; insert into tags (id, user_id, path, path_key, created_at) values ('t', 'u', 'ayni', 'ayni', '2026-12-20T10:00:00Z')");
+  db.exec("insert into items (id, user_id, kind, type, title, created_at, updated_at) values ('i', 'u', 'note', 'note', 'Nota', '2026-12-20T10:00:00Z', '2026-12-20T10:00:00Z')");
+  const engine = createEngine(db, 'u');
+  expect(paths(engine.run(allTags))).toEqual(['ayni']);
+  expect((engine.run({ type: 'unsaved' }).data as Row[])[0].since).toBeTruthy();
 });

@@ -18,6 +18,9 @@ import {
   IconBookmarkFilled,
   IconBrandGoogleDrive,
   IconBrowser,
+  IconCloudCheck,
+  IconCloudOff,
+  IconCloudUp,
   IconCalendarTime,
   IconCheck,
   IconListCheck,
@@ -187,6 +190,10 @@ export const ProjectOpenIcon: QipuIcon = IconFolderOpenFilled;
 export const TagIcon: QipuIcon = IconTagFilled;
 /** Google Drive (outline: Tabler has no filled Drive). */
 export const DriveIcon = outline(IconBrandGoogleDrive);
+/** Whether the work in this browser is in Drive (bottom of the sidebar). */
+export const CloudSavedIcon = outline(IconCloudCheck);
+export const CloudSavingIcon = outline(IconCloudUp);
+export const CloudOffIcon = outline(IconCloudOff);
 export const OpenExternalIcon = outline(IconExternalLink);
 /** A PDF file (the library's "Has" column, attach and import). */
 export const PdfIcon = outline(IconFileText);

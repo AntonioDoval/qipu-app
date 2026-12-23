@@ -22,6 +22,8 @@ import { DriveSyncPanel } from '@/components/backup/DriveSyncPanel';
 import { CitationStyleSetting } from '@/components/citation/CitationStyleSetting';
 import { isDriveConnected } from '@/lib/google/driveAuth';
 import { signOut } from '@/lib/auth';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
+import { SignOutDialog } from '@/components/backup/SignOutDialog';
 import { LOCALE_NAMES, locales, type Locale } from '@/i18n/locales';
 import { useShortcutLabels } from '@/lib/shortcuts';
 import { THEMES, type ThemeChoice } from '@/lib/theme';
@@ -44,6 +46,7 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
   // a dialog open over Settings (Restore, Clear all data): Escape and clicks outside go to it
   const [restoring, setRestoring] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Check Drive each time Settings opens.
   useEffect(() => {
@@ -61,7 +64,7 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
 
   return (
     <>
-      <Modal title={t('title')} onClose={onClose} busy={restoring || clearing} width="max-w-[780px]" bare>
+      <Modal title={t('title')} onClose={onClose} busy={restoring || clearing || signingOut} width="max-w-[780px]" bare>
         <div className="flex h-[min(36rem,74vh)] min-h-0 flex-col sm:flex-row">
           <nav
             aria-label={t('title')}
@@ -85,7 +88,7 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
             <h3 className="mb-4 font-display text-[17px] font-medium">{t(`sections.${section}`)}</h3>
-            {section === 'account' && <AccountPanel profile={profile} />}
+            {section === 'account' && <AccountPanel profile={profile} onSignOut={() => setSigningOut(true)} />}
             {section === 'language' && <LanguagePanel />}
             {section === 'theme' && <ThemePanel />}
             {section === 'sync' && (
@@ -116,12 +119,13 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
           </div>
         </div>
       </Modal>
+      {signingOut && <SignOutDialog onClose={() => setSigningOut(false)} />}
       {clearing && <ClearDataDialog onClose={() => setClearing(false)} />}
     </>
   );
 }
 
-function AccountPanel({ profile }: { profile: Profile | null }) {
+function AccountPanel({ profile, onSignOut }: { profile: Profile | null; onSignOut: () => void }) {
   const t = useTranslations('settings');
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -146,7 +150,7 @@ function AccountPanel({ profile }: { profile: Profile | null }) {
 
       <button
         type="button"
-        onClick={doSignOut}
+        onClick={BROWSER_LIBRARY ? onSignOut : doSignOut}
         disabled={signingOut}
         className="flex w-fit items-center gap-2 rounded-md border border-dust bg-surface px-3 py-1.5 text-[13px] text-danger hover:border-stone disabled:opacity-60"
       >

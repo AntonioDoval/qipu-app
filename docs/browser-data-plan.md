@@ -1,6 +1,6 @@
 # Library in the browser: plan of the trial
 
-Branch `browser-data`, started 2026-12-23. **Status: step 1 built (the app works with its library in the browser); online since 2026-12-23 at https://browser-data--qipu-app.netlify.app. Now: step 2, with the user.**
+Branch `browser-data`, started 2026-12-23. **Status: step 1 built (the app works with its library in the browser); online since 2026-12-23 at https://browser-data--qipu-app.netlify.app. Now: step 2, with the user. The warning about work that isn't in Drive, and erasing the library when signing out, are built (2026-12-23), so friends can test.**
 
 ## Why
 
@@ -11,7 +11,7 @@ What it does not solve: people still trust Google with their files, and trust th
 ## Rules while the trial lasts
 
 1. `develop` and `main` keep working as they are. `develop` is merged into this branch now and then, never the other way unless the user explicitly says so.
-2. **No migrations.** Supabase is used for sign-in and the Drive key only. The choice of Drive folder, kept in Supabase today, is kept in the browser here.
+2. **No migrations.** Supabase is used for sign-in and the Drive key only. The settings live in the browser here; only the choice of Drive folder is also written back to the account (since 2026-12-23), because a browser that lost its library needs it to find the backups.
 3. **Start empty, same Drive folder** (decided by the user 2026-12-23; replaces the separate folder and labels). The current library holds no real work, so it is not moved: the trial starts with an empty library, filled from the Paperpile export and the PDFs in Drive. It uses the same Qipu folder and the same hidden labels.
    - The current library is removed **only when step 1 can be used**: Settings → Sync → *Clear all data*, then *Empty trash* (clearing alone leaves the text in Supabase and the files in Qipu's trash folder, and leftover labelled PDFs would count as already added when importing).
    - After that, only one version may hold a library: both write `library.json` in the same folder. An empty current app writes no `library.json` or copies, but it does add a daily backup and drops the oldest, so the trial keeps its backups in a folder of its own.
@@ -28,12 +28,17 @@ What it does not solve: people still trust Google with their files, and trust th
 - **Several tabs:** one tab owns the database and answers the others; when it closes, another takes over, and what was waiting is sent again (never saved twice).
 - **What still goes to Supabase:** signing in, the Drive key, and Help and suggestions messages. The first time, the settings (Drive folder, colors, citation style) are read from there and copied to the browser.
 - **Backups** go to `Backup (browser)/`, in the current format. Today's one is brought up to date every 3 minutes if something changed. A browser only updates a backup it made itself, and never saves an empty library by itself: if its data is erased, the good backups stay.
+- **Is everything in Drive?** (built 2026-12-23; the user approved the mockups.) The database counts the changes that a backup has not taken yet (`drive_state` in `schema.ts`; earlier versions of notes, the text of PDFs and detected citations don't count, because backups don't hold them). `LibraryBackupProvider` saves them and `DriveStateLine`, at the bottom of the left panel, shows the result:
+  - *Everything is in Drive* (always visible, grey) · *Saving your last changes to Drive…*;
+  - a red box when Drive is disconnected, has no folder, or fails: since when the work is only in this browser, and a button to fix it. With the panel hidden, a red dot on its button. Closing the tab then makes the browser ask first.
+- **Signing out** (built 2026-12-23): Qipu first saves what is missing. If it can't, it says what would stay only here, with *Connect and save* (it comes back to the same place after Google's screen) or *Sign out anyway*. If it can, it asks each time: **keep the library on this computer** (default) or **erase it**, offered only when everything is in Drive. Erasing removes the database, the recent PDFs and the small lists of what was read, in every tab; Drive is never touched. *Restore* brings the library back without earlier versions of notes, detected citations, answers about author names, or the text of PDFs (*Process* reads it again).
+- **Privacy page:** the paragraphs that differ here are in `privacyBrowser` (messages); the rest are shared with `develop`.
 
 | Checked by | What |
 |---|---|
 | The same tests as Supabase (`supabase.integration.test.ts`) | Both databases answer alike, and a trial backup is restored in the current app's data layer (against a real Postgres on GitHub) |
-| `src/data/browser/browser.test.ts` | Tabs, nothing saved twice, search, rules of the database |
-| By hand, in Chromium with a pretend Drive (2026-12-23) | Paperpile import, a PDF added and searched, a note, two tabs, closing the owner, reloading, backup, erasing the browser's data and restoring |
+| `src/data/browser/browser.test.ts` | Tabs, nothing saved twice, search, rules of the database, what is not in Drive yet, erasing, opening a library made with the first version |
+| By hand, in Chromium with a pretend Drive (2026-12-23) | Paperpile import, a PDF added and searched, a note, two tabs, closing the owner, reloading, backup, erasing the browser's data and restoring; Drive disconnected (box, dot, closing, signing out, connecting again) and erasing with two tabs open |
 
 In later steps (4), Drive becomes the full copy, from which a library can be rebuilt:
 
@@ -53,17 +58,17 @@ Each ends with something to try. Stop or change course at any of them.
 0. **Speed test** (built). `npm run speed-test`, below.
 1. **The whole app on the browser's database** (built 2026-12-23; not yet tried by the user). It includes what were steps 2 and 3 (notes, annotations, comments, matrices, canvases, citations), since the data layer is shared.
 2. **Online for the user to try** (under way, first on an older Windows laptop; the Mac, with Safari, later): the branch turned on in Netlify and its address allowed in Supabase and Google sign-in, the current library cleared, the Paperpile library imported.
-3. **What is not in Drive yet:** a visible sign, also before signing out or closing. Two computers changing the same note: ask which to keep, never lose either.
-4. **A new computer:** everything rebuilt from Drive alone. The proof that nothing lives only in one browser. Clearing the browser's copy when signing out.
+3. **What is not in Drive yet:** a visible sign, also before signing out or closing (built 2026-12-23). Still to do: two computers changing the same note: ask which to keep, never lose either.
+4. **A new computer:** everything rebuilt from Drive alone. The proof that nothing lives only in one browser.
 5. **Light version** for phones, tablets and old computers: no text index (searching inside PDFs through Drive's own search, to be tested), some actions left for a computer, with a message.
 6. **Decision:** merge into `develop`, or restore a backup in the current app and drop the branch.
 
 ## Risks to watch
 
-- **Drive disconnected:** while the Google app is in testing the key expires every 7 days, and changes wait in the browser.
+- **Drive disconnected:** while the Google app is in testing the key expires every 7 days, and changes wait in the browser. The red box says so.
 - **Safari** may erase a site's storage after about 7 days without a visit; any browser does when its data is cleared.
 - **Old versions of notes:** today in Supabase. Drive keeps versions of files for a limited time; to decide.
-- **Until step 4, the work lives in one browser**, plus the backups and the copies in Drive. Signing out leaves the library in the browser: not for shared computers yet.
+- **Until step 4, the work lives in one browser**, plus the backups and the copies in Drive. On a shared computer, erase it when signing out.
 - **Support:** nobody can look at a person's data to fix a problem.
 
 ## The speed test

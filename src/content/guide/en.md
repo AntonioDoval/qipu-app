@@ -27,7 +27,7 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 Everything in your library is an **item**, of one of three kinds, each with its own color:
 
 - **Bibliography:** published literature (articles, books, chapters, theses, reports…). Qipu fills in its details (authors, year, journal…) from public catalogues.
-- **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages, social media posts. You can create your own types (for example "Price list"). **Sources are never sent to any outside service.**
+- **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages, social media posts. You can create your own types (for example "Price list"). **Sources are never looked up online: their files and text go only to your own Google Drive.**
 - **Creations:** what you make yourself: text notes, **matrices** (tables for analysis) and **canvases** (boards of cards and arrows).
 
 ## Your library
@@ -53,7 +53,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
   - **On a canvas:** an image's card shows the picture.
   - **A post's screenshot:** a social media post saved from its link can be given a screenshot instead of a PDF: open it and drop the image (JPG, PNG or WebP) on its attach area.
   - **Download → with annotations** in the library gives an image with marks as a PDF with the picture and your marks.
-- **Paste a text** (an interview, field notes, a document): fill in its details and paste the text, and Qipu turns it into a **PDF** in your Qipu folder, named like your other PDFs. It is made on your own computer; the text is never sent anywhere. From then on it is a PDF like any other: highlight it, annotate it, search it, cite it with page numbers, download it annotated. The PDF has your title, author or interviewee alias and date at the top, numbered pages, and keeps your paragraphs and line breaks; Markdown such as `# heading`, `**bold**`, `*italics*`, lists (`- `) and quotes (`> `) is shown formatted. Texts pasted before this change stay as they were, in the text view.
+- **Paste a text** (an interview, field notes, a document): fill in its details and paste the text, and Qipu turns it into a **PDF** in your Qipu folder, named like your other PDFs. It is made on your own computer, and it goes only to your Drive. From then on it is a PDF like any other: highlight it, annotate it, search it, cite it with page numbers, download it annotated. The PDF has your title, author or interviewee alias and date at the top, numbered pages, and keeps your paragraphs and line breaks; Markdown such as `# heading`, `**bold**`, `*italics*`, lists (`- `) and quotes (`> `) is shown formatted. Texts pasted before this change stay as they were, in the text view.
 - When a PDF arrives, Qipu **reads it** in your browser or computer: the text of every page (so you can search it), and any DOI or ISBN in it.
 - **For bibliography only,** Qipu looks up the details from that DOI, ISBN or title and shows you a form to check them before saving. Check them: citations and file names are built from them.
 - At the bottom of that window, **Save** saves the PDF and closes the window (with several PDFs, it goes to the next one first). If you leave before saving them all (**Cancel**, **×** or a click outside), Qipu asks: **Keep, complete later** leaves them in your library to finish with ⋯ → Edit details; **Remove them** takes them out of your library, and their copies in your Qipu folder go to your Drive's trash.
@@ -175,17 +175,25 @@ Online, in your Google Drive folder (desktop: in a folder on your computer):
 - `References/`: a Markdown file per reference or source with its highlights and comments;
 - `plaintext/`: the text of each PDF;
 - `library.json`: the whole library as CSL-JSON;
-- `Backup/`: daily backups;
+- `Backup (browser)/`: daily backups;
 - `Exports/` and `Trash/`.
 
 Online, you can move files to other folders inside Drive: Qipu finds them by an invisible label. Delete things from Qipu's trash, not directly in Drive.
 
 If Qipu says it has **no access to your Drive files**, go to *Settings → Sync*, click **Connect Drive**, and on Google's screen **tick the box for Drive files**. Qipu only sees the files it creates or that you pick, never the rest of your Drive.
 
+Your **library** itself (details, highlights, notes, tags, projects and the text of your PDFs) is kept **in your browser, on your computer**, not on Qipu's servers. So use the same browser on the same computer, and don't clear its data. At the bottom of the left panel, Qipu tells you whether your work is also in Drive:
+
+- **Everything is in Drive:** all is well.
+- **Saving your last changes to Drive…:** your work is saved in the browser, and reaches Drive in a few minutes.
+- A **red box:** Drive is disconnected (Google asks for this now and then), there is no folder, or saving failed. You can keep working, but your new work is only in this browser until you click the button in the box. If the left panel is hidden, a red dot appears on the button that opens it.
+
+When you **sign out**, Qipu first saves what is missing, and then asks what to do with the library in this browser: **keep it** (it will be there when you come back) or **erase it**, for shared or borrowed computers. Your Drive is never touched. To use an erased library again, sign in and choose *Settings → Sync → Restore*.
+
 ## Backups and moving your library
 
-- Every day, the first time you open Qipu, it saves a **backup** in `Backup/`: the whole library (`qipu.json`), plus `library.json` and `library.bib`. The newest 14 are kept. You can also choose *Back up now* in *Settings → Sync*.
-- **Restore** brings back what is missing from a backup, without changing anything that is already there.
+- Every day Qipu saves a **backup** in `Backup (browser)/`, and brings it up to date every few minutes while you work: the whole library (`qipu.json`), plus `library.json` and `library.bib`. The newest 14 are kept. You can also choose *Back up now* in *Settings → Sync*.
+- **Restore** brings back what is missing from a backup, without changing anything that is already there. Backups don't include earlier versions of notes, the citations found between texts, or the text of your PDFs (select them and choose *Process* to search inside them again).
 - A backup is also how you will **move a library** between the online and the desktop version.
 
 ## Settings

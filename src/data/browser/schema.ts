@@ -169,7 +169,18 @@ create table author_matches (
 -- its answer arrives, the request is sent again and must not be done twice (./host.ts).
 create table answered (id text primary key, answer text not null, at ${time});
 `,
+  // What is not in a Drive backup yet: `changes` counts every change, `saved` is the count that the
+  // last backup includes, `since` is when the first change after it was made (null: nothing missing).
+  `
+create table drive_state (id integer primary key check (id = 1), changes integer not null, saved integer not null, since text);
+insert into drive_state select 1, 1, 0, case when exists (select 1 from items) then strftime('%Y-%m-%dT%H:%M:%fZ', 'now') end;
+`,
 ];
+
+/** The tables a backup holds (librarySnapshot): a change to one of them has to reach Drive. */
+export const BACKED_UP_TABLES = new Set([
+  'items', 'annotations', 'tags', 'item_tags', 'annotation_tags', 'projects', 'item_projects', 'item_links', 'note_annotations', 'profiles',
+]);
 
 /** Columns stored as JSON text, and as 0/1, whichever table they are in. */
 export const JSON_COLUMNS = new Set(['csl', 'metadata', 'position', 'quote', 'palette', 'source_types']);

@@ -78,15 +78,23 @@ export async function signInWithGoogle(): Promise<void> {
   if (error) throw error;
 }
 
+let leaving = false;
+/** The page is being left on purpose, for Google's screen: no "are you sure" on the way. */
+export const goingToGoogle = () => leaving;
+
 /**
  * Connect (or reconnect) Drive for a signed-in user. `prompt: consent` makes Google send a
  * new long-lived key even if the user approved Qipu before without offline access.
  */
 export async function connectDrive(returnTo: string): Promise<void> {
   cached = null;
+  leaving = true;
   const { error } = await createClient().auth.signInWithOAuth({
     provider: 'google',
     options: { scopes: GOOGLE_SCOPES, redirectTo: redirectTo(returnTo), queryParams: { access_type: 'offline', prompt: 'consent' } },
   });
-  if (error) throw error;
+  if (error) {
+    leaving = false;
+    throw error;
+  }
 }

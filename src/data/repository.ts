@@ -40,7 +40,19 @@ import type {
 } from './types';
 import type { ParsedSearch } from '@/lib/searchWords';
 
+/** Only when the library lives in this browser (the browser-data trial). */
+export interface BrowserLibrary {
+  /** Since when there are changes that no backup in Drive has (null: Drive has everything), and a count of all changes. */
+  unsaved(): Promise<{ since: string | null; changes: number }>;
+  /** A backup in Drive has everything up to this count of changes. */
+  markSaved(changes: number): Promise<void>;
+  /** Delete the library from this browser; every Qipu tab goes to the front page. Drive is not touched. */
+  erase(): Promise<void>;
+}
+
 export interface QipuData {
+  inBrowser?: BrowserLibrary;
+
   // ── Profile and settings ──────────────────────────────────────────────────
   getProfile(): Promise<Profile>;
   /** Five slots (keys 1–5). */

@@ -27,7 +27,7 @@ Qipu es una manera de trabajar sobre esos archivos. Si algún día dejás de usa
 Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada una con su color:
 
 - **Bibliografía:** lo publicado (artículos, libros, capítulos, tesis, informes…). Qipu completa sus datos (autores, año, revista…) desde catálogos públicos.
-- **Fuentes:** tu propio material de investigación: notas de campo, entrevistas, documentos de archivo, páginas web, publicaciones en redes. Podés crear tus propios tipos (por ejemplo "Lista de precios"). **Las fuentes nunca se envían a ningún servicio externo.**
+- **Fuentes:** tu propio material de investigación: notas de campo, entrevistas, documentos de archivo, páginas web, publicaciones en redes. Podés crear tus propios tipos (por ejemplo "Lista de precios"). **Las fuentes nunca se buscan en línea: sus archivos y su texto van solo a tu propio Google Drive.**
 - **Creaciones:** lo que hacés vos: notas de texto, **matrices** (tablas para el análisis) y **pizarras** (tableros de tarjetas y flechas).
 
 ## Tu biblioteca
@@ -53,7 +53,7 @@ Todo lo que hay en tu biblioteca es un **ítem**, de una de tres clases, cada un
   - **En una pizarra:** la tarjeta de una imagen muestra la foto.
   - **La captura de una publicación:** a una publicación en redes guardada desde su enlace le podés dar una captura de pantalla en vez de un PDF: abrila y soltá la imagen (JPG, PNG o WebP) en su área para adjuntar.
   - **Descargar → con anotaciones**, en la biblioteca, da una imagen con marcas como un PDF con la foto y tus marcas.
-- **Pegar un texto** (una entrevista, notas de campo, un documento): completá sus datos y pegá el texto, y Qipu lo convierte en un **PDF** en tu carpeta de Qipu, con el mismo tipo de nombre que tus otros PDF. Se arma en tu propia computadora; el texto no se manda a ningún lado. Desde ahí es un PDF como cualquier otro: lo podés resaltar, anotar, buscar, citar con número de página y descargar anotado. El PDF lleva arriba el título, el autor o el alias de la persona entrevistada y la fecha, tiene las páginas numeradas y respeta tus párrafos y saltos de línea; el Markdown, como `# título`, `**negrita**`, `*cursiva*`, listas (`- `) y citas (`> `), se ve con formato. Los textos que pegaste antes de este cambio quedan como estaban, en la vista de texto.
+- **Pegar un texto** (una entrevista, notas de campo, un documento): completá sus datos y pegá el texto, y Qipu lo convierte en un **PDF** en tu carpeta de Qipu, con el mismo tipo de nombre que tus otros PDF. Se arma en tu propia computadora y va solo a tu Drive. Desde ahí es un PDF como cualquier otro: lo podés resaltar, anotar, buscar, citar con número de página y descargar anotado. El PDF lleva arriba el título, el autor o el alias de la persona entrevistada y la fecha, tiene las páginas numeradas y respeta tus párrafos y saltos de línea; el Markdown, como `# título`, `**negrita**`, `*cursiva*`, listas (`- `) y citas (`> `), se ve con formato. Los textos que pegaste antes de este cambio quedan como estaban, en la vista de texto.
 - Cuando llega un PDF, Qipu **lo lee** en tu navegador o tu computadora: el texto de cada página (para poder buscarlo) y cualquier DOI o ISBN que tenga.
 - **Solo para la bibliografía,** Qipu busca los datos a partir de ese DOI, ISBN o título y te muestra un formulario para revisarlos antes de guardar. Revisalos: las citas y los nombres de archivo se arman con ellos.
 - Abajo en esa ventana, **Guardar** guarda el PDF y cierra la ventana (con varios PDF, primero pasa al siguiente). Si salís antes de guardarlos todos (**Cancelar**, **×** o un clic afuera), Qipu te pregunta: **Conservar, completar después** los deja en tu biblioteca para terminarlos con ⋯ → Editar datos; **Quitarlos** los saca de tu biblioteca, y sus copias en tu carpeta de Qipu van a la papelera de tu Drive.
@@ -175,17 +175,25 @@ Online, en tu carpeta de Google Drive (en el escritorio: en una carpeta de tu co
 - `Referencias/`: un archivo Markdown por referencia o fuente, con sus resaltados y comentarios;
 - `textoplano/`: el texto de cada PDF;
 - `library.json`: toda la biblioteca en CSL-JSON;
-- `Backup/`: las copias de seguridad diarias;
+- `Backup (browser)/`: las copias de seguridad diarias;
 - `Exportaciones/` y `Papelera/`.
 
 Online, podés mover archivos a otras carpetas dentro de Drive: Qipu los encuentra por una etiqueta invisible. Borrá las cosas desde la papelera de Qipu, no directamente en Drive.
 
 Si Qipu dice que **no tiene acceso a tus archivos de Drive**, andá a *Configuración → Sincronización*, hacé clic en **Conectar Drive** y, en la pantalla de Google, **marcá la casilla de los archivos de Drive**. Qipu solo ve los archivos que crea o que vos elegís, nunca el resto de tu Drive.
 
+Tu **biblioteca** (datos, resaltados, notas, etiquetas, proyectos y el texto de tus PDF) se guarda **en tu navegador, en tu computadora**, no en los servidores de Qipu. Por eso, usá siempre el mismo navegador en la misma computadora, y no borres sus datos. Abajo en el panel izquierdo, Qipu te dice si tu trabajo también está en Drive:
+
+- **Todo está en Drive:** está todo bien.
+- **Guardando los últimos cambios en Drive…:** tu trabajo está guardado en el navegador y llega a Drive en unos minutos.
+- Un **recuadro rojo:** Drive está desconectado (Google lo pide cada tanto), no hay carpeta o no se pudo guardar. Podés seguir trabajando, pero lo nuevo está solo en este navegador hasta que hagas clic en el botón del recuadro. Si el panel izquierdo está oculto, aparece un punto rojo en el botón que lo abre.
+
+Cuando **cerrás sesión**, Qipu primero guarda lo que falta y después te pregunta qué hacer con la biblioteca de este navegador: **dejarla** (va a estar ahí cuando vuelvas) o **borrarla**, para computadoras compartidas o prestadas. Tu Drive nunca se toca. Para volver a usar una biblioteca borrada, entrá y elegí *Configuración → Sincronización → Restaurar*.
+
 ## Copias de seguridad y mudar tu biblioteca
 
-- Todos los días, la primera vez que abrís Qipu, se guarda una **copia de seguridad** en `Backup/`: la biblioteca entera (`qipu.json`), más `library.json` y `library.bib`. Se conservan las 14 más nuevas. También podés elegir *Hacer una copia ahora* en *Configuración → Sincronización*.
-- **Restaurar** trae lo que falta desde una copia, sin cambiar nada de lo que ya está.
+- Todos los días Qipu guarda una **copia de seguridad** en `Backup (browser)/`, y la actualiza cada pocos minutos mientras trabajás: la biblioteca entera (`qipu.json`), más `library.json` y `library.bib`. Se conservan las 14 más nuevas. También podés elegir *Hacer una copia ahora* en *Configuración → Sincronización*.
+- **Restaurar** trae lo que falta desde una copia, sin cambiar nada de lo que ya está. Las copias no incluyen las versiones anteriores de las notas, las citas encontradas entre textos ni el texto de tus PDF (seleccionalos y elegí *Procesar* para volver a buscar adentro).
 - Una copia de seguridad también es la manera de **mudar una biblioteca** entre la versión online y la de escritorio.
 
 ## Configuración

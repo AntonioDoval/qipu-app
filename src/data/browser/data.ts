@@ -25,7 +25,26 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
     return data as Row[];
   }
 
+  const tell = async (request: EngineRequest) => {
+    const { data, error } = await send(request);
+    if (error) throw new DataError(error.message, error);
+    return data;
+  };
+
   return Object.assign(api, {
+    inBrowser: {
+      async unsaved() {
+        const [state] = (await tell({ type: 'unsaved' })) as { changes: number; since: string | null }[];
+        return state;
+      },
+      async markSaved(changes) {
+        await tell({ type: 'markSaved', changes });
+      },
+      async erase() {
+        await tell({ type: 'erase' });
+      },
+    },
+
     async findPages(search, itemIds) {
       const query = toFtsQuery(search);
       if (!query || itemIds?.length === 0) return [];

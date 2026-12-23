@@ -30,6 +30,7 @@ import { authorsShort, foldText } from '@/lib/format';
 import { tagAndParents, tagLabel } from '@/lib/tags';
 import type { LibraryQuery } from '@/lib/libraryQuery';
 import { useStored } from '@/lib/useStored';
+import { DriveStateLine } from '@/components/backup/DriveStateLine';
 import { KindIcon } from './KindIcon';
 import { SettingsButton } from './SettingsButton';
 import { useShell } from './ShellProvider';
@@ -307,6 +308,7 @@ export function Sidebar() {
           onClose={() => setTrashing(null)}
         />
       )}
+      <DriveStateLine />
       <div className="border-t border-dust p-2">
         <SettingsButton />
       </div>

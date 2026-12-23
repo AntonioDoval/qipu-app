@@ -13,6 +13,7 @@ import { storedFolderUrl } from '@/data';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { connectDrive, driveScopeMissing } from '@/lib/google/driveAuth';
 import { fullDate, timeAgo } from '@/lib/format';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { useDriveSync } from './DriveSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
 import { RestoreDialog } from './RestoreDialog';
@@ -24,6 +25,7 @@ import { RestoreDialog } from './RestoreDialog';
 export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => void; onRestoring: (open: boolean) => void }) {
   const { driveMissing, onLeave, onRestoring } = props;
   const t = useTranslations('sync');
+  const tState = useTranslations('driveState');
   const locale = useLocale();
   const pathname = usePathname();
   const uploads = useUploads();
@@ -119,7 +121,7 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
         <h3 id="qipu-backups" className="text-[14px] font-medium">
           {t('backupTitle')}
         </h3>
-        <p className="text-[12.5px] text-sage">{t('backupHint')}</p>
+        <p className="text-[12.5px] text-sage">{BROWSER_LIBRARY ? tState('backupHint') : t('backupHint')}</p>
         {folder && (
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 text-[13px]">
             <dt className="text-sage">{t('lastBackup')}</dt>

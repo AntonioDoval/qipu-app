@@ -566,7 +566,7 @@
     "processAgain": "Try again",
     "reviewTitle": "Add {count, plural, one {# file} other {# files}}",
     "whatAreThey": "What are you adding?",
-    "whatHint": "You can change it later file by file. Only for Bibliography does Qipu look up details online (CrossRef, OpenLibrary); sources are never sent anywhere.",
+    "whatHint": "You can change it later file by file. Only for Bibliography does Qipu look up details online (CrossRef, Open Library, Google Books); sources are never looked up, and their files go only to your Google Drive.",
     "chooseBibliography": "Bibliography",
     "chooseBibliographyHint": "Articles, books, chapters, theses…",
     "chooseSource": "Sources",
@@ -640,7 +640,7 @@
     "confidence_high": "very likely",
     "confidence_medium": "likely",
     "confidence_low": "check",
-    "sourcesPrivate": "Sources are never sent to any service: fill in the details by hand.",
+    "sourcesPrivate": "Sources are never looked up online: fill in the details by hand. The file goes only to your Google Drive.",
     "aliasOnly": "Alias only, never the real name.",
     "fields": {
       "container-title": "Journal / book",
@@ -1207,7 +1207,7 @@
     "where": {
       "title": "Where it is kept, and who else is involved",
       "p1": "Qipu's database is hosted by Supabase, and the app by Netlify. These companies run the servers and handle data only on Qipu's behalf. Each account can only read its own data (the database itself enforces it), and everything travels encrypted.",
-      "p2": "When you ask Qipu to find the details of a Bibliography item, it sends only its DOI, ISBN or title to CrossRef, Open Library or doi.org. <b>Sources (fieldnotes, interviews and the like) are never sent anywhere.</b>",
+      "p2": "When you ask Qipu to find the details of a Bibliography item, it sends only its DOI, ISBN or title to CrossRef, Open Library, Google Books or doi.org. <b>Sources (fieldnotes, interviews and the like) are never looked up: their files and text go only to your own Google Drive.</b>",
       "p3": "Fonts are served by Qipu itself, so visiting Qipu sends no requests to other sites."
     },
     "storage": {
@@ -1692,5 +1692,58 @@
     "about": "{count, plural, =0 {Nothing to check about {name}.} one {# name may be {name}.} other {# names may be {name}.}}",
     "joinTo": "Join {name} with another name…",
     "showAll": "{count, plural, one {Show # other name to check} other {Show # other names to check}}"
+  },
+  "privacyBrowser": {
+    "keeps": {
+      "p2": "Your library (the details of your items, the text of your PDFs, your highlights, comments, notes, tags and projects) is kept <b>in your browser, on your computer</b>, with a copy in your Google Drive. <b>It is not on Qipu's servers.</b> There, besides your account, Qipu keeps only a few settings (language, citation style, colors, which Drive folder you use) and the suggestions you send."
+    },
+    "use": {
+      "p2": "There are no ads, no analytics and no tracking. Your data is not sold, shared for advertising, or used to train artificial intelligence. Nobody at Qipu can look at your library, because Qipu doesn't have it."
+    },
+    "where": {
+      "p1": "Your account and settings are in a database hosted by Supabase, and the app is hosted by Netlify. These companies run the servers and handle data only on Qipu's behalf. Your library is in your browser and in your Google Drive, where Google's terms apply. Everything travels encrypted."
+    },
+    "storage": {
+      "p1": "Qipu uses one cookie to keep you signed in and another to remember your language. Your library, recent PDFs and a few display preferences are saved in your browser's own storage. It is not encrypted by Qipu: someone who can use your computer account could reach it. When you sign out, you choose whether the library stays there or is erased. Clearing your browser's data also erases it. There are no advertising or third-party cookies."
+    }
+  },
+  "driveState": {
+    "saved": "Everything is in Drive",
+    "saving": "Saving your last changes to Drive…",
+    "savingHint": "Your work is already saved in this browser. Qipu copies it to Drive every few minutes.",
+    "noDriveTitle": "Drive is disconnected",
+    "noFolderTitle": "No Drive folder yet",
+    "errorTitle": "Qipu can’t save to Drive",
+    "onlyHere": "What you did since <b>{when}</b> is only in this browser.",
+    "nothingLost": "Your work so far is in Drive, but new changes will stay only in this browser.",
+    "connect": "Connect Drive",
+    "chooseFolder": "Choose folder",
+    "tryAgain": "Try again",
+    "hidden": "your work isn’t reaching Drive",
+    "backupHint": "Every few minutes while you work, Qipu saves your whole library to the “Backup (browser)” folder: references, annotations, tags, projects and notes. Each day has its own backup and the newest 14 are kept; older ones go to Drive’s trash."
+  },
+  "signOut": {
+    "title": "Sign out",
+    "saving": "Making sure everything is in your Drive…",
+    "missingTitle": "Some work isn’t in Drive yet",
+    "missing": "If you sign out now, this stays only in this browser: <b>{what}</b>, since {when}.",
+    "cannotCheck": "Qipu can’t check your Drive right now. If you sign out, your library stays in this browser as it is.",
+    "noDriveHint": "Connect Drive and Qipu saves everything there before you sign out.",
+    "noFolderHint": "Choose a folder in your Drive first, so Qipu can keep a copy of your work.",
+    "errorHint": "Check your internet connection and try again.",
+    "notes": "{count, plural, one {# note} other {# notes}}",
+    "references": "{count, plural, one {# reference or source} other {# references or sources}}",
+    "highlights": "{count, plural, one {# highlight or comment} other {# highlights and comments}}",
+    "lastChanges": "your last changes",
+    "listLocale": "en",
+    "anyway": "Sign out anyway",
+    "connectAndSave": "Connect and save",
+    "question": "Everything is in your Drive. What about the library in this browser?",
+    "keep": "Keep it on this computer",
+    "keepHint": "It will be here when you sign in again. Someone with access to this computer could find it.",
+    "erase": "Erase it from this computer",
+    "eraseHint": "For shared or borrowed computers. Your Drive isn’t touched: to use the library again, sign in and go to Settings → Sync → Restore. The backup doesn’t include earlier versions of notes, citations found between texts, or the text of PDFs (Process reads it again).",
+    "signOut": "Sign out",
+    "eraseAndSignOut": "Erase and sign out"
   }
 }

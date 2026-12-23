@@ -5,7 +5,7 @@ import type { QipuData } from '../repository';
 import { DataError } from '../types';
 import type { Remote } from './client';
 import { createBrowserData } from './data';
-import { firstProfile } from './profile';
+import { firstProfile, settingsForAccount } from './profile';
 import type { EngineRequest, EngineResult, Send } from './protocol';
 import type { ToWorker } from './worker';
 
@@ -34,7 +34,13 @@ export function openBrowserData(): QipuData {
   const send: Send = async (request) => {
     opening ??= open();
     try {
-      return await (await opening)(request);
+      const result = await (await opening)(request);
+      const settings = result.error ? null : settingsForAccount(request);
+      if (settings) {
+        const { error } = await supabase.from('profiles').update(settings).eq('id', await userId());
+        if (error) console.warn('Qipu could not keep the Drive folder in your account:', error.message);
+      }
+      return result;
     } catch (e) {
       opening = null; // try from the start next time
       throw e;
@@ -53,7 +59,9 @@ function startWorker(userId: string): Send {
   const waiting = new Map<number, (r: EngineResult) => void>();
   let next = 0;
   let broken: EngineResult | null = null;
-  w.onmessage = ({ data }: MessageEvent<{ n: number; result: EngineResult }>) => {
+  w.onmessage = ({ data }: MessageEvent<{ n: number; result: EngineResult } | { erased: true }>) => {
+    // Erased when signing out: whatever this tab shows is no longer here, so it goes to the front page.
+    if ('erased' in data) return void setTimeout(() => window.location.replace('/'), 100);
     waiting.get(data.n)?.(data.result);
     waiting.delete(data.n);
   };
