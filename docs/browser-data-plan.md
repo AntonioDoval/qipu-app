@@ -1,6 +1,6 @@
 # Library in the browser: plan of the trial
 
-Started 2026-12-23 on its own branch, `browser-data`; **on `develop` since the same day** (decided by the user). `main` keeps the library in Supabase. **Status: step 1 built (the app works with its library in the browser); online at https://develop--qipu-app.netlify.app. Now: step 2, with the user. The warning about work that isn't in Drive, and erasing the library when signing out, are built (2026-12-23), so friends can test.**
+Started 2026-12-23 on its own branch, `browser-data`; **on `develop` since the same day** (decided by the user). `main` keeps the library in Supabase. **Status: step 1 built (the app works with its library in the browser); online at https://develop--qipu-app.netlify.app and, for the friends who test, https://browser-data--qipu-app.netlify.app. Now: step 2, with the user. The warning about work that isn't in Drive, and erasing the library when signing out, are built (2026-12-23), so friends can test.**
 
 ## Why
 
@@ -10,13 +10,13 @@ What it does not solve: whoever runs Qipu holds the encrypted Drive key and what
 
 ## Rules while the trial lasts
 
-1. **`develop` runs the browser version; `main` stays as it is** (decided 2026-12-23; until then the trial had a branch of its own, `browser-data`, no longer used). Nothing goes to `main` unless the user explicitly says so. The version with Supabase must keep working with the switch off, for the way back.
+1. **`develop` runs the browser version; `main` stays as it is** (decided 2026-12-23; the trial began on a branch of its own, `browser-data`, which is now only **the address the friends use**, decided the same day: it is brought up to `develop` when a version is ready). Nothing goes to `main` unless the user explicitly says so. The version with Supabase must keep working with the switch off, for the way back.
 2. **No migrations.** Supabase is used for sign-in and the Drive key only. The settings live in the browser here; only the choice of Drive folder is also written back to the account (since 2026-12-23), because a browser that lost its library needs it to find the backups. What the person has seen of the tour is kept in the account too (2026-12-23), in Supabase's own user record.
 3. **Start empty, same Drive folder** (decided by the user 2026-12-23; replaces the separate folder and labels). The current library holds no real work, so it is not moved: the trial starts with an empty library, filled from the Paperpile export and the PDFs in Drive. It uses the same Qipu folder and the same hidden labels.
    - The current library is removed **only when step 1 can be used**: Settings → Sync → *Clear all data*, then *Empty trash* (clearing alone leaves the text in Supabase and the files in Qipu's trash folder, and leftover labelled PDFs would count as already added when importing).
    - After that, only one version may hold a library: both write `library.json` in the same folder. An empty current app writes no `library.json` or copies, but it does add a daily backup and drops the oldest, so the trial keeps its backups in a folder of its own.
    - **Way back:** the trial writes its backups in the current `qipu.json` format, so if it fails the current app can bring the work back with *Restore*. Tested automatically (below).
-4. **Each address has its own library.** A browser keeps the library per web address, so one made at the trial's first address (https://browser-data--qipu-app.netlify.app) does not show at `develop`'s: bring it with *Settings → Sync → Restore* from its backup in Drive, and then use only one address, since both would write to the same Drive folder.
+4. **Each address has its own library.** A browser keeps the library per web address, so one made at https://browser-data--qipu-app.netlify.app does not show at `develop`'s, nor the other way round (*Settings → Sync → Restore* brings it over from its backup in Drive). A person should use only one address, since both would write to the same Drive folder: the friends use `browser-data`'s, which must therefore stay online and not change.
 5. Bibliography only, or invented material, until the trial is accepted.
 
 ## How it works
