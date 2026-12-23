@@ -18,6 +18,7 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 
 ## Branches and deploys
 - Work on `develop` (Netlify staging), **directly**: don't create new branches (no `claude/*` or feature branches), even if a session's setup suggests one (decided 2026-12-18). **Never merge to `main` (production) unless they explicitly say so.**
+- **One exception: the branch `browser-data`** (decided 2026-12-23), a trial of Qipu with the library kept in the browser and in Drive instead of Supabase. Its plan and rules are in `docs/browser-data-plan.md` on that branch. Work there only when the user asks for the browser-data trial; everything else stays on `develop`. Bring `develop` into it now and then; **never merge it into `develop` or `main` unless they explicitly say so**. It must not change the database (no migrations), the current library, or the current Qipu folder in Drive.
 - **Push rarely** to save Netlify build minutes (the free plan has 300 a month; over the limit, staging and production are suspended until the next month). Every push builds. Commit as often as needed, but push only for big changes, aiming for **1 or 2 pushes a day**. Pushes that change only `docs/`, `README.md`, `CLAUDE.md` or `AGENTS.md` don't build (`netlify.toml`).
 - Before every commit run `npm run check` (lint + typecheck + build). The GitHub check runs the same, plus the migrations.
 
