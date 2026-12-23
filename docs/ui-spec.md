@@ -563,7 +563,7 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 - Login callback only redirects to same-site paths (fix the open redirect).
 - Row-level security checks **both sides** of every join table (item_tags, quote/annotation tags, item_links).
 - **Google app stays in testing mode for now (decided 2026-11-27, confirmed 2026-12-21):** only the test users added in Google Cloud can sign in; the Drive key expires every 7 days and Settings offers **Connect**. Publishing the app (privacy policy page on production, branding) is a must-do before real use, pending but not urgent. Publishing lets any Google account sign in, so it comes **after an invite list** (planned 2026-12-21): Supabase refuses a sign-in whose email is not on Qipu's list, kept from the `/admin` page.
-- **Google login only.** Remove email/password. Request Drive access with offline access so Qipu keeps a refresh token (stored securely) and Drive keeps working after the first hour.
+- **Google login only.** Remove email/password. Request Drive access with offline access so Qipu keeps a refresh token (stored securely) and Drive keeps working after the first hour. The key never stays in the browser: the sign-in cookie is rewritten without Google's keys before the app opens (2026-12-23).
 
 ### Data model
 - **References in CSL-JSON** (the format citation styles use), stored in JSONB, with types aligned to CSL. Authors with family/given names. Citations rendered with citeproc and CSL styles. BibTeX/RIS import/export through the same format.

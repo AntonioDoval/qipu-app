@@ -6,7 +6,7 @@ Started 2026-12-23 on its own branch, `browser-data`; **on `develop` since the s
 
 Today Supabase holds the full text of every PDF (fieldwork sources included), notes, annotations with their quotes, comments and all details. Each account can only read its own, but whoever administers the project can technically read everything. The trial keeps all of that in a database inside the browser, with **Google Drive as the permanent copy**. Supabase keeps only accounts, settings that say nothing about the research, and the encrypted Drive key.
 
-What it does not solve: people still trust Google with their files, and trust the code Qipu publishes. The browser's database is not encrypted by Qipu.
+What it does not solve: whoever runs Qipu holds the encrypted Drive key and what opens it, so they could technically reach the Qipu files in a person's Drive, backups included (the privacy page says so since 2026-12-23; only a version without that key, like the desktop one, avoids it). People still trust Google with their files, and trust the code Qipu publishes. The browser's database is not encrypted by Qipu.
 
 ## Rules while the trial lasts
 
@@ -69,7 +69,7 @@ Each ends with something to try. Stop or change course at any of them.
 - **Safari** may erase a site's storage after about 7 days without a visit; any browser does when its data is cleared.
 - **Old versions of notes:** today in Supabase. Drive keeps versions of files for a limited time; to decide.
 - **Until step 4, the work lives in one browser**, plus the backups and the copies in Drive. On a shared computer, erase it when signing out.
-- **Support:** nobody can look at a person's data to fix a problem.
+- **Support:** the library is not on Qipu's servers, so nobody can look at it there to fix a problem.
 
 ## The speed test
 

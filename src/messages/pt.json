@@ -1190,7 +1190,7 @@
       "title": "O que o Qipu guarda",
       "p1": "Quando você entra com o Google, o Qipu recebe seu nome, endereço de e-mail e foto de perfil, para identificar sua conta.",
       "p2": "Depois, o que você coloca no Qipu: os detalhes dos seus itens (títulos, autores, datas…), o texto dos seus PDFs (lido no seu navegador, para que você possa buscar dentro deles), seus destaques, desenhos e comentários, suas notas, tags, projetos e configurações.",
-      "p3": "Para acessar seu Google Drive enquanto você trabalha, o Qipu guarda uma chave de acesso do Google. Ela é armazenada criptografada, só o servidor do Qipu pode abri-la e ela nunca é enviada ao seu navegador."
+      "p3": "Para acessar seu Google Drive enquanto você trabalha, o Qipu guarda uma chave de acesso do Google. Ela é armazenada criptografada, só o servidor do Qipu pode abri-la e ela nunca é enviada ao seu navegador, que recebe apenas passes temporários de cerca de uma hora."
     },
     "drive": {
       "title": "Seu Google Drive",
@@ -1697,7 +1697,7 @@
       "p2": "Sua biblioteca (os detalhes dos seus itens, o texto dos seus PDFs, seus destaques, comentários, notas, tags e projetos) fica guardada <b>no seu navegador, no seu computador</b>, com uma cópia no seu Google Drive. <b>Ela não está nos servidores do Qipu.</b> Lá, além da sua conta, o Qipu guarda apenas algumas configurações (idioma, estilo de citação, cores, qual pasta do Drive você usa, o que você já viu do tour) e as sugestões que você enviar."
     },
     "use": {
-      "p2": "Não há anúncios, nem análises de uso, nem rastreamento. Seus dados não são vendidos, compartilhados para publicidade nem usados para treinar inteligência artificial. Ninguém no Qipu pode olhar a sua biblioteca, porque o Qipu não a tem."
+      "p2": "Não há anúncios, nem análises de uso, nem rastreamento. Seus dados não são vendidos, compartilhados para publicidade nem usados para treinar inteligência artificial. Sua biblioteca não está nos servidores do Qipu. O Qipu guarda, sim, a chave de acesso aos arquivos que usa no seu Drive, que incluem uma cópia da sua biblioteca. Ele usa essa chave apenas para o aplicativo funcionar: ninguém olha os seus arquivos, exceto para resolver um problema que você relatar, e somente com a sua permissão."
     },
     "where": {
       "p1": "Sua conta e suas configurações ficam em um banco de dados hospedado pela Supabase, e o aplicativo é hospedado pela Netlify. Essas empresas operam os servidores e tratam os dados apenas em nome do Qipu. Sua biblioteca fica no seu navegador e no seu Google Drive, onde valem os termos do Google. Tudo trafega criptografado."

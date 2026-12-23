@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { dropGoogleTokens } from '@/lib/server/sessionCookie';
 import { createClient } from '@/lib/supabase/server';
 import { encryptToken, serverTokenKey } from '@/lib/server/tokenCrypto';
 
@@ -39,7 +40,10 @@ export async function GET(request: Request) {
       } else if (refreshToken && !key) {
         console.error('QIPU_TOKEN_KEY is not set: the Google Drive key was not saved.');
       }
-      return NextResponse.redirect(`${origin}${next}`);
+      // The Drive key is saved (or can't be): take Google's keys out of the browser's cookie.
+      if (await dropGoogleTokens(supabase, data.session)) return NextResponse.redirect(`${origin}${next}`);
+      // It failed: no session at all, rather than one that carries the key. Signing in again fixes it.
+      for (const { name } of cookieStore.getAll()) if (name.startsWith('sb-')) cookieStore.delete(name);
     }
   }
 
