@@ -20,14 +20,14 @@ Qipu is one way to work on those files. If you stop using it one day, your work 
 1. **Sign in.** Online, with your Google account. The desktop version will need no account.
 2. **Choose where your files go.** Online, Qipu asks for a folder in your Google Drive (it creates `Qipu/` by default). Qipu can only see the files it creates there or the ones you pick for it, never the rest of your Drive.
 3. **Bring in what you already have.** With **+ Add → Bibliography → Import library** you can import a whole library from Paperpile (its JSON export, the most complete) or from any reference manager as **BibTeX**, together with the PDFs. Before importing, Qipu shows what it found; click a reference's title to check or correct its details on the usual details screen. What you don't open is imported as it comes. References starred in Paperpile get the **⭐** tag.
-4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen. While your library is still empty, it shows these three ways to start right in the middle: **Add PDFs**, **Import a library** and **Write a note**.
+4. **Or start adding one by one** with **+ Add**, or by dropping PDFs anywhere on the screen. While your library is still empty, it shows four ways to start right in the middle: **Add bibliography**, **Add a source**, **Import your library** and **Make a note**.
 
 ## Three kinds of things
 
 Everything in your library is an **item**, of one of three kinds, each with its own color:
 
 - **Bibliography:** published literature (articles, books, chapters, theses, reports…). Qipu fills in its details (authors, year, journal…) from public catalogues.
-- **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages, social media posts. You can create your own types (for example "Price list"). **Sources are never sent to any outside service.**
+- **Sources:** your own research material: fieldnotes, interviews, archival documents, web pages, social media posts. You can create your own types (for example "Price list"). **Sources are never looked up online or sent to other services: they stay in your Qipu library and your own Google Drive.**
 - **Creations:** what you make yourself: text notes, **matrices** (tables for analysis) and **canvases** (boards of cards and arrows).
 
 ## Your library
@@ -53,7 +53,7 @@ Everything in your library is an **item**, of one of three kinds, each with its 
   - **On a canvas:** an image's card shows the picture.
   - **A post's screenshot:** a social media post saved from its link can be given a screenshot instead of a PDF: open it and drop the image (JPG, PNG or WebP) on its attach area.
   - **Download → with annotations** in the library gives an image with marks as a PDF with the picture and your marks.
-- **Paste a text** (an interview, field notes, a document): fill in its details and paste the text, and Qipu turns it into a **PDF** in your Qipu folder, named like your other PDFs. It is made on your own computer; the text is never sent anywhere. From then on it is a PDF like any other: highlight it, annotate it, search it, cite it with page numbers, download it annotated. The PDF has your title, author or interviewee alias and date at the top, numbered pages, and keeps your paragraphs and line breaks; Markdown such as `# heading`, `**bold**`, `*italics*`, lists (`- `) and quotes (`> `) is shown formatted. Texts pasted before this change stay as they were, in the text view.
+- **Paste a text** (an interview, field notes, a document): fill in its details and paste the text, and Qipu turns it into a **PDF** in your Qipu folder, named like your other PDFs. It is made on your own computer, and stays in your Qipu library and your Drive. From then on it is a PDF like any other: highlight it, annotate it, search it, cite it with page numbers, download it annotated. The PDF has your title, author or interviewee alias and date at the top, numbered pages, and keeps your paragraphs and line breaks; Markdown such as `# heading`, `**bold**`, `*italics*`, lists (`- `) and quotes (`> `) is shown formatted. Texts pasted before this change stay as they were, in the text view.
 - When a PDF arrives, Qipu **reads it** in your browser or computer: the text of every page (so you can search it), and any DOI or ISBN in it.
 - **For bibliography only,** Qipu looks up the details from that DOI, ISBN or title and shows you a form to check them before saving. Check them: citations and file names are built from them.
 - At the bottom of that window, **Save** saves the PDF and closes the window (with several PDFs, it goes to the next one first). If you leave before saving them all (**Cancel**, **×** or a click outside), Qipu asks: **Keep, complete later** leaves them in your library to finish with ⋯ → Edit details; **Remove them** takes them out of your library, and their copies in your Qipu folder go to your Drive's trash.

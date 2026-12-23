@@ -5,4 +5,4 @@ export const OPERATOR = {
 } as const;
 
 /** When the privacy page last changed (shown at its top). */
-export const PRIVACY_UPDATED = '2026-12-08';
+export const PRIVACY_UPDATED = '2026-12-23';
