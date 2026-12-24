@@ -70,12 +70,22 @@ describe('reflow', () => {
         line(520, 'of red shell, and the second', { x: 208 }),
         line(508, 'kind are bracelets of white shell.'),
         line(470, '3 See Map V, at the end of the book.', { size: 8 }),
-      ]),
+      ]).map(({ text, kind }) => ({ text, kind })),
     ).toEqual([
       { text: 'The Essentials of the Kula', kind: 'heading' },
       { text: 'The first kind are necklaces3 of red shell, and the second kind are bracelets of white shell.', kind: 'body' },
       { text: '3 See Map V, at the end of the book.', kind: 'small' },
     ]);
+  });
+
+  it('knows where every letter comes from', () => {
+    const items = [line(500, '  the  circu-'), line(488, 'lation of'), line(476, 'goods')];
+    const [p] = reflow(items);
+    expect(p.text).toBe('the circulation of goods');
+    expect(p.from).toHaveLength(p.text.length);
+    p.from.forEach((at, i) => expect(at ? items[at[0]].str![at[1]] : ' ').toBe(p.text[i]));
+    // The space between two lines is not in the PDF.
+    expect(p.from[p.text.indexOf(' goods')]).toBeNull();
   });
 
   it('gives nothing for a page without text', () => {

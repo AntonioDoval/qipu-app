@@ -206,9 +206,9 @@ Abra o Qipu no navegador do celular, no mesmo endereço, e ele toma a forma do c
 
 > O que você faz no celular e no computador ainda não se junta: cada um guarda as suas próprias mudanças. Por enquanto, use um dos dois para o seu trabalho principal.
 
-- **Ler.** Mova a página com um dedo e aproxime com dois. **Texto**, embaixo, mostra as mesmas palavras em um tamanho confortável, só para ler; **Aa** aumenta ou diminui. Não aparece em imagens nem em digitalizações sem texto.
-- **Destacar.** Segure o dedo sobre uma palavra, estique a seleção e toque em uma cor. Dali você também pode copiar o trecho com a citação, ou comentá-lo. Toque em um destaque para mudá-lo, colocar tags ou criar uma nota com ele.
-- **Comentar.** Toque em **Comentário** e depois no lugar da página.
+- **Ler.** Mova a página com um dedo e aproxime com dois. **Texto**, embaixo, mostra as mesmas palavras em um tamanho confortável; **Aa** aumenta ou diminui. Não aparece em imagens nem em digitalizações sem texto.
+- **Destacar.** Segure o dedo sobre uma palavra, estique a seleção e toque em uma cor. Funciona igual em **Página** e em **Texto**, e o destaque aparece nas duas. Dali você também pode copiar o trecho com a citação, ou comentá-lo. Toque em um destaque para mudá-lo, colocar tags ou criar uma nota com ele.
+- **Comentar.** Toque em **Comentário** e depois no lugar da página. Os comentários aparecem em **Página** e na lista de anotações, não em **Texto**.
 - **Escrever.** Os botões de títulos, negrito, listas, citações, tags e links ficam acima do teclado. O botão da câmera põe uma foto na nota.
 - **Tirar uma foto.** Com **+ Adicionar → Tirar uma foto**, uma página, uma placa ou um objeto fica salvo como imagem, entre as suas fontes.
 - **Detalhes.** **⋯** ao lado de um texto na lista, ou **ⓘ** quando ele está aberto.
