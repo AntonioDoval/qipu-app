@@ -1778,7 +1778,7 @@
       "sidebar": {
         "title": "Seus projetos e tags",
         "text": "Agrupe seu trabalho em projetos e marque com tags por tema. Clique em um projeto ou em uma tag para ver só o que pertence a ele.",
-        "phone": "Estão em <b>Explorar</b>. Toque em um projeto ou em uma tag para ver só o que pertence a ele."
+        "phone": "Estão nesta pasta, <b>Explorar</b>. Toque em um projeto ou em uma tag para ver só o que pertence a ele."
       },
       "details": {
         "title": "Os detalhes do que você seleciona",
@@ -1826,14 +1826,14 @@
     "firstText": {
       "title": "Escolha uma destas opções",
       "text": "Adicione bibliografia ou uma fonte, ou importe sua biblioteca inteira. Quando seu primeiro texto estiver aqui, este passo se marca sozinho.",
-      "phone": "Toque em Adicionar para trazer um PDF, ou uma referência pelo DOI. Quando seu primeiro texto estiver aqui, este passo se marca sozinho."
+      "phone": "Toque em + para trazer um PDF, ou uma referência pelo DOI. Quando seu primeiro texto estiver aqui, este passo se marca sozinho."
     },
     "tips": {
       "reader": {
         "title": "Selecione um texto e aperte de 1 a 5",
         "text": "Ou clique em uma cor. Você pode dar nomes a elas: <k>1</k> pode ser “argumento-chave” em tudo o que você lê. Seu PDF nunca é alterado.",
         "phoneTitle": "Segure o dedo sobre o texto para destacar",
-        "phone": "Estique a seleção e toque em uma cor. Se a letra for pequena, toque em <k>Texto</k> para ler em um tamanho confortável. Seu PDF nunca é alterado."
+        "phone": "Estique a seleção e toque em uma cor. Se a letra for pequena, toque em <k>T</k> para ler em um tamanho confortável. Seu PDF nunca é alterado."
       },
       "note": {
         "title": "Digite @ para citar",
@@ -1876,7 +1876,7 @@
     "viewPage": "Página",
     "viewText": "Texto",
     "previousPage": "Página anterior",
-    "noTextHere": "Esta página não tem texto. Veja em Página.",
+    "noTextHere": "Esta página não tem texto. Toque no ícone da página para vê-la.",
     "textSize": "Tamanho do texto",
     "placeComment": "Toque na página onde vai o comentário",
     "foundOf": "{at} de {total}",

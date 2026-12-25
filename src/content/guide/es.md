@@ -200,17 +200,17 @@ Cuando **cerrás sesión**, Qipu primero guarda lo que falta y después te pregu
 
 ## En tu teléfono
 
-Abrí Qipu en el navegador del teléfono, en la misma dirección, y toma la forma del teléfono: una barra abajo con **Biblioteca**, **+ Agregar** y **Explorar** (tus proyectos, tus etiquetas y la papelera). Está pensado para leer, buscar y anotar cosas lejos del escritorio.
+Abrí Qipu en el navegador del teléfono, en la misma dirección, y toma la forma del teléfono: una barra abajo con tres íconos: **Biblioteca** (las hojas apiladas), **Agregar** (**+**) y **Explorar** (la carpeta: tus proyectos, tus etiquetas y la papelera). Está pensado para leer, buscar y anotar cosas lejos del escritorio.
 
 - **Tu biblioteca, en un teléfono nuevo.** Cada navegador guarda su propia biblioteca, así que un teléfono empieza con una vacía. Tocá **Traer mi biblioteca de Drive** y elegí la última copia que hizo tu computadora.
 
 > Lo que hacés en el teléfono y en la computadora todavía no se junta: cada uno guarda sus propios cambios. Por ahora, usá uno de los dos para tu trabajo principal.
 
-- **Leer.** Mové la página con un dedo y acercala con dos. **Texto**, abajo, muestra las mismas palabras en un tamaño cómodo; **Aa** las agranda o las achica. No aparece en imágenes ni en escaneos sin texto.
-- **Resaltar.** Mantené el dedo sobre una palabra, estirá la selección y tocá un color. Funciona igual en **Página** y en **Texto**, y el resaltado se ve en las dos. Desde ahí también podés copiar el pasaje con su cita, o comentarlo. Tocá un resaltado para cambiarlo, etiquetarlo o hacer una nota con él.
-- **Comentar.** Tocá **Comentario** y después el lugar de la página. Los comentarios se ven en **Página** y en la lista de anotaciones, no en **Texto**.
+- **Leer.** Mové la página con un dedo y acercala con dos. Abajo, el ícono de la hoja (**Página**) muestra el PDF tal cual, y la **T** (**Texto**) muestra las mismas palabras en un tamaño cómodo; **Aa** las agranda o las achica. No aparece en imágenes ni en escaneos sin texto.
+- **Resaltar.** Mantené el dedo sobre una palabra, estirá la selección y tocá un color. Funciona igual en **Página** y en **Texto**, y el resaltado se ve en las dos. Desde ahí también podés copiar el pasaje con su cita (las dos hojas), o comentarlo (el globo). Tocá un resaltado para cambiarlo, etiquetarlo o hacer una nota con él.
+- **Comentar.** Tocá el globo y después el lugar de la página. Los comentarios se ven en **Página** y en la lista de anotaciones (el resaltador), no en **Texto**.
 - **Escribir.** Los botones de títulos, negrita, listas, citas, etiquetas y enlaces están arriba del teclado. El botón de la cámara pone una foto en la nota.
-- **Sacar una foto.** Con **+ Agregar → Sacar una foto**, una página, un cartel o un objeto queda guardado como imagen, entre tus fuentes.
+- **Sacar una foto.** Con **+ → Sacar una foto**, una página, un cartel o un objeto queda guardado como imagen, entre tus fuentes.
 - **Detalles.** **⋯** al lado de un texto en la lista, o **ⓘ** cuando está abierto.
 - **Las matrices y las pizarras** se pueden mirar pero no cambiar. Una matriz muestra una columna por vez; en una pizarra, tocá una tarjeta para abrir su texto. Para empezarlas o cambiarlas, o para importar una biblioteca, usá una computadora.
 

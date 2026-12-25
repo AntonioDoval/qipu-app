@@ -2,10 +2,11 @@
 
 // The bar at the foot of the reader on a phone. It changes with what one is doing: reading (Page or
 // Text, search, comment, annotations), with text selected (the colors, copy, comment), placing a
-// comment, continuing a highlight, or going through the results of a search.
+// comment, continuing a highlight, or going through the results of a search. Its buttons are icons
+// only (2026-12-25); their names are kept for screen readers.
 
 import { useTranslations } from 'next-intl';
-import { ChevronDown, ChevronUp, Copy, Highlighter, Link2, MessageSquare, Search, X } from '@/components/ui/icons';
+import { ChevronDown, ChevronUp, Copy, Highlighter, Link2, MessageSquare, PageIcon, Search, Type, X } from '@/components/ui/icons';
 import type { ColorSlot, PaletteSlot } from '@/data';
 
 const square = 'grid size-11 shrink-0 place-items-center rounded-lg';
@@ -54,28 +55,28 @@ export function PhoneReaderBar(props: {
     onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
   };
   const frame = 'qipu-bar-bottom shrink-0 border-t border-dust bg-surface';
-  const wide = 'flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-dust text-[14px]';
+  /** One of the buttons with text selected: they share the width, all in one row. */
+  const each = 'grid h-12 min-w-0 flex-1 place-items-center rounded-lg active:bg-sand';
 
   if (props.mode === 'selected')
     return (
       <div role="toolbar" aria-label={t('highlightWith')} {...keep} className={`${frame} shadow-[0_-4px_14px_rgb(0_0_0/0.08)]`}>
-        <div className="flex flex-col gap-2 px-3.5 pb-3 pt-2.5">
-          <div className="flex items-center justify-between">
-            {props.palette.map((p, i) => (
-              <button key={i} type="button" onClick={() => props.onColor((i + 1) as ColorSlot)} aria-label={p.name || t('highlightColor', { n: i + 1 })} className="grid h-12 w-[52px] place-items-center">
-                <span className="size-[34px] rounded-full border border-ink/25" style={{ background: p.color }} />
-              </button>
-            ))}
-            {cancel}
-          </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={props.onCopy} className={wide}>
-              <Copy size={18} /> {t('copy')}
+        <div className="flex h-[64px] items-center px-2">
+          {props.palette.map((p, i) => (
+            <button key={i} type="button" onClick={() => props.onColor((i + 1) as ColorSlot)} aria-label={p.name || t('highlightColor', { n: i + 1 })} className={each}>
+              <span className="size-8 rounded-full border border-ink/25" style={{ background: p.color }} />
             </button>
-            <button type="button" onClick={props.onCommentHere} className={wide}>
-              <MessageSquare size={18} /> {t('kind_comment')}
-            </button>
-          </div>
+          ))}
+          <span aria-hidden className="mx-1 h-7 w-px shrink-0 bg-dust" />
+          <button type="button" onClick={props.onCopy} aria-label={t('copy')} className={each}>
+            <Copy size={22} />
+          </button>
+          <button type="button" onClick={props.onCommentHere} aria-label={t('kind_comment')} className={each}>
+            <MessageSquare size={22} />
+          </button>
+          <button type="button" onClick={props.onCancel} aria-label={t('continueCancel')} className={`${each} text-sage`}>
+            <X size={21} />
+          </button>
         </div>
       </div>
     );
@@ -122,10 +123,10 @@ export function PhoneReaderBar(props: {
       </div>
     );
 
-  const tool = 'relative flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[12px] disabled:opacity-35';
+  const tool = 'grid h-[52px] min-w-0 flex-1 place-items-center rounded-lg active:bg-sand';
   return (
     <nav aria-label={t('tools')} data-tour="reader-bar" className={frame}>
-      <div className="flex items-center gap-1 px-3 py-1.5">
+      <div className="flex h-[64px] items-center gap-1 px-3">
         {props.onView && (
           <div role="radiogroup" aria-label={tPhone('view')} className="flex rounded-[10px] bg-sand p-[3px]">
             {(['page', 'text'] as const).map((v) => (
@@ -135,29 +136,27 @@ export function PhoneReaderBar(props: {
                 role="radio"
                 aria-checked={props.view === v}
                 onClick={() => props.onView?.(v)}
-                className="h-[38px] min-w-[52px] rounded-lg px-2 text-[14px] aria-checked:bg-surface aria-checked:shadow-sm"
+                aria-label={tPhone(v === 'page' ? 'viewPage' : 'viewText')}
+                className="grid h-11 w-[54px] place-items-center rounded-lg text-sage aria-checked:bg-surface aria-checked:text-accent aria-checked:shadow-sm"
               >
-                {tPhone(v === 'page' ? 'viewPage' : 'viewText')}
+                {v === 'page' ? <PageIcon size={22} /> : <Type size={22} />}
               </button>
             ))}
           </div>
         )}
         {props.onSearch && (
-          <button type="button" onClick={props.onSearch} className={tool}>
-            <Search size={22} />
-            {t('tabSearch')}
+          <button type="button" onClick={props.onSearch} aria-label={t('tabSearch')} className={tool}>
+            <Search size={24} />
           </button>
         )}
-        <button type="button" onClick={props.onComment} className={tool}>
-          <MessageSquare size={22} />
-          <span className="max-w-full truncate">{t('kind_comment')}</span>
+        <button type="button" onClick={props.onComment} aria-label={t('kind_comment')} className={tool}>
+          <MessageSquare size={24} />
         </button>
-        <button type="button" onClick={props.onAnnotations} className={tool}>
+        <button type="button" onClick={props.onAnnotations} aria-label={props.annotationCount ? `${t('tabAnnotations')} (${props.annotationCount})` : t('tabAnnotations')} className={tool}>
           <span className="relative">
-            <Highlighter size={22} />
+            <Highlighter size={24} />
             {props.annotationCount > 0 && <span className="absolute -right-3.5 -top-1 font-mono text-[10.5px] text-accent">{props.annotationCount}</span>}
           </span>
-          <span className="max-w-full truncate">{t('tabAnnotations')}</span>
         </button>
       </div>
     </nav>

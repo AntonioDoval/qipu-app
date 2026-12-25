@@ -168,17 +168,18 @@ export function TextReader({ item }: { item: Item }) {
             <span className="text-stone" title={t('fromDocsHint')}>
               {doc === null ? <span className="text-danger">{t('docGone')}</span> : changed ? <span className="text-accent">{t('changedInDocs')}</span> : t('fromDocs', { date: dayFormat.format(new Date(link.modifiedTime)) })}
             </span>
-            <a href={docsUrl(link.fileId)} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded px-1.5 py-0.5 text-sage hover:bg-sand hover:text-ink">
-              <OpenExternalIcon size={13} /> {t('openInDocs')}
+            <a href={docsUrl(link.fileId)} target="_blank" rel="noreferrer" aria-label={t('openInDocs')} className="flex items-center gap-1 max-md:justify-center max-md:min-w-11 rounded px-1.5 py-0.5 text-sage hover:bg-sand hover:text-ink">
+              <OpenExternalIcon size={narrow ? 21 : 13} /> {!narrow && t('openInDocs')}
             </a>
             <button
               type="button"
               onClick={() => void update()}
               disabled={updating || doc === null}
               title={t('updateHint')}
+              aria-label={t('updateFromDocs')}
               className={`flex items-center gap-1 rounded px-1.5 py-0.5 disabled:opacity-40 ${changed ? 'bg-accent text-paper hover:opacity-90' : 'text-sage hover:bg-sand hover:text-ink'}`}
             >
-              {updating ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t('updateFromDocs')}
+              {updating ? <Loader2 size={narrow ? 21 : 13} className="animate-spin" /> : <RefreshCw size={narrow ? 21 : 13} />} {!narrow && t('updateFromDocs')}
             </button>
           </span>
         )}
