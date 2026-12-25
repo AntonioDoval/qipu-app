@@ -360,6 +360,8 @@ body.qipu-resizing * { cursor: col-resize !important; }
 .qipu-bar-bottom { padding-bottom: env(safe-area-inset-bottom); }
 :root[data-keyboard] .qipu-safe-bottom { padding-bottom: 6px; }
 :root[data-keyboard] .qipu-bar-bottom { padding-bottom: 0; }
+/* Writing in a note: the header leaves its room to the text, unless the note is not being saved (the header says so). */
+:root[data-keyboard]:has(.qipu-note-page:focus-within:not([data-save-problem])) .qipu-item-header { display: none; }
 @media (max-width: 767px) {
   html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
   /* iPhones zoom the whole page into any text field smaller than this. */

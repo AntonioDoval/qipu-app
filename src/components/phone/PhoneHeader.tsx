@@ -3,7 +3,8 @@
 // The top of the phone's screen. In the library: the name of the screen, whether the work is in
 // Drive, and the person's picture (Settings). On an open item: ← back to where one came from, its
 // short name with a second line written by the item (the page, whether a note is saved), and ⓘ,
-// which brings up its details.
+// which brings up its details. It hides while one writes in a note with the keyboard up, to leave room
+// for the text (.qipu-item-header in globals.css).
 
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -46,7 +47,7 @@ export function PhoneHeader() {
 
   return (
     <header className="qipu-safe-top shrink-0 border-b border-dust bg-cream">
-      <div className="flex h-[52px] items-center px-2">
+      <div className="qipu-item-header flex h-[52px] items-center px-2">
         <button
           type="button"
           className={square}

@@ -209,7 +209,7 @@ Abra o Qipu no navegador do celular, no mesmo endereço, e ele toma a forma do c
 - **Ler.** Mova a página com um dedo e aproxime com dois. Embaixo, o ícone da folha (**Página**) mostra o PDF como ele é, e o **T** (**Texto**) mostra as mesmas palavras em um tamanho confortável; **Aa** aumenta ou diminui. Não aparece em imagens nem em digitalizações sem texto.
 - **Destacar.** Segure o dedo sobre uma palavra, estique a seleção e toque em uma cor. Funciona igual em **Página** e em **Texto**, e o destaque aparece nas duas. Dali você também pode copiar o trecho com a citação (as duas folhas), ou comentá-lo (o balão). Toque em um destaque para mudá-lo, colocar tags ou criar uma nota com ele.
 - **Comentar.** Toque no balão e depois no lugar da página. Os comentários aparecem em **Página** e na lista de anotações (o marcador), não em **Texto**.
-- **Escrever.** Os botões de títulos, negrito, listas, citações, tags e links ficam acima do teclado. O botão da câmera põe uma foto na nota.
+- **Escrever.** Os botões de títulos, negrito, listas, citações, tags e links ficam acima do teclado. O botão da câmera põe uma foto na nota. Enquanto você escreve, a barra de cima se esconde para deixar mais espaço para o texto; feche o teclado para ela voltar. Se a nota não puder ser salva, ela fica e avisa você.
 - **Tirar uma foto.** Com **+ → Tirar uma foto**, uma página, uma placa ou um objeto fica salvo como imagem, entre as suas fontes.
 - **Detalhes.** **⋯** ao lado de um texto na lista, ou **ⓘ** quando ele está aberto.
 - **As matrizes e os quadros** podem ser vistos, mas não mudados. Uma matriz mostra uma coluna por vez; em um quadro, toque em um cartão para abrir o texto. Para começá-los ou mudá-los, ou para importar uma biblioteca, use um computador.

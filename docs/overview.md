@@ -227,7 +227,7 @@ Screens up to 767 px wide get their own frame (`components/phone`); everything e
 - **Library:** search with its scopes, kinds as tabs, one *Filter* sheet with the order, *Continue reading*, and ⋯ for an item's details.
 - **+ Add:** text note, take a photo (an image source), PDF or image, paste text, DOI / ISBN / link. Importing a library, and new matrices and canvases, stay on the computer.
 - **Reader:** bar with **Page | Text**, Search, Comment and Annotations; selecting text turns it into the five colors, *Copy with citation* and *Comment*. Two-finger zoom. **Text** is the PDF as running text (`lib/pdf/reflow.ts`); it can be highlighted like the page, and shows its highlights (2026-12-24; `lib/pdf/textPlaces.ts` finds the place on the page of each letter). No drawing tools.
-- **Notes:** formatting bar above the keyboard, with a camera button. **Matrices** (one column at a time) and **canvases** (tap a card to open it) are view-only and never saved from here.
+- **Notes:** formatting bar above the keyboard, with a camera button; the header hides while one writes (2026-12-25). **Matrices** (one column at a time) and **canvases** (tap a card to open it) are view-only and never saved from here.
 
 ## 5. Roadmap
 

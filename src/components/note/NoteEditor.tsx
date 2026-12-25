@@ -387,7 +387,7 @@ export function NoteEditor({ id }: { id: string }) {
     ? null
     : saveState === 'saving'
       ? t('saving')
-      : saveState === 'unsaved'
+      : saveState === 'unsaved' || saveState === 'conflict'
         ? t('unsaved')
         : saveState === 'error'
           ? t('saveError')
@@ -593,7 +593,7 @@ export function NoteEditor({ id }: { id: string }) {
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div data-save-problem={saveState === 'error' || saveState === 'conflict' || undefined} className="qipu-note-page min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-[720px] flex-col gap-2 px-5 pt-8 md:px-8">
           {saveState === 'conflict' && (
             <div role="alert" className="mb-2 flex flex-wrap items-center gap-3 rounded-lg border border-dust bg-cream px-4 py-3 text-[13.5px]">
