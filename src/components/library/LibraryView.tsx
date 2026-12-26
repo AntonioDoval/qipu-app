@@ -38,6 +38,7 @@ import { QuickTip } from '@/components/ui/QuickTip';
 import { ChoiceCard, ChoiceCards } from '@/components/ui/ChoiceCard';
 import { Modal } from '@/components/ui/Modal';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
+import { TextHereNotice } from './TextHereNotice';
 import { BringLibrary } from '@/components/phone/BringLibrary';
 import { PhoneLibrary } from '@/components/phone/PhoneLibrary';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -64,6 +65,7 @@ import { BatchBar } from './BatchBar';
 import { FILTER_KINDS, FilterPanel, useKindTypes } from './FilterPanel';
 import { AuthorMaybeBar, AuthorsCell } from './Authors';
 import { TagBadge, useTagColor } from '@/components/tags/TagBadge';
+import { textElsewhere } from '@/lib/pdf/bringText';
 import { isProcessed } from '@/lib/pdf/process';
 import { useItemActions } from './itemActions';
 import { ConfirmTrash } from './ConfirmTrash';
@@ -403,6 +405,7 @@ export function LibraryView() {
         </div>
       )}
 
+      {!ui.trash && (query.scope === 'text' || (query.fullText && scopeHasText(query.scope))) && <TextHereNotice className="px-6 pt-3 max-md:px-5" />}
       {query.fullText && scopeHasText(query.scope) && ui.searchStatus === 'searching' && (
         <p className="flex items-center gap-2 px-6 py-3 text-[13px] text-sage">
           <Loader2 size={15} className="animate-spin" /> {t('searching')}
@@ -1045,8 +1048,8 @@ function Row(props: {
                   <title>{item.hasTextLayer === false ? t('pdfNoText') : t('pdfProcessed')}</title>
                 </PdfIcon>
               ) : (
-                <PdfIcon size={13} className="text-dust" aria-label={t('pdfNotProcessed')}>
-                  <title>{t('pdfNotProcessed')}</title>
+                <PdfIcon size={13} className="text-dust" aria-label={t(textElsewhere(item) ? 'pdfTextElsewhere' : 'pdfNotProcessed')}>
+                  <title>{t(textElsewhere(item) ? 'pdfTextElsewhere' : 'pdfNotProcessed')}</title>
                 </PdfIcon>
               ))}
           </span>

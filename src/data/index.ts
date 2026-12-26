@@ -19,6 +19,7 @@ export function getData(): QipuData {
 
 export type { QipuData } from './repository';
 export * from './types';
+export { DeviceNotReadError, type KnownDevice } from './browser/sync';
 export { saveItemDetails, citekeyFits, type ItemDetailsInput, type SavedDetails } from './details';
 export { storedFileIds, storedFileUrl, storedFolderUrl } from './links';
 export { passagesInBatches, PASSAGE_BATCH } from './pageSearch';

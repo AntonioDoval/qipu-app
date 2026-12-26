@@ -188,7 +188,8 @@ If Qipu says it has **no access to your Drive files**, go to *Settings → Sync*
 Your **library** itself (details, highlights, notes, tags, projects and the text of your PDFs) is kept **in the browser you use**, not on Qipu's servers, and is the same on all your devices (below). At the bottom of the left panel, Qipu tells you whether your work is also in Drive:
 
 - **Everything is in Drive:** all is well.
-- **Saving your last changes to Drive…:** your work is saved in the browser, and reaches Drive in a few minutes.
+- **Saving your last changes to Drive…:** your work is saved in the browser, and reaches Drive in a few seconds.
+- **Bringing what you did on iPhone…:** something you did on another device is arriving.
 - A **red box:** Drive is disconnected (Google asks for this now and then), there is no folder, or saving failed. You can keep working, but your new work is only in this browser until you click the button in the box. If the left panel is hidden, a red dot appears on the button that opens it.
 
 When you **sign out**, Qipu first saves what is missing, and then asks what to do with the library in this browser: **keep it** (it will be there when you come back) or **erase it**, for shared or borrowed computers. Your Drive is never touched, and an erased library comes back from it when you sign in again.
@@ -200,9 +201,11 @@ Online, open Qipu with the same account on another computer or phone, and your l
 - **When:** each change is sent a few seconds after you make it, and Qipu looks for the others' changes when you open it, when you come back to it, and once a minute while it is on screen. While you are typing, what arrives waits for a pause. To do it at once: *Settings → Sync → Sync now*. Before closing one device, give it about half a minute.
 - **Without a connection** you can keep working. Everything is put together when the connection is back.
 - **Different changes are combined:** a highlight here and a tag there both stay. If you changed the same detail on both, the later change stays.
-- **The same note written on both** before they could meet: Qipu keeps both versions and tells you. The later one stays in the note, and the other becomes a note of its own next to it, with a number at the end: *Kula (2)*. Bring them together and delete the one you don't need. The same for a canvas or a matrix.
+- **The same note written on both** before they could meet: Qipu keeps both versions and tells you. The later one stays in the note, and the other is next to it with the name of its device: *Kula (iPhone)*. Click **Compare** to see them side by side, with what differs marked. Keep one, keep the other, keep both as separate notes, or tick the passages you want and combine them in one note. What you don't keep goes to Qipu's trash, and **Undo** brings it back. A canvas or a matrix can't be combined: keep one or both.
 - **What you delete for good** is deleted everywhere, unless you were working on it on another device without knowing: then it stays.
-- **What stays on each device:** the text of the PDFs (select them and choose *Process* to search inside them there), earlier versions of notes, citations found between texts, the language and the theme.
+- **To search inside your PDFs**, their text has to be on the device. The text of each PDF comes when you open it there. When you search in *Text* or *All*, Qipu says how many it is looking in, and a button brings the text of the others.
+- **Your devices** are listed in *Settings → Sync*, with when each one last synced. There you can give this one a name, and **remove** one you no longer use: what you did on it stays in your library, and it comes back to the list if you use Qipu there again.
+- **What stays on each device:** earlier versions of notes, citations found between texts, the language and the theme.
 - The first time two libraries that already have things join, Qipu makes a **backup** of each one first.
 - Use **the same Qipu address** on all of them. If one says that another has a **newer version**, reload the page.
 

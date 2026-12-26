@@ -45,7 +45,8 @@ import type { ParsedSearch } from '@/lib/searchWords';
 /** Only when the library lives in this browser (the browser-data trial). */
 export interface BrowserLibrary {
   /** Since when there are changes that no backup in Drive has (null: Drive has everything), and a count of all changes. */
-  unsaved(): Promise<{ since: string | null; changes: number }>;
+  /** `mine`: this device's last change, to compare with what the others can read (SyncResult.sentTo). */
+  unsaved(): Promise<{ since: string | null; changes: number; mine: number }>;
   /** A backup in Drive has everything up to this count of changes. */
   markSaved(changes: number): Promise<void>;
   /** Delete the library from this browser; every Qipu tab goes to the front page. Drive is not touched. */
@@ -55,6 +56,10 @@ export interface BrowserLibrary {
    * what changed here (browser/sync.ts). Throws like the rest when Drive cannot be used.
    */
   syncDevices(options: SyncOptions): Promise<SyncResult>;
+  /** Its files go to Drive's trash. What it did stays, here and on the others. DeviceNotReadError: sync first. */
+  removeDevice(id: string): Promise<void>;
+  /** What this device is called; it reaches Drive with the next syncDevices. False when there is no name in it. */
+  nameDevice(name: string): boolean;
 }
 
 export interface QipuData {
@@ -87,6 +92,8 @@ export interface QipuData {
   storeFile(file: Blob, name: string, options?: { onProgress?: (fraction: number) => void }): Promise<DriveFile>;
   /** Read a stored file back (e.g. a PDF for the reader). */
   readFile(file: DriveFile): Promise<Blob>;
+  /** The plain-text copy of a PDF (storeTextCopy). Not kept in this browser: it goes to the database. */
+  readTextCopy(file: DriveFile): Promise<string>;
   /**
    * Keep a plain-text copy of a document in the user's own storage, inside the Qipu folder's
    * "textoplano" / "plaintext" subfolder (either name is recognised; a missing one is created

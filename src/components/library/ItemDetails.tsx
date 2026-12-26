@@ -15,6 +15,7 @@ import { tagLabel, toTagPath } from '@/lib/tags';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { googleDocLink } from '@/lib/googleDocs';
+import { textElsewhere } from '@/lib/pdf/bringText';
 import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { authorForm } from '@/lib/authors';
@@ -343,7 +344,7 @@ export function ItemDetails({
 
       {needsProcessing && !inTrash && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-dust bg-paper p-3">
-          <p className="text-[12.5px] text-sage">{t('processHint')}</p>
+          <p className="text-[12.5px] text-sage">{textElsewhere(item) ? tLib('pdfTextElsewhere') : t('processHint')}</p>
           <button
             type="button"
             disabled={busy}

@@ -21,6 +21,7 @@ import {
   IconBrandGoogleDrive,
   IconBrowser,
   IconCloudCheck,
+  IconCloudDown,
   IconCloudOff,
   IconCloudUp,
   IconCalendarTime,
@@ -196,6 +197,7 @@ export const DriveIcon = outline(IconBrandGoogleDrive);
 /** Whether the work in this browser is in Drive (bottom of the sidebar). */
 export const CloudSavedIcon = outline(IconCloudCheck);
 export const CloudSavingIcon = outline(IconCloudUp);
+export const CloudArrivingIcon = outline(IconCloudDown);
 export const CloudOffIcon = outline(IconCloudOff);
 export const OpenExternalIcon = outline(IconExternalLink);
 /** A PDF file (the library's "Has" column, attach and import). */

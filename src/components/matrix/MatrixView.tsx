@@ -20,6 +20,8 @@ import { SourceFilters, TagFilter, TagsChoice } from '@/components/library/Filte
 import { Passages } from '@/components/library/Passages';
 import { saveFile } from '@/components/library/useDownload';
 import { NoteProperties } from '@/components/note/NoteProperties';
+import { OtherVersionNotice } from '@/components/note/OtherVersionNotice';
+import { TextHereNotice } from '@/components/library/TextHereNotice';
 import { annotationTop } from '@/components/reader/geometry';
 import { usePalette } from '@/components/reader/usePalette';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -356,6 +358,8 @@ export function MatrixView({ id }: { id: string }) {
   if (narrow)
     return (
       <ViewWithPanel panelLabel={t('panel')} panel={panel}>
+        <OtherVersionNotice item={note} className="mx-5 mt-3" />
+        {settings.textToo && <TextHereNotice className="px-5 pt-3" />}
         <PhoneMatrix title={title || tNote('untitled')} settings={settings} rows={visible} cells={cells} colors={colors} searching={!pages} textError={textError} />
       </ViewWithPanel>
     );
@@ -438,6 +442,8 @@ export function MatrixView({ id }: { id: string }) {
               </button>
             </div>
           )}
+          <OtherVersionNotice item={note} className="mb-2 max-w-[720px]" />
+          {settings.textToo && <TextHereNotice />}
           <div className="grid max-w-[720px] font-display text-[30px] font-medium leading-tight tracking-tight">
             <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre-wrap break-words">
               {(title || tNote('untitled')) + ' '}

@@ -18,7 +18,7 @@ import { md5Bytes } from '@/lib/md5';
 import { renameCitekeys } from '@/lib/pandocCite';
 import { citekeyBase, nextCitekey } from '../derive';
 import type { CslData } from '../types';
-import { CHANGES_VERSION, type Changes, type ChangedRow, type Merged, type Row, type Seen, type SyncState, type TableRequest } from './protocol';
+import { CHANGES_VERSION, type Changes, type ChangedRow, type DeviceNames, type Merged, type Row, type Seen, type SyncState, type TableRequest } from './protocol';
 import { DEFAULT_PALETTE } from './profile';
 import { COUNTED_HERE } from './schema';
 
@@ -155,7 +155,9 @@ export interface Recorder {
   /** What changed here after `since` (null: the whole library). */
   changes: (since: number | null) => Changes;
   /** Combine another device's changes with this library. */
-  merge: (theirs: Changes) => Merged;
+  merge: (theirs: Changes, names?: DeviceNames) => Merged;
+  /** Take a new number without changing anything. */
+  step: () => void;
   /** Who this device is and what it has. */
   state: () => SyncState;
 }
@@ -411,7 +413,7 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
   }
 
   // ── Combining ──────────────────────────────────────────────────────────────
-  function merge(theirs: Changes): ReturnType<Recorder['merge']> {
+  function merge(theirs: Changes, names: DeviceNames = {}): ReturnType<Recorder['merge']> {
     const mine = seen();
     const nothing = { needsAll: false, changed: false, copies: [] };
     if (theirs.device === device || includes(mine, theirs.seen)) return nothing;
@@ -784,9 +786,13 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
       const note = rowAt('items', noteId);
       if (!note || known('items', copyId)) return null;
       const { n, device: author } = readStamp(stamp);
+      // "Hau (iPhone)", or "Hau (2)" when nobody knows what that device is called.
+      const from = names[author];
       let title = '';
-      for (let i = 2; !title || one("select 1 from items where kind = 'note' and deleted_at is null and qipu_fold(title) = qipu_fold(?)", title); i++) title = `${note.title} (${i})`;
-      const values: Row = { ...Object.fromEntries(travels.get('items')!.map((c) => [c, note[c]])), title, body, metadata: { ...(note.metadata as Row), ...other, otherVersionOf: noteId } };
+      for (let i = from ? 1 : 2; !title || one("select 1 from items where kind = 'note' and deleted_at is null and qipu_fold(title) = qipu_fold(?)", title); i++) {
+        title = `${note.title} (${[from, i > 1 && i].filter(Boolean).join(' ')})`;
+      }
+      const values: Row = { ...Object.fromEntries(travels.get('items')!.map((c) => [c, note[c]])), title, body, metadata: { ...(note.metadata as Row), ...other, otherVersionOf: noteId, ...(from ? { otherVersionFrom: from } : {}) } };
       const s = { [REST]: stamp };
       const h = { [author]: n };
       combine({ t: 'items', k: copyId, s, h, b: h, v: values });
@@ -872,5 +878,5 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
   };
   const state = (): SyncState => ({ device, seen: seen(), empty: !one('select 1 from items union all select 1 from projects union all select 1 from tags limit 1') });
 
-  return { record: afresh(record), changes, merge: afresh(merge), state };
+  return { record: afresh(record), changes, merge: afresh(merge), state, step: afresh(() => void next()) };
 }

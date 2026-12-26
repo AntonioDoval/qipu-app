@@ -24,6 +24,7 @@ import { md5File } from '@/lib/md5';
 import { attachedImageName, attachedPdfName, attachStoredImage, attachStoredPdf, canAttachImage, canAttachPdf, getData, pdfMismatch, saveItemDetails, StorageNotSetUpError, type Item, type PdfMismatch, type StorageLocation } from '@/data';
 import { connectDrive, DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { lookupDetails, type Candidate } from '@/lib/lookup';
+import { bringText } from '@/lib/pdf/bringText';
 import { isProcessed, processPdf } from '@/lib/pdf/process';
 import { extractPdf, type PdfExtraction } from '@/lib/pdf/extract';
 import type { FoundAnnotation } from '@/lib/pdf/pdfAnnotations';
@@ -291,6 +292,13 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       setProcessing((s) => new Set(s).add(item.id));
       patch(key, { status: 'processing', pages: null, itemId: item.id });
       try {
+        // Read on another device: its text is in Drive already.
+        const brought = !file && !extraction ? await bringText(item) : null;
+        if (brought) {
+          lib.upsertItem(brought);
+          patch(key, { status: 'done', item: brought, result: { pageCount: brought.pageCount ?? 0, hasText: !!brought.hasTextLayer, copyFailed: false } });
+          return { item: brought, frontText: '' };
+        }
         const done = await processPdf(item, {
           file,
           extraction,
@@ -699,6 +707,11 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
               // The text was read before: only the annotations are needed.
               extraction = job.extraction ?? (await extractPdf(job.file ?? (await getData().readFile(job.item.drive))));
             } else {
+              const brought = job.highlights || job.file || job.extraction ? null : await bringText(job.item);
+              if (brought) {
+                lib.upsertItem(brought);
+                continue;
+              }
               const read = await processPdf(job.item, { file: job.file, extraction: job.extraction, textFolderName });
               lib.upsertItem(read.item);
               extraction = read.extraction;

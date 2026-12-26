@@ -12,12 +12,24 @@ import { createSupabaseData } from '../supabase';
 import { DataError } from '../types';
 import { createBrowserClient, type Remote } from './client';
 import { toFtsQuery } from './ftsQuery';
-import { createDriveFolder, deviceKind } from './driveFolder';
+import { cleanDeviceName, createDriveFolder, deviceKind, firstDeviceName } from './driveFolder';
 import type { Changes, EngineRequest, Merged, Row, Send, SyncState } from './protocol';
 import { createSyncer } from './sync';
 
 /** The trial keeps its backups apart, so the current app never counts or removes them. */
 export const BROWSER_BACKUP_FOLDER = 'Backup (browser)';
+
+/** What this device is called: each browser keeps its own. */
+const NAME_KEY = 'qipu:deviceName';
+/** `inDrive`: the name in its file there. Until it has one the others can't see it, and may take the same name. */
+function deviceName(others: string[], inDrive: string | null): string {
+  if (typeof localStorage === 'undefined') return '';
+  const kept = localStorage.getItem(NAME_KEY);
+  if (kept) return kept;
+  const name = inDrive && !others.includes(inDrive) ? inDrive : firstDeviceName(deviceKind(navigator.userAgent, navigator.maxTouchPoints), others);
+  if (inDrive) localStorage.setItem(NAME_KEY, name);
+  return name;
+}
 
 export function createBrowserData(send: Send, options: { userId: string | (() => Promise<string>); remote: () => Remote; driveToken?: () => Promise<string> }): QipuData {
   const client = createBrowserClient(send, options.remote, options.userId) as unknown as QipuSupabaseClient;
@@ -40,7 +52,8 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
     {
       state: async () => (await tell({ type: 'syncState' })) as SyncState,
       changes: async (since) => (await tell({ type: 'changes', since })) as Changes,
-      merge: async (changes) => (await tell({ type: 'merge', changes })) as Merged,
+      merge: async (changes, names) => (await tell({ type: 'merge', changes, names })) as Merged,
+      step: async () => void (await tell({ type: 'syncStep' })),
     },
     createDriveFolder({
       token: options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken()),
@@ -49,8 +62,8 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
         if (!storage) throw new StorageNotSetUpError();
         return storage.folderId;
       },
-      kind: typeof navigator === 'undefined' ? 'Device' : deviceKind(navigator.userAgent, navigator.maxTouchPoints),
     }),
+    deviceName,
   );
 
   return Object.assign(api, {
@@ -58,7 +71,7 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
 
     inBrowser: {
       async unsaved() {
-        const [state] = (await tell({ type: 'unsaved' })) as { changes: number; since: string | null }[];
+        const [state] = (await tell({ type: 'unsaved' })) as { changes: number; since: string | null; mine: number }[];
         return state;
       },
       async markSaved(changes) {
@@ -68,6 +81,12 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
         await tell({ type: 'erase' });
       },
       syncDevices: (how) => syncer.run(how),
+      removeDevice: (id) => syncer.remove(id),
+      nameDevice(typed) {
+        const name = cleanDeviceName(typed);
+        if (name) localStorage.setItem(NAME_KEY, name);
+        return !!name;
+      },
     },
 
     async findPages(search, itemIds) {

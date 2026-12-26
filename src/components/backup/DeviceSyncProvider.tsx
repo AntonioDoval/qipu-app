@@ -8,13 +8,13 @@
 //   other device, not finding them, would make them again);
 //   never while the person is typing or dragging: what arrives waits for a pause.
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useLibrary } from '@/components/library/LibraryProvider';
-import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
-import { getData, StorageNotSetUpError } from '@/data';
+import { CompareVersions } from '@/components/note/CompareVersions';
+import { getData, StorageNotSetUpError, type KnownDevice } from '@/data';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { backupFiles, backupFolderName } from '@/lib/libraryBackup';
 import { announceLibraryChanged, onLibraryChanged, refreshOpenViews, saveOpenViews } from '@/lib/libraryChanged';
@@ -40,6 +40,12 @@ export interface DeviceSyncStatus {
   error: string | null;
   /** Another device has a newer Qipu: reload to read what it did. */
   tooNew: boolean;
+  /** Another device's changes are arriving: what it is called ('' when it has not said). */
+  incoming: string | null;
+  /** This device's last change that the others can read in Drive. */
+  sentTo: number;
+  /** The ones that share the library, this one first (empty before the first look). */
+  devices: KnownDevice[];
 }
 
 /** 'look': on its own, now and then. 'change': something changed here. 'now': the button. 'leaving': signing out, only send. */
@@ -53,17 +59,23 @@ interface DeviceSyncApi {
   syncDevices: (why: 'now' | 'leaving') => Promise<boolean>;
   /** The files of notes (DriveSyncProvider) say here whether they are still on their way. */
   filesBusy: React.RefObject<() => boolean>;
+  /** Show the two versions of a note changed on two devices, to choose. */
+  compare: (versions: { noteId: string; copyId: string }) => void;
+  /** What this device is called. */
+  nameDevice: (name: string) => void;
+  /** Take out a device that is no longer used. Throws when it can't (DeviceNotReadError: it left something not read here). */
+  removeDevice: (id: string) => Promise<void>;
 }
 
 const DeviceSyncContext = createContext<DeviceSyncApi | null>(null);
 
 export function DeviceSyncProvider({ children }: { children: React.ReactNode }) {
   const lib = useLibrary();
-  const nav = useNavigation();
   const { storage } = useUploads();
   const { toast } = useToast();
   const t = useTranslations('sync');
-  const [status, setStatus] = useState<DeviceSyncStatus>({ phase: 'waiting', lastRun: null, error: null, tooNew: false });
+  const [status, setStatus] = useState<DeviceSyncStatus>({ phase: 'waiting', lastRun: null, error: null, tooNew: false, incoming: null, sentTo: 0, devices: [] });
+  const [comparing, setComparing] = useState<{ noteId: string; copyId: string } | null>(null);
   const [looked, setLooked] = useState(!ON);
   const filesBusy = useRef<() => boolean>(() => false);
   const running = useRef<Promise<boolean> | null>(null);
@@ -83,10 +95,10 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
     await data.writeBackup(`${backupFolderName(now, taken)} ${t('beforeJoining')}`, backupFiles(await data.librarySnapshot(), now));
   };
 
-  const tellCopies = async (copies: { copyId: string }[]) => {
+  const tellCopies = async (copies: { noteId: string; copyId: string }[]) => {
     if (copies.length > 1) return toast(t('bothKeptMany', { count: copies.length }));
     const copy = copies[0] && (await getData().getItem(copies[0].copyId));
-    if (copy) toast(t('bothKept', { copy: copy.title }), { label: t('openCopy'), onClick: () => nav.go(`/item/${copy.id}`) });
+    if (copy) toast(t('bothKept', { copy: copy.title }), { label: t('compare'), onClick: () => setComparing(copies[0]) });
   };
 
   const doRun = async (why: Why): Promise<boolean> => {
@@ -97,7 +109,7 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
     const receive = why !== 'leaving' && (byHand || paused());
     const send = why !== 'look' || !filesBusy.current();
     let changed = false;
-    const copies: { copyId: string }[] = [];
+    const copies: { noteId: string; copyId: string }[] = [];
     let waiting = !receive && why !== 'leaving';
     let ok = false;
     lastLook.current = Date.now();
@@ -107,6 +119,7 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
       const result = await local.syncDevices({
         receive,
         send,
+        onFound: (incoming) => setStatus((s) => ({ ...s, incoming })),
         beforeJoining: backUp,
         beforeMerging: async () => {
           if (!byHand && !paused()) return false;
@@ -120,13 +133,21 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
       });
       waiting ||= result.waiting;
       blockedAt.current = 0;
-      setStatus({ phase: 'done', lastRun: new Date(), error: null, tooNew: result.tooNew });
+      setStatus((s) => ({
+        phase: 'done',
+        lastRun: new Date(),
+        error: null,
+        tooNew: result.tooNew,
+        incoming: result.waiting ? s.incoming : null,
+        sentTo: Math.max(s.sentTo, result.sentTo),
+        devices: result.devices,
+      }));
       ok = true;
     } catch (e) {
       const phase = e instanceof StorageNotSetUpError ? 'noFolder' : e instanceof DriveNotConnectedError ? 'noDrive' : 'error';
       if (phase === 'noDrive') blockedAt.current = Date.now();
       if (phase === 'error') console.warn('Qipu could not sync with your other devices:', e);
-      setStatus((s) => ({ ...s, phase, error: phase === 'error' ? (e instanceof Error ? e.message : String(e)) : null }));
+      setStatus((s) => ({ ...s, phase, incoming: null, error: phase === 'error' ? (e instanceof Error ? e.message : String(e)) : null }));
     }
     if (changed) announceLibraryChanged();
     if (copies.length) await tellCopies(copies).catch(() => undefined);
@@ -139,10 +160,12 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
     return ok;
   };
 
+  const alone = async <T,>(work: () => Promise<T>): Promise<T> => (navigator.locks ? ((await navigator.locks.request('qipu-devices', work)) as T) : work());
+
   /** One at a time, in this tab and in all of them; one more may wait for its turn. */
   const run = (why: Why): Promise<boolean> => {
     if (next.current && (why === 'look' || why === 'change')) return next.current;
-    const turn = async () => (navigator.locks ? navigator.locks.request('qipu-devices', () => doRun(why)) : doRun(why));
+    const turn = () => alone(() => doRun(why));
     const before = running.current;
     const mine: Promise<boolean> = (before ? before.then(turn, turn) : turn()).finally(() => {
       if (running.current === mine) running.current = null;
@@ -158,6 +181,23 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
   const latest = useRef(run);
   useEffect(() => {
     latest.current = run;
+  });
+
+  const nameDevice = useCallback((name: string) => {
+    if (!getData().inBrowser?.nameDevice(name)) return;
+    setStatus((s) => ({ ...s, devices: s.devices.map((d) => (d.here ? { ...d, name: name.trim() } : d)) }));
+    void latest.current('now');
+  }, []);
+
+  const removeDevice = async (id: string) => {
+    // What it did, first; and then nobody else writes meanwhile.
+    if (!(await run('now'))) throw new Error(t('removeDeviceNoDrive'));
+    await alone(async () => getData().inBrowser?.removeDevice(id));
+    setStatus((s) => ({ ...s, devices: s.devices.filter((d) => d.id !== id) }));
+  };
+  const remove = useRef(removeDevice);
+  useEffect(() => {
+    remove.current = removeDevice;
   });
 
   // What the person is doing: nothing on screen changes in the middle of it.
@@ -241,8 +281,13 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
     return onLibraryChanged(() => void refreshOpenViews().then(reload));
   }, [reload]);
 
-  const value = useMemo<DeviceSyncApi>(() => ({ status, looked, syncDevices: (why) => latest.current(why), filesBusy }), [status, looked]);
-  return <DeviceSyncContext.Provider value={value}>{children}</DeviceSyncContext.Provider>;
+  const value = useMemo<DeviceSyncApi>(() => ({ status, looked, syncDevices: (why) => latest.current(why), filesBusy, compare: setComparing, nameDevice, removeDevice: (id) => remove.current(id) }), [status, looked, nameDevice]);
+  return (
+    <DeviceSyncContext.Provider value={value}>
+      {children}
+      {comparing && <CompareVersions key={comparing.copyId} {...comparing} onClose={() => setComparing(null)} />}
+    </DeviceSyncContext.Provider>
+  );
 }
 
 export function useDeviceSync(): DeviceSyncApi {

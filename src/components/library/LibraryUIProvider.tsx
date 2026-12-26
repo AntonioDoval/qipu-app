@@ -165,12 +165,25 @@ export function LibraryUIProvider({ children }: { children: React.ReactNode }) {
   // The PDF pages are searched when the scope takes in the text (Text, All): after Enter, when the
   // scope changes to one of those, and again when the filters change the items to look in. Going
   // back to Details or Annotations keeps what was found, for when the text is wanted again.
+  const textsHere = lib.items.filter((i) => i.hasTextLayer && i.pageCount !== null).length;
+  const searchedIn = useRef(textsHere);
   const wantPages = filters.fullText && scopeHasText(filters.scope) ? `${filters.fullText}\u0001${onlyKey}` : null;
   useEffect(() => {
     if (!wantPages || pagesFor.current === wantPages) return;
     pagesFor.current = wantPages;
+    searchedIn.current = textsHere;
     void search(filters.fullText!, onlyItems);
-  }, [wantPages, filters.fullText, onlyItems, search]);
+  }, [wantPages, filters.fullText, onlyItems, search]); // eslint-disable-line react-hooks/exhaustive-deps -- `textsHere` is only noted
+
+  // The text of more PDFs is here now (read, or brought from Drive): look in it too, once it stops arriving.
+  useEffect(() => {
+    if (!wantPages || pagesFor.current !== wantPages || searchedIn.current === textsHere) return;
+    const timer = setTimeout(() => {
+      searchedIn.current = textsHere;
+      void search(filters.fullText!, onlyItems);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [textsHere, wantPages, filters.fullText, onlyItems, search]);
 
   const clearFullText = useCallback(() => {
     setFilters((f) => ({ ...f, text: '', fullText: null }));

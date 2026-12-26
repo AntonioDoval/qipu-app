@@ -15,6 +15,7 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { connectDrive, driveScopeMissing } from '@/lib/google/driveAuth';
 import { fullDate, timeAgo } from '@/lib/format';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
+import { DeviceList } from './DeviceList';
 import { useDeviceSync } from './DeviceSyncProvider';
 import { useDriveSync } from './DriveSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
@@ -94,12 +95,6 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
             <dd title={s.lastRun ? fullDate(s.lastRun, locale) : undefined}>
               {s.phase === 'running' ? t('running') : s.lastRun ? timeAgo(s.lastRun, locale) : t('never')}
             </dd>
-            {BROWSER_LIBRARY && (
-              <>
-                <dt className="text-sage">{t('devices')}</dt>
-                <dd title={devices.lastRun ? fullDate(devices.lastRun, locale) : undefined}>{devices.lastRun ? timeAgo(devices.lastRun, locale) : t('never')}</dd>
-              </>
-            )}
             <dt className="text-sage">{t('files')}</dt>
             <dd title={t('filesHint')}>{s.lastRun || s.files ? s.files : '—'}</dd>
           </dl>
@@ -140,6 +135,7 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
             </button>
           </p>
         )}
+        {BROWSER_LIBRARY && folder && <DeviceList onAsking={onRestoring} />}
         {BROWSER_LIBRARY && folder && <p className="text-[12.5px] leading-snug text-sage">{t('devicesHint')}</p>}
       </section>
 

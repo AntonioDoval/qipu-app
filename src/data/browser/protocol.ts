@@ -36,19 +36,24 @@ export type EngineRequest =
   | { type: 'findPages'; query: string; itemIds: string[] | null }
   | { type: 'pageTexts'; pages: { itemId: string; page: number }[] }
   | { type: 'ensureProfile'; row: Row }
-  /** Since when there are changes that no backup in Drive has (and up to which change one has them all). */
+  /** Since when there are changes that no backup in Drive has (and up to which change one has them all); `mine`: this device's last change for the others. */
   | { type: 'unsaved' }
   | { type: 'markSaved'; changes: number }
   /** This device's name, the changes it has (its own included), and whether its library is empty. */
   | { type: 'syncState' }
   /** What this device changed after `since` (null: its whole library), and combining another's changes. */
   | { type: 'changes'; since: number | null }
-  | { type: 'merge'; changes: Changes }
+  | { type: 'merge'; changes: Changes; names?: DeviceNames }
+  /** Take a new number, so the others read this device's library again (one of the devices is being removed). */
+  | { type: 'syncStep' }
   /** Delete the whole library from this browser (./host.ts; every tab leaves). */
   | { type: 'erase' };
 
 /** The last change of each device that something includes. */
 export type Seen = Record<string, number>;
+
+/** What the person calls each device. */
+export type DeviceNames = Record<string, string>;
 
 export interface SyncState {
   device: string;

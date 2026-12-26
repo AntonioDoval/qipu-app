@@ -2,8 +2,8 @@
 // way (interruptions, files removed or broken, old lists), all end with the same library.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeviceFile } from '../drive';
-import { deviceFileName, deviceKind } from './driveFolder';
-import { CHANGES_VERSION, type Changes, type Merged, type SyncState } from './protocol';
+import { cleanDeviceName, deviceFileName, deviceKind, firstDeviceName } from './driveFolder';
+import { CHANGES_VERSION, type Changes, type DeviceNames, type Merged, type SyncState } from './protocol';
 import { createSyncer, type SyncFolder, type SyncOptions } from './sync';
 import { createTestDevice, library } from './testing';
 
@@ -29,7 +29,7 @@ function drive() {
   const folder: SyncFolder = {
     async list() {
       check('list');
-      return [...files.values()].filter((f) => !late.has(f.id)).map(({ id, device, part, since, to }) => ({ id, device, part, since, to }));
+      return [...files.values()].filter((f) => !late.has(f.id)).map((f) => ({ ...f, content: undefined }));
     },
     async read(id) {
       check('read');
@@ -43,12 +43,21 @@ function drive() {
       if (d.fail('answer')) throw new Error('it was written, but the answer was lost');
       return { ...file, id: stored.id };
     },
+    async label(file) {
+      check('label');
+      const there = files.get(file.id);
+      if (there) files.set(file.id, { ...there, name: file.name, last: file.last });
+    },
+    async remove(id) {
+      check('remove');
+      files.delete(id);
+    },
   };
   return Object.assign(d, { folder });
 }
 
 type Drive = ReturnType<typeof drive>;
-async function device(d: Drive, limit?: number) {
+async function device(d: Drive, limit?: number, called = '') {
   const it = await createTestDevice();
   const ask = <T,>(request: Parameters<typeof it.engine.run>[0]): T => {
     const { data, error } = it.engine.run(structuredClone(request));
@@ -59,10 +68,12 @@ async function device(d: Drive, limit?: number) {
   const lib = {
     state: async () => state(),
     changes: async (since: number | null) => ask<Changes>({ type: 'changes', since }),
-    merge: async (changes: Changes) => ask<Merged>({ type: 'merge', changes }),
+    merge: async (changes: Changes, names: DeviceNames) => ask<Merged>({ type: 'merge', changes, names }),
+    step: async () => void ask({ type: 'syncStep' }),
   };
-  const syncer = createSyncer(lib, d.folder, limit);
-  return { ...it, name: state().device, state, sync: (options: Partial<SyncOptions> = {}) => syncer.run({ receive: true, ...options }), restart: () => createSyncer(lib, d.folder, limit) };
+  const me = { called };
+  const syncer = createSyncer(lib, d.folder, () => me.called, limit);
+  return { ...it, name: state().device, state, sync: (options: Partial<SyncOptions> = {}) => syncer.run({ receive: true, ...options }), remove: (id: string) => syncer.remove(id), me };
 }
 
 const note = (title: string, body: string) => ({ kind: 'note', type: 'note', title, body }) as const;
@@ -201,6 +212,108 @@ describe('sending and receiving', () => {
   });
 });
 
+describe('the devices', () => {
+  it('each has its name and when it last synced; one that only looks says so once an hour', async () => {
+    const d = drive();
+    const [computer, phone] = [await device(d, undefined, 'Mac'), await device(d, undefined, 'iPhone')];
+    await write(computer, 'Hau');
+    await computer.sync();
+    tick();
+    await phone.sync();
+    const at = clock;
+    tick(60_000);
+    await computer.sync();
+    d.log.length = 0;
+    const { devices } = await computer.sync();
+    expect(devices.map((x) => [x.name, x.here, x.last?.getTime()])).toEqual([['Mac', true, clock], ['iPhone', false, at]]);
+    expect(d.log).toEqual(['list']);
+    tick(2 * 3600_000);
+    await computer.sync();
+    await computer.sync();
+    expect(d.log).toEqual(['list', 'list', 'label', 'list']);
+    // A new name: on its files, whose content stays.
+    computer.me.called = 'Office';
+    await computer.sync();
+    expect((await phone.sync()).devices.map((x) => x.name)).toEqual(['iPhone', 'Office']);
+    expect(d.log).not.toContain('write library');
+  });
+
+  it('the other text of a note takes the name of the device it was written on, the same everywhere', async () => {
+    const d = drive();
+    const [computer, phone, tablet] = [await device(d, undefined, 'Mac'), await device(d, undefined, 'iPhone'), await device(d)];
+    const n = await write(computer, 'Hau', 'start');
+    await computer.sync();
+    await phone.sync();
+    const edit = async (x: Device, body: string) => {
+      tick();
+      await x.data.saveNote(n.id, { title: 'Hau', body }, (await x.data.getItem(n.id))!.revision);
+    };
+    await edit(phone, 'from the phone');
+    await edit(computer, 'from the computer');
+    const found = vi.fn();
+    await phone.sync();
+    await computer.sync({ onFound: found });
+    expect(found).toHaveBeenCalledWith('iPhone');
+    for (const x of [phone, tablet, computer]) await x.sync();
+    expect(await titles(phone)).toEqual(['Hau', 'Hau (iPhone)']);
+    const copy = (await tablet.data.listItems()).find((i) => i.title === 'Hau (iPhone)')!;
+    expect([copy.body, copy.metadata.otherVersionOf, copy.metadata.otherVersionFrom]).toEqual(['from the phone', n.id, 'iPhone']);
+    for (const x of [phone, tablet]) expect(library(x)).toEqual(library(computer));
+  });
+
+  it('removing one: what it did stays, also for a device that had not read it; if it is used again, it is back', async () => {
+    const d = drive();
+    const [computer, phone, old] = [await device(d, undefined, 'Mac'), await device(d, undefined, 'iPhone'), await device(d, undefined, 'Old')];
+    await write(computer, 'Hau');
+    for (const x of [computer, phone, old]) await x.sync();
+    tick();
+    await write(old, 'Mana');
+    await old.sync();
+    await expect(computer.remove(old.name)).rejects.toThrow('has not been read');
+    expect(d.of(old.name, 'library')).toBeDefined();
+    await computer.sync();
+    tick();
+    await computer.remove(old.name);
+    expect([...d.files.values()].some((f) => f.device === old.name)).toBe(false);
+    expect(await titles(phone)).toEqual(['Hau']);
+    await phone.sync();
+    expect(await titles(phone)).toEqual(['Hau', 'Mana']);
+    expect((await phone.sync()).devices.map((x) => x.name).sort()).toEqual(['Mac', 'iPhone']);
+    // Still open somewhere, under another name: it doesn't touch what was thrown away.
+    old.me.called = 'Attic';
+    d.log.length = 0;
+    await old.sync();
+    expect(d.log.filter((l) => !/list|read/.test(String(l)))).toEqual([]);
+    // Used again a week later, with something new in it.
+    tick(7 * 24 * 3600_000);
+    await write(old, 'Kula');
+    for (const x of [old, computer, phone, old]) await x.sync();
+    expect((await phone.sync()).devices).toHaveLength(3);
+    for (const x of [phone, old]) expect(library(x)).toEqual(library(computer));
+    expect(await titles(old)).toEqual(['Hau', 'Kula', 'Mana']);
+  });
+
+  it('says up to where Drive has what was done here', async () => {
+    const d = drive();
+    const computer = await device(d);
+    await write(computer, 'Hau');
+    const mine = () => computer.state().seen[computer.name];
+    expect((await computer.sync({ send: false })).sentTo).toBeLessThan(mine());
+    expect((await computer.sync()).sentTo).toBe(mine());
+    tick();
+    await write(computer, 'Mana');
+    expect((await computer.sync()).sentTo).toBe(mine());
+    expect((await computer.sync()).sentTo).toBe(mine());
+  });
+
+  it('names fit in a Drive label and in a link to the note', () => {
+    expect(cleanDeviceName('  Mi [compu] | (casa)\n #1 ')).toBe('Mi compu casa 1');
+    expect(new TextEncoder().encode(cleanDeviceName('é'.repeat(200))).length).toBeLessThanOrEqual(60);
+    expect(cleanDeviceName(' [] ')).toBe('');
+    expect([firstDeviceName('Mac', []), firstDeviceName('Mac', ['Mac', 'Mac 2'])]).toEqual(['Mac', 'Mac 3']);
+  });
+});
+
 describe('when something goes wrong', () => {
   it('files of a newer Qipu, or broken, are left alone, read once, and do not stop the rest', async () => {
     const d = drive();
@@ -271,7 +384,7 @@ describe('when something goes wrong', () => {
     const random = () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
     const pick = <T,>(list: readonly T[]): T => list[Math.floor(random() * list.length)];
     const d = drive();
-    const devices = [await device(d, 2500), await device(d, 2500), await device(d, 2500)];
+    const devices = [await device(d, 2500, 'Mac'), await device(d, 2500, 'iPhone'), await device(d, 2500)];
     let word = 0;
     const words: string[] = [];
     d.fail = () => random() < 0.15;
@@ -308,5 +421,5 @@ it('names the files so that a person can tell the devices apart', () => {
   expect(deviceKind('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe('Mac');
   expect(deviceKind('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('Windows');
   expect(deviceKind('Mozilla/5.0 (Linux; Android 16; Pixel 9)')).toBe('Android');
-  expect(deviceFileName({ device: '3f2a77aa-1', part: 'changes' }, 'Mac')).toBe('Mac 3f2a – changes.json');
+  expect(deviceFileName({ device: '3f2a77aa-1', part: 'changes', name: 'Mac' })).toBe('Mac 3f2a – changes.json');
 });

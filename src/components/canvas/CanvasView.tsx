@@ -12,6 +12,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { NoteProperties } from '@/components/note/NoteProperties';
+import { OtherVersionNotice } from '@/components/note/OtherVersionNotice';
 import { useFind } from '@/components/shell/useFind';
 import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -255,6 +256,7 @@ export function CanvasView({ id }: { id: string }) {
           </button>
         </div>
       )}
+      <OtherVersionNotice item={note} className="mb-1" />
       <input
         value={title}
         onChange={(e) => typeTitle(e.target.value)}

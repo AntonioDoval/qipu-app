@@ -292,7 +292,7 @@ export function createEngine(db: Database, userId: string): Engine {
       case 'ensureProfile':
         return insert({ type: 'table', table: 'profiles', op: 'upsert', filters: [], columns: null, rows: [request.row], onConflict: 'id', ignoreDuplicates: true });
       case 'unsaved':
-        return ok(rowsOf('select changes, since from drive_state'));
+        return ok(rowsOf('select changes, since, (select mine from sync_device) as mine from drive_state'));
       case 'markSaved':
         // Changes made while the backup was being uploaded are still missing from it.
         db.exec({
@@ -305,7 +305,9 @@ export function createEngine(db: Database, userId: string): Engine {
       case 'changes':
         return ok(recorder.changes(request.since));
       case 'merge':
-        return ok(recorder.merge(request.changes));
+        return ok(recorder.merge(request.changes, request.names));
+      case 'syncStep':
+        return ok(recorder.step());
       case 'erase':
         throw new RequestError('Only the tab that holds the library can erase it', 'QIPU_LIBRARY');
       case 'table':
@@ -324,7 +326,7 @@ export function createEngine(db: Database, userId: string): Engine {
   }
 
   const changes = (request: EngineRequest) =>
-    request.type === 'ensureProfile' || request.type === 'markSaved' || request.type === 'merge' || (request.type === 'table' && request.op !== 'select');
+    request.type === 'ensureProfile' || request.type === 'markSaved' || request.type === 'merge' || request.type === 'syncStep' || (request.type === 'table' && request.op !== 'select');
   const reachesDrive = (request: EngineRequest, result: EngineResult) =>
     request.type === 'merge' ? (result.data as { changed: boolean }).changed : request.type === 'table' && BACKED_UP_TABLES.has(request.table);
 

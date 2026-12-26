@@ -543,6 +543,10 @@ export function createSupabaseData(
       return blob;
     },
 
+    async readTextCopy(file) {
+      return (await downloadFile(await driveToken(), file.fileId)).text();
+    },
+
     async copyIntoStorage(sourceFileId, name, label) {
       const profile = await api.getProfile();
       if (!profile.storage) throw new StorageNotSetUpError();

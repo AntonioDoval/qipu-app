@@ -296,7 +296,11 @@
     "scopeHint": "{scope, select, details {Títulos, autores, citekeys, palabras clave y comentarios} text {Los datos, y el texto de adentro: PDF, notas y textos pegados} annotations {Solo tus resaltados, comentarios y formas} other {Datos, texto y anotaciones}}",
     "moreBadges": "{count, plural, one {# filtro más} other {# filtros más}}",
     "addCreationTitle": "Agregar creación",
-    "imageFile": "Archivo de imagen"
+    "imageFile": "Archivo de imagen",
+    "textHere": "Buscando dentro de {here, plural, one {# PDF cuyo texto está} other {# PDF cuyo texto está}} en este dispositivo, de {total}.",
+    "textBring": "{count, plural, one {Traer el otro} other {Traer los otros #}}",
+    "textBringing": "Trayendo el texto…",
+    "pdfTextElsewhere": "Su texto todavía no está en este dispositivo: abrí el PDF, o elegí “Procesar”"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -599,7 +603,7 @@
     "restored": "«{title}» volvió de la papelera",
     "restoredShort": "Restaurado",
     "dropAnywhere": "Soltá los archivos (PDF o imágenes) para agregarlos a tu biblioteca",
-    "readingPdfs": "Leyendo el texto de los PDFs importados",
+    "readingPdfs": "Leyendo el texto de los PDFs",
     "batchReading": "{done} de {total} leídos. Dejá la pestaña abierta; podés seguir trabajando.",
     "batchDone": "{count, plural, one {# PDF leído} other {# PDFs leídos}}",
     "batchFailed": "{count, plural, one {# no se pudo leer} other {# no se pudieron leer}}: elegilos en la biblioteca y tocá «Procesar».",
@@ -1275,8 +1279,19 @@
     "reloadPage": "Recargar",
     "beforeJoining": "(antes de unir otro dispositivo)",
     "bothKept": "Una nota se cambió en dos dispositivos. Las dos versiones están acá: la otra es “{copy}”.",
-    "bothKeptMany": "{count, plural, one {# nota se cambió} other {# notas se cambiaron}} en dos dispositivos. Las dos versiones de cada una están acá: las copias terminan en un número, como “(2)”.",
-    "openCopy": "Abrirla"
+    "bothKeptMany": "{count, plural, one {# nota se cambió} other {# notas se cambiaron}} en dos dispositivos. Las dos versiones de cada una están acá: abrí la nota para compararlas.",
+    "compare": "Comparar",
+    "unnamedDevice": "Un dispositivo sin nombre",
+    "thisDevice": "este",
+    "deviceName": "Nombre de este dispositivo",
+    "saveName": "Guardar",
+    "rename": "Cambiar nombre",
+    "removeDevice": "Quitar",
+    "removeDeviceNamed": "Quitar {name}",
+    "removeDeviceTitle": "¿Quitar “{name}”?",
+    "removeDeviceText": "Para un dispositivo que ya no usás. Lo que hiciste en él queda en tu biblioteca. Sus archivos en la carpeta “Sync” van a la papelera de Drive. Si volvés a usar Qipu ahí, vuelve a esta lista.",
+    "removeDeviceNotRead": "Ese dispositivo dejó algo en Drive que Qipu todavía no pudo leer acá, así que no se quitó nada. Recargá la página e intentá de nuevo.",
+    "removeDeviceNoDrive": "Qipu no pudo llegar a Drive. No se quitó nada."
   },
   "textReader": {
     "panel": "Panel del texto",
@@ -1724,7 +1739,7 @@
   "driveState": {
     "saved": "Todo está en Drive",
     "saving": "Guardando los últimos cambios en Drive…",
-    "savingHint": "Tu trabajo ya está guardado en este navegador. Qipu lo copia a Drive cada pocos minutos.",
+    "savingHint": "Tu trabajo ya está guardado en este navegador. Qipu lo copia a Drive unos segundos después de cada cambio.",
     "noDriveTitle": "Drive está desconectado",
     "noFolderTitle": "Todavía no hay carpeta de Drive",
     "errorTitle": "Qipu no puede guardar en Drive",
@@ -1736,7 +1751,11 @@
     "hidden": "tu trabajo no está llegando a Drive",
     "backupHint": "Cada pocos minutos, mientras trabajás, Qipu guarda toda tu biblioteca en la carpeta «Backup (browser)»: referencias, anotaciones, etiquetas, proyectos y notas. Cada día tiene su copia y se guardan las 14 más recientes; las anteriores van a la papelera de Drive.",
     "savedShort": "En Drive",
-    "savingShort": "Guardando…"
+    "savingShort": "Guardando…",
+    "arriving": "Trayendo lo que hiciste en {device}…",
+    "arrivingUnnamed": "Trayendo lo que hiciste en otro dispositivo…",
+    "arrivingShort": "Trayendo…",
+    "arrivingHint": "Aparece acá cuando dejás de escribir un momento."
   },
   "signOut": {
     "title": "Cerrar sesión",
@@ -1900,5 +1919,30 @@
     "canvasHint": "Tocá una tarjeta para abrir su texto. Para cambiar la pizarra, usá una computadora.",
     "pageAt": "p. {page} ({at} de {pages})",
     "looking": "Buscando tu biblioteca en tu Drive…"
+  },
+  "versions": {
+    "title": "Dos versiones de “{title}”",
+    "hasCopy": "Esto se cambió en dos dispositivos a la vez. La otra versión es “{title}”.",
+    "isCopy": "Esta es la otra versión de “{title}”, que se cambió en dos dispositivos a la vez.",
+    "compare": "Comparar",
+    "inNote": "Como está ahora",
+    "otherVersion": "La otra versión",
+    "keepThis": "Dejar esta",
+    "keepOther": "Dejar la otra",
+    "keepBoth": "Dejar las dos, como notas separadas",
+    "combine": "Combinar lo marcado",
+    "hint": "Dejá una de las dos, o marcá los pasajes que quieras y combinalos en una sola nota. Lo que no dejes va a la papelera de Qipu.",
+    "boardHint": "Una pizarra o una matriz no se puede combinar: dejá una de las dos, o ambas. Estas son las palabras de cada una. La que no dejes va a la papelera de Qipu.",
+    "sameWords": "Las palabras son las mismas en las dos; cambió otra cosa, como el lugar de las tarjetas o la configuración. Abrí cada una para verla. La que no dejes va a la papelera de Qipu.",
+    "same": "{count, plural, one {# línea más que es igual} other {# líneas más que son iguales}}",
+    "nothing": "Acá no hay nada",
+    "include": "Incluir lo de “{from}”",
+    "open": "Abrir “{title}”",
+    "kept": "Listo. La otra versión está en la papelera.",
+    "combined": "Combinadas en una nota. La otra versión está en la papelera.",
+    "keptBoth": "Ahora son dos notas separadas.",
+    "undo": "Deshacer",
+    "cannotUndo": "No se puede deshacer: la nota cambió después. La otra versión está en la papelera.",
+    "changedMeanwhile": "La nota cambió mientras elegías. Cerrá esta ventana y compará de nuevo."
   }
 }

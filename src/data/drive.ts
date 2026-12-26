@@ -353,22 +353,38 @@ export interface DeviceFile {
   /** It holds that device's changes after `since` and up to `to`. */
   since: number;
   to: number;
+  /** What the person calls that device, and when it last synced. */
+  name?: string;
+  last?: number;
 }
 
-type RawDeviceFile = { id: string; trashed?: boolean; appProperties?: Record<string, string> };
-const toDeviceFile = ({ id, appProperties: p }: RawDeviceFile): DeviceFile => ({
+type RawDeviceFile = { id: string; trashed?: boolean; modifiedTime?: string; appProperties?: Record<string, string> };
+const toDeviceFile = ({ id, modifiedTime, appProperties: p }: RawDeviceFile): DeviceFile => ({
   id,
   device: p?.qipuDevice ?? '',
   part: p?.qipuPart === 'changes' ? 'changes' : 'library',
   since: Number(p?.qipuSince) || 0,
   to: Number(p?.qipuTo) || 0,
+  name: p?.qipuName,
+  last: Number(p?.qipuLast) || Date.parse(modifiedTime ?? '') || undefined,
 });
+const deviceLabels = (file: Pick<DeviceFile, 'name' | 'last'>) => ({ ...(file.name ? { qipuName: file.name } : {}), ...(file.last ? { qipuLast: String(file.last) } : {}) });
+
+/** What this device is called and when it last synced, on a file of its own whose content stays as it is. */
+export async function labelDeviceFile(token: string, id: string, file: Pick<DeviceFile, 'name' | 'last'>, fileName: string): Promise<void> {
+  const res = await fetch(`${API}/files/${encodeURIComponent(id)}?fields=id`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: fileName, appProperties: deviceLabels(file) }),
+  });
+  if (!res.ok && res.status !== 404) await fail(res, "save this device's name");
+}
 
 export async function listDeviceFiles(token: string): Promise<DeviceFile[]> {
   const found: DeviceFile[] = [];
   let pageToken: string | undefined;
   do {
-    const params = new URLSearchParams({ q: "appProperties has { key='qipu' and value='sync' } and trashed = false", fields: 'nextPageToken, files(id,appProperties)', pageSize: '1000', spaces: 'drive' });
+    const params = new URLSearchParams({ q: "appProperties has { key='qipu' and value='sync' } and trashed = false", fields: 'nextPageToken, files(id,modifiedTime,appProperties)', pageSize: '1000', spaces: 'drive' });
     if (pageToken) params.set('pageToken', pageToken);
     const res = await fetch(`${API}/files?${params}`, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) await fail(res, "look for your devices' changes");
@@ -389,15 +405,16 @@ const ONE_REQUEST = 4_000_000;
 export async function writeDeviceFile(
   token: string,
   where: { id: string } | { folderId: string },
-  file: Omit<DeviceFile, 'id'> & { name: string },
+  file: Omit<DeviceFile, 'id'>,
+  fileName: string,
   content: string,
 ): Promise<DeviceFile | null> {
   const isNew = 'folderId' in where;
   const mime = 'application/json';
   const metadata = {
-    name: file.name,
+    name: fileName,
     ...(isNew ? { mimeType: mime, parents: [where.folderId] } : {}),
-    appProperties: { qipu: 'sync', qipuDevice: file.device, qipuPart: file.part, qipuSince: String(file.since), qipuTo: String(file.to) },
+    appProperties: { qipu: 'sync', qipuDevice: file.device, qipuPart: file.part, qipuSince: String(file.since), qipuTo: String(file.to), ...deviceLabels(file) },
   };
   const address = (type: string) => `${UPLOAD}/files${isNew ? '' : `/${encodeURIComponent(where.id)}`}?uploadType=${type}&fields=id,trashed,appProperties`;
   const method = isNew ? 'POST' : 'PATCH';

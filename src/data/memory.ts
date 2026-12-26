@@ -400,6 +400,12 @@ export function createMemoryData(options: { sample?: boolean } = { sample: true 
       return blob;
     },
 
+    async readTextCopy(file) {
+      const blob = files.get(file.fileId);
+      if (!blob) throw new DataError('This file is not in the sample library.');
+      return blob.text();
+    },
+
     listItems: (o) => later(items.filter((i) => (o?.trash ? !!i.deletedAt : !i.deletedAt))),
     countTrash: () => later(items.filter((i) => !!i.deletedAt).length),
     getItem: (id) => later(get(id) ?? null),

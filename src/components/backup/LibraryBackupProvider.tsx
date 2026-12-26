@@ -15,6 +15,7 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { DriveNotConnectedError, goingToGoogle } from '@/lib/google/driveAuth';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { backupDue, backupFiles, backupFolderName, backupsToTrash, backupToUpdate } from '@/lib/libraryBackup';
+import { useDeviceSync } from './DeviceSyncProvider';
 import { useDriveSync } from './DriveSyncProvider';
 
 /** Wait a little after opening, so the backup doesn't compete with loading the library. */
@@ -62,11 +63,12 @@ export function LibraryBackupProvider({ children }: { children: React.ReactNode 
   const running = useRef<Promise<boolean> | null>(null);
   // Browser library: what is not in Drive yet, and why the last try could not save it.
   const sync = useDriveSync();
-  const [unsaved, setUnsaved] = useState<{ since: string | null } | null>(null);
+  const { status: devices } = useDeviceSync();
+  const [unsaved, setUnsaved] = useState<{ since: string | null; mine: number } | null>(null);
   const [problem, setProblem] = useState<DriveState['problem']>(null);
   const look = useCallback(async () => {
     const now = await getData().inBrowser?.unsaved().catch(() => null);
-    if (now) setUnsaved((was) => (was?.since === now.since ? was : { since: now.since }));
+    if (now) setUnsaved((was) => (was?.since === now.since && was.mine === now.mine ? was : { since: now.since, mine: now.mine }));
   }, []);
 
   /** A new backup; the oldest ones go to the trash. */
@@ -157,14 +159,16 @@ export function LibraryBackupProvider({ children }: { children: React.ReactNode 
     return () => clearInterval(timer);
   }, [ready, look]);
 
+  // What the other devices can read (the Sync folder) is in Drive, before today's backup has it too.
+  const inDrive = !!unsaved && devices.sentTo >= unsaved.mine;
   // Until the first try of this session, the copies of notes (DriveSyncProvider) may know already that Drive is disconnected.
   const drive: DriveState | null = !BROWSER_LIBRARY || !ready || !unsaved
     ? null
-    : { since: unsaved.since, problem: storage === null ? 'noFolder' : (problem ?? (phase === 'waiting' && sync.status.phase === 'noDrive' ? 'noDrive' : null)) };
+    : { since: inDrive ? null : unsaved.since, problem: storage === null ? 'noFolder' : (problem ?? (phase === 'waiting' && sync.status.phase === 'noDrive' ? 'noDrive' : null)) };
 
   // Today's backup is brought up to date every few minutes while something is missing from it; with
   // a problem, also on coming back to this tab (Drive may have been connected in another).
-  const pending = !!drive && (!!drive.since || !!drive.problem);
+  const pending = !!drive && (!!unsaved?.since || !!drive.problem);
   const broken = !!drive?.problem;
   useEffect(() => {
     if (!pending || !folderId) return;

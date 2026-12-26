@@ -188,7 +188,8 @@ Se o Qipu disser que **não tem acesso aos seus arquivos do Drive**, vá em *Con
 Sua **biblioteca** (detalhes, destaques, notas, tags, projetos e o texto dos seus PDFs) fica guardada **no navegador que você usa**, não nos servidores do Qipu, e é a mesma em todos os seus dispositivos (mais abaixo). Embaixo no painel esquerdo, o Qipu diz se o seu trabalho também está no Drive:
 
 - **Tudo está no Drive:** está tudo bem.
-- **Salvando as últimas alterações no Drive…:** seu trabalho está salvo no navegador e chega ao Drive em alguns minutos.
+- **Salvando as últimas alterações no Drive…:** seu trabalho está salvo no navegador e chega ao Drive em alguns segundos.
+- **Trazendo o que você fez em iPhone…:** está chegando algo que você fez em outro dispositivo.
 - Uma **caixa vermelha:** o Drive está desconectado (o Google pede isso de vez em quando), não há pasta ou não foi possível salvar. Você pode continuar trabalhando, mas o trabalho novo fica só neste navegador até você clicar no botão da caixa. Se o painel esquerdo estiver escondido, aparece um ponto vermelho no botão que o abre.
 
 Quando você **sai**, o Qipu primeiro salva o que falta e depois pergunta o que fazer com a biblioteca deste navegador: **deixá-la** (ela vai estar ali quando você voltar) ou **apagá-la**, para computadores compartilhados ou emprestados. Seu Drive nunca é tocado, e uma biblioteca apagada volta de lá quando você entra de novo.
@@ -200,9 +201,11 @@ Online, abra o Qipu com a mesma conta em outro computador ou celular, e sua bibl
 - **Quando:** cada mudança é enviada alguns segundos depois de você fazê-la, e o Qipu procura as mudanças dos outros quando você o abre, quando volta a ele e uma vez por minuto enquanto está na tela. Enquanto você digita, o que chega espera uma pausa. Para fazer na hora: *Configurações → Sincronização → Sincronizar agora*. Antes de fechar um dispositivo, dê a ele cerca de meio minuto.
 - **Sem conexão** você pode continuar trabalhando. Tudo se junta quando a conexão volta.
 - **Mudanças diferentes se combinam:** um destaque aqui e uma tag ali ficam os dois. Se você mudou o mesmo detalhe nos dois, fica a mudança mais recente.
-- **A mesma nota escrita nos dois** antes que pudessem se encontrar: o Qipu guarda as duas versões e avisa você. A mais recente fica na nota, e a outra vira uma nota separada ao lado, com um número no final: *Kula (2)*. Junte as duas e exclua a que não precisar. O mesmo vale para um quadro ou uma matriz.
+- **A mesma nota escrita nos dois** antes que pudessem se encontrar: o Qipu guarda as duas versões e avisa você. A mais recente fica na nota, e a outra fica ao lado com o nome do dispositivo dela: *Kula (iPhone)*. Clique em **Comparar** para vê-las lado a lado, com o que muda marcado. Fique com uma, com a outra, com as duas como notas separadas, ou marque os trechos que quiser e combine-os em uma só nota. O que você não escolher vai para a lixeira do Qipu, e **Desfazer** traz de volta. Um quadro ou uma matriz não pode ser combinado: fique com um ou com os dois.
 - **O que você exclui definitivamente** é excluído em todos, a não ser que você estivesse trabalhando naquilo em outro dispositivo sem saber: então fica.
-- **O que fica em cada dispositivo:** o texto dos PDFs (selecione-os e escolha *Processar* para buscar dentro deles ali), as versões anteriores das notas, as citações encontradas entre textos, o idioma e o tema.
+- **Para buscar dentro dos seus PDFs**, o texto deles precisa estar no dispositivo. O texto de cada PDF chega quando você o abre ali. Quando você busca em *Texto* ou em *Tudo*, o Qipu diz em quantos está buscando, e um botão traz o texto dos outros.
+- **Seus dispositivos** estão em *Configurações → Sincronização*, com a última vez que cada um sincronizou. Ali você pode dar um nome a este e **remover** um que não usa mais: o que você fez nele fica na sua biblioteca, e ele volta para a lista se você usar o Qipu ali de novo.
+- **O que fica em cada dispositivo:** as versões anteriores das notas, as citações encontradas entre textos, o idioma e o tema.
 - Na primeira vez que duas bibliotecas que já têm coisas se juntam, o Qipu faz antes uma **cópia de segurança** de cada uma.
 - Use **o mesmo endereço do Qipu** em todos. Se um disser que outro tem uma **versão mais nova**, recarregue a página.
 

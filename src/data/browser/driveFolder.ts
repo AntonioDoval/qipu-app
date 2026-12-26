@@ -1,13 +1,13 @@
 // The devices' files in Drive: the "Sync" folder inside the Qipu folder (./sync.ts says what they hold).
 // They are found by their label, wherever they are; the folder only matters for new ones.
 
-import { createFolder, downloadFile, DriveError, findFolder, listDeviceFiles, writeDeviceFile, type DeviceFile } from '../drive';
+import { createFolder, downloadFile, DriveError, findFolder, labelDeviceFile, listDeviceFiles, trashFile, writeDeviceFile, type DeviceFile } from '../drive';
 import type { SyncFolder } from './sync';
 
 export const SYNC_FOLDER = 'Sync';
 
-/** "Mac 3f2a – library.json": what kind of device it is, to recognise it when looking in Drive. */
-export const deviceFileName = (file: Pick<DeviceFile, 'device' | 'part'>, kind: string) => `${kind} ${file.device.slice(0, 4)} – ${file.part}.json`;
+/** "Mac 3f2a – library.json": what the person calls that device, to recognise it when looking in Drive. */
+export const deviceFileName = (file: Pick<DeviceFile, 'device' | 'part' | 'name'>) => `${file.name || 'Device'} ${file.device.slice(0, 4)} – ${file.part}.json`;
 
 /** What kind of device this browser runs on, from what the browser says of itself. */
 export function deviceKind(agent: string, touch = 0): string {
@@ -20,7 +20,25 @@ export function deviceKind(agent: string, touch = 0): string {
   return /Linux/.test(agent) ? 'Linux' : 'Device';
 }
 
-export function createDriveFolder(options: { token: () => Promise<string>; qipuFolder: () => Promise<string>; kind: string }): SyncFolder {
+/** A device's name as it can be kept: in a Drive label (124 bytes with its key) and in a title that [[…]] can link to. */
+export function cleanDeviceName(typed: string): string {
+  let name = '';
+  for (const c of typed.replace(/[[\]|#^<>()\\/]/g, ' ').replace(/\s+/g, ' ').trim()) {
+    if (new TextEncoder().encode(name + c).length > 60) break;
+    name += c;
+  }
+  return name.trim();
+}
+
+/** Its first name: what it is, with a number if another device is called that already. */
+export function firstDeviceName(kind: string, taken: string[]): string {
+  for (let i = 1; ; i++) {
+    const name = i > 1 ? `${kind} ${i}` : kind;
+    if (!taken.includes(name)) return name;
+  }
+}
+
+export function createDriveFolder(options: { token: () => Promise<string>; qipuFolder: () => Promise<string> }): SyncFolder {
   let known: { root: string; id: string } | null = null;
   async function place(token: string): Promise<string> {
     const root = await options.qipuFolder();
@@ -37,16 +55,22 @@ export function createDriveFolder(options: { token: () => Promise<string>; qipuF
     },
     async write(id, file, content) {
       const token = await options.token();
-      const named = { ...file, name: deviceFileName(file, options.kind) };
-      if (id) return writeDeviceFile(token, { id }, named, content);
+      const called = deviceFileName(file);
+      if (id) return writeDeviceFile(token, { id }, file, called, content);
       try {
-        return await writeDeviceFile(token, { folderId: await place(token) }, named, content);
+        return await writeDeviceFile(token, { folderId: await place(token) }, file, called, content);
       } catch (e) {
         // The Sync folder was removed since it was found: look for it again.
         if (!(e instanceof DriveError) || e.status !== 404 || !known) throw e;
         known = null;
-        return writeDeviceFile(token, { folderId: await place(token) }, named, content);
+        return writeDeviceFile(token, { folderId: await place(token) }, file, called, content);
       }
+    },
+    async label(file) {
+      await labelDeviceFile(await options.token(), file.id, file, deviceFileName(file));
+    },
+    async remove(id) {
+      await trashFile(await options.token(), id);
     },
   };
 }

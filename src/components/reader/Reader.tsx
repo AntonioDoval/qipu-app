@@ -21,6 +21,9 @@ import { usePhoneSubtitle } from '@/components/phone/subtitle';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useNewNote } from '@/components/note/useNewNote';
 import { useToast } from '@/components/ui/Toaster';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
+import { bringText } from '@/lib/pdf/bringText';
+import { isProcessed } from '@/lib/pdf/process';
 import { foldText } from '@/lib/format';
 import { citationFor, freeTitle, noteTitles, plainTitle, type NotePart } from '@/lib/noteFrom';
 import { CANVAS_TYPE, canvasText } from '@/lib/canvas';
@@ -164,7 +167,13 @@ export function Reader({ item }: { item: Item }) {
       .then(async (blob) => {
         if (!image) {
           const bytes = new Uint8Array(await blob.arrayBuffer());
-          if (alive) setData(bytes);
+          if (!alive) return;
+          setData(bytes);
+          // Read on another device: its text comes to this one, to search inside it (docs/browser-data-plan.md).
+          if (BROWSER_LIBRARY && !isProcessed(item)) {
+            const brought = await bringText(item, blob).catch(() => null);
+            if (brought) lib.upsertItem(brought);
+          }
           return;
         }
         // An image: an empty page of its size, with the picture drawn over it by the browser.
@@ -181,7 +190,7 @@ export function Reader({ item }: { item: Item }) {
     return () => {
       alive = false;
     };
-  }, [item.id, item.drive]); // eslint-disable-line react-hooks/exhaustive-deps -- `image` and the name follow item.drive
+  }, [item.id, item.drive?.fileId]); // eslint-disable-line react-hooks/exhaustive-deps -- `image` and the name follow the file; the library may load again without it changing
   useEffect(() => () => void (picture && URL.revokeObjectURL(picture)), [picture]);
 
 

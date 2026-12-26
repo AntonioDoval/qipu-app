@@ -45,6 +45,7 @@ import { FirstTip } from '@/components/onboarding/FirstTip';
 import { useOnboarding } from '@/components/onboarding/OnboardingProvider';
 import { citeOptions, NotePicker, pickerOptions, type PickerOption } from './editor/NotePicker';
 import { NoteProperties } from './NoteProperties';
+import { OtherVersionNotice } from './OtherVersionNotice';
 import { PhoneNoteBar } from './PhoneNoteBar';
 import { annotationColor } from '@/lib/pdfColors';
 
@@ -641,6 +642,7 @@ export function NoteEditor({ id }: { id: string }) {
               </button>
             </div>
           )}
+          <OtherVersionNotice item={note} className="mb-2" />
           {/* The title wraps onto as many lines as it needs: the textarea sits on top of an
               invisible copy of its text, which gives it its height. */}
           <div className="grid font-display text-[30px] font-medium leading-tight tracking-tight">

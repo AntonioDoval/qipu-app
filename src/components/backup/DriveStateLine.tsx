@@ -5,10 +5,11 @@
 
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { CloudOffIcon, CloudSavedIcon, CloudSavingIcon } from '@/components/ui/icons';
+import { CloudArrivingIcon, CloudOffIcon, CloudSavedIcon, CloudSavingIcon } from '@/components/ui/icons';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { sinceWhen } from '@/lib/format';
 import { connectDrive } from '@/lib/google/driveAuth';
+import { useDeviceSync } from './DeviceSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
 
 /**
@@ -21,23 +22,26 @@ export function DriveStateLine({ only }: { only?: 'state' | 'problem' } = {}) {
   const pathname = usePathname();
   const uploads = useUploads();
   const { drive, phase, error, saveToDrive } = useLibraryBackup();
+  const { incoming } = useDeviceSync().status;
   if (!drive) return null;
   const { since, problem } = drive;
 
   if (only && (only === 'problem') !== !!problem) return null;
   if (!problem) {
-    const Icon = since ? CloudSavingIcon : CloudSavedIcon;
+    const arriving = incoming !== null;
+    const moving = arriving || !!since;
+    const Icon = arriving ? CloudArrivingIcon : since ? CloudSavingIcon : CloudSavedIcon;
     if (only)
       return (
         <span role="status" className="flex items-center gap-1.5 text-[13px]">
-          <Icon size={18} className={since ? 'shrink-0 text-accent' : 'shrink-0 text-sage'} />
-          {t(since ? 'savingShort' : 'savedShort')}
+          <Icon size={18} className={moving ? 'shrink-0 text-accent' : 'shrink-0 text-sage'} />
+          {t(arriving ? 'arrivingShort' : since ? 'savingShort' : 'savedShort')}
         </span>
       );
     return (
-      <p role="status" title={since ? t('savingHint') : undefined} className="flex items-center gap-2 border-t border-dust px-4 py-2 text-[12.5px] text-sage">
-        <Icon size={15} className={since ? 'shrink-0 text-accent' : 'shrink-0'} />
-        {t(since ? 'saving' : 'saved')}
+      <p role="status" title={arriving ? t('arrivingHint') : since ? t('savingHint') : undefined} className="flex items-center gap-2 border-t border-dust px-4 py-2 text-[12.5px] text-sage">
+        <Icon size={15} className={moving ? 'shrink-0 text-accent' : 'shrink-0'} />
+        <span className="min-w-0 truncate">{arriving ? (incoming ? t('arriving', { device: incoming }) : t('arrivingUnnamed')) : t(since ? 'saving' : 'saved')}</span>
       </p>
     );
   }

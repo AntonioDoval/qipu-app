@@ -296,7 +296,11 @@
     "scopeHint": "{scope, select, details {Titles, authors, citekeys, keywords and comments} text {The details, and the text inside: PDFs, notes and pasted texts} annotations {Only your highlights, comments and shapes} other {Details, text and annotations}}",
     "moreBadges": "{count, plural, one {# more filter} other {# more filters}}",
     "addCreationTitle": "Add creation",
-    "imageFile": "Image file"
+    "imageFile": "Image file",
+    "textHere": "Searching inside the {here, plural, one {# PDF whose text is} other {# PDFs whose text is}} on this device, of {total}.",
+    "textBring": "{count, plural, one {Bring the other one} other {Bring the other #}}",
+    "textBringing": "Bringing the text…",
+    "pdfTextElsewhere": "Its text is not on this device yet: open the PDF, or choose “Process”"
   },
   "auth": {
     "signIn": "Sign in",
@@ -599,7 +603,7 @@
     "restored": "“{title}” is back from the Trash",
     "restoredShort": "Restored",
     "dropAnywhere": "Drop the files (PDFs or images) to add them to your library",
-    "readingPdfs": "Reading the text of the imported PDFs",
+    "readingPdfs": "Reading the text of the PDFs",
     "batchReading": "{done} of {total} read. Keep the tab open; you can keep working.",
     "batchDone": "{count, plural, one {# PDF read} other {# PDFs read}}",
     "batchFailed": "{count, plural, one {# could not be read} other {# could not be read}}: select them in the library and use “Process”.",
@@ -1275,8 +1279,19 @@
     "reloadPage": "Reload",
     "beforeJoining": "(before joining another device)",
     "bothKept": "A note was changed on two devices. Both versions are here: the other one is “{copy}”.",
-    "bothKeptMany": "{count, plural, one {# note was} other {# notes were}} changed on two devices. Both versions of each are here: the copies end in a number, like “(2)”.",
-    "openCopy": "Open it"
+    "bothKeptMany": "{count, plural, one {# note was} other {# notes were}} changed on two devices. Both versions of each are here: open the note to compare them.",
+    "compare": "Compare",
+    "unnamedDevice": "A device without a name",
+    "thisDevice": "this one",
+    "deviceName": "Name of this device",
+    "saveName": "Save",
+    "rename": "Rename",
+    "removeDevice": "Remove",
+    "removeDeviceNamed": "Remove {name}",
+    "removeDeviceTitle": "Remove “{name}”?",
+    "removeDeviceText": "For a device you no longer use. What you did on it stays in your library. Its files in the “Sync” folder go to Drive’s trash. If you use Qipu there again, it comes back to this list.",
+    "removeDeviceNotRead": "That device left something in Drive that Qipu could not read here yet, so nothing was removed. Reload the page and try again.",
+    "removeDeviceNoDrive": "Qipu could not reach Drive. Nothing was removed."
   },
   "textReader": {
     "panel": "Text panel",
@@ -1724,7 +1739,7 @@
   "driveState": {
     "saved": "Everything is in Drive",
     "saving": "Saving your last changes to Drive…",
-    "savingHint": "Your work is already saved in this browser. Qipu copies it to Drive every few minutes.",
+    "savingHint": "Your work is already saved in this browser. Qipu copies it to Drive a few seconds after each change.",
     "noDriveTitle": "Drive is disconnected",
     "noFolderTitle": "No Drive folder yet",
     "errorTitle": "Qipu can’t save to Drive",
@@ -1736,7 +1751,11 @@
     "hidden": "your work isn’t reaching Drive",
     "backupHint": "Every few minutes while you work, Qipu saves your whole library to the “Backup (browser)” folder: references, annotations, tags, projects and notes. Each day has its own backup and the newest 14 are kept; older ones go to Drive’s trash.",
     "savedShort": "In Drive",
-    "savingShort": "Saving…"
+    "savingShort": "Saving…",
+    "arriving": "Bringing what you did on {device}…",
+    "arrivingUnnamed": "Bringing what you did on another device…",
+    "arrivingShort": "Bringing…",
+    "arrivingHint": "It shows here when you stop typing for a moment."
   },
   "signOut": {
     "title": "Sign out",
@@ -1900,5 +1919,30 @@
     "canvasHint": "Tap a card to open its text. To change the canvas, use a computer.",
     "pageAt": "p. {page} ({at} of {pages})",
     "looking": "Looking for your library in your Drive…"
+  },
+  "versions": {
+    "title": "Two versions of “{title}”",
+    "hasCopy": "This was changed on two devices at once. The other version is “{title}”.",
+    "isCopy": "This is the other version of “{title}”, which was changed on two devices at once.",
+    "compare": "Compare",
+    "inNote": "As it is now",
+    "otherVersion": "The other version",
+    "keepThis": "Keep this one",
+    "keepOther": "Keep the other",
+    "keepBoth": "Keep both, as separate notes",
+    "combine": "Combine what is ticked",
+    "hint": "Keep one of the two, or tick the passages you want and combine them in one note. What you don’t keep goes to Qipu’s trash.",
+    "boardHint": "A canvas or a matrix can’t be combined: keep one of the two, or both. These are the words in each one. The one you don’t keep goes to Qipu’s trash.",
+    "sameWords": "The words are the same in both; something else changed, such as the place of the cards or the settings. Open each one to see it. The one you don’t keep goes to Qipu’s trash.",
+    "same": "{count, plural, one {# more line that is the same} other {# more lines that are the same}}",
+    "nothing": "Nothing here",
+    "include": "Include what is in “{from}”",
+    "open": "Open “{title}”",
+    "kept": "Done. The other version is in the trash.",
+    "combined": "Combined in one note. The other version is in the trash.",
+    "keptBoth": "They are now two separate notes.",
+    "undo": "Undo",
+    "cannotUndo": "It can’t be undone: the note changed since. The other version is in the trash.",
+    "changedMeanwhile": "The note changed while you were choosing. Close this window and compare again."
   }
 }
