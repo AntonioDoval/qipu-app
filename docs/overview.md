@@ -239,7 +239,8 @@ Screens up to 767 px wide get their own frame (`components/phone`); everything e
 3. **Datasets, text analysis and figures** (below), in this order: datasets phase 1 (a source shown as a table), text analysis, figures, datasets phase 2 (charts), datasets phase 3 (cleaning).
 4. **Browser extension** to capture references (and web pages as sources) from academic sites, using the standard citation tags (never Zotero's AGPL translators); it will also fill in the details of a plain web page's link typed in **+ Add → Bibliography** (decided 2026-12-18).
 5. **Desktop version** (below).
-6. **Mobile and tablet:** a first phone version is built (§4.10, 2026-12-23). Left: trying it on real phones (iPhone Safari above all), tablets, joining the changes of two devices, and reading without a connection.
+6. **Mobile and tablet:** a first phone version is built (§4.10, 2026-12-23). Left: trying it on real phones (iPhone Safari above all), tablets, and reading without a connection.
+7. **One library on every device** — **Planned** (decided 2026-12-26, `docs/browser-data-plan.md`): phone and computer on the same library through Drive, with two files per device (its full library and its recent changes), so none writes over another's. Different changes combine; a note changed in both places is kept twice and the person chooses. Later, perhaps, projects shared with other people.
 
 **Before real research data goes in (must-do; pending, not urgent, decided 2026-12-21):** then real use can start (bringing in the Paperpile library and fieldwork material). Search Console already verifies qipu.com.ar (checked 2026-12-21).
 - A **separate staging database** (Supabase Pro or a local Supabase), with `develop` pointed at it. Today `develop` and `main` share one database, which holds no real data.
