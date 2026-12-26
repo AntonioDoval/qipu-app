@@ -33,6 +33,7 @@ Qipu is one place for the whole academic reading-writing process: discover liter
 - **Every UI string goes through `src/messages/es.json`, `en.json` and `pt.json`.** Spanish, English and Brazilian Portuguese from the start (a test fails if a message is missing in one of them, or uses different `{placeholders}`). A language is added in `src/i18n/locales.ts`.
 - **Data layer:** screens never call Supabase or Google Drive directly. They go through one data layer (e.g. `saveNote`, `loadAnnotations`, `storeFile`). This keeps a future offline desktop version possible.
 - **App logic runs in the browser.** Server code (route handlers) only for small jobs that need secrets, such as refreshing Google tokens.
+- **The app's screens (`src/app/(app)`) are made in advance**, the same for everybody: nothing there may read cookies, headers or the address on the server (the build fails if it does). An item's address is written and read only through `src/lib/itemHref.ts`.
 - IDs are UUIDs. Notes are plain Markdown. PDF display, highlighting and export happen in the browser.
 - Every text source is a PDF (pasted text becomes one). Images, web pages and social media posts are planned (`docs/ui-spec.md` §11, *New kinds of sources*): images stay image files; web pages and posts get a PDF print. Every item lives in the library, and canvases, notes and matrices only point to library items. Don't build video/audio yet, but don't block them.
 

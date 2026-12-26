@@ -32,6 +32,10 @@
     "creatingMatrix": "Creando matriz…",
     "restoring": "Restaurando…"
   },
+  "noConnection": {
+    "title": "Sin conexión",
+    "body": "Qipu no puede comprobar tu cuenta en este momento. Sigue intentando, y se abre solo apenas pueda."
+  },
   "jump": {
     "title": "Ir a",
     "placeholder": "Escribí un título, autor o citekey…",

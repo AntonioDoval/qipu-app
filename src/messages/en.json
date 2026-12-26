@@ -32,6 +32,10 @@
     "creatingMatrix": "Creating matrix…",
     "restoring": "Restoring…"
   },
+  "noConnection": {
+    "title": "No connection",
+    "body": "Qipu can't check your account right now. It keeps trying, and opens by itself as soon as it can."
+  },
   "jump": {
     "title": "Jump to",
     "placeholder": "Type a title, author or citekey…",

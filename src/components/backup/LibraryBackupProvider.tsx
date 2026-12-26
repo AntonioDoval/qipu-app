@@ -12,7 +12,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { getData, StorageNotSetUpError, type BackupFolder, type LibrarySnapshot } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useUploads } from '@/components/upload/UploadProvider';
-import { DriveNotConnectedError, goingToGoogle } from '@/lib/google/driveAuth';
+import { DriveNotConnectedError } from '@/lib/google/driveAuth';
+import { leavingOnPurpose } from '@/lib/leaving';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { backupDue, backupFiles, backupFolderName, backupsToTrash, backupToUpdate } from '@/lib/libraryBackup';
 import { useDeviceSync } from './DeviceSyncProvider';
@@ -189,7 +190,7 @@ export function LibraryBackupProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (!warnOnClose) return;
     const ask = (e: BeforeUnloadEvent) => {
-      if (!goingToGoogle()) e.preventDefault();
+      if (!leavingOnPurpose()) e.preventDefault();
     };
     window.addEventListener('beforeunload', ask);
     return () => window.removeEventListener('beforeunload', ask);

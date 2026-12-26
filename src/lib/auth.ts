@@ -1,7 +1,11 @@
 // Session actions used by screens (they never call Supabase directly).
 import { getData } from '@/data';
 import { createClient } from '@/lib/supabase/client';
+import { checkSignedIn, type SignedIn } from './signInCheck';
 import { THEME_KEY } from './theme';
+
+/** Is someone signed in here? (See signInCheck.ts.) */
+export const signedIn = (): Promise<SignedIn> => checkSignedIn(createClient().auth);
 
 export async function signOut(): Promise<void> {
   await createClient().auth.signOut();

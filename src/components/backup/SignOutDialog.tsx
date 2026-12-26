@@ -5,13 +5,13 @@
 // library stays in this browser (as it is) or is erased, which is offered only when Drive has it all.
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2 } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { signOut, signOutAndErase } from '@/lib/auth';
+import { goToFrontPage } from '@/lib/leaving';
 import { sinceWhen } from '@/lib/format';
 import { connectDrive } from '@/lib/google/driveAuth';
 import { useDeviceSync } from './DeviceSyncProvider';
@@ -32,7 +32,6 @@ export function SignOutDialog({ onClose }: { onClose: () => void }) {
   const tCommon = useTranslations('common');
   const tDrive = useTranslations('driveState');
   const locale = useLocale();
-  const router = useRouter();
   const screen = useScreen();
   const lib = useLibrary();
   const uploads = useUploads();
@@ -59,8 +58,7 @@ export function SignOutDialog({ onClose }: { onClose: () => void }) {
     try {
       if (erasing) return await signOutAndErase(); // this and the other Qipu tabs go to the front page
       await signOut();
-      router.replace('/');
-      router.refresh();
+      goToFrontPage();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStep('choose');

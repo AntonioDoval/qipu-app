@@ -2,6 +2,9 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
 
+// Runs before two pages only: the front page (someone signed in goes on to their library) and /admin
+// (only for someone signed in). The library and the items don't pass through here: they are made in
+// advance and check the session in the browser (components/shell/SignInGate.tsx).
 export async function proxy(request: NextRequest) {
   // Local sample mode (development only): no sign-in needed.
   if (SAMPLE_MODE) return NextResponse.next({ request });
@@ -38,36 +41,20 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Public routes: homepage, privacy page, user guide, search engines' files and auth callbacks
-  const isPublic =
-    pathname === '/' ||
-    pathname === '/privacy' ||
-    pathname === '/guide' ||
-    pathname === '/robots.txt' ||
-    pathname === '/sitemap.xml' ||
-    pathname.startsWith('/auth') ||
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/api/auth');
-
-  // Redirect unauthenticated users to landing
-  if (!user && !isPublic) {
+  // If the session was just renewed, the new one goes along: the old one no longer works.
+  const goTo = (path: string) => {
     const url = request.nextUrl.clone();
-    url.pathname = '/';
-    return NextResponse.redirect(url);
-  }
-
-  // Redirect authenticated users away from landing
-  if (user && pathname === '/') {
-    const url = request.nextUrl.clone();
-    url.pathname = '/library';
-    return NextResponse.redirect(url);
-  }
+    url.pathname = path;
+    const response = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
+  if (!user && pathname !== '/') return goTo('/');
+  if (user && pathname === '/') return goTo('/library');
 
   return supabaseResponse;
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|pdfjs/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mjs|wasm)$).*)',
-  ],
+  matcher: ['/', '/admin'],
 };

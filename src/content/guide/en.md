@@ -199,7 +199,7 @@ When you **sign out**, Qipu first saves what is missing, and then asks what to d
 Online, open Qipu with the same account on another computer or phone, and your library comes by itself. From then on, what you do on one reaches the others through your Drive.
 
 - **When:** each change is sent a few seconds after you make it, and Qipu looks for the others' changes when you open it, when you come back to it, and once a minute while it is on screen. While you are typing, what arrives waits for a pause. To do it at once: *Settings → Sync → Sync now*. Before closing one device, give it about half a minute.
-- **Without a connection** you can keep working. Everything is put together when the connection is back.
+- **Without a connection** you can keep working. Everything is put together when the connection is back. If Qipu can't check your account when you open it, it says *No connection* and opens by itself as soon as it can.
 - **Different changes are combined:** a highlight here and a tag there both stay. If you changed the same detail on both, the later change stays.
 - **The same note written on both** before they could meet: Qipu keeps both versions and tells you. The later one stays in the note, and the other is next to it with the name of its device: *Kula (iPhone)*. Click **Compare** to see them side by side, with what differs marked. Keep one, keep the other, keep both as separate notes, or tick the passages you want and combine them in one note. What you don't keep goes to Qipu's trash, and **Undo** brings it back. A canvas or a matrix can't be combined: keep one or both.
 - **What you delete for good** is deleted everywhere, unless you were working on it on another device without knowing: then it stays.

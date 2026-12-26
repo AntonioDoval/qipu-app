@@ -11,6 +11,15 @@ export function isLocale(value: unknown): value is Locale {
   return locales.includes(value as Locale);
 }
 
+/** The first of a person's languages that Qipu has (en-GB, es → en; "pt-BR;q=0.9" → pt). */
+export function preferredLocale(languages: readonly string[]): Locale {
+  for (const language of languages) {
+    const code = language.trim().slice(0, 2).toLowerCase();
+    if (isLocale(code)) return code;
+  }
+  return defaultLocale;
+}
+
 /**
  * The regional variant used for dates, numbers and Google's own windows: English is British
  * (day before month), Portuguese is Brazilian. Spanish stays generic.

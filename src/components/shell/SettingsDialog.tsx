@@ -7,7 +7,6 @@
 // a form to send a comment). It always opens on Account.
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Profile } from '@/data';
 import { DesktopIcon, Download, LaptopIcon, Loader2, LogOut, MoonIcon, SunIcon, TrashIcon, type QipuIcon } from '@/components/ui/icons';
@@ -22,6 +21,7 @@ import { DriveSyncPanel } from '@/components/backup/DriveSyncPanel';
 import { CitationStyleSetting } from '@/components/citation/CitationStyleSetting';
 import { isDriveConnected } from '@/lib/google/driveAuth';
 import { signOut } from '@/lib/auth';
+import { goToFrontPage } from '@/lib/leaving';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { SignOutDialog } from '@/components/backup/SignOutDialog';
 import { LOCALE_NAMES, locales, type Locale } from '@/i18n/locales';
@@ -127,13 +127,11 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
 
 function AccountPanel({ profile, onSignOut }: { profile: Profile | null; onSignOut: () => void }) {
   const t = useTranslations('settings');
-  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const doSignOut = async () => {
     setSigningOut(true);
     await signOut();
-    router.replace('/');
-    router.refresh();
+    goToFrontPage();
   };
   const name = profile ? displayName(profile) : '';
 
