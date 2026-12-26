@@ -264,6 +264,7 @@ export function Reader({ item }: { item: Item }) {
   const leaveTextView = (at: number | null = textPage) => {
     if (textPage === null) return;
     setTextPage(null);
+    setPending(null);
     if (at) pdf.current?.scrollToPage(at);
   };
   const pageItems = useCallback(async (n: number) => (await pdf.current?.pageItems(n)) ?? [], []);
@@ -687,6 +688,21 @@ export function Reader({ item }: { item: Item }) {
     setPending(null);
     window.getSelection()?.removeAllRanges();
     await copy({ kind: 'highlight', text: words, locator });
+  };
+
+  /** Text was selected, on the page or in the phone's Text view (null: no longer). */
+  const onSelection = (list: PendingHighlight[] | null, anchor: DOMRect | null) => {
+    // A finger on the phone's bar may drop the selection before its button acts.
+    if (!list && barHeld.current) return;
+    setPending(list && anchor ? { list, anchor } : null);
+  };
+
+  /** A click on an annotation opens its card. */
+  const openMark = (id: string, anchor: DOMRect) => {
+    if (open && open.id !== id) dropIfEmpty(open.id);
+    setFresh(null);
+    setSelectedId(id);
+    setOpen({ id, anchor });
   };
 
   const select = (a: Annotation) => {
@@ -1260,17 +1276,9 @@ export function Reader({ item }: { item: Item }) {
               // shown while loading doesn't replace the remembered one.
               if (placeRestored.current) saveReadingPlace(item.id, info.page);
             }}
-            onSelection={(list, anchor) => {
-              // A finger on the phone's bar may drop the selection before its button acts.
-              if (!list && barHeld.current) return;
-              setPending(list && anchor ? { list, anchor } : null);
-            }}
-            onAnnotationClick={(id, anchor) => {
-              if (open && open.id !== id) dropIfEmpty(open.id);
-              setFresh(null);
-              setSelectedId(id);
-              setOpen({ id, anchor });
-            }}
+            // (While the Text view covers the page, the selection is the Text view's to tell.)
+            onSelection={(list, anchor) => !textView && onSelection(list, anchor)}
+            onAnnotationClick={openMark}
             onFindCount={() => undefined}
             tool={tool}
             drawColor={colors[drawSlot - 1] ?? colors[0]}
@@ -1285,7 +1293,20 @@ export function Reader({ item }: { item: Item }) {
             onError={setLoadError}
           />
         )}
-        {textView && <PdfTextView start={textPage} pages={page.pages} items={pageItems} label={(n) => labelOf(n)} onPage={onTextPage} />}
+        {textView && (
+          <PdfTextView
+            start={textPage}
+            pages={page.pages}
+            items={pageItems}
+            label={(n) => labelOf(n)}
+            onPage={onTextPage}
+            annotations={annotations}
+            colors={colors}
+            selectedId={selectedId}
+            onSelection={(list, anchor) => onSelection(list?.map((p) => ({ ...p, pageLabel: pdfLabels?.[p.page - 1] ?? null })) ?? null, anchor)}
+            onAnnotationClick={openMark}
+          />
+        )}
         {continuing && (
           <p className="absolute left-1/2 top-3 z-10 flex max-md:w-max max-md:max-w-[94%] max-md:py-2 -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-3 py-1 text-[12.5px] text-paper shadow">
             <Link2 size={13} /> {t('continueBanner')}

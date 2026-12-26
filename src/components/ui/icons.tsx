@@ -39,6 +39,7 @@ import {
   IconDownload,
   IconEraser,
   IconExternalLink,
+  IconFile,
   IconFileDescriptionFilled,
   IconFileText,
   IconPhoto,
@@ -198,6 +199,8 @@ export const CloudSavingIcon = outline(IconCloudUp);
 export const CloudOffIcon = outline(IconCloudOff);
 export const OpenExternalIcon = outline(IconExternalLink);
 /** A PDF file (the library's "Has" column, attach and import). */
+/** The page itself, in the phone's reader (beside Type, its words as running text). */
+export const PageIcon = outline(IconFile);
 export const PdfIcon = outline(IconFileText);
 /** An image file (the library's "Has" column). */
 export const ImageFileIcon = outline(IconPhoto);

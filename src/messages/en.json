@@ -1778,7 +1778,7 @@
       "sidebar": {
         "title": "Your projects and tags",
         "text": "Group your work into projects and tag it by theme. Click a project or a tag to see only what belongs to it.",
-        "phone": "They are in <b>Browse</b>. Tap a project or a tag to see only what belongs to it."
+        "phone": "They are in this folder, <b>Browse</b>. Tap a project or a tag to see only what belongs to it."
       },
       "details": {
         "title": "The details of what you select",
@@ -1826,14 +1826,14 @@
     "firstText": {
       "title": "Pick one of these",
       "text": "Add bibliography or a source, or import your whole library. When your first text is in, this step ticks itself.",
-      "phone": "Tap Add to bring in a PDF, or a reference from its DOI. When your first text is in, this step ticks itself."
+      "phone": "Tap + to bring in a PDF, or a reference from its DOI. When your first text is in, this step ticks itself."
     },
     "tips": {
       "reader": {
         "title": "Select text and press 1 to 5",
         "text": "Or click a color. You can name them: <k>1</k> could be “key argument” in everything you read. Your PDF is never changed.",
         "phoneTitle": "Hold your finger on the text to highlight",
-        "phone": "Stretch the selection, then tap a color. For small letters, tap <k>Text</k> to read it at a comfortable size. Your PDF is never changed."
+        "phone": "Stretch the selection, then tap a color. For small letters, tap <k>T</k> to read it at a comfortable size. Your PDF is never changed."
       },
       "note": {
         "title": "Type @ to cite",
@@ -1876,7 +1876,7 @@
     "viewPage": "Page",
     "viewText": "Text",
     "previousPage": "Previous page",
-    "noTextHere": "No text on this page. See it in Page.",
+    "noTextHere": "No text on this page. Tap the page icon to see it.",
     "textSize": "Text size",
     "placeComment": "Tap the page where the comment goes",
     "foundOf": "{at} of {total}",

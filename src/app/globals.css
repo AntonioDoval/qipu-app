@@ -121,6 +121,9 @@ code, kbd, samp, pre {
 .qipu-hl-linked { border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 60%, transparent); }
 .qipu-hl-hover { opacity: 0.62; }
 .qipu-hl-badge { position: absolute; width: 12px; height: 12px; border-radius: 999px; font: 600 8px/12px ui-monospace, monospace; text-align: center; color: var(--ink); opacity: 0.9; }
+/* The same highlights in the phone's Text view: behind the words, in both themes. */
+.qipu-text-hl { color: inherit; background: color-mix(in srgb, var(--c) 42%, transparent); border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; cursor: pointer; }
+.qipu-text-hl-selected { background: color-mix(in srgb, var(--c) 62%, transparent); }
 .qipu-pdf-over-hl .textLayer, .qipu-pdf-over-hl .textLayer span { cursor: pointer; }
 .qipu-pdf .textLayer { z-index: 1; }
 /* pdf.js sizes each page's content to the PDF and adds its border outside it. Tailwind's global
@@ -357,6 +360,8 @@ body.qipu-resizing * { cursor: col-resize !important; }
 .qipu-bar-bottom { padding-bottom: env(safe-area-inset-bottom); }
 :root[data-keyboard] .qipu-safe-bottom { padding-bottom: 6px; }
 :root[data-keyboard] .qipu-bar-bottom { padding-bottom: 0; }
+/* Writing in a note: the header leaves its room to the text, unless the note is not being saved (the header says so). */
+:root[data-keyboard]:has(.qipu-note-page:focus-within:not([data-save-problem])) .qipu-item-header { display: none; }
 @media (max-width: 767px) {
   html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
   /* iPhones zoom the whole page into any text field smaller than this. */

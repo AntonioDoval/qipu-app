@@ -200,17 +200,17 @@ When you **sign out**, Qipu first saves what is missing, and then asks what to d
 
 ## On your phone
 
-Open Qipu in your phone's browser, at the same address, and it takes the phone's shape: a bar at the bottom with **Library**, **+ Add** and **Browse** (your projects, your tags and the trash). It is made for reading, searching and writing things down away from your desk.
+Open Qipu in your phone's browser, at the same address, and it takes the phone's shape: a bar at the bottom with three icons: **Library** (the stacked pages), **Add** (**+**) and **Browse** (the folder: your projects, your tags and the trash). It is made for reading, searching and writing things down away from your desk.
 
 - **Your library, on a new phone.** Each browser keeps its own library, so a phone starts with an empty one. Tap **Bring my library from Drive** and choose the last backup your computer made.
 
 > What you do on the phone and on the computer is not joined yet: each keeps its own changes. For now, use one of them for your main work.
 
-- **Read.** Move the page with one finger and zoom with two. **Text**, at the bottom, shows the same words at a comfortable size, for reading only; **Aa** makes them larger or smaller. It isn't there for images or scans without text.
-- **Highlight.** Hold your finger on a word, stretch the selection and tap a color. From the same place you can copy the passage with its citation, or comment on it. Tap a highlight to change it, tag it or make a note from it.
-- **Comment.** Tap **Comment**, then the place on the page.
-- **Write.** The buttons for headings, bold, lists, citations, tags and links are above the keyboard. The camera button puts a photo in the note.
-- **Take a photo.** With **+ Add → Take a photo**, a page, a sign or an object is saved as an image, among your sources.
+- **Read.** Move the page with one finger and zoom with two. At the bottom, the page icon (**Page**) shows the PDF as it is, and **T** (**Text**) shows the same words at a comfortable size; **Aa** makes them larger or smaller. It isn't there for images or scans without text.
+- **Highlight.** Hold your finger on a word, stretch the selection and tap a color. It works the same in **Page** and in **Text**, and the highlight shows in both. From the same place you can copy the passage with its citation (the two sheets), or comment on it (the speech bubble). Tap a highlight to change it, tag it or make a note from it.
+- **Comment.** Tap the speech bubble, then the place on the page. Comments show in **Page** and in the list of annotations (the highlighter), not in **Text**.
+- **Write.** The buttons for headings, bold, lists, citations, tags and links are above the keyboard. The camera button puts a photo in the note. While you write, the top bar hides to leave more room for the text; close the keyboard to bring it back. If the note can't be saved, it stays and tells you.
+- **Take a photo.** With **+ → Take a photo**, a page, a sign or an object is saved as an image, among your sources.
 - **Details.** **⋯** beside a text in the list, or **ⓘ** when it is open.
 - **Matrices and canvases** can be looked at but not changed. A matrix shows one column at a time; on a canvas, tap a card to open its text. To start or change them, or to import a library, use a computer.
 

@@ -222,12 +222,12 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 ### 4.10 On a phone — **Built** (2026-12-23, first version, on `develop`; not yet tried on a real phone)
 Screens up to 767 px wide get their own frame (`components/phone`); everything else is the same app, the same data layer and the same address. For reading, searching and capturing away from the desk.
-- **Frame:** a header (in the library, whether the work is in Drive and Settings; in an open item, ←, its short name, the page or whether it is saved, and ⓘ), and in the library a bar with **Library · + Add · Browse** (projects, tags, trash). Panels come up as **sheets** from the bottom.
+- **Frame:** a header (in the library, whether the work is in Drive and Settings; in an open item, ←, its short name, the page or whether it is saved, and ⓘ), and in the library a bar with **Library · + Add · Browse** (projects, tags, trash). The bars' buttons are icons only (2026-12-25). Panels come up as **sheets** from the bottom.
 - **An empty library** offers **Bring my library from Drive** (the usual Restore), since each browser has its own library. Two devices are not merged.
 - **Library:** search with its scopes, kinds as tabs, one *Filter* sheet with the order, *Continue reading*, and ⋯ for an item's details.
 - **+ Add:** text note, take a photo (an image source), PDF or image, paste text, DOI / ISBN / link. Importing a library, and new matrices and canvases, stay on the computer.
-- **Reader:** bar with **Page | Text**, Search, Comment and Annotations; selecting text turns it into the five colors, *Copy with citation* and *Comment*. Two-finger zoom. **Text** is the PDF as running text (`lib/pdf/reflow.ts`), for reading only. No drawing tools.
-- **Notes:** formatting bar above the keyboard, with a camera button. **Matrices** (one column at a time) and **canvases** (tap a card to open it) are view-only and never saved from here.
+- **Reader:** bar with **Page | Text**, Search, Comment and Annotations; selecting text turns it into the five colors, *Copy with citation* and *Comment*. Two-finger zoom. **Text** is the PDF as running text (`lib/pdf/reflow.ts`); it can be highlighted like the page, and shows its highlights (2026-12-24; `lib/pdf/textPlaces.ts` finds the place on the page of each letter). No drawing tools.
+- **Notes:** formatting bar above the keyboard, with a camera button; the header hides while one writes (2026-12-25). **Matrices** (one column at a time) and **canvases** (tap a card to open it) are view-only and never saved from here.
 
 ## 5. Roadmap
 

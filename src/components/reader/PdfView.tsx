@@ -137,7 +137,7 @@ export interface PdfHandle {
   pdfLabel: (page: number) => string | null;
   /** The text inside a box on a page (for a note made from a shape), in reading order. */
   textIn: (page: number, box: Rect) => Promise<string>;
-  /** A page's pieces of text as the PDF has them (the phone's Text view joins them into paragraphs). */
+  /** A page's pieces of text as the PDF has them, with their font (the phone's Text view joins them into paragraphs). */
   pageItems: (page: number) => Promise<PageItem[]>;
 }
 
@@ -883,7 +883,8 @@ export const PdfView = forwardRef<PdfHandle, Props>(function PdfView(props, ref)
     pageItems: async (page) => {
       const d = doc.current;
       if (!d || page < 1 || page > d.numPages) return [];
-      return (await (await d.getPage(page)).getTextContent()).items as PageItem[];
+      const { items, styles } = await (await d.getPage(page)).getTextContent();
+      return items.map((it: PageItem & { fontName?: string }) => ({ ...it, family: styles[it.fontName ?? '']?.fontFamily }));
     },
     searchAll: async (query, onProgress) => {
       const d = doc.current;
