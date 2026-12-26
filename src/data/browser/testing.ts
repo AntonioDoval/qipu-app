@@ -5,18 +5,29 @@ import { createEngine, type Engine } from './engine';
 import { DEFAULT_PALETTE } from './profile';
 
 export async function createTestEngine(userId = 'test-user'): Promise<Engine> {
+  return (await createTestDatabase(userId)).engine;
+}
+
+async function createTestDatabase(userId: string) {
   const sqlite3 = await sqlite3InitModule();
-  return createEngine(new sqlite3.oo1.DB(':memory:'), userId);
+  const db = new sqlite3.oo1.DB(':memory:');
+  return { db, engine: createEngine(db, userId) };
 }
 
 export async function createTestBrowserData(userId = 'test-user') {
-  const engine = await createTestEngine(userId);
+  return (await createTestDevice(userId)).data;
+}
+
+/** One of a person's devices: its database, and the data layer on it. */
+export async function createTestDevice(userId = 'test-user') {
+  const { db, engine } = await createTestDatabase(userId);
   engine.run({ type: 'ensureProfile', row: { id: userId, email: 'test@example.com', palette: DEFAULT_PALETTE } });
-  return createBrowserData(async (request) => structuredClone(engine.run(structuredClone(request))), {
+  const data = createBrowserData(async (request) => structuredClone(engine.run(structuredClone(request))), {
     userId,
     remote: () => {
       throw new Error('Tests have no Supabase.');
     },
     driveToken: async () => 'test',
   });
+  return { db, engine, data };
 }

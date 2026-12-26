@@ -175,12 +175,29 @@ create table answered (id text primary key, answer text not null, at ${time});
 create table drive_state (id integer primary key check (id = 1), changes integer not null, saved integer not null, since text);
 insert into drive_state select 1, 1, 0, case when exists (select 1 from items) then strftime('%Y-%m-%dT%H:%M:%fZ', 'now') end;
 `,
+  // What changed in this library, to combine it with the same person's other devices (./changes.ts).
+  // `sync_device`: this one's name, its clock and the changes of others it has. `sync_rows`: who wrote
+  // each record and when; what was deleted for good; which record another turned out to be.
+  // `sync_waiting`: what arrived before something it needs.
+  `
+create table sync_device (id integer primary key check (id = 1), device text not null, clock integer not null, mine integer not null, seen text not null);
+create table sync_rows (
+  tbl text not null, key text not null, seq integer not null,
+  stamps text, has text, text text, gone text, into_key text,
+  primary key (tbl, key)
+) without rowid;
+create index sync_rows_seq on sync_rows(tbl, seq);
+create table sync_waiting (row text not null);
+`,
 ];
 
 /** The tables a backup holds (librarySnapshot): a change to one of them has to reach Drive. */
 export const BACKED_UP_TABLES = new Set([
   'items', 'annotations', 'tags', 'item_tags', 'annotation_tags', 'projects', 'item_projects', 'item_links', 'note_annotations', 'profiles',
 ]);
+
+/** What each device finds out by itself when it reads a PDF. */
+export const COUNTED_HERE = new Set(['page_count', 'has_text_layer']);
 
 /** Columns stored as JSON text, and as 0/1, whichever table they are in. */
 export const JSON_COLUMNS = new Set(['csl', 'metadata', 'position', 'quote', 'palette', 'source_types']);

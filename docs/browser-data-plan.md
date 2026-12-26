@@ -40,7 +40,7 @@ What it does not solve: whoever runs Qipu holds the encrypted Drive key and what
 | `src/data/browser/browser.test.ts` | Tabs, nothing saved twice, search, rules of the database, what is not in Drive yet, erasing, opening a library made with the first version |
 | By hand, in Chromium with a pretend Drive (2026-12-23) | Paperpile import, a PDF added and searched, a note, two tabs, closing the owner, reloading, backup, erasing the browser's data and restoring; Drive disconnected (box, dot, closing, signing out, connecting again) and erasing with two tabs open |
 
-## One library on every device (decided 2026-12-26, not built)
+## One library on every device (decided 2026-12-26; step 1 built)
 
 The phone and the computer work on the same library, through Drive. **Chosen by the user: two files per device.** The options considered:
 
@@ -62,25 +62,26 @@ The phone and the computer work on the same library, through Drive. **Chosen by 
 PDFs, `.md` notes, `library.json` and the dated backups stay as they are. Both files are open JSON.
 
 **Rules**
-- **Every change is recorded in one place**, the browser database's engine (`src/data/browser/engine.ts`), together with the change itself: the record, which fields changed, and the version it was made on. Deleting for good leaves a small mark, so it doesn't come back.
-- **Different things combine.** Two different fields of the same item do too. If the same field changed in both, the later one stays.
+- **Every change is recorded in one place**, the browser database's engine (`src/data/browser/engine.ts`), together with the change itself. How it is kept and combined is in `src/data/browser/changes.ts`: for each record, who wrote each field last and when, and which changes of each device it includes. A table or column added to `schema.ts` later must be looked at there (does it travel?).
+- **Different things combine.** Two different fields of the same item do too, also a comment and a corrected year. If the same field changed in both, the later one stays.
+- **Deleting for good** leaves a small mark, so it doesn't come back. If another device was working on it without knowing (a highlight in the text, a text added to the project or given the tag), it stays there with all it has, and returns to the first one.
 - **Order doesn't rest on the clock alone:** each change carries a number higher than any the device has seen.
-- **The text of a note changed in both places is never decided alone:** both versions are kept and the person chooses. Same for a canvas or a matrix.
-- **The same PDF or tag added on both** becomes one, with the matching that *Restore* already uses (`restorePlan`); a repeated citekey gets a new ending, the same one on every device.
+- **The text of a note changed in both places is never decided alone:** both versions are kept and the person chooses. Same for a canvas or a matrix. For a note, there is no second version when the text that stays has every line of the other.
+- **The same tag, or the same file in Drive, added on both** becomes one. The same PDF uploaded separately on each is two files in Drive, and stays two items. When a citekey repeats, the first keeps it and the other gets a new ending, the same one on every device; the notes that cite it follow.
 - **Receive first, then write.** A device brings the others' changes before it updates the `.md` copies and `library.json`, so one that was closed for weeks doesn't write old text over new.
 - **Nothing changes under the cursor:** a change to the note being written waits, or is offered.
-- **Not sent:** the text of PDFs and its index, page counts, earlier versions of notes, detected citations, what was opened last. Each device makes its own.
+- **Not sent:** the text of PDFs and its index, page counts, earlier versions of notes, what was opened last, the language and the theme, and detected citations, with the ones confirmed or discarded by hand and the answers about author names. Each device has its own.
 - **When:** on opening, on coming back to the tab, and about once a minute while Qipu is on screen.
 - **Before a device joins** for the first time, a dated backup is made.
 - **How changes travel is separate from how they are combined**, so a server could carry them later.
 - Only in the browser version; the version with Supabase doesn't change, and there are no migrations in Supabase.
 
 **In steps**
-1. **Record the changes and deletions.** Nothing to see. Tests: two pretend devices, changes in any order, always the same library at the end.
+1. **Record the changes and deletions, and combine them** (built 2026-12-26). Nothing to see, and nothing is sent yet. What a library already had is recorded the first time it opens, by the date it was last changed. Tests (`changes.test.ts`): each rule by itself, and three pretend devices doing anything in any order, with their clocks up to an hour off, always the same library at the end and no word or highlight lost. A few of these made-up histories run with every check; for many more: `QIPU_SEEDS=100 QIPU_STEPS=200 npx vitest run src/data/browser/changes.test.ts --testTimeout 100000`.
 2. **Send and receive.** The first version to try on two devices. A note changed in both is kept twice, the second as a copy with the device's name.
 3. **Choose between two versions of a note:** both side by side; *keep this one*, *keep the other*, *keep both*.
 4. **Devices in Settings → Sync:** their names, when each last synced, *Sync now*, removing an old one; the Drive line says when something is on its way.
-5. **A new device fills itself** from Drive, in place of *Bring my library from Drive*. To decide: whether a phone reads the text of every PDF, or only of those opened on it.
+5. **A new device fills itself** from Drive, in place of *Bring my library from Drive*. **A phone reads the text only of the PDFs opened on it** (decided 2026-12-26), so searching inside PDFs covers only those there, and says so; proposed: a button to read the rest.
 
 **Shared projects (later, only an idea):** a folder of its own for each shared project, with the same two files per person and device, holding only that project. **To test first, with two Google accounts:** with the permission Qipu asks for (`drive.file`), each person's Qipu seems to see only the files it made or that person picked, so everyone would have to pick each other's files, and every new PDF. If so: a wider permission (Google may ask for a security review), or changes sent encrypted through a server. (From search results, 2026-12-26; Google's own pages not read.)
 

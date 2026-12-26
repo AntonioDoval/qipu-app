@@ -39,8 +39,42 @@ export type EngineRequest =
   /** Since when there are changes that no backup in Drive has (and up to which change one has them all). */
   | { type: 'unsaved' }
   | { type: 'markSaved'; changes: number }
+  /** What this device changed after `since` (null: its whole library), and combining another's changes. */
+  | { type: 'changes'; since: number | null }
+  | { type: 'merge'; changes: Changes }
   /** Delete the whole library from this browser (./host.ts; every tab leaves). */
   | { type: 'erase' };
+
+/** The last change of each device that something includes. */
+export type Seen = Record<string, number>;
+
+/** A record as one device has it (./changes.ts): short names, since there is one of these for each. */
+export interface ChangedRow {
+  /** Table and key. */
+  t: string;
+  k: string;
+  /** Who wrote each field last, and when; the values; the changes it includes; the ones a note's text includes. */
+  s?: Record<string, string>;
+  v?: Row;
+  h?: Seen;
+  b?: Seen;
+  /** Deleted for good, by someone who had seen this much. */
+  g?: Seen;
+  /** The same thing as this other record. */
+  into?: string;
+}
+
+/** What one device gives the others. Open JSON, like the rest of the person's files. */
+export interface Changes {
+  format: 'qipu-changes';
+  version: 1;
+  device: string;
+  /** Its changes after `from` and up to `to`; what whoever combines them will have seen. */
+  from: number;
+  to: number;
+  seen: Seen;
+  rows: ChangedRow[];
+}
 
 /** The same shape as Supabase's errors; `code` uses Postgres' numbers (23505: already exists…). */
 export interface EngineError {

@@ -6,8 +6,9 @@ import type { Database, SqlValue } from '@sqlite.org/sqlite-wasm';
 import { foldText } from '@/lib/format';
 import { citekeyBase, deriveFromCsl, nextCitekey } from '../derive';
 import type { CslData } from '../types';
+import { createRecorder } from './changes';
 import type { EngineError, EngineRequest, EngineResult, Row, TableRequest } from './protocol';
-import { BACKED_UP_TABLES, BOOLEAN_COLUMNS, JSON_COLUMNS, MIGRATIONS, NAME_COLUMNS, TIME_COLUMNS } from './schema';
+import { BACKED_UP_TABLES, BOOLEAN_COLUMNS, COUNTED_HERE, JSON_COLUMNS, MIGRATIONS, NAME_COLUMNS, TIME_COLUMNS } from './schema';
 
 /** An earlier text of a note is kept at most this often, so saving while typing doesn't fill the history. */
 const VERSION_EVERY_MS = 10 * 60 * 1000;
@@ -207,11 +208,13 @@ export function createEngine(db: Database, userId: string): Engine {
     for (const key of keys) {
       const change: Row = { ...patch };
       const at = now();
-      if (has.has('updated_at')) change.updated_at = at;
+      const old = has.has('updated_at') ? decode(rowsOf(`select * from ${quoteName(r.table)} where rowid = ?`, [key])[0]) : null;
+      // The date of the last change is the person's: counting a PDF's pages, or saving the same again, isn't one
+      // (and each device counts them by itself: ./changes.ts).
+      if (old && Object.keys(patch).some((c) => !COUNTED_HERE.has(c) && encode(c, patch[c]) !== encode(c, old[c]))) change.updated_at = at;
       if (r.table === 'tags' && change.path !== undefined) change.path_key = String(change.path).toLowerCase();
       if (r.table === 'projects' && change.parent_id) checkTree(String(db.selectValue('select id from projects where rowid = ?', [key])), change.parent_id);
-      if (r.table === 'items') {
-        const old = decode(rowsOf('select * from items where rowid = ?', [key])[0]);
+      if (r.table === 'items' && old) {
         change.revision = Number(old.revision) + 1;
         if (change.csl !== undefined) {
           const d = derive({ ...old, ...change }, false);
@@ -297,6 +300,10 @@ export function createEngine(db: Database, userId: string): Engine {
           bind: [request.changes, now()],
         });
         return ok(null);
+      case 'changes':
+        return ok(recorder.changes(request.since));
+      case 'merge':
+        return ok(recorder.merge(request.changes));
       case 'erase':
         throw new RequestError('Only the tab that holds the library can erase it', 'QIPU_LIBRARY');
       case 'table':
@@ -315,8 +322,11 @@ export function createEngine(db: Database, userId: string): Engine {
   }
 
   const changes = (request: EngineRequest) =>
-    request.type === 'ensureProfile' || request.type === 'markSaved' || (request.type === 'table' && request.op !== 'select');
-  const reachesDrive = (request: EngineRequest) => request.type === 'table' && BACKED_UP_TABLES.has(request.table);
+    request.type === 'ensureProfile' || request.type === 'markSaved' || request.type === 'merge' || (request.type === 'table' && request.op !== 'select');
+  const reachesDrive = (request: EngineRequest, result: EngineResult) =>
+    request.type === 'merge' ? (result.data as { changed: boolean }).changed : request.type === 'table' && BACKED_UP_TABLES.has(request.table);
+
+  const recorder = createRecorder(db, userId, { rowsOf, columns, encode, decode, derive, keepVersion });
 
   return {
     run(request, id) {
@@ -330,7 +340,8 @@ export function createEngine(db: Database, userId: string): Engine {
           }
           const began = now(); // not later than the dates of the rows it changes
           const result = answer(request);
-          if (reachesDrive(request)) db.exec({ sql: 'update drive_state set changes = changes + 1, since = coalesce(since, ?)', bind: [began] });
+          if (request.type !== 'merge') recorder.record(request.type === 'table' ? request : null);
+          if (reachesDrive(request, result)) db.exec({ sql: 'update drive_state set changes = changes + 1, since = coalesce(since, ?)', bind: [began] });
           if (id) {
             db.exec({ sql: 'insert into answered (id, answer, at) values (?, ?, ?)', bind: [id, JSON.stringify(result), now()] });
             db.exec(`delete from answered where rowid <= (select max(rowid) from answered) - ${ANSWERS_KEPT}`);
