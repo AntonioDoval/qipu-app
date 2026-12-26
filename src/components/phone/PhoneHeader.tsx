@@ -6,7 +6,7 @@
 // which brings up its details. It hides while one writes in a note with the keyboard up, to leave room
 // for the text (.qipu-item-header in globals.css).
 
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DriveStateLine } from '@/components/backup/DriveStateLine';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -17,6 +17,7 @@ import { useTrail } from '@/components/shell/useTrail';
 import { ArrowLeft, Info } from '@/components/ui/icons';
 import { phoneLabel } from '@/lib/format';
 import { useSubtitle } from './subtitle';
+import { useOpenItemId } from '@/components/shell/useScreen';
 
 const square = 'grid size-11 shrink-0 place-items-center rounded-lg text-ink disabled:opacity-40';
 
@@ -27,9 +28,8 @@ export function PhoneHeader() {
   const { itemById, status } = useLibrary();
   const nav = useNavigation();
   const router = useRouter();
-  const pathname = usePathname();
   const subtitle = useSubtitle();
-  const openId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
+  const openId = useOpenItemId();
   const item = openId ? itemById(openId) : undefined;
   const trail = useTrail(openId, (id) => status !== 'ready' || !!itemById(id));
   const previous = trail.previous ? itemById(trail.previous) : undefined;

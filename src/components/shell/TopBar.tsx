@@ -5,7 +5,6 @@
 // to the item opened before this one; on the first item it reads ← Library.
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, PanelLeft, PanelRight } from '@/components/ui/icons';
@@ -18,6 +17,7 @@ import { useShell } from './ShellProvider';
 import { useTrail } from './useTrail';
 import { KindIcon } from './KindIcon';
 import { useTypeLabel } from '@/components/library/labels';
+import { useOpenItemId } from './useScreen';
 
 export function TopBar() {
   const t = useTranslations('shell');
@@ -30,8 +30,7 @@ export function TopBar() {
   const { drive } = useLibraryBackup();
   const tDrive = useTranslations('driveState');
   const hiddenWarning = !sidebarOpen && !!drive?.problem;
-  const pathname = usePathname();
-  const openId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
+  const openId = useOpenItemId();
   const openItem = openId ? itemById(openId) : undefined;
   // While the library loads, every step counts; once loaded, items gone to the trash are skipped.
   const trail = useTrail(openId, (id) => status !== 'ready' || !!itemById(id));

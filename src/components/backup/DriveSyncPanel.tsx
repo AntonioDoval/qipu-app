@@ -7,7 +7,6 @@
 // the last one, "Back up now" and "Restore…" (RestoreDialog, opened over Settings).
 
 import { useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { DriveIcon, Folder, Loader2, OpenExternalIcon } from '@/components/ui/icons';
 import { storedFolderUrl } from '@/data';
@@ -20,6 +19,7 @@ import { useDeviceSync } from './DeviceSyncProvider';
 import { useDriveSync } from './DriveSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
 import { RestoreDialog } from './RestoreDialog';
+import { useScreen } from '@/components/shell/useScreen';
 
 /**
  * `onLeave`: close Settings (choosing a folder happens in the uploads dialog). `onRestoring`: tells
@@ -30,7 +30,7 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
   const t = useTranslations('sync');
   const tState = useTranslations('driveState');
   const locale = useLocale();
-  const pathname = usePathname();
+  const screen = useScreen();
   const uploads = useUploads();
   const { status: s, runNow } = useDriveSync();
   const backups = useLibraryBackup();
@@ -103,7 +103,7 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
 
         <div>
           {noDrive ? (
-            <button type="button" onClick={() => void connectDrive(pathname)} className={button}>
+            <button type="button" onClick={() => void connectDrive(screen)} className={button}>
               {t('connect')}
             </button>
           ) : noFolder ? (

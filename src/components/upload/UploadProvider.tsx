@@ -14,7 +14,6 @@
 // its DOI / ISBN agree with the reference's.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { Check, Loader2, X } from '@/components/ui/icons';
@@ -46,6 +45,8 @@ import { NewReferenceDialog } from '@/components/details/NewReferenceDialog';
 import { UploadDialog } from './UploadDialog';
 import { AttachConfirmDialog, AttachPdfDialog } from './AttachPdf';
 import { imageExtension, imageSize } from '@/lib/images';
+import { itemHref } from '@/lib/itemHref';
+import { useScreen } from '@/components/shell/useScreen';
 
 // Loaded when needed (and so no import loop: the import dialog itself uses this provider).
 const ImportDialog = dynamic(() => import('@/components/import/ImportDialog').then((m) => m.ImportDialog), { ssr: false });
@@ -181,7 +182,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const tAttach = useTranslations('attach');
   const lib = useLibrary();
   const { toast } = useToast();
-  const pathname = usePathname();
+  const screen = useScreen();
   const [queue, setQueue] = useState<Upload[]>([]);
   const queueRef = useRef<Upload[]>([]);
   const [storage, setStorage] = useState<StorageLocation | null | undefined>(undefined);
@@ -480,7 +481,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       const dup = queueRef.current.find((u) => u.key === key)?.duplicateOf;
       if (!dup) return;
       setReview((r) => (r ? { ...r, open: false } : r));
-      nav.go(`/item/${dup.itemId}`);
+      nav.go(itemHref(dup.itemId));
     },
     [nav],
   );
@@ -982,7 +983,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             markAttaching(attachCheck.item.id, false);
             setQueue((q) => q.filter((u) => u.key !== attachCheck.key));
             setAttachCheck(null);
-            nav.go(`/item/${id}`);
+            nav.go(itemHref(id));
           }}
           onAttach={() => {
             const check = attachCheck;
@@ -1154,7 +1155,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 {u.status === 'drive' && (
                   <span className="flex items-center gap-2 text-[12px] text-danger">
                     {t('driveNotConnected')}
-                    <button type="button" onClick={() => void connectDrive(pathname)} className="rounded bg-accent px-2 py-0.5 text-paper">
+                    <button type="button" onClick={() => void connectDrive(screen)} className="rounded bg-accent px-2 py-0.5 text-paper">
                       {t('connect')}
                     </button>
                   </span>

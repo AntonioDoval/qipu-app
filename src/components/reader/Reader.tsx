@@ -46,6 +46,7 @@ import { FirstTip } from '@/components/onboarding/FirstTip';
 import { usePalette } from './usePalette';
 import { annotationColor } from '@/lib/pdfColors';
 import { linkPointsSomewhere, loadReadingPlace, saveReadingPlace } from '@/lib/readingPlace';
+import { itemHref } from '@/lib/itemHref';
 
 type Tab = 'info' | 'annotations' | 'search';
 
@@ -254,7 +255,7 @@ export function Reader({ item }: { item: Item }) {
       const made = await lib.track(getData().createItem({ kind: 'note', type: CANVAS_TYPE, title, body: canvasText(canvas, lib.itemById), metadata: { canvas } }));
       lib.upsertItem(made);
       void lib.reloadLinks().catch(() => undefined);
-      nav.go(`/item/${made.id}`);
+      nav.go(itemHref(made.id));
     } catch (e) {
       nav.stop();
       toast(e instanceof Error ? e.message : String(e));
@@ -1428,7 +1429,7 @@ export function Reader({ item }: { item: Item }) {
           onNewNote={() => void newNote([openAnnotation.id])}
           onOpenNote={(id) => {
             setOpen(null);
-            nav.go(`/item/${id}`);
+            nav.go(itemHref(id));
           }}
           onDelete={() => setAskDelete([openAnnotation])}
           onClose={closeOpen}

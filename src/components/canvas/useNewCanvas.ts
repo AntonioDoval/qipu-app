@@ -10,6 +10,7 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { CANVAS_TYPE, EMPTY_CANVAS } from '@/lib/canvas';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
+import { itemHref } from '@/lib/itemHref';
 
 export function useNewCanvas() {
   const t = useTranslations('canvas');
@@ -27,7 +28,7 @@ export function useNewCanvas() {
       nav.start('creatingCanvas', title);
       const note = await track(getData().createItem({ kind: 'note', type: CANVAS_TYPE, title, body: '', metadata: { canvas: EMPTY_CANVAS } }));
       upsertItem(note);
-      nav.go(`/item/${note.id}`);
+      nav.go(itemHref(note.id));
       return note;
     } catch (e) {
       nav.stop();

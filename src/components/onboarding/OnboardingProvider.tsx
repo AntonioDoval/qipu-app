@@ -13,6 +13,7 @@ import { useShell } from '@/components/shell/ShellProvider';
 import { firstName } from '@/components/shell/SettingsButton';
 import { joinSteps, STEPS, stepsInLibrary, TOUR_STOPS, type Onboarding, type Step, type Tip } from '@/lib/onboarding';
 import { Tour } from './Tour';
+import { itemHref } from '@/lib/itemHref';
 
 /** What is on screen: the welcome card, one of the tour's cards (its number), or where to add the first text. */
 export type OnScreen = 'welcome' | 'firstText' | number | null;
@@ -168,12 +169,12 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
       // Each step needs the one before: without a note to write in, go to the highlight, and so on.
       if (step === 'cite' && note) {
         setAskedTip({ tip: 'note', again: done.includes('cite') });
-        nav.go(`/item/${note.id}`);
+        nav.go(itemHref(note.id));
       } else if ((step === 'cite' || step === 'note') && highlight) {
-        nav.go(`/item/${highlight.itemId}?a=${highlight.id}`);
+        nav.go(itemHref(highlight.itemId, { annotation: highlight.id }));
       } else if (step !== 'text' && pdf) {
         setAskedTip({ tip: 'reader', again: done.includes('highlight') });
-        nav.go(`/item/${pdf.id}`);
+        nav.go(itemHref(pdf.id));
       } else {
         toLibrary();
         setAt('firstText');

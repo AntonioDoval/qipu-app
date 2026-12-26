@@ -59,6 +59,7 @@ import { FreeTextCard, GroupCard, HighlightCard, ItemCard, OtherCard, TextCard, 
 import { useCanvasFiles } from './useCanvasFiles';
 import type { Item } from '@/data';
 import { fromFlow, oppositeSide, toArrowEdge, toCardNode, toFlow, type ArrowEdge, type CardNode } from './flow';
+import { itemHref } from '@/lib/itemHref';
 
 const asSide = (v: string | null | undefined): CanvasSide | undefined => (CANVAS_SIDES.includes(v as CanvasSide) ? (v as CanvasSide) : undefined);
 
@@ -425,10 +426,10 @@ export function Board(props: {
       return setNewCardAt(flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
     }
     const itemId = cardItemId(node.data.card);
-    if (itemId) return nav.go(`/item/${itemId}`);
+    if (itemId) return nav.go(itemHref(itemId));
     const annotationId = cardAnnotationId(node.data.card);
     const a = annotationId ? lib.annotations.find((x) => x.id === annotationId && !x.deletedAt) : undefined;
-    if (a) nav.go(`/item/${a.itemId}?a=${a.id}`);
+    if (a) nav.go(itemHref(a.itemId, { annotation: a.id }));
   };
 
   const toolButton = 'flex items-center gap-1 rounded-md px-1.5 py-1 text-sage hover:bg-sand hover:text-ink';

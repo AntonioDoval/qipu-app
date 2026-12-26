@@ -5,7 +5,6 @@
 
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { useParams } from 'next/navigation';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { NoteEditor } from '@/components/note/NoteEditor';
 import { MatrixView } from '@/components/matrix/MatrixView';
@@ -16,6 +15,7 @@ import { ItemPlaceholder } from './ItemPlaceholder';
 import { Reader } from '@/components/reader/Reader';
 import { TextReader } from '@/components/textReader/TextReader';
 import { Loading } from '@/components/ui/Loading';
+import { useOpenItemId } from '@/components/shell/useScreen';
 
 // The board's library is only fetched when a canvas is opened.
 const CanvasView = dynamic(() => import('@/components/canvas/CanvasView').then((m) => m.CanvasView), {
@@ -44,7 +44,7 @@ function useTabTitle(name: string | undefined) {
 }
 
 export function ItemView() {
-  const { id } = useParams<{ id: string }>();
+  const id = useOpenItemId() ?? '';
   const { itemById, status } = useLibrary();
   const item = itemById(id);
   useTabTitle(item && tabLabel(item));
@@ -56,5 +56,5 @@ export function ItemView() {
   // An image opens in the same reader (shown through a one-page PDF made in memory).
   if ((item?.contentSource === 'drive_pdf' || item?.contentSource === 'drive_image') && item.drive) return <Reader key={id} item={item} />;
   if (item?.contentSource === 'pasted') return <TextReader key={id} item={item} />;
-  return <ItemPlaceholder />;
+  return <ItemPlaceholder key={id} id={id} />;
 }

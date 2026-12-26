@@ -1,3 +1,4 @@
+import { itemHref } from './itemHref';
 import { describe, expect, it } from 'vitest';
 import { createMemoryData } from '@/data/memory';
 import { DEFAULT_QUERY, filterItems, sortItems, type LibraryQuery } from './libraryQuery';
@@ -49,8 +50,8 @@ describe('search results', () => {
     expect(res.annotationCount).toBe(1);
     expect(res.passages.map((p) => p.annotation?.id ?? `p${p.page}`)).toEqual([kula.id, 'p90']);
     expect(res.passages[0].snippet).toContain('⟦Kula⟧');
-    expect(passageHref(res.passages[1])).toBe(`/item/${argonauts.id}?q=Kula&p=90`);
-    expect(passageHref(res.passages[0])).toBe(`/item/${argonauts.id}?a=${kula.id}`);
+    expect(passageHref(res.passages[1])).toBe(itemHref(argonauts.id, { word: 'Kula', page: 90 }));
+    expect(passageHref(res.passages[0])).toBe(itemHref(argonauts.id, { annotation: kula.id }));
   });
 
   it('finds words in notes and pasted texts, and items by their details alone', async () => {

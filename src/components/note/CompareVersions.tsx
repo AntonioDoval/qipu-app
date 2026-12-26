@@ -5,7 +5,6 @@
 // Opened from the notice on top of either one, or from the message when they arrive.
 
 import { useEffect, useMemo, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useNavigation } from '@/components/shell/NavigationProvider';
@@ -19,6 +18,8 @@ import { combineTexts, compareTexts, type Part, type Ticked } from '@/lib/compar
 import { fullDate, timeAgo } from '@/lib/format';
 import { announceLibraryChanged, saveOpenViews } from '@/lib/libraryChanged';
 import { textChange } from '@/lib/mergeText';
+import { itemHref } from '@/lib/itemHref';
+import { useOpenItemId } from '@/components/shell/useScreen';
 
 export function CompareVersions({ noteId, copyId, onClose }: { noteId: string; copyId: string; onClose: () => void }) {
   const t = useTranslations('versions');
@@ -26,7 +27,7 @@ export function CompareVersions({ noteId, copyId, onClose }: { noteId: string; c
   const locale = useLocale();
   const lib = useLibrary();
   const nav = useNavigation();
-  const pathname = usePathname();
+  const openId = useOpenItemId();
   const { toast } = useToast();
   const [versions, setVersions] = useState<Versions | null>(null);
   const [ticked, setTicked] = useState<Ticked>({});
@@ -63,7 +64,7 @@ export function CompareVersions({ noteId, copyId, onClose }: { noteId: string; c
       onClose();
       if (choice === 'both') return toast(t('keptBoth'));
       // Its page would say that it is in the trash.
-      if (pathname === `/item/${copyId}`) nav.go(`/item/${noteId}`);
+      if (openId === copyId) nav.go(itemHref(noteId));
       toast(t(typeof choice === 'object' ? 'combined' : 'kept'), {
         label: t('undo'),
         onClick: () =>
@@ -147,7 +148,7 @@ export function CompareVersions({ noteId, copyId, onClose }: { noteId: string; c
             {!isText && (
               <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
                 {[versions.note, versions.copy].map((x) => (
-                  <button key={x.id} type="button" onClick={() => (onClose(), nav.go(`/item/${x.id}`))} className="flex items-center gap-1.5 text-accent hover:underline">
+                  <button key={x.id} type="button" onClick={() => (onClose(), nav.go(itemHref(x.id)))} className="flex items-center gap-1.5 text-accent hover:underline">
                     <KindIcon kind="note" type={x.type} size={14} /> {t('open', { title: x.title })}
                   </button>
                 ))}

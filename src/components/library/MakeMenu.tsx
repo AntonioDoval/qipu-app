@@ -22,6 +22,7 @@ import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 import { useLibrary } from './LibraryProvider';
 import { useLibraryUI } from './LibraryUIProvider';
 import { printedPageOf } from './Passages';
+import { itemHref } from '@/lib/itemHref';
 
 type What = 'note' | 'matrix' | 'canvas';
 type Step = { at: 'menu' } | { at: 'matrix' } | { at: 'ask'; what: What; count: number };
@@ -67,7 +68,7 @@ export function MakeMenu({ entries, buttonClassName }: { entries: ListEntry[]; b
       const made = await lib.track(work());
       lib.upsertItem(made);
       void lib.reloadLinks().catch(() => undefined);
-      nav.go(`/item/${made.id}`);
+      nav.go(itemHref(made.id));
     } catch (e) {
       nav.stop();
       toast(e instanceof Error ? e.message : String(e));

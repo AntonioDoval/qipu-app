@@ -5,7 +5,7 @@
 // library stays in this browser (as it is) or is erased, which is offered only when Drive has it all.
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2 } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
@@ -16,14 +16,15 @@ import { sinceWhen } from '@/lib/format';
 import { connectDrive } from '@/lib/google/driveAuth';
 import { useDeviceSync } from './DeviceSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
+import { useScreen } from '@/components/shell/useScreen';
 
 /** Set while the person connects Drive from here, to come back to this dialog. */
 const RESUME_KEY = 'qipu.signOutAfterConnect';
 const RESUME_WITHIN_MS = 10 * 60_000;
 
-function connectAndResume(pathname: string) {
+function connectAndResume(screen: string) {
   sessionStorage.setItem(RESUME_KEY, String(Date.now()));
-  void connectDrive(pathname);
+  void connectDrive(screen);
 }
 
 export function SignOutDialog({ onClose }: { onClose: () => void }) {
@@ -32,7 +33,7 @@ export function SignOutDialog({ onClose }: { onClose: () => void }) {
   const tDrive = useTranslations('driveState');
   const locale = useLocale();
   const router = useRouter();
-  const pathname = usePathname();
+  const screen = useScreen();
   const lib = useLibrary();
   const uploads = useUploads();
   const { drive, error: driveError, saveToDrive } = useLibraryBackup();
@@ -71,7 +72,7 @@ export function SignOutDialog({ onClose }: { onClose: () => void }) {
   const fix = {
     noDrive: {
       label: t('connectAndSave'),
-      act: () => connectAndResume(pathname),
+      act: () => connectAndResume(screen),
     },
     noFolder: { label: tDrive('chooseFolder'), act: () => (onClose(), uploads.openStorageSetup()) },
     error: { label: tDrive('tryAgain'), act: () => (setStep('saving'), void save()) },

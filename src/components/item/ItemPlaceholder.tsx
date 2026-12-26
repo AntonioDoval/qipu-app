@@ -4,7 +4,6 @@
 // area to give it its PDF, and its details (comment, tags, projects…) in the right panel.
 // Once a PDF is attached, the item opens in the reader instead (ItemView).
 
-import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { KindIcon } from '@/components/shell/KindIcon';
@@ -15,10 +14,9 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { Loader2 } from '@/components/ui/icons';
 import { canAttachImage, canAttachPdf } from '@/data';
 
-export function ItemPlaceholder() {
+export function ItemPlaceholder({ id }: { id: string }) {
   const t = useTranslations('item');
   const tAttach = useTranslations('attach');
-  const { id } = useParams<{ id: string }>();
   const { status, itemById } = useLibrary();
   const uploads = useUploads();
   const item = itemById(id);

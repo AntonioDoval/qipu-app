@@ -22,6 +22,7 @@ import { ReferenceSearch } from './ReferenceSearch';
 import { DetailsForm, type LookupState } from './DetailsForm';
 import { applyKeepingTyped, cluesFromDraft, draftForIdentifier, draftForLink, draftToInput, type DetailsDraft } from './detailsDraft';
 import { useSourceTypes } from './useDetails';
+import { itemHref } from '@/lib/itemHref';
 
 type Notice = 'found' | 'notFound' | 'plainLink' | null;
 
@@ -167,7 +168,7 @@ export function NewReferenceDialog({
       lib.upsertItem(item);
       onClose();
       if (onSaved) onSaved(item);
-      else nav.go(`/item/${item.id}`, item.title);
+      else nav.go(itemHref(item.id), item.title);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);

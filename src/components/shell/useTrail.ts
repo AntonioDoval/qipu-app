@@ -7,9 +7,9 @@
 // so a reload does not lose it.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { nextTrail } from '@/lib/trail';
+import { itemHref } from '@/lib/itemHref';
 
 const KEY = 'qipu.trail';
 // The same record in memory, for browsers that refuse storage (it then lasts until a reload).
@@ -41,7 +41,6 @@ function save(list: string[]) {
  */
 export function useTrail(openId: string | null, exists: (id: string) => boolean) {
   const nav = useNavigation();
-  const pathname = usePathname();
   const [trail, setTrail] = useState<string[]>([]);
   // Set by the browser's back/forward and by ← Back, read when the next page shows.
   const stepBack = useRef(false);
@@ -57,7 +56,7 @@ export function useTrail(openId: string | null, exists: (id: string) => boolean)
     stepBack.current = false;
     save(next);
     setTrail(next);
-  }, [pathname, openId]);
+  }, [openId]);
 
   const here = trail.lastIndexOf(openId ?? '');
   const previous = here > 0 ? [...trail.slice(0, here)].reverse().find(exists) ?? null : null;
@@ -69,7 +68,7 @@ export function useTrail(openId: string | null, exists: (id: string) => boolean)
     const rest = trail.slice(0, trail.lastIndexOf(previous) + 1);
     save(rest);
     setTrail(rest);
-    nav.go(`/item/${previous}`);
+    nav.go(itemHref(previous));
   }, [previous, trail, nav]);
 
   return { previous, back };

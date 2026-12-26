@@ -3,7 +3,6 @@
 // Browser library only: whether the work in this browser is in Drive, at the bottom of the sidebar.
 // Quiet while all is well; a red box, with the way to fix it, when Qipu cannot save there.
 
-import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { CloudArrivingIcon, CloudOffIcon, CloudSavedIcon, CloudSavingIcon } from '@/components/ui/icons';
 import { useUploads } from '@/components/upload/UploadProvider';
@@ -11,6 +10,7 @@ import { sinceWhen } from '@/lib/format';
 import { connectDrive } from '@/lib/google/driveAuth';
 import { useDeviceSync } from './DeviceSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
+import { useScreen } from '@/components/shell/useScreen';
 
 /**
  * `only`, on a phone: 'state' is the short line in the header (nothing when there is a problem),
@@ -19,7 +19,7 @@ import { useLibraryBackup } from './LibraryBackupProvider';
 export function DriveStateLine({ only }: { only?: 'state' | 'problem' } = {}) {
   const t = useTranslations('driveState');
   const locale = useLocale();
-  const pathname = usePathname();
+  const screen = useScreen();
   const uploads = useUploads();
   const { drive, phase, error, saveToDrive } = useLibraryBackup();
   const { incoming } = useDeviceSync().status;
@@ -47,7 +47,7 @@ export function DriveStateLine({ only }: { only?: 'state' | 'problem' } = {}) {
   }
 
   const fix = {
-    noDrive: { label: t('connect'), act: () => void connectDrive(pathname) },
+    noDrive: { label: t('connect'), act: () => void connectDrive(screen) },
     noFolder: { label: t('chooseFolder'), act: uploads.openStorageSetup },
     error: { label: t('tryAgain'), act: () => void saveToDrive('changes') },
   }[problem];

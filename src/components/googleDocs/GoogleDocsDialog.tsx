@@ -19,6 +19,7 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { cleanDocMarkdown, googleDocLink } from '@/lib/googleDocs';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
 import type { PickerDoc } from '@/lib/google/picker';
+import { itemHref } from '@/lib/itemHref';
 
 type Way = 'source' | 'note' | 'pdf';
 const WAYS: Way[] = ['source', 'note', 'pdf'];
@@ -99,7 +100,7 @@ export function GoogleDocsDialog(props: { docs: PickerDoc[]; onClose: () => void
     if (created.some((c) => c.kind === 'note')) void lib.reload();
     props.onClose();
     if (pdfs.length) void uploads.upload(pdfs);
-    else if (created.length === 1) nav.go(`/item/${created[0].id}`, created[0].title);
+    else if (created.length === 1) nav.go(itemHref(created[0].id), created[0].title);
     else if (created.length) toast(t('added', { count: created.length }));
   };
 
@@ -147,7 +148,7 @@ export function GoogleDocsDialog(props: { docs: PickerDoc[]; onClose: () => void
               {r.existing && (
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-sage">
                   {t('already')}
-                  <button type="button" onClick={() => (props.onClose(), nav.go(`/item/${r.existing!.id}`))} className="text-accent hover:underline">
+                  <button type="button" onClick={() => (props.onClose(), nav.go(itemHref(r.existing!.id)))} className="text-accent hover:underline">
                     {t('openExisting')}
                   </button>
                   <label className="flex items-center gap-1">

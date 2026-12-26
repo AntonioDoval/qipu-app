@@ -67,6 +67,7 @@ import { tagLabel } from '@/lib/tags';
 import { cachedPages, pageQueries, rememberPages } from './matrixPages';
 import { PhoneMatrix } from './PhoneMatrix';
 import { useMatrixFiles } from './useMatrixFiles';
+import { itemHref } from '@/lib/itemHref';
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 const AUTOSAVE_MS = 700;
@@ -504,7 +505,7 @@ export function MatrixView({ id }: { id: string }) {
                     <th scope="row" className="group sticky left-0 z-10 min-w-[180px] max-w-[220px] border-b border-r border-dust bg-paper px-3 py-2 text-left font-normal">
                       <div className="flex items-start gap-1.5">
                         <KindIcon kind={row.kind} type={row.type} size={13} className="mt-0.5" />
-                        <Link href={`/item/${row.id}`} className="min-w-0 flex-1 hover:text-accent">
+                        <Link href={itemHref(row.id)} className="min-w-0 flex-1 hover:text-accent">
                           <span className="block font-medium">{matrixRowLabel(row)}</span>
                           {matrixRowLabel(row) !== row.title && <span className="line-clamp-2 text-[11.5px] text-sage">{row.title}</span>}
                           {settings.columns.length > 0 && rowIsEmpty(cells, row.id) && <span className="mt-0.5 block text-[11.5px] italic text-stone">{t('noMatchesRow')}</span>}

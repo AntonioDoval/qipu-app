@@ -15,6 +15,7 @@ import { itemKeywords } from './keywords';
 import { hasAnyTag, hasTags, quickMatch, scopeHasAnnotations, scopeHasText, type LibraryQuery } from './libraryQuery';
 import { foldText } from './format';
 import { firstMatch, markMatches, matchesSearch, passagesOf, type ParsedSearch } from './searchWords';
+import { itemHref } from '@/lib/itemHref';
 
 export interface SearchPassage {
   key: string;
@@ -158,11 +159,6 @@ export function searchResults(args: {
 
 /** A passage as a link into the reader: annotations by id, text by page and first matched word. */
 export function passageHref(p: SearchPassage): string {
-  if (p.annotation) return `/item/${p.itemId}?a=${p.annotation.id}`;
-  const word = firstMatch(p.snippet);
-  const params = new URLSearchParams();
-  if (word) params.set('q', word);
-  if (p.page != null) params.set('p', String(p.page));
-  const qs = params.toString();
-  return `/item/${p.itemId}${qs ? `?${qs}` : ''}`;
+  if (p.annotation) return itemHref(p.itemId, { annotation: p.annotation.id });
+  return itemHref(p.itemId, { word: firstMatch(p.snippet) || undefined, page: p.page ?? undefined });
 }

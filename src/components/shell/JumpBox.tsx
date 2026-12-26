@@ -7,7 +7,6 @@
 // (spec §2). What it offers besides items is set in lib/jump.ts (JUMP_SHOWS).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { getData, type Item, type Profile } from '@/data';
@@ -40,6 +39,8 @@ import { useShortcutLabels } from '@/lib/shortcuts';
 import { tagAndParents, tagLabel } from '@/lib/tags';
 import { KindIcon } from './KindIcon';
 import { SettingsDialog } from './SettingsDialog';
+import { itemHref } from '@/lib/itemHref';
+import { useOpenItemId } from './useScreen';
 
 const RECENT_KEY = 'qipu.recent';
 const MAX_PLACES = 5;
@@ -63,7 +64,7 @@ function saveRecent(list: string[]) {
 
 /** Mounted once in the app frame: the shortcut, the record of opened items, and the box. */
 export function JumpBox() {
-  const pathname = usePathname();
+  const openId = useOpenItemId();
   const [open, setOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [settings, setSettings] = useState<{ profile: Profile | null } | null>(null);
@@ -76,10 +77,8 @@ export function JumpBox() {
 
   // Remember each item as it opens (in this browser only, like the reading place).
   useEffect(() => {
-    if (!pathname.startsWith('/item/')) return;
-    const id = pathname.split('/')[2];
-    if (id) saveRecent(nextRecent(loadRecent(), id));
-  }, [pathname]);
+    if (openId) saveRecent(nextRecent(loadRecent(), openId));
+  }, [openId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -151,7 +150,7 @@ function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; on
         icon: <KindIcon kind={item.kind} type={item.type} size={16} />,
         label: item.title || tLib('untitledNote'),
         meta,
-        run: () => nav.go(`/item/${item.id}`),
+        run: () => nav.go(itemHref(item.id)),
       };
     },
     [nav, typeLabel, tLib],
@@ -233,7 +232,7 @@ function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; on
   const choose = (entry: Entry | undefined, newTab: boolean) => {
     if (!entry) return;
     if (newTab && entry.itemId) {
-      window.open(`/item/${entry.itemId}`, '_blank', 'noopener');
+      window.open(itemHref(entry.itemId), '_blank', 'noopener');
       close();
       return;
     }

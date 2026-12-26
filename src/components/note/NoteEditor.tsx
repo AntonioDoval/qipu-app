@@ -48,6 +48,7 @@ import { NoteProperties } from './NoteProperties';
 import { OtherVersionNotice } from './OtherVersionNotice';
 import { PhoneNoteBar } from './PhoneNoteBar';
 import { annotationColor } from '@/lib/pdfColors';
+import { itemHref } from '@/lib/itemHref';
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';
 const AUTOSAVE_MS = 800;
@@ -308,17 +309,17 @@ export function NoteEditor({ id }: { id: string }) {
       nav.go('/library');
     } else if (target.kind === 'passage') {
       const a = lib.annotations.find((x) => x.id === target.annotationId);
-      if (a) nav.go(`/item/${a.itemId}?a=${a.id}`);
+      if (a) nav.go(itemHref(a.itemId, { annotation: a.id }));
       else toast(t('passageMissing'));
     } else {
       const found = lib.items.find((i) => !i.deletedAt && foldText(i.title) === foldText(target.title));
-      if (found) return nav.go(`/item/${found.id}`);
+      if (found) return nav.go(itemHref(found.id));
       // A link to a note that does not exist yet creates it.
       nav.start('creatingNote', target.title);
       try {
         const created = await getData().createItem({ kind: 'note', type: 'note', title: target.title, body: '' });
         lib.upsertItem(created);
-        nav.go(`/item/${created.id}`);
+        nav.go(itemHref(created.id));
       } catch (e) {
         nav.stop();
         toast(e instanceof Error ? e.message : String(e));
@@ -343,9 +344,9 @@ export function NoteEditor({ id }: { id: string }) {
     // The highlight this note quotes at that place, else any highlight of the text at that place.
     const quoted =
       mine.find((a) => linked.includes(a.id) && same(a.locator)) ?? (part.suffix ? mine.find((a) => same(a.locator)) : undefined);
-    if (quoted) return nav.go(`/item/${item.id}?a=${quoted.id}`);
+    if (quoted) return nav.go(itemHref(item.id, { annotation: quoted.id }));
     const page = /\d+/.exec(part.suffix)?.[0];
-    nav.go(page && /^(p|pp|pág|págs)?\.?\s*\d/i.test(part.suffix) ? `/item/${item.id}?p=${page}` : `/item/${item.id}`);
+    nav.go(page && /^(p|pp|pág|págs)?\.?\s*\d/i.test(part.suffix) ? itemHref(item.id, { page: page }) : itemHref(item.id));
   };
 
   /** "Check citations": the text it reads, while the dialog is open. */

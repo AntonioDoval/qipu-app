@@ -82,6 +82,7 @@ import { useNewMatrix } from '@/components/matrix/useNewMatrix';
 import { MakeMenu } from './MakeMenu';
 import { FitRow } from './FitRow';
 import { useNewCanvas } from '@/components/canvas/useNewCanvas';
+import { itemHref } from '@/lib/itemHref';
 
 /** Fixed column widths, so columns don't jump around as the list changes. The title takes the rest. */
 const COLUMN_WIDTH: Record<Column, string> = {
@@ -158,7 +159,7 @@ export function LibraryView() {
     try {
       const note = await lib.track(getData().createItem({ kind: 'note', type: 'note', title, body: '' }));
       lib.upsertItem(note);
-      nav.go(`/item/${note.id}`);
+      nav.go(itemHref(note.id));
     } catch (e) {
       nav.stop();
       toast(e instanceof Error ? e.message : String(e));
@@ -215,7 +216,7 @@ export function LibraryView() {
   const openDot = (id: string) => {
     if (id.startsWith('tag:')) ui.setTag(lib.tags.find((x) => x.id === id.slice(4))?.path ?? null);
     else if (id.startsWith('project:')) ui.setProject(id.slice(8));
-    else nav.go(`/item/${id}`);
+    else nav.go(itemHref(id));
   };
   // A click on a dot selects it (its details show in the right panel, as in the list); a double click opens it.
   const selectDot = (id: string) => {
@@ -784,7 +785,7 @@ export function LibraryView() {
                   onAttachFile={!ui.trash && canAttachPdf(item) ? (file) => void uploads.attachPdf(item, file) : undefined}
                   onTagOver={markTagOver}
                   tagLit={tagOver !== null && (tagOver === item.id || (checked.has(tagOver) && checked.has(item.id)))}
-                  onOpen={() => !ui.trash && nav.go(`/item/${item.id}`)}
+                  onOpen={() => !ui.trash && nav.go(itemHref(item.id))}
                   trash={ui.trash}
                   typeLabel={typeLabel(item)}
                   smartDate={dates.smart}
@@ -962,7 +963,7 @@ function Row(props: {
           <span className={`${clamp} font-medium leading-snug`}>{item.title}</span>
         ) : (
           <Link
-            href={`/item/${item.id}`}
+            href={itemHref(item.id)}
             onClick={(e) => e.stopPropagation()}
             className={`${clamp} font-medium leading-snug hover:text-accent hover:underline hover:underline-offset-2`}
           >
@@ -975,7 +976,7 @@ function Row(props: {
             colors={props.colors}
             otherPages={props.result.otherPages}
             pendingPages={props.result.pendingPages}
-            otherPagesHref={props.readerWord ? `/item/${item.id}?${new URLSearchParams({ q: props.readerWord })}` : undefined}
+            otherPagesHref={props.readerWord ? itemHref(item.id, { word: props.readerWord }) : undefined}
           />
         )}
       </td>

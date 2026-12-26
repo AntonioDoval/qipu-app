@@ -12,7 +12,6 @@
 // project can be dragged from here, onto the sidebar or onto the library list.
 
 import { useEffect, useMemo, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, LibraryIcon, Plus, ProjectIcon, ProjectOpenIcon, TrashIcon } from '@/components/ui/icons';
@@ -37,6 +36,8 @@ import { DriveStateLine } from '@/components/backup/DriveStateLine';
 import { KindIcon } from './KindIcon';
 import { SettingsButton } from './SettingsButton';
 import { useShell } from './ShellProvider';
+import { itemHref } from '@/lib/itemHref';
+import { useOpenItemId, useScreen } from './useScreen';
 
 type Section = 'projects' | 'tags';
 
@@ -65,8 +66,8 @@ export function Sidebar() {
   const ui = useLibraryUI();
   const { open, openProjects, toggleSection, toggleProject } = useOpenSections();
   const nav = useNavigation();
-  const pathname = usePathname();
-  const currentId = pathname.startsWith('/item/') ? pathname.split('/')[2] : null;
+  const screen = useScreen();
+  const currentId = useOpenItemId();
 
   // Items directly in each project, A–Z.
   const itemsByProject = useMemo(() => {
@@ -115,7 +116,7 @@ export function Sidebar() {
     void ui.showTrash();
     go('/library');
   };
-  const inLibrary = pathname === '/library';
+  const inLibrary = screen === '/library';
 
   // How many items are in the trash. Trashing and restoring reload the library, so recount then.
   const [trashCount, setTrashCount] = useState<number | null>(null);
@@ -408,7 +409,7 @@ function ItemRow(props: { item: Item; current: boolean; onOpen: (href: string) =
       type="button"
       draggable
       onDragStart={(e) => startDrag(e, { kind: 'items', ids: [item.id], projectId: props.projectId, trash: false }, item.title)}
-      onClick={() => props.onOpen(`/item/${item.id}`)}
+      onClick={() => props.onOpen(itemHref(item.id))}
       aria-current={props.current || undefined}
       title={author ? `${item.title} — ${author}` : item.title}
       className={`${rowClass} aria-[current]:bg-soft aria-[current]:text-accent`}

@@ -4,7 +4,6 @@
 // On a phone it is the phone's own frame instead: a header, the screen, and in the library a bar at
 // the foot (components/phone). There the sidebar is the Browse screen, over the library.
 
-import { usePathname } from 'next/navigation';
 import { Sidebar } from './Sidebar';
 import { useShell } from './ShellProvider';
 import { TopBar } from './TopBar';
@@ -17,13 +16,14 @@ import { PhoneHeader } from '@/components/phone/PhoneHeader';
 import { useVisibleArea } from '@/components/phone/useVisibleArea';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { JumpBox } from './JumpBox';
+import { useOpenItemId } from './useScreen';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, narrow } = useShell();
   const [width, setWidth] = usePanelWidth(LEFT_PANEL);
   const t = useTranslations('shell');
   const tLib = useTranslations('library');
-  const inLibrary = !usePathname().startsWith('/item/');
+  const inLibrary = !useOpenItemId();
   useNewNoteShortcut(tLib('untitledNote'));
   useVisibleArea(narrow);
 

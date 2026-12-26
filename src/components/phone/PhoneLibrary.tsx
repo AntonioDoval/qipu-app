@@ -24,6 +24,7 @@ import { authorsShort, timeAgo } from '@/lib/format';
 import { SEARCH_SCOPES, type SortKey, type Suggestion } from '@/lib/libraryQuery';
 import { lastRead } from '@/lib/readingPlace';
 import type { ItemResult } from '@/lib/searchResults';
+import { itemHref } from '@/lib/itemHref';
 
 const KINDS: ItemKind[] = ['bibliography', 'source', 'note'];
 const SORTS: SortKey[] = ['modified', 'created', 'title', 'authors', 'year', 'kind'];
@@ -281,7 +282,7 @@ function ContinueReading() {
   }, [lib]);
   if (!last) return null;
   return (
-    <Link href={`/item/${last.item.id}`} className="mx-5 mb-1 mt-3.5 flex items-center gap-3.5 rounded-xl bg-soft px-3.5 py-3">
+    <Link href={itemHref(last.item.id)} className="mx-5 mb-1 mt-3.5 flex items-center gap-3.5 rounded-xl bg-soft px-3.5 py-3">
       <KindIcon kind={last.item.kind} type={last.item.type} size={24} />
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] text-accent">{last.page ? t('continuePage', { page: last.page }) : t('continue')}</span>
@@ -332,7 +333,7 @@ function PhoneRow({ item, result, readerWord, colors }: { item: Item; result?: I
             {text}
           </button>
         ) : (
-          <Link href={`/item/${item.id}`} className={main}>
+          <Link href={itemHref(item.id)} className={main}>
             {text}
           </Link>
         )}
@@ -353,7 +354,7 @@ function PhoneRow({ item, result, readerWord, colors }: { item: Item; result?: I
             colors={colors}
             otherPages={result.otherPages}
             pendingPages={result.pendingPages}
-            otherPagesHref={readerWord ? `/item/${item.id}?${new URLSearchParams({ q: readerWord })}` : undefined}
+            otherPagesHref={readerWord ? itemHref(item.id, { word: readerWord }) : undefined}
           />
         </div>
       )}

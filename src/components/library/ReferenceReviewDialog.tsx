@@ -17,6 +17,7 @@ import { getData, type Item, type ReferenceDraft } from '@/data';
 import { findNoteCitations, matchAuthorYear, selectionCitation, type CitedWork, type NoteCitationPart } from '@/lib/noteCitations';
 import { asItems, flattenPage, locateTitles, targetOf, type CitationTarget, type CitationVia } from '@/lib/references';
 import { useLibrary } from './LibraryProvider';
+import { itemHref } from '@/lib/itemHref';
 
 /** One place of a page that cites something. */
 interface Mention {
@@ -378,7 +379,7 @@ export function ReferenceReviewDialog({ item, onClose }: { item: Item; onClose: 
                     type="button"
                     onClick={() => {
                       onClose();
-                      nav.go(`/item/${item.id}?p=${page}`);
+                      nav.go(itemHref(item.id, { page: page }));
                     }}
                     className="font-body text-[12px] normal-case tracking-normal text-accent hover:underline"
                   >

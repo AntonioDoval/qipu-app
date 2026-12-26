@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { KindIcon } from '@/components/shell/KindIcon';
 import type { Item } from '@/data';
+import { itemHref } from '@/lib/itemHref';
 
 /** A thin line, a title (with how many there are, and an action at its right) and the content. */
 export function InfoSection(props: { label: string; count?: number; action?: React.ReactNode; children?: React.ReactNode }) {
@@ -41,7 +42,7 @@ const card = 'rounded-md border border-dust bg-surface text-[12.5px] leading-snu
 export function ItemCard({ item, title, children }: { item: Item; title?: string; children?: React.ReactNode }) {
   return (
     <div className={`qipu-card flex items-center gap-2 pr-2 ${card}`}>
-      <Link href={`/item/${item.id}`} title={title} className="flex min-w-0 flex-1 items-center gap-2 py-[2px] pl-2 hover:text-accent">
+      <Link href={itemHref(item.id)} title={title} className="flex min-w-0 flex-1 items-center gap-2 py-[2px] pl-2 hover:text-accent">
         <KindIcon kind={item.kind} type={item.type} size={13} />
         <span className="truncate">{item.title}</span>
       </Link>

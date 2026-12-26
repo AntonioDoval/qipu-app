@@ -40,6 +40,7 @@ import { isMatrix } from '@/lib/matrix';
 import { isCanvas, webAddress } from '@/lib/canvas';
 import { handleText } from '@/lib/export/csl';
 import { dateText } from '@/components/details/detailsDraft';
+import { itemHref } from '@/lib/itemHref';
 
 function cslDate(item: Item): string | null {
   const parts = item.csl.issued?.['date-parts']?.[0];
@@ -230,7 +231,7 @@ export function ItemDetails({
         <h2 className="font-display text-[17px] font-medium leading-snug text-balance">
           {/* In the library the title opens the item; on the item's own screen it is just the title. */}
           {showOpen && !inTrash ? (
-            <Link href={`/item/${item.id}`} title={tLib('open')} className="hover:text-accent hover:underline">
+            <Link href={itemHref(item.id)} title={tLib('open')} className="hover:text-accent hover:underline">
               {item.title}
             </Link>
           ) : (
@@ -240,7 +241,7 @@ export function ItemDetails({
         {narrow && !inTrash && (showOpen || !isNote) && (
           <div className="mb-1 mt-1 flex gap-2">
             {showOpen && (
-              <Link href={`/item/${item.id}`} onClick={() => setPanel(false)} className={`${bigButton} bg-accent text-paper`}>
+              <Link href={itemHref(item.id)} onClick={() => setPanel(false)} className={`${bigButton} bg-accent text-paper`}>
                 {isNote ? <NoteIcon size={18} /> : <BookIcon size={18} />}
                 {t(isNote || item.contentSource === 'none' ? 'openItem' : 'readItem')}
               </Link>

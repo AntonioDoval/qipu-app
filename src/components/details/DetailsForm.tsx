@@ -16,6 +16,7 @@ import { ChevronDown, ChevronRight, Loader2, Plus, Search, X } from '@/component
 import { BIBLIOGRAPHY_TYPES, BUILTIN_SOURCE_TYPES } from '@/data';
 import type { Candidate } from '@/lib/lookup';
 import { applyCandidate, fieldLabel, fieldsFor, isWebSource, metaFor, moreFieldsFor, withPostText, withType, type DetailsDraft, type FormField, type PersonDraft } from './detailsDraft';
+import { itemHref } from '@/lib/itemHref';
 
 export type LookupState = 'idle' | 'searching' | 'done';
 
@@ -373,7 +374,7 @@ function SameLink({ url, selfId }: { url?: string; selfId?: string }) {
   return (
     <p role="status" className="rounded-md bg-cream px-3 py-2 text-[12.5px] text-accent2">
       {t('sameLink', { title: same.title || typed })}{' '}
-      <Link href={`/item/${same.id}`} target="_blank" className="text-accent hover:underline">
+      <Link href={itemHref(same.id)} target="_blank" className="text-accent hover:underline">
         {t('openIt')}
       </Link>
     </p>

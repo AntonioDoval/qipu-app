@@ -11,10 +11,12 @@
 // library or an item show the card too, without any code at the link.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { Loader2 } from '@/components/ui/icons';
+import { itemIdOf, screenOf } from '@/lib/itemHref';
+import { useScreen } from './useScreen';
 
 /** Wait this long before showing the card. */
 const SHOW_AFTER = 300;
@@ -43,15 +45,11 @@ interface Navigation {
 
 const NavigationContext = createContext<Navigation | null>(null);
 
-/** The path alone: "/item/abc?a=1" → "/item/abc". */
-export const pathOf = (href: string) => href.split(/[?#]/)[0];
-
 /** What the card says for a page: the library, or an item with its title; null for other pages. */
-export function cardFor(path: string, titleOf: (id: string) => string | undefined): Pick<Wait, 'doing' | 'title'> | null {
-  if (path === '/library') return { doing: 'openingLibrary' };
-  const id = /^\/item\/([^/]+)$/.exec(path)?.[1];
-  if (!id) return null;
-  return { doing: 'opening', title: titleOf(decodeURIComponent(id)) };
+export function cardFor(href: string, titleOf: (id: string) => string | undefined): Pick<Wait, 'doing' | 'title'> | null {
+  if (screenOf(href) === '/library') return { doing: 'openingLibrary' };
+  const id = itemIdOf(href);
+  return id ? { doing: 'opening', title: titleOf(id) } : null;
 }
 
 /** An item's title for the card ("Untitled note" for a note without one). */
@@ -69,17 +67,17 @@ export function useCardTitle() {
 
 export function NavigationProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const screen = useScreen();
   const titleOf = useCardTitle();
   const [wait, setWait] = useState<Wait | null>(null);
   const [visible, setVisible] = useState(false);
   const shownAt = useRef(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Read by timers and listeners, which outlive a render.
-  const here = useRef(pathname);
+  const here = useRef(screen);
   useEffect(() => {
-    here.current = pathname;
-  }, [pathname]);
+    here.current = screen;
+  }, [screen]);
 
   const clear = useCallback(() => {
     clearTimeout(hideTimer.current);
@@ -102,8 +100,8 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const waitFor = useCallback(
-    (path: string): Wait | null => {
-      const card = cardFor(path, titleOf);
+    (href: string): Wait | null => {
+      const card = cardFor(href, titleOf);
       return card && { ...card, from: here.current };
     },
     [titleOf],
@@ -111,14 +109,13 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
 
   const go = useCallback(
     (href: string, title?: string) => {
-      const path = pathOf(href);
-      if (path === here.current) stop();
+      if (screenOf(href) === here.current) stop();
       else {
         clearTimeout(hideTimer.current);
         // Something being made keeps its own words ("Creating note…") until its page is on screen.
         setWait((w) => {
           if (w) return w;
-          const next = waitFor(path);
+          const next = waitFor(href);
           return next && title ? { ...next, title } : next;
         });
       }
@@ -135,8 +132,9 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
       const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
       if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== '_self')) return;
       const url = new URL(link.href);
-      if (url.origin !== window.location.origin || url.pathname === here.current) return;
-      const next = waitFor(url.pathname);
+      const href = url.pathname + url.search;
+      if (url.origin !== window.location.origin || screenOf(href) === here.current) return;
+      const next = waitFor(href);
       if (next) {
         clearTimeout(hideTimer.current);
         setWait(next);
@@ -163,10 +161,10 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
 
   // The new page is on screen: close the card.
   useEffect(() => {
-    if (!wait || pathname === wait.from) return;
+    if (!wait || screen === wait.from) return;
     const done = setTimeout(stop, 0);
     return () => clearTimeout(done);
-  }, [pathname, wait, stop]);
+  }, [screen, wait, stop]);
 
   const value = useMemo(() => ({ go, start, stop }), [go, start, stop]);
   return (

@@ -18,6 +18,7 @@ import { DetailsScreen } from '@/components/details/DetailsScreen';
 import { DetailsForm } from '@/components/details/DetailsForm';
 import { draftToInput, type DetailsDraft } from '@/components/details/detailsDraft';
 import { useSourceTypes } from '@/components/details/useDetails';
+import { itemHref } from '@/lib/itemHref';
 
 const EMPTY: DetailsDraft = { kind: 'source', type: 'document', title: '', authors: [], date: '', fields: {}, meta: {} };
 
@@ -52,7 +53,7 @@ export function PasteTextDialog({ onClose }: { onClose: () => void }) {
       lib.upsertItem(item);
       if (renameFailed) toast(tDetails('renameFailed'));
       onClose();
-      nav.go(`/item/${item.id}`, item.title);
+      nav.go(itemHref(item.id), item.title);
     } catch (e) {
       const why = e instanceof DriveNotConnectedError ? tUpload('driveNotConnected') : e instanceof Error ? e.message : String(e);
       setError(t('failed', { error: why }));

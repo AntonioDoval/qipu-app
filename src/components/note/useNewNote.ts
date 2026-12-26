@@ -10,6 +10,7 @@ import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { citationFor, freeTitle, noteBody, noteTitles, plainTitle, type NotePart } from '@/lib/noteFrom';
+import { itemHref } from '@/lib/itemHref';
 
 export function useNewNote() {
   const lib = useLibrary();
@@ -36,7 +37,7 @@ export function useNewNote() {
         );
         upsertItem(note);
         void reloadLinks().catch(() => undefined);
-        nav.go(`/item/${note.id}`);
+        nav.go(itemHref(note.id));
         return note;
       } catch (e) {
         nav.stop();
@@ -62,7 +63,7 @@ export function useNewEmptyNote(title: string) {
     track(getData().createItem({ kind: 'note', type: 'note', title: name, body: '' }))
       .then((note) => {
         upsertItem(note);
-        nav.go(`/item/${note.id}`);
+        nav.go(itemHref(note.id));
       })
       .catch((err: unknown) => {
         nav.stop();

@@ -10,6 +10,7 @@ import { AttachIcon, MoreHorizontal, OpenExternalIcon, PdfIcon, Pencil, RotateCc
 import { canAttachImage, canAttachPdf, type Item } from '@/data';
 import { Popover } from '@/components/ui/Popover';
 import { isProcessed } from '@/lib/pdf/process';
+import { itemHref } from '@/lib/itemHref';
 
 export function RowMenu(props: {
   item: Item;
@@ -49,7 +50,7 @@ export function RowMenu(props: {
                     <Pencil size={14} /> {t('editDetails')}
                   </button>
                 )}
-                <Link href={`/item/${item.id}`} role="menuitem" className={entry} onClick={close}>
+                <Link href={itemHref(item.id)} role="menuitem" className={entry} onClick={close}>
                   <OpenExternalIcon size={14} /> {t('open')}
                 </Link>
                 {canProcess && (

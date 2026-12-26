@@ -12,6 +12,7 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { useToast } from '@/components/ui/Toaster';
 import { addSearchColumn, EMPTY_MATRIX, MATRIX_TYPE, matrixSettings, typeKeysOf, type MatrixSearch, type MatrixSettings } from '@/lib/matrix';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
+import { itemHref } from '@/lib/itemHref';
 
 export function useNewMatrix() {
   const t = useTranslations('matrix');
@@ -30,7 +31,7 @@ export function useNewMatrix() {
         nav.start('creatingMatrix', title);
         const note = await track(getData().createItem({ kind: 'note', type: MATRIX_TYPE, title, body: '', metadata: { matrix: settings } }));
         upsertItem(note);
-        nav.go(`/item/${note.id}`);
+        nav.go(itemHref(note.id));
         return note;
       } catch (e) {
         nav.stop();
@@ -69,7 +70,7 @@ export function useAddSearchColumn() {
           })(),
         );
         upsertItem(updated);
-        nav.go(`/item/${matrixId}`);
+        nav.go(itemHref(matrixId));
         return updated;
       } catch (e) {
         nav.stop();

@@ -11,6 +11,7 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { Check, Loader2 } from '@/components/ui/icons';
 import { getData, type Item } from '@/data';
 import { findSameReference, identify, keysOf, type Identified } from '@/lib/lookup/identify';
+import { itemHref } from '@/lib/itemHref';
 
 /** The small label in the box: what Qipu recognises in what was typed. */
 function kindLabel(id: Identified): string | null {
@@ -83,7 +84,7 @@ export function ReferenceSearch(props: {
       await getData().restoreItems([item.id]);
       await lib.reload();
       props.onClose();
-      nav.go(`/item/${item.id}`);
+      nav.go(itemHref(item.id));
     } catch (e) {
       nav.stop();
       setNote(e instanceof Error ? e.message : String(e));
@@ -150,7 +151,7 @@ export function ReferenceSearch(props: {
               type="button"
               onClick={() => {
                 props.onClose();
-                nav.go(`/item/${same.item.id}`);
+                nav.go(itemHref(same.item.id));
               }}
               className="text-accent hover:underline"
             >

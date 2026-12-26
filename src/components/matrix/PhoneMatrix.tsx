@@ -10,6 +10,7 @@ import { Passages } from '@/components/library/Passages';
 import { KindIcon } from '@/components/shell/KindIcon';
 import type { Item } from '@/data';
 import { columnLabel, matrixRowLabel, type MatrixCells, type MatrixSettings } from '@/lib/matrix';
+import { itemHref } from '@/lib/itemHref';
 
 export function PhoneMatrix(props: {
   title: string;
@@ -69,7 +70,7 @@ export function PhoneMatrix(props: {
               const comment = settings.showComments ? commentOf(row) : undefined;
               return (
                 <li key={row.id} className="border-b border-sand py-3.5">
-                  <Link href={`/item/${row.id}`} className="flex min-h-9 items-center gap-2 text-[16px] font-semibold">
+                  <Link href={itemHref(row.id)} className="flex min-h-9 items-center gap-2 text-[16px] font-semibold">
                     <KindIcon kind={row.kind} type={row.type} size={16} />
                     <span className="min-w-0 truncate">{matrixRowLabel(row)}</span>
                   </Link>

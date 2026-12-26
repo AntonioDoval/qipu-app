@@ -5,9 +5,9 @@
 // the Browse screen and the panel a sheet: closed at first on every page, and not remembered.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { shortcutFor } from '@/lib/shortcuts';
 import { useMediaQuery, useStored } from '@/lib/useStored';
+import { useScreen } from './useScreen';
 
 interface ShellState {
   sidebarOpen: boolean;
@@ -29,19 +29,19 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   const [wideSidebarOpen, setWideSidebarOpen] = useStored('qipu.shell.sidebar', true);
   const [widePanelOpen, setWidePanelOpen] = useStored('qipu.shell.panel', true);
   // The page where each was opened on a phone: going to another page leaves them closed.
-  const pathname = usePathname();
+  const screen = useScreen();
   const [sidebarOn, setSidebarOn] = useState<string | null>(null);
   const [panelOn, setPanelOn] = useState<string | null>(null);
-  const sidebarOpen = narrow ? sidebarOn === pathname : wideSidebarOpen;
-  const panelOpen = narrow ? panelOn === pathname : widePanelOpen;
+  const sidebarOpen = narrow ? sidebarOn === screen : wideSidebarOpen;
+  const panelOpen = narrow ? panelOn === screen : widePanelOpen;
 
   const setSidebar = useCallback(
-    (open: boolean) => (narrow ? setSidebarOn(open ? pathname : null) : setWideSidebarOpen(open)),
-    [narrow, pathname, setWideSidebarOpen],
+    (open: boolean) => (narrow ? setSidebarOn(open ? screen : null) : setWideSidebarOpen(open)),
+    [narrow, screen, setWideSidebarOpen],
   );
   const setPanel = useCallback(
-    (open: boolean) => (narrow ? setPanelOn(open ? pathname : null) : setWidePanelOpen(open)),
-    [narrow, pathname, setWidePanelOpen],
+    (open: boolean) => (narrow ? setPanelOn(open ? screen : null) : setWidePanelOpen(open)),
+    [narrow, screen, setWidePanelOpen],
   );
 
   const toggleSidebar = useCallback(() => setSidebar(!sidebarOpen), [sidebarOpen, setSidebar]);
