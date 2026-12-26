@@ -48,3 +48,27 @@ export async function bringText(item: Item, pdf?: Blob): Promise<Item | null> {
   if (pages.length) await data.savePageTexts(item.id, pages);
   return data.updateItem(item.id, { pageCount, hasTextLayer: pages.length > 0 });
 }
+
+/** Phones and tablets have less room, and often a paid connection: only the PDFs opened on them (decided 2026-12-26). */
+export const bringsEveryText = (agent: string, touch = 0): boolean => !/iPhone|iPad|Android/.test(agent) && !(/Macintosh/.test(agent) && touch > 1);
+
+/** Read at the same time; and shown together, so a large library isn't drawn again for each one. */
+const AT_ONCE = 4;
+
+/**
+ * A computer: the texts of all these PDFs, a few at a time. `tried` remembers the ones without a copy
+ * to take it from, which are left to "Process": nothing as large as a PDF is downloaded without asking.
+ */
+export async function bringTexts(items: Item[], tried: Set<string>, show: (items: Item[]) => void, stop: () => boolean): Promise<void> {
+  for (let i = 0; i < items.length && !stop(); i += AT_ONCE) {
+    const brought = await Promise.all(
+      items.slice(i, i + AT_ONCE).map(async (item) => {
+        tried.add(item.id);
+        // Another tab may have brought it meanwhile.
+        const now = await getData().getItem(item.id);
+        return !now || !textElsewhere(now) ? now : bringText(now);
+      }),
+    );
+    show(brought.filter((b) => b !== null));
+  }
+}

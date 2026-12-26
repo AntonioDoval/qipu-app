@@ -17,6 +17,7 @@ import { CompareVersions } from '@/components/note/CompareVersions';
 import { getData, StorageNotSetUpError, type KnownDevice } from '@/data';
 import { DriveNotConnectedError } from '@/lib/google/driveAuth';
 import { backupFiles, backupFolderName } from '@/lib/libraryBackup';
+import { useBringTexts } from './useBringTexts';
 import { announceLibraryChanged, onLibraryChanged, refreshOpenViews, saveOpenViews } from '@/lib/libraryChanged';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
@@ -77,6 +78,7 @@ export function DeviceSyncProvider({ children }: { children: React.ReactNode }) 
   const [status, setStatus] = useState<DeviceSyncStatus>({ phase: 'waiting', lastRun: null, error: null, tooNew: false, incoming: null, sentTo: 0, devices: [] });
   const [comparing, setComparing] = useState<{ noteId: string; copyId: string } | null>(null);
   const [looked, setLooked] = useState(!ON);
+  useBringTexts(ON && looked);
   const filesBusy = useRef<() => boolean>(() => false);
   const running = useRef<Promise<boolean> | null>(null);
   const next = useRef<Promise<boolean> | null>(null);
