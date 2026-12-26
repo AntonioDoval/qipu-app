@@ -316,7 +316,7 @@ How Qipu would hold 1,000–5,000 users, 50–100 at once. The totals are estima
 ### 6.2 Folders (the important ones)
 ```
 src/
-  app/                    pages: / (home), /privacy, /guide, /admin, /library, /item/[id], /auth/callback, /api/google/token
+  app/                    pages: / (home), /privacy, /guide, /admin, /library, /item (?id=…), /auth/callback, /api/google/token
   proxy.ts                route protection (session; checked with getClaims, no call to Supabase)
   data/                   THE DATA LAYER
     repository.ts         the QipuData contract (every operation)

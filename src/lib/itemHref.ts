@@ -1,4 +1,7 @@
 // The address of an open item, written and read here and nowhere else.
+//
+// "/item?id=…" (2026-12-26; before, "/item/…"): one page for every item, so it can be made in
+// advance and kept once for everybody. The old addresses are redirected (next.config.mjs).
 
 /** Where to go inside the item: an annotation, a word to search, a page. */
 export interface ItemPlace {
@@ -9,18 +12,17 @@ export interface ItemPlace {
 
 /** An item's address: itemHref(id), itemHref(id, { page: 81 }). */
 export function itemHref(id: string, at: ItemPlace = {}): string {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ id });
   if (at.annotation) params.set('a', at.annotation);
   if (at.word) params.set('q', at.word);
   if (at.page != null) params.set('p', String(at.page));
-  const qs = params.toString();
-  return `/item/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`;
+  return `/item?${params}`;
 }
 
 /** The item an address opens; null for the library and any other page. */
 export function itemIdOf(href: string): string | null {
-  const id = /^\/item\/([^/?#]+)\/?(?:[?#]|$)/.exec(href)?.[1];
-  return id ? decodeURIComponent(id) : null;
+  const query = /^\/item\/?\?([^#]*)/.exec(href)?.[1];
+  return (query && new URLSearchParams(query).get('id')) || null;
 }
 
 /**

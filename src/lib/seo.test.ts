@@ -13,7 +13,7 @@ describe('robots.txt and sitemap', () => {
   it('keeps private pages out on production and points to the sitemap', () => {
     const txt = robotsTxt('qipu.com.ar');
     expect(txt).toContain('Disallow: /library');
-    expect(txt).toContain('Disallow: /item/');
+    expect(txt).toContain('Disallow: /item\n');
     expect(txt).toContain('Disallow: /admin');
     expect(txt).not.toContain('Disallow: /\n');
     expect(txt).toContain('Sitemap: https://qipu.com.ar/sitemap.xml');

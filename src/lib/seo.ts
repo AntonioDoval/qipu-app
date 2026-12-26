@@ -8,7 +8,7 @@ export const PRODUCTION_HOST = 'qipu.com.ar';
 /** The public pages, in the sitemap. */
 export const PUBLIC_PATHS = ['/', '/guide', '/privacy'] as const;
 
-const PRIVATE_PATHS = ['/library', '/item/', '/admin', '/auth/', '/api/'];
+const PRIVATE_PATHS = ['/library', '/item', '/admin', '/auth/', '/api/'];
 
 export function isProductionHost(host: string | null): boolean {
   const name = (host ?? '').toLowerCase().split(':')[0];

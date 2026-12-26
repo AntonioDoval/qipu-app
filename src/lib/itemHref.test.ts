@@ -14,7 +14,7 @@ describe('the address of an item', () => {
   });
 
   it('is no item in the library and other pages', () => {
-    for (const href of ['/library', '/library?id=abc', '/', '/guide#item']) expect(itemIdOf(href)).toBeNull();
+    for (const href of ['/library', '/library?id=abc', '/', '/guide#item', '/item', '/item?id=', '/items?id=abc']) expect(itemIdOf(href)).toBeNull();
   });
 
   it('is the same screen at another highlight, and another screen for another item', () => {
