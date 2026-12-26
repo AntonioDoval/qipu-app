@@ -178,19 +178,33 @@ Online, in your Google Drive folder (desktop: in a folder on your computer):
 - `plaintext/`: the text of each PDF;
 - `library.json`: the whole library as CSL-JSON;
 - `Backup (browser)/`: daily backups;
+- `Sync/`: what each of your devices gives the others (two files each; leave them there);
 - `Exports/` and `Trash/`.
 
 Online, you can move files to other folders inside Drive: Qipu finds them by an invisible label. Delete things from Qipu's trash, not directly in Drive.
 
 If Qipu says it has **no access to your Drive files**, go to *Settings → Sync*, click **Connect Drive**, and on Google's screen **tick the box for Drive files**. Qipu only sees the files it creates or that you pick, never the rest of your Drive.
 
-Your **library** itself (details, highlights, notes, tags, projects and the text of your PDFs) is kept **in your browser, on your computer**, not on Qipu's servers. So use the same browser on the same computer, and don't clear its data. At the bottom of the left panel, Qipu tells you whether your work is also in Drive:
+Your **library** itself (details, highlights, notes, tags, projects and the text of your PDFs) is kept **in the browser you use**, not on Qipu's servers, and is the same on all your devices (below). At the bottom of the left panel, Qipu tells you whether your work is also in Drive:
 
 - **Everything is in Drive:** all is well.
 - **Saving your last changes to Drive…:** your work is saved in the browser, and reaches Drive in a few minutes.
 - A **red box:** Drive is disconnected (Google asks for this now and then), there is no folder, or saving failed. You can keep working, but your new work is only in this browser until you click the button in the box. If the left panel is hidden, a red dot appears on the button that opens it.
 
-When you **sign out**, Qipu first saves what is missing, and then asks what to do with the library in this browser: **keep it** (it will be there when you come back) or **erase it**, for shared or borrowed computers. Your Drive is never touched. To use an erased library again, sign in and choose *Settings → Sync → Restore*.
+When you **sign out**, Qipu first saves what is missing, and then asks what to do with the library in this browser: **keep it** (it will be there when you come back) or **erase it**, for shared or borrowed computers. Your Drive is never touched, and an erased library comes back from it when you sign in again.
+
+## The same library on all your devices
+
+Online, open Qipu with the same account on another computer or phone, and your library comes by itself. From then on, what you do on one reaches the others through your Drive.
+
+- **When:** each change is sent a few seconds after you make it, and Qipu looks for the others' changes when you open it, when you come back to it, and once a minute while it is on screen. While you are typing, what arrives waits for a pause. To do it at once: *Settings → Sync → Sync now*. Before closing one device, give it about half a minute.
+- **Without a connection** you can keep working. Everything is put together when the connection is back.
+- **Different changes are combined:** a highlight here and a tag there both stay. If you changed the same detail on both, the later change stays.
+- **The same note written on both** before they could meet: Qipu keeps both versions and tells you. The later one stays in the note, and the other becomes a note of its own next to it, with a number at the end: *Kula (2)*. Bring them together and delete the one you don't need. The same for a canvas or a matrix.
+- **What you delete for good** is deleted everywhere, unless you were working on it on another device without knowing: then it stays.
+- **What stays on each device:** the text of the PDFs (select them and choose *Process* to search inside them there), earlier versions of notes, citations found between texts, the language and the theme.
+- The first time two libraries that already have things join, Qipu makes a **backup** of each one first.
+- Use **the same Qipu address** on all of them. If one says that another has a **newer version**, reload the page.
 
 ## Backups and moving your library
 
@@ -202,9 +216,9 @@ When you **sign out**, Qipu first saves what is missing, and then asks what to d
 
 Open Qipu in your phone's browser, at the same address, and it takes the phone's shape: a bar at the bottom with three icons: **Library** (the stacked pages), **Add** (**+**) and **Browse** (the folder: your projects, your tags and the trash). It is made for reading, searching and writing things down away from your desk.
 
-- **Your library, on a new phone.** Each browser keeps its own library, so a phone starts with an empty one. Tap **Bring my library from Drive** and choose the last backup your computer made.
+- **Your library, on a new phone.** Sign in with the same account and your library comes by itself. If it doesn't, open Qipu on your computer, wait until it says *Everything is in Drive*, and come back to the phone.
 
-> What you do on the phone and on the computer is not joined yet: each keeps its own changes. For now, use one of them for your main work.
+> What you do on the phone reaches the computer, and the other way round: see *The same library on all your devices*.
 
 - **Read.** Move the page with one finger and zoom with two. At the bottom, the page icon (**Page**) shows the PDF as it is, and **T** (**Text**) shows the same words at a comfortable size; **Aa** makes them larger or smaller. It isn't there for images or scans without text.
 - **Highlight.** Hold your finger on a word, stretch the selection and tap a color. It works the same in **Page** and in **Text**, and the highlight shows in both. From the same place you can copy the passage with its citation (the two sheets), or comment on it (the speech bubble). Tap a highlight to change it, tag it or make a note from it.

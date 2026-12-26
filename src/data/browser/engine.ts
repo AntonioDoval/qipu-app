@@ -300,6 +300,8 @@ export function createEngine(db: Database, userId: string): Engine {
           bind: [request.changes, now()],
         });
         return ok(null);
+      case 'syncState':
+        return ok(recorder.state());
       case 'changes':
         return ok(recorder.changes(request.since));
       case 'merge':

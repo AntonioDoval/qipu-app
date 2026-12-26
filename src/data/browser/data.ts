@@ -7,11 +7,14 @@ import type { QipuSupabaseClient } from '@/lib/supabase/client';
 import { passagesOf } from '@/lib/searchWords';
 import { accountOnboarding } from '../onboarding';
 import type { QipuData } from '../repository';
+import { StorageNotSetUpError } from '../types';
 import { createSupabaseData } from '../supabase';
 import { DataError } from '../types';
 import { createBrowserClient, type Remote } from './client';
 import { toFtsQuery } from './ftsQuery';
-import type { EngineRequest, Row, Send } from './protocol';
+import { createDriveFolder, deviceKind } from './driveFolder';
+import type { Changes, EngineRequest, Merged, Row, Send, SyncState } from './protocol';
+import { createSyncer } from './sync';
 
 /** The trial keeps its backups apart, so the current app never counts or removes them. */
 export const BROWSER_BACKUP_FOLDER = 'Backup (browser)';
@@ -32,6 +35,24 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
     return data;
   };
 
+  // One library on every device: what this one gives the others, and takes from them, through Drive.
+  const syncer = createSyncer(
+    {
+      state: async () => (await tell({ type: 'syncState' })) as SyncState,
+      changes: async (since) => (await tell({ type: 'changes', since })) as Changes,
+      merge: async (changes) => (await tell({ type: 'merge', changes })) as Merged,
+    },
+    createDriveFolder({
+      token: options.driveToken ?? (async () => (await import('@/lib/google/driveAuth')).getDriveAccessToken()),
+      qipuFolder: async () => {
+        const { storage } = await api.getProfile();
+        if (!storage) throw new StorageNotSetUpError();
+        return storage.folderId;
+      },
+      kind: typeof navigator === 'undefined' ? 'Device' : deviceKind(navigator.userAgent, navigator.maxTouchPoints),
+    }),
+  );
+
   return Object.assign(api, {
     ...accountOnboarding(() => options.remote().auth),
 
@@ -46,6 +67,7 @@ export function createBrowserData(send: Send, options: { userId: string | (() =>
       async erase() {
         await tell({ type: 'erase' });
       },
+      syncDevices: (how) => syncer.run(how),
     },
 
     async findPages(search, itemIds) {

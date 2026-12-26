@@ -17,6 +17,9 @@ import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { Loading } from '@/components/ui/Loading';
 import { ConflictError, getData, type Item } from '@/data';
+import { keepOtherVersion } from '@/data/otherVersion';
+import { useOpenView, whenSaved } from '@/lib/libraryChanged';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { canvasOf, canvasText, cardAnnotationId, cardItemId, refreshCards, type CanvasData } from '@/lib/canvas';
 import { timeAgo } from '@/lib/format';
 import { freeTitle, noteTitles } from '@/lib/noteFrom';
@@ -95,20 +98,28 @@ export function CanvasView({ id }: { id: string }) {
 
   // ── Saving: the board in the metadata; the title and the cards' text as a note ──
   const saveNow = useRef<() => Promise<void>>(async () => undefined);
+  const refreshNow = useRef<() => Promise<void>>(async () => undefined);
   const schedule = () => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void saveNow.current(), AUTOSAVE_MS);
   };
   const saving = useRef(false);
-  const save = async (): Promise<void> => {
+  /** What would be saved now. */
+  const pending = () => {
     const { title: tNow, data, note: base } = latest.current;
-    if (saving.current || !data || !base || (narrow && saveState !== 'unsaved')) return;
+    if (!data || !base) return null;
     // Item and highlight cards as they are now (file names, highlights' text and color).
     const board = refreshCards(data, files);
     const metadata = { ...base.metadata, canvas: board };
     const body = canvasText(board, lib.itemById);
     const metaChanged = JSON.stringify(metadata) !== saved.current.metadata;
     const textChanged = tNow !== saved.current.title || body !== saved.current.body;
+    return { tNow, data, base, metadata, body, metaChanged, textChanged };
+  };
+  const save = async (): Promise<void> => {
+    const now = saving.current || (narrow && saveState !== 'unsaved') ? null : pending();
+    if (!now) return;
+    const { tNow, data, base, metadata, body, metaChanged, textChanged } = now;
     if (!metaChanged && !textChanged) return setSaveState('saved');
     saving.current = true;
     setSaveState('saving');
@@ -132,11 +143,48 @@ export function CanvasView({ id }: { id: string }) {
       if (changedSince) schedule();
     } catch (e) {
       saving.current = false;
+      if (BROWSER_LIBRARY && e instanceof ConflictError) return refreshNow.current();
       setSaveState(e instanceof ConflictError ? 'conflict' : 'error');
     }
   };
   useEffect(() => {
     saveNow.current = save;
+  });
+
+  // ── Another device's changes, or another tab's (browser library) ──
+  /**
+   * What is in the database now, or, when there is something here not saved yet, that: a board is not
+   * mixed, so the other one stays as a copy (only if it changed too).
+   */
+  const refresh = async (): Promise<void> => {
+    await whenSaved(saving);
+    const item = await getData().getItem(id);
+    if (saving.current) return; // that save finds out by itself
+    if (!item || item.kind !== 'note' || item.deletedAt) return setMissing(true);
+    const base = saved.current;
+    if (!base.revision || item.revision === base.revision) return;
+    const canvasIn = (metadata: string) => JSON.stringify((JSON.parse(metadata) as Record<string, unknown>).canvas);
+    const mine = pending();
+    const metadata = JSON.stringify(item.metadata ?? {});
+    if (!mine || (canvasIn(JSON.stringify(mine.metadata)) === canvasIn(base.metadata) && latest.current.title === base.title)) return load();
+    if (canvasIn(metadata) !== canvasIn(base.metadata)) lib.upsertItem(await keepOtherVersion(getData(), item, lib.items));
+    saved.current = { title: item.title, metadata, body: item.body ?? '', revision: item.revision };
+    latest.current = { ...latest.current, title: latest.current.title === base.title ? item.title : latest.current.title, note: item };
+    setNote(item);
+    setTitle(latest.current.title);
+    setSaveState('unsaved');
+    schedule();
+  };
+  useEffect(() => {
+    refreshNow.current = refresh;
+  });
+  useOpenView({
+    save: async () => {
+      await whenSaved(saving);
+      clearTimeout(timer.current);
+      await saveNow.current();
+    },
+    refresh,
   });
 
   // Stable, so the board does not report again just because this view drew itself.

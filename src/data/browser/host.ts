@@ -31,6 +31,9 @@ export interface HostOptions {
   giveUpMs?: number;
 }
 
+/** Combining another device's whole library takes a while on a phone, and nothing else is answered meanwhile. */
+const MERGE_GIVE_UP_MS = 10 * 60_000;
+
 interface Waiting {
   request: EngineRequest;
   since: number;
@@ -135,8 +138,9 @@ export function createHost({ lockName, locks, channel, open, onErased, resendMs 
   };
 
   const timer = setInterval(() => {
+    const patience = [...waiting.values()].some((w) => w.request.type === 'merge') ? MERGE_GIVE_UP_MS : giveUpMs;
     for (const [id, w] of [...waiting]) {
-      if (Date.now() - w.since > giveUpMs) settle(id, failure('The library is open in another tab that does not answer. Close the other Qipu tabs and reload this one.'));
+      if (Date.now() - w.since > patience) settle(id, failure('The library is open in another tab that does not answer. Close the other Qipu tabs and reload this one.'));
       else send(id, w.request);
     }
   }, resendMs);

@@ -29,6 +29,9 @@ import { Loading } from '@/components/ui/Loading';
 import { Popover } from '@/components/ui/Popover';
 import { SearchPick } from '@/components/ui/SearchPick';
 import { ConflictError, getData, type Item, type ItemKind, type PagePassage } from '@/data';
+import { keepOtherVersion } from '@/data/otherVersion';
+import { useOpenView, whenSaved } from '@/lib/libraryChanged';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { timeAgo } from '@/lib/format';
 import { noteDraft, noteFileName } from '@/lib/markdownCopies';
 import {
@@ -152,19 +155,29 @@ export function MatrixView({ id }: { id: string }) {
 
   // ── Saving: settings in the metadata; title and the table (the text) as a note ──
   const saveNow = useRef<() => Promise<void>>(async () => undefined);
+  const refreshNow = useRef<() => Promise<void>>(async () => undefined);
   const schedule = () => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void saveNow.current(), AUTOSAVE_MS);
   };
   const saving = useRef(false);
-  const save = async (): Promise<void> => {
+  /** The table came from another device, where a PDF's text may be read or not: it stays until something changes here. */
+  const madeElsewhere = useRef(false);
+  /** What would be saved now. */
+  const pending = () => {
     const { title: tNow, settings: sNow, note: base } = latest.current;
-    if (saving.current || !sNow || !base || (narrow && saveState !== 'unsaved')) return;
+    if (!sNow || !base) return null;
     const metadata = { ...base.metadata, matrix: sNow };
     // While text passages are being fetched, the text (the table) waits for them.
-    const body = pages ? files.markdown({ ...base, metadata }, pages) : saved.current.body;
+    const body = pages && !madeElsewhere.current ? files.markdown({ ...base, metadata }, pages) : saved.current.body;
     const metaChanged = JSON.stringify(metadata) !== saved.current.metadata;
     const textChanged = tNow !== saved.current.title || body !== saved.current.body;
+    return { tNow, sNow, base, metadata, body, metaChanged, textChanged };
+  };
+  const save = async (): Promise<void> => {
+    const now = saving.current || (narrow && saveState !== 'unsaved') ? null : pending();
+    if (!now) return;
+    const { tNow, sNow, base, metadata, body, metaChanged, textChanged } = now;
     if (!metaChanged && !textChanged) return setSaveState('saved');
     saving.current = true;
     setSaveState('saving');
@@ -188,6 +201,7 @@ export function MatrixView({ id }: { id: string }) {
       if (changedSince) schedule();
     } catch (e) {
       saving.current = false;
+      if (BROWSER_LIBRARY && e instanceof ConflictError) return refreshNow.current();
       setSaveState(e instanceof ConflictError ? 'conflict' : 'error');
     }
   };
@@ -195,7 +209,47 @@ export function MatrixView({ id }: { id: string }) {
     saveNow.current = save;
   });
 
+  // ── Another device's changes, or another tab's (browser library) ──
+  /**
+   * What is in the database now, or, when there is something here not saved yet, that: a table is not
+   * mixed, so the other one stays as a copy (only if it changed too).
+   */
+  const refresh = async (): Promise<void> => {
+    await whenSaved(saving);
+    const item = await getData().getItem(id);
+    if (saving.current) return; // that save finds out by itself
+    if (!item || item.kind !== 'note' || item.deletedAt) return setMissing(true);
+    const base = saved.current;
+    if (!base.revision || item.revision === base.revision) return;
+    const matrixIn = (metadata: string) => JSON.stringify((JSON.parse(metadata) as Record<string, unknown>).matrix);
+    const mine = pending();
+    const metadata = JSON.stringify(item.metadata ?? {});
+    if (!mine || (matrixIn(JSON.stringify(mine.metadata)) === matrixIn(base.metadata) && latest.current.title === base.title)) {
+      madeElsewhere.current = true;
+      return load();
+    }
+    if (matrixIn(metadata) !== matrixIn(base.metadata)) lib.upsertItem(await keepOtherVersion(getData(), item, lib.items));
+    saved.current = { title: item.title, metadata, body: item.body ?? '', revision: item.revision };
+    latest.current = { ...latest.current, title: latest.current.title === base.title ? item.title : latest.current.title, note: item };
+    setNote(item);
+    setTitle(latest.current.title);
+    setSaveState('unsaved');
+    schedule();
+  };
+  useEffect(() => {
+    refreshNow.current = refresh;
+  });
+  useOpenView({
+    save: async () => {
+      await whenSaved(saving);
+      clearTimeout(timer.current);
+      await saveNow.current();
+    },
+    refresh,
+  });
+
   const change = (next: MatrixSettings) => {
+    madeElsewhere.current = false;
     setSettings(next);
     latest.current = { ...latest.current, settings: next };
     if (saveState === 'conflict') return;
@@ -210,7 +264,7 @@ export function MatrixView({ id }: { id: string }) {
     [note, settings, files, pages],
   );
   useEffect(() => {
-    if (narrow || !note || !settings || tableNow == null || saveState !== 'saved' || tableNow === saved.current.body) return;
+    if (narrow || madeElsewhere.current || !note || !settings || tableNow == null || saveState !== 'saved' || tableNow === saved.current.body) return;
     const timer = setTimeout(() => void saveNow.current(), AUTOSAVE_MS);
     return () => clearTimeout(timer);
   }, [narrow, tableNow, note, settings, saveState]);

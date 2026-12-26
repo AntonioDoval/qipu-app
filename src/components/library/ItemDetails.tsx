@@ -19,6 +19,7 @@ import { isProcessed } from '@/lib/pdf/process';
 import { useDates, useTypeLabel } from './labels';
 import { authorForm } from '@/lib/authors';
 import { AuthorLines } from './Authors';
+import { mergeTyped } from '@/lib/mergeText';
 import { useLibrary } from './LibraryProvider';
 import { DownloadButton } from './DownloadButton';
 import { QuickTip } from '@/components/ui/QuickTip';
@@ -494,6 +495,12 @@ function CommentBox({ item, readOnly }: { item: Item; readOnly: boolean }) {
   const { toast } = useToast();
   const saved = itemComment(item);
   const [text, setText] = useState(saved);
+  // The comment changed elsewhere (another device): here too, with what is typed and not saved yet.
+  const [shown, setShown] = useState(saved);
+  if (shown !== saved) {
+    setShown(saved);
+    setText(mergeTyped(shown, text.trim(), saved));
+  }
   if (readOnly) return <p className="whitespace-pre-line text-[12.5px]">{saved}</p>;
   const save = async () => {
     const value = text.trim();

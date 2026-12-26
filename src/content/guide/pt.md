@@ -178,19 +178,33 @@ Online, na sua pasta do Google Drive (no computador: em uma pasta do seu computa
 - `textosimples/`: o texto de cada PDF;
 - `library.json`: a biblioteca inteira em CSL-JSON;
 - `Backup (browser)/`: cópias de segurança diárias;
+- `Sync/`: o que cada um dos seus dispositivos passa para os outros (dois arquivos cada um; deixe-os lá);
 - `Exportações/` e `Lixeira/`.
 
 Online, você pode mover arquivos para outras pastas dentro do Drive: o Qipu os encontra por uma etiqueta invisível. Exclua as coisas pela lixeira do Qipu, não diretamente no Drive.
 
 Se o Qipu disser que **não tem acesso aos seus arquivos do Drive**, vá em *Configurações → Sincronização*, clique em **Conectar o Drive** e, na tela do Google, **marque a caixa dos arquivos do Drive**. O Qipu só vê os arquivos que ele cria ou que você escolhe, nunca o resto do seu Drive.
 
-Sua **biblioteca** (detalhes, destaques, notas, tags, projetos e o texto dos seus PDFs) fica guardada **no seu navegador, no seu computador**, não nos servidores do Qipu. Por isso, use sempre o mesmo navegador no mesmo computador e não limpe os dados dele. Embaixo no painel esquerdo, o Qipu diz se o seu trabalho também está no Drive:
+Sua **biblioteca** (detalhes, destaques, notas, tags, projetos e o texto dos seus PDFs) fica guardada **no navegador que você usa**, não nos servidores do Qipu, e é a mesma em todos os seus dispositivos (mais abaixo). Embaixo no painel esquerdo, o Qipu diz se o seu trabalho também está no Drive:
 
 - **Tudo está no Drive:** está tudo bem.
 - **Salvando as últimas alterações no Drive…:** seu trabalho está salvo no navegador e chega ao Drive em alguns minutos.
 - Uma **caixa vermelha:** o Drive está desconectado (o Google pede isso de vez em quando), não há pasta ou não foi possível salvar. Você pode continuar trabalhando, mas o trabalho novo fica só neste navegador até você clicar no botão da caixa. Se o painel esquerdo estiver escondido, aparece um ponto vermelho no botão que o abre.
 
-Quando você **sai**, o Qipu primeiro salva o que falta e depois pergunta o que fazer com a biblioteca deste navegador: **deixá-la** (ela vai estar ali quando você voltar) ou **apagá-la**, para computadores compartilhados ou emprestados. Seu Drive nunca é tocado. Para usar de novo uma biblioteca apagada, entre e escolha *Configurações → Sincronização → Restaurar*.
+Quando você **sai**, o Qipu primeiro salva o que falta e depois pergunta o que fazer com a biblioteca deste navegador: **deixá-la** (ela vai estar ali quando você voltar) ou **apagá-la**, para computadores compartilhados ou emprestados. Seu Drive nunca é tocado, e uma biblioteca apagada volta de lá quando você entra de novo.
+
+## A mesma biblioteca em todos os seus dispositivos
+
+Online, abra o Qipu com a mesma conta em outro computador ou celular, e sua biblioteca chega sozinha. A partir daí, o que você faz em um chega aos outros pelo seu Drive.
+
+- **Quando:** cada mudança é enviada alguns segundos depois de você fazê-la, e o Qipu procura as mudanças dos outros quando você o abre, quando volta a ele e uma vez por minuto enquanto está na tela. Enquanto você digita, o que chega espera uma pausa. Para fazer na hora: *Configurações → Sincronização → Sincronizar agora*. Antes de fechar um dispositivo, dê a ele cerca de meio minuto.
+- **Sem conexão** você pode continuar trabalhando. Tudo se junta quando a conexão volta.
+- **Mudanças diferentes se combinam:** um destaque aqui e uma tag ali ficam os dois. Se você mudou o mesmo detalhe nos dois, fica a mudança mais recente.
+- **A mesma nota escrita nos dois** antes que pudessem se encontrar: o Qipu guarda as duas versões e avisa você. A mais recente fica na nota, e a outra vira uma nota separada ao lado, com um número no final: *Kula (2)*. Junte as duas e exclua a que não precisar. O mesmo vale para um quadro ou uma matriz.
+- **O que você exclui definitivamente** é excluído em todos, a não ser que você estivesse trabalhando naquilo em outro dispositivo sem saber: então fica.
+- **O que fica em cada dispositivo:** o texto dos PDFs (selecione-os e escolha *Processar* para buscar dentro deles ali), as versões anteriores das notas, as citações encontradas entre textos, o idioma e o tema.
+- Na primeira vez que duas bibliotecas que já têm coisas se juntam, o Qipu faz antes uma **cópia de segurança** de cada uma.
+- Use **o mesmo endereço do Qipu** em todos. Se um disser que outro tem uma **versão mais nova**, recarregue a página.
 
 ## Cópias de segurança e mudar sua biblioteca de lugar
 
@@ -202,9 +216,9 @@ Quando você **sai**, o Qipu primeiro salva o que falta e depois pergunta o que 
 
 Abra o Qipu no navegador do celular, no mesmo endereço, e ele toma a forma do celular: uma barra embaixo com três ícones: **Biblioteca** (as folhas empilhadas), **Adicionar** (**+**) e **Explorar** (a pasta: seus projetos, suas tags e a lixeira). Foi pensado para ler, buscar e anotar coisas longe da mesa.
 
-- **Sua biblioteca, em um celular novo.** Cada navegador guarda a sua própria biblioteca, então um celular começa com uma vazia. Toque em **Trazer minha biblioteca do Drive** e escolha a última cópia que seu computador fez.
+- **Sua biblioteca, em um celular novo.** Entre com a mesma conta e sua biblioteca chega sozinha. Se não chegar, abra o Qipu no seu computador, espere até ele dizer *Tudo está no Drive* e volte ao celular.
 
-> O que você faz no celular e no computador ainda não se junta: cada um guarda as suas próprias mudanças. Por enquanto, use um dos dois para o seu trabalho principal.
+> O que você faz no celular chega ao computador, e vice-versa: veja *A mesma biblioteca em todos os seus dispositivos*.
 
 - **Ler.** Mova a página com um dedo e aproxime com dois. Embaixo, o ícone da folha (**Página**) mostra o PDF como ele é, e o **T** (**Texto**) mostra as mesmas palavras em um tamanho confortável; **Aa** aumenta ou diminui. Não aparece em imagens nem em digitalizações sem texto.
 - **Destacar.** Segure o dedo sobre uma palavra, estique a seleção e toque em uma cor. Funciona igual em **Página** e em **Texto**, e o destaque aparece nas duas. Dali você também pode copiar o trecho com a citação (as duas folhas), ou comentá-lo (o balão). Toque em um destaque para mudá-lo, colocar tags ou criar uma nota com ele.

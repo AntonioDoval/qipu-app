@@ -140,7 +140,8 @@
       "send": "Enviar",
       "sent": "¡Gracias! Tu mensaje se envió.",
       "failed": "No se pudo enviar el mensaje. Probá de nuevo en un rato."
-    }
+    },
+    "clearEverywhere": "También pasa en tus otros dispositivos."
   },
   "citationStyles": {
     "apa": "APA 7",
@@ -1266,7 +1267,16 @@
     "backupNow": "Hacer una copia ahora",
     "restore": "Restaurar…",
     "backupFailed": "Falló la última copia: {message}",
-    "drive": "Google Drive"
+    "drive": "Google Drive",
+    "devices": "Tus dispositivos",
+    "devicesHint": "Tu biblioteca es la misma en todas las computadoras y teléfonos donde uses Qipu con esta cuenta: cada uno guarda lo que hacés en la carpeta “Sync” y trae lo que hiciste en los otros.",
+    "devicesFailed": "Qipu no pudo leer los cambios de tus otros dispositivos: {message}",
+    "devicesTooNew": "Otro de tus dispositivos tiene una versión más nueva de Qipu. Recargá esta página para traer lo que hiciste ahí.",
+    "reloadPage": "Recargar",
+    "beforeJoining": "(antes de unir otro dispositivo)",
+    "bothKept": "Una nota se cambió en dos dispositivos. Las dos versiones están acá: la otra es “{copy}”.",
+    "bothKeptMany": "{count, plural, one {# nota se cambió} other {# notas se cambiaron}} en dos dispositivos. Las dos versiones de cada una están acá: las copias terminan en un número, como “(2)”.",
+    "openCopy": "Abrirla"
   },
   "textReader": {
     "panel": "Panel del texto",
@@ -1748,7 +1758,7 @@
     "keep": "Dejarla en esta computadora",
     "keepHint": "Va a estar acá cuando vuelvas a entrar. Alguien con acceso a esta computadora podría encontrarla.",
     "erase": "Borrarla de esta computadora",
-    "eraseHint": "Para computadoras compartidas o prestadas. Tu Drive no se toca: para volver a usar la biblioteca, entrá y andá a Configuración → Sincronización → Restaurar. La copia no incluye las versiones anteriores de las notas, las citas encontradas entre textos ni el texto de los PDF (Procesar lo vuelve a leer).",
+    "eraseHint": "Para computadoras compartidas o prestadas. Tu Drive no se toca: cuando vuelvas a entrar, tu biblioteca vuelve desde ahí. Vuelve sin las versiones anteriores de las notas, las citas encontradas entre textos ni el texto de los PDF (Procesar lo vuelve a leer).",
     "signOut": "Cerrar sesión",
     "eraseAndSignOut": "Borrar y cerrar sesión"
   },
@@ -1869,8 +1879,8 @@
     "sortBy": "Ordenar por",
     "continue": "Seguir leyendo",
     "continuePage": "página {page}",
-    "bring": "Traer mi biblioteca de Drive",
-    "bringText": "¿Ya usás Qipu en una computadora? Este teléfono empieza con la biblioteca vacía. Traé la última copia que tu computadora guardó en Drive.",
+    "bring": "Traer la última copia",
+    "bringText": "¿Ya usás Qipu en una computadora? Abrilo ahí y esperá a que diga que todo está en Drive: tu biblioteca va a venir sola. También podés traer la última copia de seguridad que guardó tu computadora.",
     "pageOf": "p. {page} de {pages}",
     "view": "Cómo leerlo",
     "viewPage": "Página",
@@ -1888,6 +1898,7 @@
     "noColumns": "Esta matriz todavía no tiene columnas. Agregalas en una computadora.",
     "nothingHere": "Nada en esta columna",
     "canvasHint": "Tocá una tarjeta para abrir su texto. Para cambiar la pizarra, usá una computadora.",
-    "pageAt": "p. {page} ({at} de {pages})"
+    "pageAt": "p. {page} ({at} de {pages})",
+    "looking": "Buscando tu biblioteca en tu Drive…"
   }
 }

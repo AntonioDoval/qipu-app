@@ -39,6 +39,8 @@ export type EngineRequest =
   /** Since when there are changes that no backup in Drive has (and up to which change one has them all). */
   | { type: 'unsaved' }
   | { type: 'markSaved'; changes: number }
+  /** This device's name, the changes it has (its own included), and whether its library is empty. */
+  | { type: 'syncState' }
   /** What this device changed after `since` (null: its whole library), and combining another's changes. */
   | { type: 'changes'; since: number | null }
   | { type: 'merge'; changes: Changes }
@@ -47,6 +49,20 @@ export type EngineRequest =
 
 /** The last change of each device that something includes. */
 export type Seen = Record<string, number>;
+
+export interface SyncState {
+  device: string;
+  seen: Seen;
+  empty: boolean;
+}
+
+/** What came of combining another device's changes. `copies`: notes changed on both, and the copy with the other text. */
+export interface Merged {
+  /** Something in between is missing: only that device's whole library has it. */
+  needsAll: boolean;
+  changed: boolean;
+  copies: { noteId: string; copyId: string }[];
+}
 
 /** A record as one device has it (./changes.ts): short names, since there is one of these for each. */
 export interface ChangedRow {
@@ -64,10 +80,13 @@ export interface ChangedRow {
   into?: string;
 }
 
+/** Raise it when an older Qipu could not read the changes well (a new table or column that travels): it then waits to be updated. */
+export const CHANGES_VERSION = 1;
+
 /** What one device gives the others. Open JSON, like the rest of the person's files. */
 export interface Changes {
   format: 'qipu-changes';
-  version: 1;
+  version: number;
   device: string;
   /** Its changes after `from` and up to `to`; what whoever combines them will have seen. */
   from: number;

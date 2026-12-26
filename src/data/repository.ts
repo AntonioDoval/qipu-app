@@ -38,6 +38,7 @@ import type {
   PagePassage,
   Tag,
 } from './types';
+import type { SyncOptions, SyncResult } from './browser/sync';
 import type { Onboarding } from '@/lib/onboarding';
 import type { ParsedSearch } from '@/lib/searchWords';
 
@@ -49,6 +50,11 @@ export interface BrowserLibrary {
   markSaved(changes: number): Promise<void>;
   /** Delete the library from this browser; every Qipu tab goes to the front page. Drive is not touched. */
   erase(): Promise<void>;
+  /**
+   * One library on every device: take what the person's other devices left in Drive and leave there
+   * what changed here (browser/sync.ts). Throws like the rest when Drive cannot be used.
+   */
+  syncDevices(options: SyncOptions): Promise<SyncResult>;
 }
 
 export interface QipuData {

@@ -140,7 +140,8 @@
       "send": "Send",
       "sent": "Thanks! Your message was sent.",
       "failed": "The message could not be sent. Try again in a moment."
-    }
+    },
+    "clearEverywhere": "It also happens on your other devices."
   },
   "citationStyles": {
     "apa": "APA 7",
@@ -1266,7 +1267,16 @@
     "backupNow": "Back up now",
     "restore": "Restore…",
     "backupFailed": "The last backup failed: {message}",
-    "drive": "Google Drive"
+    "drive": "Google Drive",
+    "devices": "Your devices",
+    "devicesHint": "Your library is the same on every computer and phone where you use Qipu with this account: each one saves what you do in the “Sync” folder and brings what you did on the others.",
+    "devicesFailed": "Qipu could not reach your other devices’ changes: {message}",
+    "devicesTooNew": "Another of your devices has a newer version of Qipu. Reload this page to bring what you did there.",
+    "reloadPage": "Reload",
+    "beforeJoining": "(before joining another device)",
+    "bothKept": "A note was changed on two devices. Both versions are here: the other one is “{copy}”.",
+    "bothKeptMany": "{count, plural, one {# note was} other {# notes were}} changed on two devices. Both versions of each are here: the copies end in a number, like “(2)”.",
+    "openCopy": "Open it"
   },
   "textReader": {
     "panel": "Text panel",
@@ -1748,7 +1758,7 @@
     "keep": "Keep it on this computer",
     "keepHint": "It will be here when you sign in again. Someone with access to this computer could find it.",
     "erase": "Erase it from this computer",
-    "eraseHint": "For shared or borrowed computers. Your Drive isn’t touched: to use the library again, sign in and go to Settings → Sync → Restore. The backup doesn’t include earlier versions of notes, citations found between texts, or the text of PDFs (Process reads it again).",
+    "eraseHint": "For shared or borrowed computers. Your Drive isn’t touched: when you sign in again, your library comes back from there. It comes without earlier versions of notes, citations found between texts, or the text of PDFs (Process reads it again).",
     "signOut": "Sign out",
     "eraseAndSignOut": "Erase and sign out"
   },
@@ -1869,8 +1879,8 @@
     "sortBy": "Sort by",
     "continue": "Continue reading",
     "continuePage": "page {page}",
-    "bring": "Bring my library from Drive",
-    "bringText": "Do you already use Qipu on a computer? This phone starts with an empty library. Bring the last copy your computer saved in Drive.",
+    "bring": "Bring the last backup",
+    "bringText": "Do you already use Qipu on a computer? Open it there and wait until it says that everything is in Drive: your library will come here by itself. You can also bring the last backup your computer saved.",
     "pageOf": "p. {page} of {pages}",
     "view": "How to read it",
     "viewPage": "Page",
@@ -1888,6 +1898,7 @@
     "noColumns": "This matrix has no columns yet. Add them on a computer.",
     "nothingHere": "Nothing in this column",
     "canvasHint": "Tap a card to open its text. To change the canvas, use a computer.",
-    "pageAt": "p. {page} ({at} of {pages})"
+    "pageAt": "p. {page} ({at} of {pages})",
+    "looking": "Looking for your library in your Drive…"
   }
 }

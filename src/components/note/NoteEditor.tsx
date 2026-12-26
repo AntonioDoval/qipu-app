@@ -26,6 +26,9 @@ import { useTagColor } from '@/components/tags/TagBadge';
 import { useToast } from '@/components/ui/Toaster';
 import { useUploads } from '@/components/upload/UploadProvider';
 import { ConflictError, getData, type Item } from '@/data';
+import { useOpenView, whenSaved } from '@/lib/libraryChanged';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
+import { mergeTyped } from '@/lib/mergeText';
 import { readableOn } from '@/lib/color';
 import { foldText, timeAgo } from '@/lib/format';
 import { citationFor, freeTitle, linkableTitle, noteTitles } from '@/lib/noteFrom';
@@ -115,6 +118,7 @@ export function NoteEditor({ id }: { id: string }) {
   };
   /** Saves what is typed; one save at a time (another one follows if typing went on meanwhile). */
   const saving = useRef(false);
+  const refreshNow = useRef<() => Promise<void>>(async () => undefined);
   const save = async (): Promise<void> => {
     const { title: tNow, body: bNow } = latest.current;
     if (saving.current || (tNow === saved.current.title && bNow === saved.current.body)) return;
@@ -134,6 +138,7 @@ export function NoteEditor({ id }: { id: string }) {
       if (changedSince) schedule();
     } catch (e) {
       saving.current = false;
+      if (BROWSER_LIBRARY && e instanceof ConflictError) return refreshNow.current();
       setSaveState(e instanceof ConflictError ? 'conflict' : 'error');
     }
   };
@@ -141,6 +146,39 @@ export function NoteEditor({ id }: { id: string }) {
   const saveNow = useRef<() => Promise<void>>(async () => undefined);
   useEffect(() => {
     saveNow.current = save;
+  });
+
+  // ── Another device's changes, or another tab's (browser library) ──
+  /** The note as it is now in the database, with what was typed here since the last save on top of it. */
+  const refresh = async (): Promise<void> => {
+    await whenSaved(saving);
+    const item = await getData().getItem(id);
+    if (saving.current) return; // that save finds out by itself
+    const [base, mine] = [saved.current, latest.current];
+    if (!item || item.kind !== 'note' || item.deletedAt) return setMissing(true);
+    if (!base.revision || item.revision === base.revision) return;
+    const theirs = { title: item.title, body: item.body ?? '' };
+    const next = { title: mine.title === base.title ? theirs.title : mine.title, body: mergeTyped(base.body, mine.body, theirs.body) };
+    saved.current = { ...theirs, revision: item.revision };
+    latest.current = next;
+    setNote(item);
+    setTitle(next.title);
+    setBody(next.body);
+    editor.current?.update(next.body);
+    const typed = next.title !== theirs.title || next.body !== theirs.body;
+    setSaveState(typed ? 'unsaved' : 'saved');
+    if (typed) schedule();
+  };
+  useEffect(() => {
+    refreshNow.current = refresh;
+  });
+  useOpenView({
+    save: async () => {
+      await whenSaved(saving);
+      clearTimeout(timer.current);
+      await saveNow.current();
+    },
+    refresh,
   });
 
   // ── The title: never the same as another note's ──

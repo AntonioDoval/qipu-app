@@ -425,7 +425,8 @@ export function LibraryView() {
             {!narrow && <FirstStep text icon={<LibraryIcon size={26} className="text-kind-bibliography" />} label={t('emptyImport')} onClick={() => setImporting(true)} />}
             <FirstStep icon={<NoteIcon size={26} className="text-kind-note" />} label={t('emptyNote')} onClick={() => void newNote()} />
           </div>
-          {narrow ? <BringLibrary /> : <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>}
+          {!narrow && <p className="mt-2 text-[12.5px] text-stone">{t('emptyDrop')}</p>}
+          <BringLibrary />
         </div>
       )}
 

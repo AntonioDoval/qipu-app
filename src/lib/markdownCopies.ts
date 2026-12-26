@@ -297,12 +297,17 @@ export function libraryDraft(items: Pick<Item, 'id' | 'kind' | 'type' | 'title' 
 /** Copies are told apart by kind and item: a pasted text has its own copy and, once annotated, a reference file. */
 export const copyKey = (c: Pick<MarkdownCopy, 'kind' | 'itemId'>) => `${c.kind}:${c.itemId}`;
 
-/** The copies to write: missing ones, and those whose text, name or place (trash or not) is out of date. */
-export function backupPlan(drafts: MarkdownCopyDraft[], files: MarkdownCopy[]): { draft: MarkdownCopyDraft; existing: MarkdownCopy | null }[] {
+/**
+ * The copies to write: missing ones, and those whose text, name or place (trash or not) is out of date.
+ * `settled` (browser library): the text this device last saw as current, by copy. One that hasn't
+ * changed here since then, but is different in Drive, was written by another of the person's devices,
+ * maybe in another language: it stays, or the two would write over each other forever.
+ */
+export function backupPlan(drafts: MarkdownCopyDraft[], files: MarkdownCopy[], settled?: ReadonlyMap<string, string>): { draft: MarkdownCopyDraft; existing: MarkdownCopy | null }[] {
   const byItem = new Map<string, MarkdownCopy>();
   // If an item somehow has two copies of a kind, keep using the first one found.
   for (const f of files) if (!byItem.has(copyKey(f))) byItem.set(copyKey(f), f);
   return drafts
     .map((draft) => ({ draft, existing: byItem.get(copyKey(draft)) ?? null }))
-    .filter(({ draft, existing }) => !existing || existing.hash !== draft.hash || existing.name !== draft.name || existing.trashed !== draft.trashed);
+    .filter(({ draft, existing }) => !existing || (existing.hash !== draft.hash && settled?.get(copyKey(draft)) !== draft.hash) || existing.name !== draft.name || existing.trashed !== draft.trashed);
 }

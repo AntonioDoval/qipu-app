@@ -40,7 +40,7 @@ What it does not solve: whoever runs Qipu holds the encrypted Drive key and what
 | `src/data/browser/browser.test.ts` | Tabs, nothing saved twice, search, rules of the database, what is not in Drive yet, erasing, opening a library made with the first version |
 | By hand, in Chromium with a pretend Drive (2026-12-23) | Paperpile import, a PDF added and searched, a note, two tabs, closing the owner, reloading, backup, erasing the browser's data and restoring; Drive disconnected (box, dot, closing, signing out, connecting again) and erasing with two tabs open |
 
-## One library on every device (decided 2026-12-26; step 1 built)
+## One library on every device (decided 2026-12-26; steps 1 and 2 built)
 
 The phone and the computer work on the same library, through Drive. **Chosen by the user: two files per device.** The options considered:
 
@@ -78,10 +78,17 @@ PDFs, `.md` notes, `library.json` and the dated backups stay as they are. Both f
 
 **In steps**
 1. **Record the changes and deletions, and combine them** (built 2026-12-26). Nothing to see, and nothing is sent yet. What a library already had is recorded the first time it opens, by the date it was last changed. Tests (`changes.test.ts`): each rule by itself, and three pretend devices doing anything in any order, with their clocks up to an hour off, always the same library at the end and no word or highlight lost. A few of these made-up histories run with every check; for many more: `QIPU_SEEDS=100 QIPU_STEPS=200 npx vitest run src/data/browser/changes.test.ts --testTimeout 100000`.
-2. **Send and receive.** The first version to try on two devices. A note changed in both is kept twice, the second as a copy with the device's name.
+2. **Send and receive** (built 2026-12-26; not yet tried with a real Drive, on a phone or in Safari). The first version to try on two devices. A note, canvas or matrix changed in both is kept twice: the later one stays, the other becomes a copy, *Title (2)*, and a message says so (the device's name comes with step 4).
+   - **How it travels:** `src/data/browser/sync.ts`, apart from Drive (`driveFolder.ts`) and from the screens. Each file's Drive label says which changes it holds, so one list request tells whether there is anything to read, and nothing else has to be remembered: files may be missing, repeated, broken or read twice. The recent changes start again from a new full library above 400,000 characters. A file from a newer Qipu is left alone, and the person is asked to reload (raise `CHANGES_VERSION` when an older Qipu could not read the changes well).
+   - **When it runs:** `src/components/backup/DeviceSyncProvider.tsx`. Changes are sent about 5 seconds after they are made, at most every 15 seconds, once the `.md` files of the new notes are in Drive (so the other device finds them and doesn't make them again). What arrives waits for a pause of 2.5 seconds without typing or dragging.
+   - **What is open** (note, canvas, matrix) is saved before combining and shown again after. In a note, what was typed meanwhile is put on top of what arrived; the cursor stays. A board or table is not mixed: the other one stays as a copy.
+   - **The `.md` copies:** one that didn't change here but is different in Drive was written by another device, maybe in another language, and is left alone, so two devices don't write over each other forever.
+   - **The backup before joining** is an extra one in `Backup (browser)/`, named *(before joining another device)*, only when the library has something in it. It counts among the 14 kept.
+   - **A new device already fills itself** (this was step 5); *Bring the last backup* stays on an empty phone as a way out.
+   - Tests: `sync.test.ts` (a made-up Drive with interruptions, lost answers, removed, broken and late files; for more, `QIPU_SEEDS=200 npx vitest run src/data/browser/sync.test.ts`), `deviceFiles.test.ts`, `mergeText.test.ts`.
 3. **Choose between two versions of a note:** both side by side; *keep this one*, *keep the other*, *keep both*.
 4. **Devices in Settings → Sync:** their names, when each last synced, *Sync now*, removing an old one; the Drive line says when something is on its way.
-5. **A new device fills itself** from Drive, in place of *Bring my library from Drive*. **A phone reads the text only of the PDFs opened on it** (decided 2026-12-26), so searching inside PDFs covers only those there, and says so; proposed: a button to read the rest.
+5. **A new device fills itself** from Drive (built with step 2). Still to do: **a phone reads the text only of the PDFs opened on it** (decided 2026-12-26), so searching inside PDFs covers only those there, and says so; proposed: a button to read the rest.
 
 **Shared projects (later, only an idea):** a folder of its own for each shared project, with the same two files per person and device, holding only that project. **To test first, with two Google accounts:** with the permission Qipu asks for (`drive.file`), each person's Qipu seems to see only the files it made or that person picked, so everyone would have to pick each other's files, and every new PDF. If so: a wider permission (Google may ask for a security review), or changes sent encrypted through a server. (From search results, 2026-12-26; Google's own pages not read.)
 
@@ -94,7 +101,7 @@ Each ends with something to try. Stop or change course at any of them.
 2. **Online for the user to try** (under way, first on an older Windows laptop; the Mac, with Safari, later): the branch turned on in Netlify and its address allowed in Supabase and Google sign-in, the current library cleared, the Paperpile library imported.
 3. **What is not in Drive yet:** a visible sign, also before signing out or closing (built 2026-12-23). Two devices changing the same note: in *One library on every device*, above.
 4. **One library on every device** (decided 2026-12-26; above, in its own steps). It ends with a new computer or phone rebuilt from Drive alone: the proof that nothing lives only in one browser.
-5. **Light version** for phones, tablets and old computers: no text index (searching inside PDFs through Drive's own search, to be tested), some actions left for a computer, with a message. The **phone's screens are built** (2026-12-23, `docs/ui-spec.md` §10, *On a phone*); they still keep the whole library and its text index in the phone's browser, and a phone and a computer are not joined: the phone brings the library with Restore, and each keeps its own backup in Drive. The lighter data is still to do.
+5. **Light version** for phones, tablets and old computers: no text index (searching inside PDFs through Drive's own search, to be tested), some actions left for a computer, with a message. The **phone's screens are built** (2026-12-23, `docs/ui-spec.md` §10, *On a phone*); they still keep the whole library in the phone's browser, joined with the computer's (above), and each keeps its own backup in Drive. The lighter data is still to do.
 6. **Decision:** bring it to `main`, or turn the switch off on `develop` and restore a backup there.
 
 ## Risks to watch
@@ -102,7 +109,8 @@ Each ends with something to try. Stop or change course at any of them.
 - **Drive disconnected:** while the Google app is in testing the key expires every 7 days, and changes wait in the browser. The red box says so.
 - **Safari** may erase a site's storage after about 7 days without a visit; any browser does when its data is cleared.
 - **Old versions of notes:** today in Supabase. Drive keeps versions of files for a limited time; to decide.
-- **Until step 4, the work lives in one browser**, plus the backups and the copies in Drive. On a shared computer, erase it when signing out.
+- **The library is in each browser**, and in Drive (`Sync/`, the backups and the copies). On a shared computer, erase it when signing out.
+- **What is deleted on one device is deleted on all**, *Clear all data* included. The daily backups are the way back.
 - **Support:** the library is not on Qipu's servers, so nobody can look at it there to fix a problem.
 
 ## The speed test

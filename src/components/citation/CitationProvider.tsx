@@ -9,6 +9,7 @@ import { useLocale } from 'next-intl';
 import { getData, type Item } from '@/data';
 import { builtInStyle, cslLocaleFor, DEFAULT_CITATION_STYLE } from '@/lib/citationStyles';
 import type { Bibliography, Citation, CitationCluster, Citer, DocumentCitation } from '@/lib/citations';
+import { onLibraryChanged } from '@/lib/libraryChanged';
 import { citationFor } from '@/lib/noteFrom';
 
 type CiteItem = Pick<Item, 'id' | 'kind' | 'type' | 'title' | 'csl' | 'year'>;
@@ -90,12 +91,16 @@ export function CitationProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let alive = true;
-    getData()
-      .getProfile()
-      .then((p) => alive && setStyleId(p.citationStyle || DEFAULT_CITATION_STYLE))
-      .catch(() => alive && setStyleId(DEFAULT_CITATION_STYLE));
+    const load = () =>
+      void getData()
+        .getProfile()
+        .then((p) => alive && setStyleId(p.citationStyle || DEFAULT_CITATION_STYLE))
+        .catch(() => alive && setStyleId((was) => was ?? DEFAULT_CITATION_STYLE));
+    load();
+    const stop = onLibraryChanged(load);
     return () => {
       alive = false;
+      stop();
     };
   }, []);
 

@@ -7,7 +7,8 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
-import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
+import { EditorState, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { textChange } from '@/lib/mergeText';
 import { Decoration, EditorView, keymap, placeholder as placeholderExt, type DecorationSet } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { findTrigger, formatKeymap, type Trigger } from './commands';
@@ -64,6 +65,8 @@ export interface EditorHandle {
   change: (from: number, to: number, text: string) => void;
   /** Several changes at once (positions in the current text), undone together with one ⌘Z. */
   changeMany: (changes: { from: number; to: number; insert: string }[]) => void;
+  /** The text changed outside the editor: the cursor stays where it is, and ⌘Z doesn't undo it. */
+  update: (text: string) => void;
   focus: () => void;
   /** Put the cursor at the end of the text, ready to write. */
   focusEnd: () => void;
@@ -221,6 +224,10 @@ export const MarkdownEditor = forwardRef<
     },
     change: (from, to, text) => view.current?.dispatch({ changes: { from, to, insert: text } }),
     changeMany: (changes) => view.current?.dispatch({ changes }),
+    update: (text) => {
+      const changes = view.current && textChange(view.current.state.doc.toString(), text);
+      if (changes) view.current!.dispatch({ changes, annotations: Transaction.addToHistory.of(false) });
+    },
     focus: () => view.current?.focus(),
     focusEnd: () => {
       const v = view.current;

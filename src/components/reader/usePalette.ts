@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getData, type PaletteSlot } from '@/data';
+import { onLibraryChanged } from '@/lib/libraryChanged';
 import { HIGHLIGHT_DEFAULTS } from '@/lib/tokens';
 
 /** Okabe–Ito: told apart by most people with color blindness (same default as the database). */
@@ -14,12 +15,20 @@ export function usePalette(): { palette: PaletteSlot[]; save: (p: PaletteSlot[])
   const [palette, setPalette] = useState<PaletteSlot[]>(DEFAULT_PALETTE);
   useEffect(() => {
     let alive = true;
-    getData()
-      .getProfile()
-      .then((p) => alive && p.palette.length === 5 && setPalette(p.palette))
-      .catch(() => undefined);
+    const load = () =>
+      void getData()
+        .getProfile()
+        .then((p) => {
+          if (!alive || p.palette.length !== 5) return;
+          // The same colors keep the same list, so nothing is drawn again.
+          setPalette((was) => (JSON.stringify(was) === JSON.stringify(p.palette) ? was : p.palette));
+        })
+        .catch(() => undefined);
+    load();
+    const stop = onLibraryChanged(load);
     return () => {
       alive = false;
+      stop();
     };
   }, []);
   const save = useCallback(async (next: PaletteSlot[]) => {

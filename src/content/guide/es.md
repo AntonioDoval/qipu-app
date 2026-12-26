@@ -178,19 +178,33 @@ Online, en tu carpeta de Google Drive (en el escritorio: en una carpeta de tu co
 - `textoplano/`: el texto de cada PDF;
 - `library.json`: toda la biblioteca en CSL-JSON;
 - `Backup (browser)/`: las copias de seguridad diarias;
+- `Sync/`: lo que cada uno de tus dispositivos les pasa a los otros (dos archivos cada uno; dejalos ahí);
 - `Exportaciones/` y `Papelera/`.
 
 Online, podés mover archivos a otras carpetas dentro de Drive: Qipu los encuentra por una etiqueta invisible. Borrá las cosas desde la papelera de Qipu, no directamente en Drive.
 
 Si Qipu dice que **no tiene acceso a tus archivos de Drive**, andá a *Configuración → Sincronización*, hacé clic en **Conectar Drive** y, en la pantalla de Google, **marcá la casilla de los archivos de Drive**. Qipu solo ve los archivos que crea o que vos elegís, nunca el resto de tu Drive.
 
-Tu **biblioteca** (datos, resaltados, notas, etiquetas, proyectos y el texto de tus PDF) se guarda **en tu navegador, en tu computadora**, no en los servidores de Qipu. Por eso, usá siempre el mismo navegador en la misma computadora, y no borres sus datos. Abajo en el panel izquierdo, Qipu te dice si tu trabajo también está en Drive:
+Tu **biblioteca** (datos, resaltados, notas, etiquetas, proyectos y el texto de tus PDF) se guarda **en el navegador que usás**, no en los servidores de Qipu, y es la misma en todos tus dispositivos (más abajo). Abajo en el panel izquierdo, Qipu te dice si tu trabajo también está en Drive:
 
 - **Todo está en Drive:** está todo bien.
 - **Guardando los últimos cambios en Drive…:** tu trabajo está guardado en el navegador y llega a Drive en unos minutos.
 - Un **recuadro rojo:** Drive está desconectado (Google lo pide cada tanto), no hay carpeta o no se pudo guardar. Podés seguir trabajando, pero lo nuevo está solo en este navegador hasta que hagas clic en el botón del recuadro. Si el panel izquierdo está oculto, aparece un punto rojo en el botón que lo abre.
 
-Cuando **cerrás sesión**, Qipu primero guarda lo que falta y después te pregunta qué hacer con la biblioteca de este navegador: **dejarla** (va a estar ahí cuando vuelvas) o **borrarla**, para computadoras compartidas o prestadas. Tu Drive nunca se toca. Para volver a usar una biblioteca borrada, entrá y elegí *Configuración → Sincronización → Restaurar*.
+Cuando **cerrás sesión**, Qipu primero guarda lo que falta y después te pregunta qué hacer con la biblioteca de este navegador: **dejarla** (va a estar ahí cuando vuelvas) o **borrarla**, para computadoras compartidas o prestadas. Tu Drive nunca se toca, y una biblioteca borrada vuelve desde ahí cuando entrás de nuevo.
+
+## La misma biblioteca en todos tus dispositivos
+
+Online, abrí Qipu con la misma cuenta en otra computadora o teléfono, y tu biblioteca llega sola. Desde ahí, lo que hacés en uno llega a los otros a través de tu Drive.
+
+- **Cuándo:** cada cambio se manda unos segundos después de hacerlo, y Qipu busca los cambios de los otros cuando lo abrís, cuando volvés a él y una vez por minuto mientras está en pantalla. Mientras escribís, lo que llega espera a que hagas una pausa. Para hacerlo ya: *Configuración → Sincronización → Sincronizar ahora*. Antes de cerrar un dispositivo, dale más o menos medio minuto.
+- **Sin conexión** podés seguir trabajando. Todo se junta cuando vuelve la conexión.
+- **Los cambios distintos se combinan:** un resaltado acá y una etiqueta allá quedan los dos. Si cambiaste el mismo dato en los dos, queda el cambio más reciente.
+- **La misma nota escrita en los dos** antes de que pudieran encontrarse: Qipu guarda las dos versiones y te avisa. La más reciente queda en la nota, y la otra pasa a ser una nota aparte al lado, con un número al final: *Kula (2)*. Juntalas y borrá la que no necesites. Lo mismo con una pizarra o una matriz.
+- **Lo que borrás del todo** se borra en todos, salvo que hayas estado trabajando en eso en otro dispositivo sin saberlo: entonces se queda.
+- **Lo que queda en cada dispositivo:** el texto de los PDF (seleccionalos y elegí *Procesar* para buscar adentro ahí), las versiones anteriores de las notas, las citas encontradas entre textos, el idioma y el tema.
+- La primera vez que se juntan dos bibliotecas que ya tienen cosas, Qipu hace antes una **copia de seguridad** de cada una.
+- Usá **la misma dirección de Qipu** en todos. Si uno dice que otro tiene una **versión más nueva**, recargá la página.
 
 ## Copias de seguridad y mudar tu biblioteca
 
@@ -202,9 +216,9 @@ Cuando **cerrás sesión**, Qipu primero guarda lo que falta y después te pregu
 
 Abrí Qipu en el navegador del teléfono, en la misma dirección, y toma la forma del teléfono: una barra abajo con tres íconos: **Biblioteca** (las hojas apiladas), **Agregar** (**+**) y **Explorar** (la carpeta: tus proyectos, tus etiquetas y la papelera). Está pensado para leer, buscar y anotar cosas lejos del escritorio.
 
-- **Tu biblioteca, en un teléfono nuevo.** Cada navegador guarda su propia biblioteca, así que un teléfono empieza con una vacía. Tocá **Traer mi biblioteca de Drive** y elegí la última copia que hizo tu computadora.
+- **Tu biblioteca, en un teléfono nuevo.** Entrá con la misma cuenta y tu biblioteca llega sola. Si no llega, abrí Qipu en tu computadora, esperá a que diga *Todo está en Drive* y volvé al teléfono.
 
-> Lo que hacés en el teléfono y en la computadora todavía no se junta: cada uno guarda sus propios cambios. Por ahora, usá uno de los dos para tu trabajo principal.
+> Lo que hacés en el teléfono llega a la computadora, y al revés: mirá *La misma biblioteca en todos tus dispositivos*.
 
 - **Leer.** Mové la página con un dedo y acercala con dos. Abajo, el ícono de la hoja (**Página**) muestra el PDF tal cual, y la **T** (**Texto**) muestra las mismas palabras en un tamaño cómodo; **Aa** las agranda o las achica. No aparece en imágenes ni en escaneos sin texto.
 - **Resaltar.** Mantené el dedo sobre una palabra, estirá la selección y tocá un color. Funciona igual en **Página** y en **Texto**, y el resaltado se ve en las dos. Desde ahí también podés copiar el pasaje con su cita (las dos hojas), o comentarlo (el globo). Tocá un resaltado para cambiarlo, etiquetarlo o hacer una nota con él.

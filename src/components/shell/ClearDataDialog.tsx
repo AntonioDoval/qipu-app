@@ -11,6 +11,7 @@ import { Loader2 } from '@/components/ui/icons';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toaster';
 import { useLibrary } from '@/components/library/LibraryProvider';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { getData } from '@/data';
 
 export function ClearDataDialog({ onClose }: { onClose: () => void }) {
@@ -88,7 +89,7 @@ export function ClearDataDialog({ onClose }: { onClose: () => void }) {
             <li>{t('clearProjects', { count: lib.projects.length })}</li>
             <li>{t('clearTags', { count: lib.tags.length })}</li>
           </ul>
-          <p className="text-[13px] text-sage">{t('clearKept')}</p>
+          <p className="text-[13px] text-sage">{t('clearKept')}{BROWSER_LIBRARY && ` ${t('clearEverywhere')}`}</p>
         </>
       ) : (
         <form

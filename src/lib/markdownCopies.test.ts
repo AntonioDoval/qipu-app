@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   backupPlan,
+  copyKey,
   fingerprint,
   libraryDraft,
   localStamp,
@@ -60,6 +61,12 @@ describe('notes as Markdown files', () => {
       ['n3', null], // no copy yet
     ]);
     expect(backupPlan([{ ...a, hash: fingerprint('changed') }], [file(a)])).toHaveLength(1);
+    // Another device wrote it its own way: it stays while it doesn't change here.
+    const theirs = file(a, { hash: 'theirs' });
+    expect(backupPlan([a], [theirs])).toHaveLength(1);
+    expect(backupPlan([a], [theirs], new Map([[copyKey(a), a.hash]]))).toEqual([]);
+    expect(backupPlan([{ ...a, hash: 'new' }], [theirs], new Map([[copyKey(a), a.hash]]))).toHaveLength(1);
+    expect(backupPlan([a], [], new Map([[copyKey(a), a.hash]]))).toHaveLength(1);
   });
 });
 

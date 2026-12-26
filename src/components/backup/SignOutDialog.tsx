@@ -14,6 +14,7 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { signOut, signOutAndErase } from '@/lib/auth';
 import { sinceWhen } from '@/lib/format';
 import { connectDrive } from '@/lib/google/driveAuth';
+import { useDeviceSync } from './DeviceSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
 
 /** Set while the person connects Drive from here, to come back to this dialog. */
@@ -39,13 +40,17 @@ export function SignOutDialog({ onClose }: { onClose: () => void }) {
   const [erase, setErase] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const save = async () => setStep((await saveToDrive('leaving')) ? 'choose' : 'missing');
+  const { syncDevices } = useDeviceSync();
+  // The backup, and what the person's other devices need to have the last changes.
+  const save = async () => setStep((await saveToDrive('leaving')) && (await syncDevices('leaving')) ? 'choose' : 'missing');
   const started = useRef(false);
   useEffect(() => {
-    if (started.current) return;
+    if (started.current) return; // once: these change with every step of the saving
     started.current = true;
-    void saveToDrive('leaving').then((ok) => setStep(ok ? 'choose' : 'missing'));
-  }, [saveToDrive]);
+    void saveToDrive('leaving')
+      .then((ok) => ok && syncDevices('leaving'))
+      .then((ok) => setStep(ok ? 'choose' : 'missing'));
+  }, [saveToDrive, syncDevices]);
 
   const leave = async (erasing: boolean) => {
     setStep('leaving');

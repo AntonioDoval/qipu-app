@@ -342,6 +342,87 @@ export async function updateMarkdownCopy(
   return toMarkdownCopy((await res.json()) as RawMarkdownCopy);
 }
 
+// ── What each device gives the others (browser library, data/browser/sync.ts) ──
+// Two files per device, in the "Sync" subfolder, with appProperties { qipu: 'sync', qipuDevice,
+// qipuPart, qipuSince, qipuTo }: one list request says whether there is anything new to read.
+
+export interface DeviceFile {
+  id: string;
+  device: string;
+  part: 'library' | 'changes';
+  /** It holds that device's changes after `since` and up to `to`. */
+  since: number;
+  to: number;
+}
+
+type RawDeviceFile = { id: string; trashed?: boolean; appProperties?: Record<string, string> };
+const toDeviceFile = ({ id, appProperties: p }: RawDeviceFile): DeviceFile => ({
+  id,
+  device: p?.qipuDevice ?? '',
+  part: p?.qipuPart === 'changes' ? 'changes' : 'library',
+  since: Number(p?.qipuSince) || 0,
+  to: Number(p?.qipuTo) || 0,
+});
+
+export async function listDeviceFiles(token: string): Promise<DeviceFile[]> {
+  const found: DeviceFile[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({ q: "appProperties has { key='qipu' and value='sync' } and trashed = false", fields: 'nextPageToken, files(id,appProperties)', pageSize: '1000', spaces: 'drive' });
+    if (pageToken) params.set('pageToken', pageToken);
+    const res = await fetch(`${API}/files?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) await fail(res, "look for your devices' changes");
+    const body = (await res.json()) as { nextPageToken?: string; files: RawDeviceFile[] };
+    found.push(...body.files.map(toDeviceFile).filter((f) => f.device));
+    pageToken = body.nextPageToken;
+  } while (pageToken);
+  return found;
+}
+
+/** Drive's one-request upload is meant for files up to 5 MB; larger ones go in two steps. */
+const ONE_REQUEST = 4_000_000;
+
+/**
+ * Write one of this device's files: over `where.id`, or new in `where.folderId`. What it holds and
+ * its content change together, or not at all. Null when that file is gone or in Drive's trash.
+ */
+export async function writeDeviceFile(
+  token: string,
+  where: { id: string } | { folderId: string },
+  file: Omit<DeviceFile, 'id'> & { name: string },
+  content: string,
+): Promise<DeviceFile | null> {
+  const isNew = 'folderId' in where;
+  const mime = 'application/json';
+  const metadata = {
+    name: file.name,
+    ...(isNew ? { mimeType: mime, parents: [where.folderId] } : {}),
+    appProperties: { qipu: 'sync', qipuDevice: file.device, qipuPart: file.part, qipuSince: String(file.since), qipuTo: String(file.to) },
+  };
+  const address = (type: string) => `${UPLOAD}/files${isNew ? '' : `/${encodeURIComponent(where.id)}`}?uploadType=${type}&fields=id,trashed,appProperties`;
+  const method = isNew ? 'POST' : 'PATCH';
+  const auth = { Authorization: `Bearer ${token}` };
+  const blob = new Blob([content], { type: mime });
+  let res: Response;
+  if (blob.size <= ONE_REQUEST) {
+    const { body, type } = multipart(metadata, content, mime);
+    res = await fetch(address('multipart'), { method, headers: { ...auth, 'Content-Type': type }, body });
+  } else {
+    res = await fetch(address('resumable'), {
+      method,
+      headers: { ...auth, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(blob.size) },
+      body: JSON.stringify(metadata),
+    });
+    const session = res.ok && res.headers.get('Location');
+    if (session) res = await fetch(session, { method: 'PUT', headers: { 'Content-Type': mime }, body: blob });
+    else if (res.ok) throw new DriveError('Google Drive did not return an upload address.', 500);
+  }
+  if (!isNew && res.status === 404) return null;
+  if (!res.ok) await fail(res, "save this device's changes");
+  const written = (await res.json()) as RawDeviceFile;
+  return written.trashed ? null : toDeviceFile(written);
+}
+
 // ── Qipu's trash folder ──────────────────────────────────────────────────────
 // Files of items in Qipu's trash are moved into the "Papelera"/"Trash" folder inside the Qipu folder,
 // remembering where they were (appProperties.qipuFrom: the folder ids), and moved back on restore.

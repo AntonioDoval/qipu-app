@@ -25,8 +25,28 @@ import { useCitations } from '@/components/citation/CitationProvider';
 import { usePalette } from '@/components/reader/usePalette';
 import { useCanvasFiles } from '@/components/canvas/useCanvasFiles';
 import { useMatrixFiles } from '@/components/matrix/useMatrixFiles';
+import { onLibraryChanged } from '@/lib/libraryChanged';
+import { BROWSER_LIBRARY } from '@/lib/libraryMode';
+import { useDeviceSync } from './DeviceSyncProvider';
 
 const AFTER_CHANGE_MS = 4000;
+
+/** Browser library: the text of each copy that this device last saw as current (see backupPlan). */
+const SETTLED_KEY = 'qipu:copiesSettled';
+const readSettled = (): Map<string, string> => {
+  try {
+    return new Map(Object.entries(JSON.parse(localStorage.getItem(SETTLED_KEY) ?? '{}') as Record<string, string>));
+  } catch {
+    return new Map();
+  }
+};
+const keepSettled = (settled: Map<string, string>) => {
+  try {
+    localStorage.setItem(SETTLED_KEY, JSON.stringify(Object.fromEntries(settled)));
+  } catch {
+    // No room: the worst that happens is writing some copies again.
+  }
+};
 
 /** A file that could not be moved: stop only when Drive itself is unreachable. */
 const keepGoing = (e: unknown) => {
@@ -59,6 +79,7 @@ const BackupContext = createContext<BackupApi | null>(null);
 export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
   const lib = useLibrary();
   const { storage } = useUploads();
+  const { looked, filesBusy } = useDeviceSync();
   const t = useTranslations('backup');
   const tTypes = useTranslations('types');
   const [status, setStatus] = useState<BackupStatus>({ phase: 'waiting', files: 0, lastRun: null, error: null });
@@ -74,6 +95,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
       ),
     );
   const running = useRef(false);
+  const scheduled = useRef(false);
   const again = useRef(false);
   const blockedAt = useRef(0);
   const matrixFiles = useMatrixFiles();
@@ -175,7 +197,8 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
       // Files kept for items not in the trash: their PDF, or their copies once written.
       const pdfs = live.filter(isPdf).length;
       const countFiles = () => pdfs + drafts.filter((d) => !d.trashed && held.has(copyKey(d))).length;
-      const jobs = backupPlan(drafts, [...held.values()]);
+      const settled = BROWSER_LIBRARY ? readSettled() : undefined;
+      const jobs = backupPlan(drafts, [...held.values()], settled);
       setStatus((s) => ({ ...s, phase: 'running', files: countFiles(), error: null }));
       for (const { draft, existing } of jobs) {
         const written = await data.writeMarkdownCopy(draft, existing, names);
@@ -183,6 +206,7 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
         if (!existing || existing.fileId !== written.fileId) publish();
         setStatus((s) => ({ ...s, files: countFiles() }));
       }
+      if (settled && drafts.some((d) => settled.get(copyKey(d)) !== d.hash)) keepSettled(new Map(drafts.map((d) => [copyKey(d), d.hash])));
 
       // PDFs, and their plain-text .txt copies, follow their item into Qipu's trash folder and back
       // out (the .txt back to its "textoplano" folder). One file that cannot be moved (e.g. it lives
@@ -223,26 +247,39 @@ export function DriveSyncProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Another device's changes arrived: it may have written their copies already, so look in Drive again.
+  // And its changes wait for the others' look, so an old library never writes over newer copies (`looked`).
+  useEffect(() => {
+    filesBusy.current = () => running.current || scheduled.current;
+    return onLibraryChanged(() => {
+      files.current = null;
+    });
+  }, [filesBusy]);
+
   // A Qipu folder was chosen (or changed): copy everything there.
   const folderId = storage?.folderId;
   useEffect(() => {
-    if (!folderId) return;
+    if (!folderId || !looked) return;
     files.current = null;
     const timer = setTimeout(() => void run(false), 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads the latest values through a ref
-  }, [folderId]);
+  }, [folderId, looked]);
 
   // Once the library is loaded, and a few seconds after items, titles, tags, projects, the trash,
   // annotations, links, the colors' names or the citation style change (reference files and
   // matrices' tables follow them).
   const ready = lib.status === 'ready';
   useEffect(() => {
-    if (!ready) return;
-    const timer = setTimeout(() => void run(false), AFTER_CHANGE_MS);
+    if (!ready || !looked) return;
+    scheduled.current = true;
+    const timer = setTimeout(() => {
+      scheduled.current = false;
+      void run(false);
+    }, AFTER_CHANGE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` reads the latest values through a ref
-  }, [ready, lib.items, lib.projects, lib.itemProjects, lib.itemTags, lib.tags, lib.annotations, lib.annotationTags, lib.links, palette, citations.ready, citations.style, locale]);
+  }, [ready, looked, lib.items, lib.projects, lib.itemProjects, lib.itemTags, lib.tags, lib.annotations, lib.annotationTags, lib.links, palette, citations.ready, citations.style, locale]);
 
   return (
     <BackupContext.Provider value={{ status, runNow: () => void run(true), fileOf: (itemId) => copies.get(itemId) ?? null }}>

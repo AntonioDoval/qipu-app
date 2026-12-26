@@ -10,6 +10,7 @@
 //   was inside goes with it, unless a device that keeps it says that it stays, with all it has.
 // • A note's text changed on two devices, neither knowing of the other's: the later one stays in the
 //   note, and the other goes to a copy with the same id on every device.
+//   A canvas and a matrix go by their board and their columns: their text is made from them.
 // • The result never depends on the order in which changes arrive (./changes.test.ts).
 
 import type { Database, PreparedStatement, SqlValue } from '@sqlite.org/sqlite-wasm';
@@ -17,7 +18,7 @@ import { md5Bytes } from '@/lib/md5';
 import { renameCitekeys } from '@/lib/pandocCite';
 import { citekeyBase, nextCitekey } from '../derive';
 import type { CslData } from '../types';
-import type { Changes, ChangedRow, Row, Seen, TableRequest } from './protocol';
+import { CHANGES_VERSION, type Changes, type ChangedRow, type Merged, type Row, type Seen, type SyncState, type TableRequest } from './protocol';
 import { DEFAULT_PALETTE } from './profile';
 import { COUNTED_HERE } from './schema';
 
@@ -70,6 +71,11 @@ const TOGETHER: Record<string, Record<string, string>> = {
 };
 /** Columns with several details inside, each kept on its own: a comment (csl.annote) and a corrected year don't clash. */
 const DETAILS = ['csl', 'metadata'];
+
+/** What a person writes in each type of note (the text of a canvas or a matrix is made from it). */
+const WRITTEN: Record<string, string> = { canvas: 'metadata.canvas', matrix: 'metadata.matrix' };
+const writtenIn = (note: Row) => WRITTEN[note.type as string] ?? 'body';
+const writtenOf = (note: Row, name = writtenIn(note)): unknown => (name === 'body' ? String(note.body ?? '') : ((note.metadata ?? {}) as Row)[name.slice('metadata.'.length)]);
 
 /** Every field not named has the stamp of `*`. */
 const REST = '*';
@@ -149,7 +155,9 @@ export interface Recorder {
   /** What changed here after `since` (null: the whole library). */
   changes: (since: number | null) => Changes;
   /** Combine another device's changes with this library. */
-  merge: (theirs: Changes) => { needsAll: boolean; changed: boolean; copies: { noteId: string; copyId: string }[] };
+  merge: (theirs: Changes) => Merged;
+  /** Who this device is and what it has. */
+  state: () => SyncState;
 }
 
 export function createRecorder(db: Database, userId: string, { rowsOf, columns, encode, decode, derive, keepVersion }: Tools): Recorder {
@@ -338,7 +346,7 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
       const time = restoring ? (row?.updated_at ? Date.parse(row.updated_at as string) : 1) : n;
       const stamps = isNew ? {} : { ...now?.stamps };
       for (const f of fields) stamps[f] = stampOf(n, device, Math.min(time, n));
-      const text = isNote && (isNew || fields.includes('body')) ? { ...(isNew ? {} : now?.text), [device]: n } : (now?.text ?? null);
+      const text = isNote && (isNew || fields.includes(writtenIn(row!))) ? { ...(isNew ? {} : now?.text), [device]: n } : (now?.text ?? null);
       save(tbl, key, { stamps, has: { ...(isNew ? {} : now?.has), [device]: n }, text, gone: now?.gone ?? null, into: null, seq: n });
       reach(tbl, key);
       for (const [c, ref] of Object.entries(TABLES[tbl].refs ?? {})) {
@@ -399,7 +407,7 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
     const { [device]: to, ...others } = seen();
     // Whoever has the whole library has seen all that this device has, also what waits for something else.
     if (since === null) rows.push(...rowsOf('select row from sync_waiting').map((w) => JSON.parse(w.row as string) as ChangedRow));
-    return { format: 'qipu-changes', version: 1, device, from: since ?? 0, to, seen: { ...(since === null ? others : {}), [device]: to }, rows };
+    return { format: 'qipu-changes', version: CHANGES_VERSION, device, from: since ?? 0, to, seen: { ...(since === null ? others : {}), [device]: to }, rows };
   }
 
   // ── Combining ──────────────────────────────────────────────────────────────
@@ -415,7 +423,7 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
     const written = new Set<string>(); // notes whose text came with these changes
     const keysBefore = new Map<string, string | null>();
     const sameAs = new Map<string, string>();
-    const texts: { noteId: string; body: string; stamp: string; theirs: boolean }[] = [];
+    const texts: { noteId: string; body: string; other: Row; stamp: string; theirs: boolean }[] = [];
     const refs: { table: string; key: string; column: string; to: string; row: ChangedRow }[] = [];
     const uniques: { table: string; key: string }[] = [];
     const waiting: ChangedRow[] = [];
@@ -550,15 +558,20 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
 
       if (!alive(has, gone)) return remove(table, key, gone, k!.seq);
       if (isNote) {
-        const [a, b] = [String(old.body ?? ''), String(values.body ?? '')];
-        if (a !== b) {
-          const theirsWins = 'body' in change;
+        const name = writtenIn(old);
+        const [a, b, now] = [old, values, { ...old, ...change }].map((n) => writtenOf(n, name));
+        if (plain(a) !== plain(b)) {
+          const theirsWins = plain(now) === plain(b);
           const [kept, other] = theirsWins ? [b, a] : [a, b];
-          const stamp = field(theirsWins ? here : there, 'body');
+          const stamp = field(theirsWins ? here : there, name);
           const { n, device: author } = readStamp(stamp);
           // Whoever wrote the text that stays had not seen the other one.
           const unseen = ((theirsWins ? r.b : k!.text)?.[author] ?? 0) < n;
-          if (unseen && other.trim() && !(old.type === 'note' && linesWithin(other, kept))) texts.push({ noteId: key, body: other, stamp, theirs: !theirsWins });
+          const empty = name === 'body' ? !String(other).trim() : !other;
+          if (unseen && !empty && !(old.type === 'note' && linesWithin(String(other), String(kept)))) {
+            const loser = theirsWins ? old : values;
+            texts.push({ noteId: key, body: String(loser.body ?? ''), other: name === 'body' ? {} : { [name.slice('metadata.'.length)]: other }, stamp, theirs: !theirsWins });
+          }
         }
         if ('body' in change) written.add(key);
       }
@@ -766,14 +779,14 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
       }
     }
 
-    function keepCopy({ noteId, body, stamp, theirs }: (typeof texts)[number]): { noteId: string; copyId: string } | null {
+    function keepCopy({ noteId, body, other, stamp, theirs }: (typeof texts)[number]): { noteId: string; copyId: string } | null {
       const copyId = idFrom(`${noteId}|${stamp}`);
       const note = rowAt('items', noteId);
       if (!note || known('items', copyId)) return null;
       const { n, device: author } = readStamp(stamp);
       let title = '';
       for (let i = 2; !title || one("select 1 from items where kind = 'note' and deleted_at is null and qipu_fold(title) = qipu_fold(?)", title); i++) title = `${note.title} (${i})`;
-      const values: Row = { ...Object.fromEntries(travels.get('items')!.map((c) => [c, note[c]])), title, body, metadata: { ...(note.metadata as Row), otherVersionOf: noteId } };
+      const values: Row = { ...Object.fromEntries(travels.get('items')!.map((c) => [c, note[c]])), title, body, metadata: { ...(note.metadata as Row), ...other, otherVersionOf: noteId } };
       const s = { [REST]: stamp };
       const h = { [author]: n };
       combine({ t: 'items', k: copyId, s, h, b: h, v: values });
@@ -801,15 +814,22 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
       for (const key of keys.keys()) {
         for (const note of rowsOf("select id, body from items where kind = 'note' and instr(body, ?)", [`@${key}`])) if (!written.has(note.id as string)) rewrite(note, renameCitekeys(note.body as string, keys));
       }
+      // Links to an item that became another one, also from a canvas' cards.
       for (const [id, now] of sameAs) {
-        for (const note of rowsOf("select id, body from items where kind = 'note' and instr(body, ?)", [id])) rewrite(note, (note.body as string).replaceAll(id, finalKey('items', now)));
+        for (const note of rowsOf("select id, body, metadata from items where kind = 'note' and (instr(body, ?1) or instr(metadata, ?1))", [id])) {
+          const other = finalKey('items', now);
+          rewrite(note, String(note.body ?? '').replaceAll(id, other), String(note.metadata).replaceAll(id, other));
+        }
       }
     }
-    function rewrite(note: Row, body: string) {
-      if (body === note.body) return;
-      run('update items set body = ?, revision = revision + 1, updated_at = ? where id = ?', body, at, note.id as string);
-      write('items', note.id as string, 'body', true);
-      write('items', note.id as string, 'updated_at');
+    function rewrite(note: Row, body: string, metadata = note.metadata) {
+      if (body === (note.body ?? '') && metadata === note.metadata) return;
+      const key = note.id as string;
+      const { type } = rowAt('items', key)!;
+      run('update items set body = ?, metadata = coalesce(?, metadata), revision = revision + 1, updated_at = ? where id = ?', body, (metadata as string) ?? null, at, key);
+      if (body !== (note.body ?? '')) write('items', key, 'body', !WRITTEN[type as string]);
+      if (metadata !== note.metadata) for (const name of Object.values(WRITTEN)) if (writtenIn({ type }) === name) write('items', key, name, true);
+      write('items', key, 'updated_at');
     }
   }
 
@@ -850,5 +870,7 @@ export function createRecorder(db: Database, userId: string, { rowsOf, columns, 
     turn = 0;
     return f(...args);
   };
-  return { record: afresh(record), changes, merge: afresh(merge) };
+  const state = (): SyncState => ({ device, seen: seen(), empty: !one('select 1 from items union all select 1 from projects union all select 1 from tags limit 1') });
+
+  return { record: afresh(record), changes, merge: afresh(merge), state };
 }

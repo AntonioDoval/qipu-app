@@ -2,7 +2,8 @@
 
 // Settings → Sync (a section of the Settings window): the Qipu folder in Google Drive (name, Open in
 // Drive, Change folder), the last sync, how many files Qipu keeps there, and "Sync now" (Connect or
-// Choose folder when something blocks it). One way for now: Qipu → Drive. Below, library backups:
+// Choose folder when something blocks it). The library of the person's other devices goes both ways
+// (DeviceSyncProvider); files, one way: Qipu → Drive. Below, library backups:
 // the last one, "Back up now" and "Restore…" (RestoreDialog, opened over Settings).
 
 import { useState } from 'react';
@@ -14,6 +15,7 @@ import { useUploads } from '@/components/upload/UploadProvider';
 import { connectDrive, driveScopeMissing } from '@/lib/google/driveAuth';
 import { fullDate, timeAgo } from '@/lib/format';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
+import { useDeviceSync } from './DeviceSyncProvider';
 import { useDriveSync } from './DriveSyncProvider';
 import { useLibraryBackup } from './LibraryBackupProvider';
 import { RestoreDialog } from './RestoreDialog';
@@ -31,6 +33,10 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
   const uploads = useUploads();
   const { status: s, runNow } = useDriveSync();
   const backups = useLibraryBackup();
+  const { status: devices, syncDevices } = useDeviceSync();
+  const syncing = s.phase === 'running' || devices.phase === 'running';
+  /** What the other devices did first; then the files. */
+  const syncNow = () => void syncDevices('now').finally(runNow);
   const [restoring, setRestoring] = useState(false);
 
   const folder = uploads.storage ?? null;
@@ -88,6 +94,12 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
             <dd title={s.lastRun ? fullDate(s.lastRun, locale) : undefined}>
               {s.phase === 'running' ? t('running') : s.lastRun ? timeAgo(s.lastRun, locale) : t('never')}
             </dd>
+            {BROWSER_LIBRARY && (
+              <>
+                <dt className="text-sage">{t('devices')}</dt>
+                <dd title={devices.lastRun ? fullDate(devices.lastRun, locale) : undefined}>{devices.lastRun ? timeAgo(devices.lastRun, locale) : t('never')}</dd>
+              </>
+            )}
             <dt className="text-sage">{t('files')}</dt>
             <dd title={t('filesHint')}>{s.lastRun || s.files ? s.files : '—'}</dd>
           </dl>
@@ -104,8 +116,8 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
               {t('chooseFolder')}
             </button>
           ) : (
-            <button type="button" onClick={runNow} disabled={s.phase === 'running'} className={button}>
-              {s.phase === 'running' && <Loader2 size={14} className="animate-spin" />}
+            <button type="button" onClick={syncNow} disabled={syncing} className={button}>
+              {syncing && <Loader2 size={14} className="animate-spin" />}
               {t('syncNow')}
             </button>
           )}
@@ -115,6 +127,20 @@ export function DriveSyncPanel(props: { driveMissing: boolean; onLeave: () => vo
             {t('failed', { message: s.error ?? '' })}
           </p>
         )}
+        {devices.phase === 'error' && (
+          <p role="alert" className="text-[12.5px] text-danger">
+            {t('devicesFailed', { message: devices.error ?? '' })}
+          </p>
+        )}
+        {devices.tooNew && (
+          <p role="alert" className="flex flex-wrap items-center gap-x-3 text-[12.5px] text-danger">
+            {t('devicesTooNew')}
+            <button type="button" onClick={() => window.location.reload()} className="text-accent hover:underline">
+              {t('reloadPage')}
+            </button>
+          </p>
+        )}
+        {BROWSER_LIBRARY && folder && <p className="text-[12.5px] leading-snug text-sage">{t('devicesHint')}</p>}
       </section>
 
       <section aria-labelledby="qipu-backups" className="flex flex-col gap-2 border-t border-sand pt-4">

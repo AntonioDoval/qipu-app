@@ -5,11 +5,10 @@ import { restorePlan } from '@/lib/libraryBackup';
 import type { AnnotationDraft, Item, QipuData } from '..';
 import { linesWithin } from './changes';
 import { createEngine } from './engine';
-import type { Changes, Row, TableRequest } from './protocol';
-import { createTestDevice } from './testing';
+import type { Changes, Merged, Row } from './protocol';
+import { createTestDevice, library, rows } from './testing';
 
 type Device = Awaited<ReturnType<typeof createTestDevice>>;
-type Merged = { needsAll: boolean; changed: boolean; copies: { noteId: string; copyId: string }[] };
 
 const give = (d: Device, since: number | null = null) => structuredClone(d.engine.run({ type: 'changes', since }).data as Changes);
 function take(d: Device, changes: Changes): Merged {
@@ -21,19 +20,6 @@ function take(d: Device, changes: Changes): Merged {
 function meet(...devices: Device[]) {
   for (let round = 0; round < 3; round++) for (const from of devices) for (const to of devices) if (from !== to) take(to, give(from));
 }
-
-const TABLES = ['projects', 'tags', 'items', 'annotations', 'item_tags', 'annotation_tags', 'item_projects', 'item_links', 'note_annotations', 'profiles'];
-const OWN = ['user_id', 'revision', 'page_count', 'has_text_layer'];
-const rows = (d: Device, table: string): Row[] => {
-  const r = d.engine.run({ type: 'table', table, op: 'select', filters: [], columns: '*' } as TableRequest);
-  if (r.error) throw new Error(r.error.message);
-  return r.data as Row[];
-};
-const ordered = (v: unknown): unknown =>
-  Array.isArray(v) ? v.map(ordered) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, ordered(x)])) : v;
-/** The whole library as text, to compare devices. */
-const library = (d: Device) =>
-  Object.fromEntries(TABLES.map((t) => [t, rows(d, t).map((r) => JSON.stringify(ordered(Object.fromEntries(Object.entries(r).filter(([c]) => !OWN.includes(c) && !(t === 'item_links' && c === 'created_at')))))).sort()]));
 
 const book = (title: string, patch: object = {}) => ({ kind: 'bibliography', type: 'book', title, csl: { type: 'book', title, author: [{ family: 'Mauss', given: 'Marcel' }], issued: { 'date-parts': [[1925]] } }, ...patch }) as Parameters<QipuData['createItem']>[0];
 const note = (title: string, body: string, anchorItemId: string | null = null) => ({ kind: 'note', type: 'note', title, body, anchorItemId }) as Parameters<QipuData['createItem']>[0];
@@ -118,6 +104,28 @@ describe('combining two devices', () => {
     expect((await item(phone, n.id)).body).toBe('Three');
   });
 
+  it('a canvas changed on both: each board is kept whole; its text, made from it, never makes a copy', async () => {
+    const [computer, phone] = await two();
+    const board = (text: string) => ({ canvas: { nodes: [{ id: 'n1', text }], edges: [] } });
+    const c = await computer.data.createItem({ kind: 'note', type: 'canvas', title: 'Board', body: 'start', metadata: board('start') } as Parameters<QipuData['createItem']>[0]);
+    meet(computer, phone);
+    tick();
+    await edit(computer, c.id, 'text made on the computer');
+    tick();
+    await edit(phone, c.id, 'text made on the phone');
+    meet(computer, phone);
+    expect((await phone.data.listItems()).length).toBe(1);
+    await computer.data.updateItem(c.id, { metadata: board('computer') });
+    await edit(computer, c.id, 'computer');
+    tick();
+    await phone.data.updateItem(c.id, { metadata: board('phone') });
+    await edit(phone, c.id, 'phone');
+    meet(computer, phone);
+    expect(library(phone)).toEqual(library(computer));
+    const boards = (await computer.data.listItems()).map((i) => [i.title, i.body, (i.metadata.canvas as { nodes: { text: string }[] }).nodes[0].text]).sort();
+    expect(boards).toEqual([['Board (2)', 'computer', 'computer'], ['Board', 'phone', 'phone']]);
+  });
+
   it('no copy when the text that stays has all the lines of the other', async () => {
     const [computer, phone] = await two();
     const n = await computer.data.createItem(note('Hau', 'One\nTwo'));
@@ -181,6 +189,7 @@ describe('combining two devices', () => {
     await computer.data.createAnnotation(highlight(a.id, 'from the PDF', { pdfRef: 'r1' }));
     await computer.data.createAnnotation(highlight(a.id, 'from the computer'));
     const n = await phone.data.createItem(note('Board', `{"card":"${b.id}"}`));
+    const canvas = await phone.data.createItem({ kind: 'note', type: 'canvas', title: 'Canvas', body: '', metadata: { canvas: { nodes: [{ itemId: b.id }] } } } as Parameters<QipuData['createItem']>[0]);
     meet(computer, phone);
     expect(library(phone)).toEqual(library(computer));
     const [one, ...rest] = (await phone.data.listItems()).filter((i) => i.kind !== 'note');
@@ -189,6 +198,7 @@ describe('combining two devices', () => {
     expect((await phone.data.listItemTags()).length).toBe(2);
     expect((await phone.data.listAnnotations(one.id)).length).toBe(2);
     expect((await item(computer, n.id)).body).toBe(`{"card":"${one.id}"}`);
+    expect((await item(computer, canvas.id)).metadata.canvas).toEqual({ nodes: [{ itemId: one.id }] });
   });
 
   it('a citekey used twice: the first keeps it, and the notes follow the other', async () => {
@@ -342,7 +352,7 @@ async function life(seed: number, steps: number, deleting: boolean, watch?: (dev
   vi.spyOn(crypto, 'randomUUID').mockImplementation(() => `${hex(8)}-${hex(4)}-4${hex(3)}-8${hex(3)}-${hex(12)}`);
   const devices = [await createTestDevice(), await createTestDevice(), await createTestDevice()];
   const skew = devices.map(() => Math.floor((next() - 0.5) * 7200_000)); // clocks up to an hour off
-  const written: string[] = [];
+  const words: string[] = [];
   const marks: string[] = [];
   const post = devices.map(() => [] as Changes[]);
   const upTo = devices.map(() => 0);
@@ -358,13 +368,20 @@ async function life(seed: number, steps: number, deleting: boolean, watch?: (dev
     const notes = items.filter((x) => x.kind === 'note');
     const projects = await data.listProjects();
     const tags = await data.listTags();
-    const say = () => { const w = `w${++word}x`; written.push(w); return w; };
-    const what = pick(['book', 'note', 'edit', 'edit', 'edit', 'title', 'comment', 'mark', 'mark', 'tag', 'untag', 'project', 'move', 'in', 'trash', 'untrash', 'color', 'key', 'renameTag', 'link', ...(deleting ? ['empty', 'deleteTag', 'deleteProject', 'unmark'] : [])]);
+    const say = () => { const w = `w${++word}x`; words.push(w); return w; };
+    const what = pick(['book', 'note', 'canvas', 'board', 'board', 'edit', 'edit', 'edit', 'title', 'comment', 'mark', 'mark', 'tag', 'untag', 'project', 'move', 'in', 'trash', 'untrash', 'color', 'key', 'renameTag', 'link', ...(deleting ? ['empty', 'deleteTag', 'deleteProject', 'unmark'] : [])]);
     log.push(`${i} ${what}`);
     if (what === 'book') await data.createItem(book(pick(['Don', 'Kula', 'Hau']), next() < 0.4 ? { contentSource: 'drive_pdf', drive: { fileId: pick(['f1', 'f2', 'f3']), fileName: 'x.pdf', size: 1, sha256: null } } : {})).catch((e) => { if (e.cause?.code !== '23505' && !/UNIQUE/.test(e.message)) throw e; });
     if (what === 'note') await data.createItem(note(pick(['A', 'B', 'C']), `${say()} #${pick(['x', 'y', 'z'])}\nmiddle\n[@${pick(['mauss1925', 'mauss1925b'])}]`, texts.length && next() < 0.4 ? pick(texts).id : null));
-    if (what === 'edit' && notes.length) {
-      const n = pick(notes);
+    const boards = notes.filter((x) => x.type === 'canvas');
+    if (what === 'canvas') await data.createItem({ ...note('Board', ''), type: 'canvas', metadata: { canvas: [say()] } } as Parameters<QipuData['createItem']>[0]);
+    if (what === 'board' && boards.length) {
+      const b = pick(boards);
+      await data.updateItem(b.id, { metadata: { ...b.metadata, canvas: [...(b.metadata.canvas as string[]), say(), ...(texts.length ? [pick(texts).id] : [])] } });
+    }
+    const written = notes.filter((x) => x.type === 'note');
+    if (what === 'edit' && written.length) {
+      const n = pick(written);
       const lines = (n.body ?? '').split('\n');
       // Write above, below, or in the middle of a line; now and then the words of before are kept.
       const at = Math.floor(next() * lines.length);
@@ -439,7 +456,7 @@ async function life(seed: number, steps: number, deleting: boolean, watch?: (dev
     }
     if (!changed) break;
   }
-  return { devices, written, marks, rounds, log };
+  return { devices, written: words, marks, rounds, log };
 }
 
 describe('three devices, anything in any order', () => {
@@ -453,7 +470,7 @@ describe('three devices, anything in any order', () => {
       expect(b, `seed ${seed}`).toEqual(a);
       expect(c, `seed ${seed}`).toEqual(a);
       expect(rounds, `seed ${seed}`).toBeLessThan(8);
-      const all = rows(devices[0], 'items').map((r) => r.body).join('\n');
+      const all = rows(devices[0], 'items').map((r) => `${r.body} ${JSON.stringify(r.metadata)}`).join('\n');
       expect(written.filter((w) => !all.includes(w)), `seed ${seed}`).toEqual([]);
       const there = new Set(rows(devices[0], 'annotations').map((r) => r.id));
       expect(marks.filter((m) => !there.has(m)), `seed ${seed}`).toEqual([]);
