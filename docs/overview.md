@@ -292,7 +292,8 @@ How Qipu would hold 1,000–5,000 users, 50–100 at once. The totals are estima
    - **Sign-in check** in the browser (`components/shell/SignInGate.tsx`, `lib/signInCheck.ts`), once, when Qipu opens. Signed out: to the front page. No connection: it says so and keeps trying; it never ends a session by itself, since the browser may hold work that is not in Drive yet. Someone signed out can load an empty frame, never data.
    - **Language:** found out in the browser too (all three already travel with the app), so each screen is made once, not once per language.
    - **Items** at `/item?id=…`: one page for all of them. Netlify keeps a copy per address, so with `/item/<id>` every item would have asked the server the first time. The old addresses are redirected.
-   - **Still made for each visit:** the front page (which sends someone signed in to their library), the guide, the privacy page and `/admin`. **Still on the server:** signing in and the Drive key, asked for each time Qipu opens.
+   - **The front page too** (2026-12-27). Opening Qipu at its plain address waited on the server, with a blank screen, just to be sent on to the library: 0.3–0.6 s, and 2 s after a pause. Now it is made in advance, in Spanish, and a few lines at the top of the page (`lib/opening.ts`) decide before anything is painted: with a session kept in the browser, on to the library, showing **Qipu** meanwhile; in another language, **Qipu** covers it until it has changed.
+   - **Still made for each visit:** the guide, the privacy page and `/admin`. **Still on the server:** signing in and the Drive key, asked for each time Qipu opens.
    - **A check after every build** (`scripts/check-ready-made.mjs`) stops it if one of these screens goes back to being made on request.
    - **Measured on staging** (2026-12-27, from a server, signed out): the library and items arrive in about 0.15–0.25 s from Netlify's shared copy, also an item nobody had opened, and so do the requests made while moving around that were tried. Pages still made for each visit take about 0.2–0.4 s, and 1–1.7 s on a first visit after a while. Left to see: a signed-in session on a real device, and the month's server calls in Netlify.
    - If staging still shows too many server calls: publish the app's screens as plain files.
@@ -321,8 +322,8 @@ How Qipu would hold 1,000–5,000 users, 50–100 at once. The totals are estima
 ```
 src/
   app/                    pages: / (home), /privacy, /guide, /admin, /library, /item (?id=…), /auth/callback, /api/google/token
-                          (app)/ made in advance, the same for everybody; (public)/ made for each visit
-  proxy.ts                only for / (signed in → library) and /admin (signed out → /)
+                          (app)/ and (home)/ made in advance, the same for everybody; (public)/ made for each visit
+  proxy.ts                only for /admin (signed out → /)
   data/                   THE DATA LAYER
     repository.ts         the QipuData contract (every operation)
     types.ts              domain types (Item, Annotation, Tag, Project, CslData…)

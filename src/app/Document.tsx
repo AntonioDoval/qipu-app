@@ -1,6 +1,6 @@
-// The HTML around every page: fonts, colors, light or dark. Used by the two root layouts, (app) and
-// (public): the app's screens are made in advance, in no language yet; the public pages are made
-// for each visit, in the visitor's.
+// The HTML around every page: fonts, colors, light or dark. Used by the three root layouts: (app)
+// and (home), made in advance (the app's screens in no language yet, the front page in Spanish), and
+// (public), made for each visit, in the visitor's language.
 
 import type { Viewport } from 'next';
 import { Fraunces, JetBrains_Mono, Lora } from 'next/font/google';
@@ -17,13 +17,14 @@ const mono = JetBrains_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font
 // Phones: use the whole screen (the bars leave room for the notch), and make room for the keyboard.
 export const VIEWPORT: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', interactiveWidget: 'resizes-content' };
 
-export function Document({ lang, children }: { lang?: Locale; children: React.ReactNode }) {
+export function Document({ lang, head, children }: { lang?: Locale; head?: React.ReactNode; children: React.ReactNode }) {
   return (
     // suppressHydrationWarning: THEME_SCRIPT sets data-theme on <html> before React starts.
     <html lang={lang} className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         {/* Light or dark before the first paint (see src/lib/theme.ts). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {head}
       </head>
       <body>
         <ThemeSync />

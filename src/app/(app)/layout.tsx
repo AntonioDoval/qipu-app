@@ -11,7 +11,7 @@ import { ShellProvider } from '@/components/shell/ShellProvider';
 import { NavigationProvider } from '@/components/shell/NavigationProvider';
 import { OnboardingProvider } from '@/components/onboarding/OnboardingProvider';
 import { SignInGate } from '@/components/shell/SignInGate';
-import { SplashUntilLoaded } from '@/components/shell/Splash';
+import { SplashUntilLoaded } from '@/components/shell/SplashUntilLoaded';
 import { ToastProvider } from '@/components/ui/Toaster';
 import { Document, VIEWPORT } from '../Document';
 

@@ -36,6 +36,8 @@ const config: Config = {
   plugins: [
     // touch:… for screens without a mouse, where nothing can wait for the pointer to pass over it.
     plugin(({ addVariant }) => addVariant('touch', '@media (hover: none)')),
+    // opening:… while Qipu's name covers the front page (src/lib/opening.ts).
+    plugin(({ addVariant }) => addVariant('opening', 'html[data-opening] &')),
     // Writes every token as a CSS variable on :root, so tokens.ts stays the only place with hex values.
     // Light: <html data-theme="light"> (or none). Dark: <html data-theme="dark"> (src/lib/theme.ts).
     // Inside the dark theme, anything marked data-theme="light" keeps the light colors: the pages of

@@ -16,7 +16,8 @@ import { signedIn } from '@/lib/auth';
 import { goToFrontPage } from '@/lib/leaving';
 import { browserLocale } from '@/lib/locale';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
-import { LiftSplash, Splash } from './Splash';
+import { Splash } from './Splash';
+import { LiftSplash } from './SplashUntilLoaded';
 
 /** Asking takes this long at most before saying so (it goes on asking). */
 const SAY_AFTER_MS = 4_000;
