@@ -2,7 +2,8 @@
 
 // The way into the app's screens. They are made in advance, the same for everybody, so this decides
 // in the browser what the server used to: the language, and whether someone is signed in (if not, to
-// the front page). Until then there is only Qipu's name, which needs no language.
+// the front page). Until then, and until the library has loaded, there is only Qipu's name (Splash),
+// which needs no language.
 //
 // It asks once, when Qipu opens. A session that ends later never closes what is being written.
 // Without a connection it says so and keeps asking: it never signs anyone out by itself, because the
@@ -15,6 +16,7 @@ import { signedIn } from '@/lib/auth';
 import { goToFrontPage } from '@/lib/leaving';
 import { browserLocale } from '@/lib/locale';
 import { SAMPLE_MODE } from '@/lib/sampleMode';
+import { LiftSplash, Splash } from './Splash';
 
 /** Asking takes this long at most before saying so (it goes on asking). */
 const SAY_AFTER_MS = 4_000;
@@ -26,6 +28,8 @@ export function SignInGate({ children }: { children: React.ReactNode }) {
   // Null in the page made in advance; the browser's language once it is on screen.
   const locale = useSyncExternalStore(never, browserLocale, () => null);
   const [state, setState] = useState<'asking' | 'waiting' | 'in'>(SAMPLE_MODE ? 'in' : 'asking');
+  const [opened, setOpened] = useState(false);
+  const lift = useCallback(() => setOpened(true), []);
   const asking = useRef(false);
 
   const ask = useCallback(async () => {
@@ -57,13 +61,17 @@ export function SignInGate({ children }: { children: React.ReactNode }) {
     };
   }, [state, ask]);
 
-  if (!locale || state === 'asking')
-    return (
-      <div className="flex h-dvh items-center justify-center bg-paper">
-        <p className="animate-wait-in font-display text-[28px] font-semibold tracking-tight text-sage">Qipu</p>
-      </div>
-    );
-  return <LocaleProvider initialLocale={locale}>{state === 'in' ? children : <NoConnection onRetry={() => void ask()} />}</LocaleProvider>;
+  // The splash keeps its place here all along, so it neither blinks nor starts over on the way in.
+  return (
+    <>
+      {locale && state !== 'asking' && (
+        <LocaleProvider initialLocale={locale}>
+          {state === 'in' ? <LiftSplash.Provider value={lift}>{children}</LiftSplash.Provider> : <NoConnection onRetry={() => void ask()} />}
+        </LocaleProvider>
+      )}
+      {!opened && (!locale || state !== 'waiting') && <Splash />}
+    </>
+  );
 }
 
 function NoConnection({ onRetry }: { onRetry: () => void }) {
