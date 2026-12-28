@@ -13,7 +13,7 @@ const out = path.join(here, 'dist');
 
 // Production (https://qipu.com.ar) once `main` has components/extension/ExtensionBridge.tsx.
 const site = process.argv.includes('--local') ? 'http://localhost:3000' : 'https://develop--qipu-app.netlify.app';
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 // Google Scholar has an address per country, and Chrome takes no "scholar.google.*". One left out only
 // misses the buttons.
@@ -61,7 +61,8 @@ await writeFile(
       action: { default_popup: 'popup.html', default_icon: icons, default_title: '__MSG_button__' },
       background: { service_worker: 'background.js' },
       // activeTab: only the page where the person presses the button, and only then.
-      permissions: ['activeTab', 'offscreen', 'scripting', 'storage'],
+      // declarativeContent: the browser compares pages with the signs in arrow.ts; the extension reads nothing.
+      permissions: ['activeTab', 'declarativeContent', 'offscreen', 'scripting', 'storage'],
       host_permissions: [`${site}/*`],
       // To fetch PDFs from the journals' sites. Asked for the first time one is needed (allow.html).
       optional_host_permissions: ['https://*/*', 'http://*/*'],

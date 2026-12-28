@@ -121,6 +121,9 @@ export const GOOGLE_BUTTON = {
   dark: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },
 } as const;
 
+/** The arrow on the browser extension's icon: the page has a PDF. The edge sets it apart from the icon. */
+export const PDF_ARROW = { fill: '#1f9d4d', edge: '#ffffff' } as const;
+
 /** The Argentine flag ("Hecho en Argentina", next to the name on the public pages). */
 export const ARGENTINA_FLAG = { celeste: '#74ACDF', white: '#FFFFFF', sun: '#F6B40E', sunEdge: '#85340A' } as const;
 

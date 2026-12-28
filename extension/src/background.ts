@@ -7,6 +7,7 @@ import { itemHref } from '@/lib/itemHref';
 import { findKnown, fingerprints } from '@/lib/extension/known';
 import type { Answers, Ask, Outcome, PdfOutcome } from '@/lib/extension/protocol';
 import { queue } from '@/lib/queue';
+import { watchForPdfs } from './arrow';
 import { fetchPdf, readArticle, readHome } from './fetchPdf';
 import { dropAllFiles, dropFile, getFile, putFile, tidyFiles } from './files';
 import { detailsOf } from './hit';
@@ -355,12 +356,15 @@ chrome.runtime.onMessage.addListener((message: Request | News, sender, reply) =>
   return true; // the reply comes later
 });
 
-chrome.runtime.onStartup.addListener(
-  () =>
-    void readKept().then(async ({ waiting, pdfs }) => {
-      await showCount(waiting.length);
-      await tidyFiles(new Set(pdfs.map((p) => p.id)));
-    }),
-);
+chrome.runtime.onStartup.addListener(() => {
+  void watchForPdfs();
+  void readKept().then(async ({ waiting, pdfs }) => {
+    await showCount(waiting.length);
+    await tidyFiles(new Set(pdfs.map((p) => p.id)));
+  });
+});
 // Just installed or updated: Qipu's open tabs get the script, and say what the library has.
-chrome.runtime.onInstalled.addListener(() => void readyTab());
+chrome.runtime.onInstalled.addListener(() => {
+  void readyTab();
+  void watchForPdfs();
+});
