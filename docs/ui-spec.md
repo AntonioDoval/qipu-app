@@ -800,7 +800,7 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
   - Interpretation is written in an ordinary text note linked to the figure.
 
 ### Browser extension (Paperpile-style capture)
-**Planned 2026-12-28; steps 1 and 2 built the same day** (first version, on `develop`; the user found that step 1 seems good; step 2 tried in Chromium with a drawn Google Scholar page, not yet on the real one). Mockup: `docs/design/mockup-extension.html` (sample pages; this section wins where they differ). It comes before the desktop version. Points marked * are proposals the user has seen in the mockup and may still change (listed under *To decide*).
+**Planned 2026-12-28; steps 1 and 2 built the same day** (first version, on `develop`; the user tried both, step 2 on the real Google Scholar, and found them good). Mockup: `docs/design/mockup-extension.html` (sample pages; this section wins where they differ). It comes before the desktop version. Points marked * are proposals the user has seen in the mockup and may still change (listed under *To decide*).
 
 **What it does.** Saves what the person is looking at in the browser to their Qipu library, with its PDF when it can. Two ways in:
 
@@ -814,7 +814,7 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
 | Button | Meaning | A click |
 |---|---|---|
 | **+** Qipu | Not in the library | Saves it* |
-| **◌** Qipu | Being saved | Nothing |
+| **◌** Qipu (a ring that turns) | Being saved | Nothing |
 | **✓** Qipu · PDF | In the library, with its PDF | Opens the item, in the reader (one button: Qipu opens an item with its PDF in view) |
 | **✓** Qipu | In the library, without a PDF | Opens the item |
 | **!** Qipu (yellow) | Saved, but the details may have mistakes | Opens the item, with its details at the side; that takes the **!** away |
@@ -882,7 +882,7 @@ Pages are read only when shown, and more is asked of a site only on a click, for
 - Qipu closed: open it in a tab behind (built so), or wait with a number on the toolbar button until the person opens it.
 - The PDF permission: asked for the first time it is needed (proposed), or on installing.
 
-**To check:** the real Google Scholar; saving from a tab in the background with the real library and Drive; and, for step 3, the PDF download from journals' sites (some refuse anything that isn't a person clicking).
+**To check:** saving from a tab in the background with the real library and Drive; and, for step 3, the PDF download from journals' sites (some refuse anything that isn't a person clicking).
 
 **Later**
 - With the desktop app, the extension talks to a small local connection inside Qipu.

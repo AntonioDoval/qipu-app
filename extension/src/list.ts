@@ -14,7 +14,7 @@ import { loadWords } from './words';
 /** After this long without an answer, Qipu is probably asking the person to sign in. */
 const SAY_SIGN_IN_MS = 12_000;
 
-const SIGNS: Record<Mark, string> = { add: '+', saving: '◌', saved: '✓', nopdf: '✓', check: '!', trash: '↺', wait: '…' };
+const SIGNS: Record<Mark, string> = { add: '+', saving: '', saved: '✓', nopdf: '✓', check: '!', trash: '↺', wait: '…' };
 
 async function start() {
   const { words } = await loadWords();

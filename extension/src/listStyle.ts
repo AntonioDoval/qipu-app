@@ -15,10 +15,13 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [data-mark=check] { border-color: var(--review-doubt-line); }
 [data-mark=trash] .mark, [data-mark=wait] .mark { color: var(--accent); background: var(--paper); border-right: 1px solid var(--dust); }
 [data-mark=saving] { cursor: default; }
-[data-mark=saving] .mark { color: var(--accent); }
-[data-mark=saving] .mark span { display: inline-block; animation: turn 1s linear infinite; }
+/* A drawn ring: a character is as big and as centred as each computer's font makes it. */
+[data-mark=saving] .mark { display: grid; place-items: center; }
+[data-mark=saving] .mark span { width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--stone); border-color: color-mix(in srgb, var(--accent) 25%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: turn 0.8s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .mark span { animation: none !important; } }
+/* Without movement, it comes and goes. */
+@media (prefers-reduced-motion: reduce) { [data-mark=saving] .mark span { animation: fade 1.6s ease-in-out infinite; } }
+@keyframes fade { 50% { opacity: 0.35; } }
 `;
 
 export const CARD_CSS = `
