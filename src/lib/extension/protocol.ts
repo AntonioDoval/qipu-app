@@ -53,7 +53,10 @@ export type PdfOutcome =
        * reference is not there any more. `error`: anything else.
        */
       why: 'site' | 'permission' | 'drive' | 'gone' | 'error';
+      /** What went wrong; for `site`, what it answered. */
       error?: string;
+      /** Where the person can try it. */
+      url?: string;
     };
 
 /** What the window shows from the library while Qipu is open. Asked each time, never kept. */

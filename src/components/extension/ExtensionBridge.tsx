@@ -93,7 +93,7 @@ export function ExtensionBridge() {
           }
         }
         case 'attach':
-          if (!(ask.pdf instanceof ArrayBuffer)) return { state: 'failed', why: 'site' };
+          if (!(ask.pdf instanceof ArrayBuffer)) return { state: 'failed', why: 'error', error: 'the file did not arrive' };
           // One at a time too: large books, and the same one handed over twice.
           return lib.track(attaching(() => attachCaptured(data, ask.itemId, ask.pdf!, textFolderName, lib.upsertItem)));
         case 'undo':

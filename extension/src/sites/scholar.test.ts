@@ -68,11 +68,11 @@ describe('the details of a result', () => {
   });
   it('come first from the article’s own page, when the browser lets it be read', async () => {
     const page = (title: string, over: [string, string][] = []) => async (url: string) => ({
-      url, title: '', lang: 'es', contentType: 'text/html', canonical: '',
+      url, title: '', lang: 'es', contentType: 'text/html', canonical: '', links: [], coins: '',
       metas: [['citation_title', title], ['citation_author', 'Palermo, Hernán M.'], ['citation_journal_title', 'Desacatos'], ['citation_date', '2015'], ['citation_volume', '47'], ...over] as [string, string][],
     });
     const found = await detailsOf(read({}), page('Machos que se la bancan: masculinidad y disciplina fabril', [['citation_pdf_url', '/pdf/a.pdf']]), byTitle());
-    expect(found).toMatchObject({ check: false, csl: { author: [{ family: 'Palermo', given: 'Hernán M.' }], volume: '47' }, pdf: 'https://www.scielo.org.mx/pdf/a.pdf' });
+    expect(found).toMatchObject({ check: false, csl: { author: [{ family: 'Palermo', given: 'Hernán M.' }], volume: '47' }, pdfs: ['https://www.scielo.org.mx/pdf/a.pdf'] });
     // A page about something else (a sign-in, the whole issue), or none at all.
     expect(await detailsOf(read({}), page('Número completo'), byTitle())).toMatchObject({ check: true });
     expect(await detailsOf(read({}), async () => null, byTitle(work()))).toMatchObject({ check: false });

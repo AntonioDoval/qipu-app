@@ -9,7 +9,7 @@ export type PdfState =
   | { state: 'none'; urls: string[] }
   | PdfOutcome;
 
-export function sayPdf(t: Words['extension'], pdf: PdfState): { text: string; doubt: boolean } {
+export function sayPdf(t: Words['extension'], pdf: PdfState): { text: string; doubt: boolean; /** To open by hand. */ url?: string } {
   switch (pdf.state) {
     case 'coming':
       return { text: t.pdfState.coming, doubt: false };
@@ -18,6 +18,6 @@ export function sayPdf(t: Words['extension'], pdf: PdfState): { text: string; do
     case 'attached':
       return { text: pdf.other ? t.pdfState.other : t.pdfState.attached, doubt: pdf.other };
     case 'failed':
-      return { text: fill(t.pdfState[pdf.why], { error: pdf.error ?? '' }), doubt: true };
+      return { text: fill(t.pdfState[pdf.why], { error: pdf.error ?? '' }).replace(' ()', ''), doubt: true, url: pdf.why === 'site' ? pdf.url : undefined };
   }
 }

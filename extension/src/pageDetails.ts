@@ -7,6 +7,7 @@ import type { CslName } from '@/data/types';
 import { cleanDoi, identify, keysOf } from '@/lib/lookup/identify';
 import { overlap, splitName, type Candidate } from '@/lib/lookup';
 import type { RawPage } from './grab';
+import { pdfLinks } from './pdfLinks';
 
 export interface PageDetails {
   draft: DetailsDraft;
@@ -15,8 +16,8 @@ export interface PageDetails {
   /** To look up what the page doesn't say. */
   doi?: string;
   isbn?: string;
-  /** Where the page says its PDF is. */
-  pdf?: string;
+  /** Where its PDF may be, best first. */
+  pdfs: string[];
 }
 
 /** Tags in HTML and entities written twice ("&amp;aacute;") out; spaces in order. */
@@ -99,7 +100,39 @@ function typeOf(one: (...names: string[]) => string): string {
   return 'article-journal';
 }
 
-export function readPage(raw: RawPage): PageDetails {
+/**
+ * The hidden mark for reference managers (COinS, a public convention), as if it were tags. The page
+ * that shows a journal's PDF often has nothing else.
+ */
+function fromCoins(coins: string): { metas: [string, string][]; url: string } {
+  const p = new URLSearchParams(coins);
+  const get = (k: string) => p.get(`rft.${k}`)?.trim() ?? '';
+  const ids = p.getAll('rft_id');
+  const genre = get('genre');
+  const isBook = genre === 'book' || (!get('atitle') && !!get('btitle'));
+  const first = get('aulast') ? [`${get('aulast')}, ${get('aufirst')}`] : [];
+  const pages = get('pages').split(/[-–]/);
+  const metas: [string, string][] = [
+    ['citation_title', isBook ? get('btitle') || get('title') : get('atitle')],
+    ...[...first, ...p.getAll('rft.au')].map((a): [string, string] => ['citation_author', a]),
+    ['citation_date', get('date')],
+    ['citation_volume', get('volume')],
+    ['citation_issue', get('issue')],
+    ['citation_firstpage', get('spage') || (pages[0] ?? '')],
+    ['citation_lastpage', get('epage') || (pages[1] ?? '')],
+    ['citation_issn', get('issn') || get('eissn')],
+    ['citation_isbn', get('isbn')],
+    [genre === 'bookitem' ? 'citation_inbook_title' : genre === 'proceeding' ? 'citation_conference_title' : 'citation_journal_title', isBook ? '' : genre === 'bookitem' ? get('btitle') : get('jtitle')],
+    ['citation_doi', ids.find((i) => i.startsWith('info:doi/'))?.slice(9) ?? ''],
+  ];
+  return { metas: metas.filter(([, v]) => v), url: ids.find((i) => /^https?:/.test(i)) ?? '' };
+}
+
+export function readPage(page: RawPage): PageDetails {
+  const names = new Set(page.metas.map(([n]) => n.trim().toLowerCase()));
+  const said = page.coins && !names.has('citation_title') && !names.has('dc.title') ? fromCoins(page.coins) : null;
+  const raw: RawPage = said ? { ...page, metas: [...page.metas, ...said.metas], canonical: said.url || page.canonical } : page;
+
   const byName = new Map<string, string[]>();
   for (const [name, content] of raw.metas) {
     // "DC.Title", "dc:title" and "dcterms.title" are written in every way.
@@ -120,8 +153,7 @@ export function readPage(raw: RawPage): PageDetails {
   // A lone Dublin Core title is on many ordinary pages: a work also has an author, a journal or a number.
   const isWork = !!title && (byName.has('citation_title') || byName.has('bepress_citation_title') || authors.length > 0 || !!doi);
 
-  const there = one('citation_pdf_url', 'bepress_citation_pdf_url', 'eprints.document_url');
-  const pdf = there && URL.canParse(there, raw.url) && /^https?:$/.test(new URL(there, raw.url).protocol) ? new URL(there, raw.url).href : undefined;
+  const pdfs = pdfLinks(raw, all('citation_pdf_url', 'bepress_citation_pdf_url', 'eprints.document_url'));
 
   const draft = draftForIdentifier({ kind: 'empty' });
   const set = (field: CslField, value: string | undefined) => {
@@ -134,7 +166,7 @@ export function readPage(raw: RawPage): PageDetails {
   if (!isWork) {
     draft.title = plain(one('og:title') || raw.title);
     if (isbn && !doi) draft.type = 'book';
-    return { draft, found: doi || isbn ? 'identifier' : 'none', doi, isbn: isbn || undefined, pdf };
+    return { draft, found: doi || isbn ? 'identifier' : 'none', doi, isbn: isbn || undefined, pdfs };
   }
 
   const type = typeOf(one);
@@ -166,7 +198,7 @@ export function readPage(raw: RawPage): PageDetails {
   set('language', one('citation_language', 'dc.language', 'dcterms.language') || raw.lang);
   set('abstract', one('citation_abstract', 'dc.description.abstract', 'dcterms.abstract', 'dc.description', 'eprints.abstract'));
   set('keyword', [...new Set(all('citation_keywords', 'citation_keyword').flatMap((k) => k.split(/\s*[;,]\s*/)).filter(Boolean))].join(', '));
-  return { draft, found: 'tags', doi, isbn: isbn || undefined, pdf };
+  return { draft, found: 'tags', doi, isbn: isbn || undefined, pdfs };
 }
 
 /**

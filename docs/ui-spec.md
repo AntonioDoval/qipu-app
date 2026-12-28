@@ -823,7 +823,7 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
 
 - **After saving**, a small card says what was saved, with **Project**, **Tags**, **Undo** and **Open in Qipu**. It goes away by itself, and it never covers the buttons of the other results (on Google Scholar: bottom left).
 - *Undo* sends the item to Qipu's trash, like any other deletion.
-- When something could not be done, the card says what and what to do: *The site didn't give the PDF: it may ask you to sign in. Open it yourself, then press Qipu's button there.*
+- When something could not be done, the card says what and what to do: *The site didn't give the PDF to the extension (journal.org: 403). If you see the PDF when you open it, press Qipu's button there. If it downloads, add it with Attach PDF in Qipu.*
 - One item per click. No "save all": it would send many requests at once to the site.
 
 **The toolbar window**
@@ -875,9 +875,11 @@ Pages are read only when shown, and more is asked of a site only on a click, for
    - The card goes away after 10 seconds, but not while the person is on it. The button is always drawn light, like the sites; the card follows the browser's theme.
    - Undoing, restoring and choosing project and tags need Qipu open; if it isn't, the card says so.
 3. **PDFs** (**built 2026-12-28**): from article pages, Google Scholar and a PDF open in the browser.
-   - **Where it is looked for:** where the article's page says (`citation_pdf_url`), and the list's `[PDF]` link. When that address gives a page instead (many journals open a viewer), the PDF that page names is taken. What arrives must really be a PDF, of 200 MB at most.
-   - **How it is fetched:** from an article's page, first from inside that page, which needs no permission when the file is on the same site; otherwise by the extension, with the permission.
+   - **Where it is looked for:** where the article's page says (`citation_pdf_url`), and the list's `[PDF]` link. When that address gives a page instead (many journals open a viewer), the PDF inside that page is taken. Without those tags: the frame that shows a PDF, the journal's own PDF button (Open Journal Systems), or the page's only link called *PDF*. Several such links are a list of articles, and none is taken (`pdfLinks.ts`, 2026-12-28, after the user's first try). What arrives must really be a PDF, of 200 MB at most.
+   - **How it is fetched:** from an article's page, first from inside that page, which needs no permission when the file is on the same site (also when its tags say `http:` or leave out `www.`), and works on sites that only answer their own visitors, such as CLACSO's repository; otherwise by the extension, with the permission.
    - **The permission:** browsers have none for "PDFs from journals", only for all sites, so the window says it plainly, and that Qipu uses it only for what the person saves. *Only references* is remembered and not asked again. To change it: *Fetch PDFs…*, on the card or in the toolbar window on a page of results. With it, the details also come from the article's own page, so fewer results end with **!**.
+   - **The page where a journal shows its PDF** (Open Journal Systems opens it instead of the file) has no citation tags: its details come from its hidden mark for reference managers (COinS), and its link is the article's.
+   - **When the site gives none**, the card and the window say what it answered (*journal.org: 403*), with a link to open the PDF by hand. From Google Scholar, sites with a robot check (Cloudflare) refuse: it works from the article's own page. Qipu doesn't try to get past the check.
    - **The reference first:** it is saved at once and its PDF follows; the card and the window say how it goes, and the button shows *PDF* fading in and out meanwhile. *Save the PDF too* can be unticked in the window.
    - **In Qipu** it goes the way of *Attach PDF* (named, copied to Drive, its text read for search). It never replaces a file the item has. If the PDF says another DOI or ISBN, it is attached and marked **!**.
    - **Until Qipu takes it**, the PDF is kept in the browser: with Qipu closed, or Google Drive not connected. It goes when the library is erased on signing out.

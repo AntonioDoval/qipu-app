@@ -7,7 +7,7 @@ import { itemHref } from '@/lib/itemHref';
 import { findKnown, fingerprints } from '@/lib/extension/known';
 import type { Answers, Ask, Outcome, PdfOutcome } from '@/lib/extension/protocol';
 import { queue } from '@/lib/queue';
-import { fetchPdf, pdfFromTab, readArticle } from './fetchPdf';
+import { fetchPdf, readArticle } from './fetchPdf';
 import { dropAllFiles, dropFile, getFile, putFile, tidyFiles } from './files';
 import { detailsOf } from './hit';
 import { aliasOf, learn, pdfDone, withTrash, type Kept, type PdfJob, type Waiting } from './marks';
@@ -152,17 +152,13 @@ async function fetchJob(job: PdfJob, { tabId, insist = false }: { tabId?: number
   if (fetching.has(job.id)) return;
   fetching.add(job.id);
   try {
-    if (job.tries >= MOST_TRIES) return await endPdf(job, { state: 'failed', why: 'site' });
+    if (job.tries >= MOST_TRIES) return await endPdf(job, { state: 'failed', why: 'site', error: '', url: job.urls[0] });
     await change(({ pdfs }) => ({ pdfs: pdfs.map((p) => (p.id === job.id ? { ...p, tries: p.tries + 1 } : p)) }));
     await awake(
       (async () => {
-        let file = tabId === undefined ? null : await pdfFromTab(tabId, job.urls);
-        if (!file) {
-          if (!(await mayFetch(insist))) return endPdf(job, { state: 'failed', why: 'permission' });
-          file = await fetchPdf(job.urls);
-        }
-        if (!file) return endPdf(job, { state: 'failed', why: 'site' });
-        await putFile(job.id, file);
+        const got = await fetchPdf(job.urls, () => mayFetch(insist), tabId);
+        if (!('file' in got)) return endPdf(job, { state: 'failed', ...got });
+        await putFile(job.id, got.file);
         await change(({ pdfs }) => ({ pdfs: pdfs.map((p) => (p.id === job.id ? { ...p, got: true } : p)) }));
       })(),
     );
@@ -177,7 +173,7 @@ async function fetchJob(job: PdfJob, { tabId, insist = false }: { tabId?: number
 /** Gives Qipu a PDF for its reference. If Qipu's tab closes meanwhile, it is still kept. */
 async function handOver(tab: number, job: PdfJob, itemId: string): Promise<void> {
   const file = await getFile(job.id);
-  if (!file) return endPdf(job, { state: 'failed', why: 'site' });
+  if (!file) return endPdf(job, { state: 'failed', why: 'error', error: 'the browser did not keep the file' });
   try {
     const outcome = await awake(
       (async () => {
@@ -258,8 +254,8 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
     case 'capture': {
       // The first time, asked before anything else: the article's page also gives better details.
       const may = !!r.hit.url && (await awake(mayFetch(false)));
-      const { check, pdf, ...found } = await awake(detailsOf(r.hit, may ? readArticle : undefined));
-      const urls = [...new Set([r.hit.pdf, pdf].filter((u): u is string => !!u))];
+      const { check, pdfs = [], ...found } = await awake(detailsOf(r.hit, may ? readArticle : undefined));
+      const urls = [...new Set([r.hit.pdf, ...pdfs].filter((u): u is string => !!u))];
       if (may && urls.length) await startPdf(r.id, { urls });
       await keep({ id: r.id, ...found, projectIds: [], tags: [], anyway: false, from: r.keys, check });
       const open = (await readyTab()) !== null;
@@ -271,9 +267,9 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
       if (r.pdf.file) void deliver();
       return null;
     case 'openPdf': {
-      const file = (await pdfFromTab(r.tabId, [r.url])) ?? (/^https?:/.test(r.url) && (await awake(mayFetch(true))) ? await awake(fetchPdf([r.url])) : null);
-      if (file) await putFile(r.id, file);
-      return !!file;
+      const got = await awake(fetchPdf([r.url], () => mayFetch(true), r.tabId));
+      if ('file' in got) await putFile(r.id, got.file);
+      return 'file' in got;
     }
     case 'allow':
       return awake(mayFetch(true));

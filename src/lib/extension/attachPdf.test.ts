@@ -50,7 +50,7 @@ describe('a PDF from the extension', () => {
     expect(await attach()).toEqual({ state: 'attached', other: false });
   });
   it('is refused when it is a page, or its reference is gone', async () => {
-    expect(await attach(bytes('<html>Please sign in</html>'))).toEqual({ state: 'failed', why: 'site' });
+    expect(await attach(bytes('<html>Please sign in</html>'))).toMatchObject({ state: 'failed', why: 'error' });
     await data.trashItems([item.id]);
     expect(await attach()).toEqual({ state: 'failed', why: 'gone' });
     expect(await attach(PDF, 'nothing')).toEqual({ state: 'failed', why: 'gone' });

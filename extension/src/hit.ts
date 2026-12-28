@@ -62,8 +62,8 @@ export function agrees(hit: Hit, c: Candidate): boolean {
 export interface Found extends CaptureKeys {
   /** Only what the list shows: it may have mistakes. */
   check: boolean;
-  /** Where the article's page says its PDF is. */
-  pdf?: string;
+  /** Where its PDF may be, by the article's page. */
+  pdfs?: string[];
 }
 
 /**
@@ -76,7 +76,7 @@ export async function detailsOf(hit: Hit, read?: (url: string) => Promise<RawPag
   if (page?.found === 'tags' && sameTitle(hit, page.draft.title, 0.5)) {
     const [known] = await lookupIdentifier({ doi: page.doi, isbn: page.isbn }, f);
     const { type, title, csl } = draftToInput(known ? complete(page, known) : page.draft, { csl: {} });
-    return { type, title, csl, check: !csl.author && !csl.editor, pdf: page.pdf };
+    return { type, title, csl, check: !csl.author && !csl.editor, pdfs: page.pdfs };
   }
   return fromCatalogues(page?.found === 'identifier' && !hit.doi ? { ...hit, doi: page.doi } : hit, f);
 }

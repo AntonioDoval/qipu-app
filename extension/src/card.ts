@@ -78,9 +78,10 @@ export function makeCard(words: Words) {
   function drawPdf(pdf: PdfState) {
     if (!pdfLine) return;
     const { el, onFetch } = pdfLine;
-    const { text, doubt } = sayPdf(t, pdf);
+    const { text, doubt, url } = sayPdf(t, pdf);
     el.className = doubt ? 'doubt' : 'quiet';
     el.replaceChildren(text);
+    if (url) el.append(' ', h('a', { href: url, target: '_blank', rel: 'noopener', textContent: t.openPdf }));
     if ((pdf.state === 'none' && pdf.urls.length) || (pdf.state === 'failed' && pdf.why === 'permission')) el.append(' ', button(t.fetchPdfs, onFetch));
     // It stays while there is something to wait for, or to read.
     stays = pdf.state === 'coming' || doubt;

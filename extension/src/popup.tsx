@@ -125,7 +125,7 @@ function Popup({ words }: { words: Words }) {
       const { raw } = tab;
       if (isScholarList(raw.url)) return setView({ at: 'cannot', why: 'onResults' });
       const page = readPage(raw);
-      if (page.pdf) setPlan({ urls: [page.pdf], tabId: tab.tabId });
+      if (page.pdfs.length) setPlan({ urls: page.pdfs, tabId: tab.tabId });
       put(page.draft);
       setView({ at: 'form' });
       void ask(page.draft);
@@ -391,8 +391,17 @@ function PdfLine({ words, id }: { words: Words; id: string | null }) {
     void readPdfOutcomes().then(look);
     return () => chrome.storage.onChanged.removeListener(onChange);
   }, [id]);
-  const { text, doubt } = sayPdf(words.extension, pdf);
-  return <p className={doubt ? 'line doubt' : 'quiet'}>{text}</p>;
+  const { text, doubt, url } = sayPdf(words.extension, pdf);
+  return (
+    <p className={doubt ? 'line doubt' : 'quiet'}>
+      {text}{' '}
+      {url && (
+        <a href={url} target="_blank" rel="noopener">
+          {words.extension.openPdf}
+        </a>
+      )}
+    </p>
+  );
 }
 
 /** `pdf`: the number of its PDF, if it has one on its way. */

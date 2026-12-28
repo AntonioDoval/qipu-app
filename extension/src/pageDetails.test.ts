@@ -12,6 +12,8 @@ const page = (metas: [string, string][], over: Partial<RawPage> = {}): RawPage =
   contentType: 'text/html',
   canonical: '',
   metas,
+  links: [],
+  coins: '',
   ...over,
 });
 
@@ -37,10 +39,31 @@ describe('reading an article page', () => {
   });
 
   it('says where the PDF is, only when it is a web address', () => {
-    const pdf = (address: string) => readPage(page([['citation_title', 'T'], ['citation_pdf_url', address]])).pdf;
+    const pdf = (address: string) => readPage(page([['citation_title', 'T'], ['citation_pdf_url', address]])).pdfs[0];
     expect(pdf('/download/1')).toBe('https://example.org/download/1');
     expect(pdf('javascript:alert(1)')).toBeUndefined();
-    expect(readPage(page([['citation_title', 'T']])).pdf).toBeUndefined();
+    expect(readPage(page([['citation_title', 'T']])).pdfs).toEqual([]);
+  });
+
+  it('knows the page where a journal shows its PDF, which has no tags', () => {
+    const at = 'https://www.example.org/index.php/rio/article/';
+    const { draft, found, doi, pdfs } = readPage(
+      page([], {
+        url: `${at}view/254/223`,
+        title: 'Vista de Masculinidades en la industria del software en Argentina | RIO',
+        links: [
+          { href: `${at}download/254/223/1070`, text: 'Descargar', frame: false },
+          { href: `https://www.example.org/pdf.js/web/viewer.html?file=${encodeURIComponent(`${at}download/254/223/1070`)}`, text: '', frame: true },
+        ],
+        coins:
+          'ctx_ver=Z39.88-2004&rft_id=https%3A%2F%2Fwww.example.org%2Findex.php%2Frio%2Farticle%2Fview%2F254&rft.genre=article&rft.title=RIO&rft.jtitle=Revista+Internacional+de+Organizaciones&rft.atitle=Masculinidades+en+la+industria+del+software+en+Argentina&rft.volume=&rft.issue=20&rft.aulast=Palermo&rft.aufirst=Hern%C3%A1n+M.&rft.date=2018-07-10&rft_id=info%3Adoi%2F10.17345%2Frio20.103-121&rft.pages=103-121&rft.issn=2013-570X',
+      }),
+    );
+    expect(found).toBe('tags');
+    expect(doi).toBe('10.17345/rio20.103-121');
+    expect(draft).toMatchObject({ type: 'article-journal', title: 'Masculinidades en la industria del software en Argentina', authors: [{ family: 'Palermo', given: 'Hernán M.' }], date: '2018-07-10' });
+    expect(draft.fields).toMatchObject({ 'container-title': 'Revista Internacional de Organizaciones', issue: '20', page: '103-121', URL: `${at}view/254` });
+    expect(pdfs).toEqual([`${at}download/254/223/1070`]);
   });
 
   it('OJS: Dublin Core and Highwire together, entities written twice', () => {
