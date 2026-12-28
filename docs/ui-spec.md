@@ -800,7 +800,83 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
   - Interpretation is written in an ordinary text note linked to the figure.
 
 ### Browser extension (Paperpile-style capture)
-- Reads the standard citation tags in academic pages (title, authors, DOI, PDF link), shows a preview, saves to Qipu with the PDF. Can also save a page as a Source: a *Web page* or *Social media post* with its details, link, date accessed and a **PDF print** of the page, in one click (the goal set 2026-12-18; see *New kinds of sources*).
-- Uses the same way in as the + Add dialog, CSL-JSON and citekeys.
-- With the desktop app it would talk to a small local connection inside Qipu.
-- **Licensing:** do not copy Zotero's site translators (AGPL; using them would require Qipu's code to be public under AGPL). Start with our own reader of the standard tags. Decide later whether to go open source.
+**Planned 2026-12-28; nothing built yet.** Mockup: `docs/design/mockup-extension.html` (sample pages; this section wins where they differ). It comes before the desktop version. Points marked * are proposals the user has not decided yet (listed under *To decide*).
+
+**What it does.** Saves what the person is looking at in the browser to their Qipu library, with its PDF when it can. Two ways in:
+
+| Where | What the person sees |
+|---|---|
+| **+ Qipu buttons inside the page** (asked for 2026-12-28, as Paperpile does) | On the sites Qipu knows, one button per result, always in the same place. On Google Scholar: the right column, under the `[PDF]` link (also when there is no link). |
+| **Toolbar button** | Works on any page. Opens a window with the details, to check and save. |
+
+**The + Qipu button**
+
+| Button | Meaning | A click |
+|---|---|---|
+| **+** Qipu | Not in the library | Saves it* |
+| **◌** Qipu | Being saved | Nothing |
+| **✓** Qipu · PDF | In the library, with its PDF | *Qipu* opens the item; *PDF* opens the reader |
+| **✓** Qipu | In the library, without a PDF | Opens the item |
+| **!** Qipu (yellow) | Saved, but the details may have mistakes | Opens the item's details |
+| **↺** Qipu | In Qipu's trash | Restores it (never a second copy) |
+| **…** Qipu | Kept in the browser until Qipu opens | Shows the card |
+
+- **After saving**, a small card says what was saved, with **Project**, **Tags**, **Undo** and **Open in Qipu**. It goes away by itself, and it never covers the buttons of the other results (on Google Scholar: bottom left).
+- *Undo* sends the item to Qipu's trash, like any other deletion.
+- When something could not be done, the card says what and what to do: *The site asked to sign in, so the PDF wasn't saved. Open it yourself, then press Qipu's button there.*
+- One item per click. No "save all": it would send many requests at once to the site.
+
+**The toolbar window**
+- **A page with citation details:** *Bibliography*, with type, title, authors, year, journal, the PDF ticked when the page offers one, project and tags. **Save to Qipu**.
+- **A page without them:** *Source → Web page*, with title, site, link and date accessed; it can be changed to *Social media post* or *Bibliography* (the types of *New kinds of sources*, above).
+- **A PDF open in the browser:** saved as a new item, or attached to the reference it belongs to, when Qipu finds it.
+- **Already in the library:** says so instead of the form, with **Open it** / **Add anyway**, or **Restore** in the Trash, as in + Add.
+- **On a list of results:** says how many it found and points at their buttons.
+
+**Where the details come from**, best first:
+1. The citation tags that the article's own page publishes for search engines (`citation_title`, `citation_author`, `citation_doi`, `citation_pdf_url`…; also Dublin Core).
+2. The DOI or ISBN, through the lookups Qipu already has (CrossRef, OpenLibrary, Google Books; `src/lib/lookup`).
+3. The title, looked up in CrossRef, taken only when title, author and year agree.
+4. What the result itself shows. It is saved marked **!**, because search results shorten names and carry reading mistakes ("PRODUCCION OE LA MASCULINIDAD").
+
+Pages are read only when shown, and more is asked of a site only on a click, for that one result: Google Scholar blocks people who seem to be robots.
+
+**How it reaches the library.** The library lives inside Qipu's page (in the browser, `docs/browser-data-plan.md`; on `main`, in Supabase), where no extension can write. So:
+- **The extension hands over; Qipu saves**, by the same way in as + Add (data layer, CSL-JSON, citekeys, file names, the `qipu` label on the Drive file). It works the same with either kind of library.
+- **When Qipu isn't open**, it opens in a tab behind the current page*. Until Qipu confirms, the extension keeps what was saved, so nothing is lost if the browser closes.
+- **Nothing is saved twice:** each capture has its own number, and Qipu answers a repeated one with the first result.
+- **To show ✓ without opening Qipu**, the extension keeps a small list, refreshed by Qipu while it is open: for each bibliography item, web page and post, its id, whether it has a PDF, whether it is in the trash, and a fingerprint of its DOI, ISBN, link and title. **No readable titles, and nothing about interviews, fieldnotes or other sources.** Links use the one link check (`src/lib/links.ts`).
+- Projects and tags are asked from Qipu when the card or window opens, and not kept.
+- **Erasing the library when signing out** erases the extension's list and what was waiting, too.
+
+**Privacy and safety**
+- **No keys in the extension:** no Google or Supabase access. Drive is only used by Qipu.
+- **As few permissions as possible:** the listed sites for the + Qipu buttons; on any other page, only the tab where the person presses the toolbar button, at that moment. No reading of the browsing history.
+- **Fetching a PDF from a journal's site** needs a further permission of the browser. It is asked for when first needed*, with one line on why. If refused, the reference is saved without its PDF.
+- PDFs are fetched with the person's own access (their university's, for example). No going around paywalls, and no Sci-Hub or similar.
+- **Qipu distrusts what arrives:** only its own addresses take part, everything is treated as plain text (never as HTML), links must be `http` or `https`, and a file must really be a PDF.
+- The privacy page (`/privacy`) gets a paragraph on the extension before others use it.
+
+**Code.** Same repository, in `extension/`, sharing `src/lib` (links, lookup, citations), `src/lib/tokens.ts` and the messages in the three languages. One small reader per site, written by us, each tested against a saved sample of the page: sites change, and the test sample tells what broke. `netlify.toml` must skip the build when a push changes only `extension/`. Built for Chrome first (the same one works in Edge and Brave); Firefox later; Safari needs Apple's tools and a paid developer account.
+
+**In steps.** Each ends with something to try:
+1. **The way in, and the toolbar button:** on an article's page, check the details and save the reference (no PDF yet). *Already in your library* works.
+2. **+ Qipu on Google Scholar**, with all its states and the card.
+3. **PDFs:** from article pages, Google Scholar and a PDF open in the browser.
+4. **More sites with + Qipu**, one at a time*: SciELO, Redalyc, JSTOR, Dialnet.
+5. **Web pages and posts** as sources, then their **PDF print**. *The uncertain part:* the known way for an extension to print a page to PDF uses the browser's debugging permission, which shows a warning bar in every window. To be tried before deciding; the fallback is what is done now (Print → Save as PDF).
+6. **Sharing it** with the friends who test: the Chrome Web Store (a one-time registration fee), unlisted. Until then it is installed by hand from a folder.
+
+**To decide**
+- One click saves from a list of results (proposed), or a window comes first.
+- Qipu closed: open it in a tab behind (proposed), or wait with a number on the toolbar button until the person opens it.
+- Which sites come after Google Scholar, and in what order.
+- The PDF permission: asked for the first time it is needed (proposed), or on installing.
+
+**To check while building step 1:** that a Qipu tab in the background saves reliably, and the PDF download from journals' sites (some refuse anything that isn't a person clicking).
+
+**Later**
+- With the desktop app, the extension talks to a small local connection inside Qipu.
+- Filling in a plain web page's link typed in + Add → Bibliography (§4, *Add by hand*).
+
+**Licensing:** do not copy Zotero's site translators (AGPL; using them would require Qipu's code to be public under AGPL). We write our own readers. Decide later whether to go open source.

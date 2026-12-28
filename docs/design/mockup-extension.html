@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qipu browser extension</title>
+<meta name="claude:search" content="Clickable mockup of a browser extension that saves academic references to a library. A drawn browser window shows a + Qipu button beside each search result, a save window on an article page and on a web page, and what happens when the app is closed. White page, black ink, ultramarine accent; similar to Paperpile or Zotero Connector.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap+Condensed:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<!--
+  Mockup only (layout and flow): docs/ui-spec.md §11, "Browser extension", wins where they differ.
+  Colours are copied from src/lib/tokens.ts (light and dark), because this file runs outside the app.
+  The pages inside the drawn browser are simplified drawings, not the real sites.
+-->
+<style>
+@font-face{font-family:"EB Garamond";src:url(../../src/app/fonts/eb-garamond.woff2) format("woff2");font-weight:400 800}
+@font-face{font-family:"IBM Plex Mono";src:url(../../src/app/fonts/ibm-plex-mono-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"IBM Plex Mono";src:url(../../src/app/fonts/ibm-plex-mono-500.woff2) format("woff2");font-weight:500}
+:root{color-scheme:light dark;
+ --paper:light-dark(#ffffff,#161616);--cream:light-dark(#f6f6f5,#1e1e1e);--sand:light-dark(#ebebe9,#292929);--dust:light-dark(#d8d8d5,#3d3d3c);
+ --stone:light-dark(#6f6f6c,#93938f);--sage:light-dark(#545451,#b5b5b1);--ink:light-dark(#161616,#f0f0ee);--accent:light-dark(#2f37a8,#a5abf5);
+ --soft:light-dark(#e8e9f8,#2d3057);--softer:light-dark(#f4f4fc,#22243a);--surface:light-dark(#ffffff,#1f1f1f);
+ --doubt:light-dark(#fbf0c4,#3b3318);--doubt-line:light-dark(#d3b443,#b89a35);--biblio:light-dark(#3d7fd6,#5a8be0);--source:light-dark(#467d26,#8abb55);
+ --title:"EB Garamond",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--body:"Asap Condensed","Arial Narrow",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Other people's sites are always drawn light, as most are */
+.site{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 var(--body);overflow-x:clip}
+main{max-width:1160px;margin:auto;padding:clamp(24px,4vw,48px) max(4vw,16px)}
+h1{font:500 clamp(34px,5vw,48px)/1.05 var(--title);margin:0 0 8px}
+h2{font:500 30px/1.1 var(--title);margin:56px 0 16px}
+main>p{max-width:84ch;margin:0 0 20px;color:var(--sage)}
+button{font:500 14px/1.2 var(--mono);color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+nav button{min-height:44px;padding:0 14px;border:1px solid var(--dust);border-radius:8px}
+nav button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+#say{min-height:52px;margin:0 0 14px}
+
+/* the drawn browser */
+.browser{position:relative;border:1px solid var(--dust);border-radius:12px;overflow:hidden;box-shadow:0 18px 50px -28px #0008}
+.bar{display:flex;align-items:center;gap:10px;background:var(--sand);padding:8px 12px}
+.address{flex:1;background:var(--paper);border-radius:16px;padding:6px 14px;font:14px var(--body);color:var(--sage);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q{position:relative;flex:none;width:36px;height:36px;border-radius:8px;background:var(--accent);color:var(--paper);font:600 23px/32px var(--title)}
+.q i{position:absolute;right:-5px;bottom:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:var(--paper);font:500 12px/18px var(--mono);padding:0 4px}
+.site{background:#fff;color:#222;min-height:620px;padding:22px clamp(16px,3vw,34px) 40px;font:15px/1.5 Arial,Helvetica,sans-serif}
+.find{max-width:560px;border:1px solid #ddd;border-radius:22px;padding:10px 18px;margin-bottom:22px}
+.hit{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:4px 28px;margin-bottom:26px}
+.hit b.t{display:block;font-size:18px;font-weight:400;line-height:1.3;color:#1a0dab}
+.hit .by{color:#006621;font-size:14px}.hit .x{font-size:14px;color:#444}
+.hit .file{color:#1a0dab;font-size:15px;margin-bottom:6px}
+.article{max-width:620px}.article h3{font:700 27px/1.25 Georgia,serif;margin:10px 0}.article p{font-family:Georgia,serif}.article small{color:#666;font-size:14px}
+
+/* the "+ Qipu" button */
+.qb{display:inline-flex;align-items:stretch;height:28px;border:1px solid #cfcfcc;border-radius:5px;overflow:hidden;background:#f6f6f5;color:#545451;font:500 13px/26px var(--mono)}
+.qb>*{padding:0 9px;font:inherit}.qb .m{width:27px;padding:0;text-align:center;background:#e3e3e0;color:#545451;font-size:16px}
+.qb:hover{border-color:#2f37a8}
+.qb .f{border-left:1px solid #d8d8d5;color:#2f37a8}
+.qb[data-s=saved] .m,.qb[data-s=nopdf] .m{background:#2f37a8;color:#fff}
+.qb[data-s=saved] ,.qb[data-s=nopdf],.qb[data-s=check]{color:#161616;background:#fff}
+.qb[data-s=check] .m{background:#f3d968;color:#161616}
+.qb[data-s=trash] .m,.qb[data-s=wait] .m{background:#fff;color:#2f37a8;border-right:1px solid #d8d8d5}
+.qb[data-s=saving] .m{color:#2f37a8}
+.qb[data-s=saving] .m span{display:inline-block;animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.qb .m span{animation:none!important}}
+
+/* Qipu's own windows */
+.win{position:absolute;right:14px;width:min(372px,calc(100% - 28px));background:var(--surface);color:var(--ink);border:1px solid var(--dust);border-radius:10px;box-shadow:0 14px 40px -12px #0007;padding:16px;font:15px/1.4 var(--body)}
+#pop{top:56px}
+/* on the left: it must never cover the buttons of the next results */
+#card{bottom:14px;right:auto;left:14px}
+.win .k{font:500 13px var(--mono);color:var(--biblio)}.win .k.s{color:var(--source)}
+.win h4{font:500 21px/1.2 var(--title);margin:5px 0 3px}
+.win label{display:block;font:13px var(--mono);color:var(--stone);margin-top:9px}
+.win input:not([type=checkbox]),.win select,.win textarea{display:block;width:100%;margin-top:3px;padding:7px 9px;font:16px/1.3 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--dust);border-radius:6px;resize:none}
+.win textarea{font:18px/1.25 var(--title)}
+.two{display:grid;grid-template-columns:92px 1fr;gap:10px}.half{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.win .line{display:flex;gap:9px;align-items:center;margin-top:12px;font:15px/1.35 var(--body);color:var(--ink);padding:9px 10px;background:var(--cream);border-radius:6px}
+.line input{flex:none;margin:0;width:18px;height:18px;accent-color:var(--accent)}
+.win .line.w{background:var(--doubt);box-shadow:inset 0 0 0 1px var(--doubt-line)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts button{min-height:40px;padding:0 13px;border:1px solid var(--dust);border-radius:6px}
+.acts .go{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 34px}
+.states div{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start;border-top:1px solid var(--dust);padding:14px 0}
+.states .qb{justify-self:start}
+ol{margin:0;padding:0;list-style:none}
+ol li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:6px 28px;border-top:1px solid var(--dust);padding:16px 0}
+ol b{font:500 21px/1.2 var(--title)}
+@media(max-width:700px){.hit{grid-template-columns:1fr}.hit .side{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.hit .file{margin:0}#card{position:static;width:auto;margin:14px}ol li{grid-template-columns:1fr}.site{min-height:760px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Save to Qipu from the browser</h1>
+<p>Try it: press <strong>+ Qipu</strong> next to a result, or change the page below. Drawn pages with sample behaviour; nothing is saved.</p>
+
+<nav id="scenes" aria-label="Page shown">
+  <button data-go="results">Search results</button>
+  <button data-go="article">An article’s page</button>
+  <button data-go="webpage">Any web page</button>
+  <button data-go="closed">Qipu is closed</button>
+</nav>
+<p id="say" aria-live="polite"></p>
+
+<div class="browser">
+  <div class="bar"><div class="address" id="address"></div><button class="q" id="tool" aria-label="Qipu’s button in the browser’s toolbar">Q<i id="badge" hidden></i></button></div>
+  <div class="site" id="site"></div>
+  <div class="win" id="pop" role="dialog" aria-label="Save to Qipu" hidden></div>
+  <div class="win" id="card" role="status" hidden></div>
+</div>
+
+<h2>What the button says</h2>
+<div class="states" id="states"></div>
+
+<h2>To decide</h2>
+<ol>
+  <li><b>One click, or a window first?</b><span>Drawn here: in a list of results, one click saves, and a small card lets you undo it or choose a project. The toolbar button shows the details first.</span></li>
+  <li><b>When Qipu isn’t open</b><span>Drawn here: Qipu opens in a tab behind the page you are reading, and what you saved goes in by itself. The other way: it waits, with a number on the toolbar button, until you open Qipu.</span></li>
+  <li><b>Which sites get the button</b><span>Google Scholar first. Then, suggested: SciELO, Redalyc, JSTOR and Dialnet. On every other site, the toolbar button.</span></li>
+  <li><b>Fetching PDFs</b><span>The browser asks for one more permission, to fetch files from the journals’ sites. Suggested: ask the first time you save a PDF, and save the reference alone if you say no.</span></li>
+</ol>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const hits=[
+ {kind:'[PDF]',t:'LA PRODUCCION OE LA MASCULINIDAD EN EL TRABAJO PETROLERO',by:'HM Palermo - 2017 - core.cambeiro.com.ar',file:'cambeiro.com.ar',after:'check',s:'add'},
+ {kind:'[BOOK]',t:'Cadenas de oro negro en el esplendor y ocaso de YPF',by:'HM Palermo - 2012 - academia.edu',file:'academia.edu',after:'nopdf',s:'add'},
+ {kind:'[PDF]',t:'Machos que se la bancan: masculinidad y disciplina fabril en la industria petrolera argentina',by:'HM Palermo - Desacatos, 2015 - scielo.org.mx',file:'scielo.org.mx',after:'saved',s:'add'},
+ {kind:'[PDF]',t:'Trabajo mediado por tecnologías digitales: sentidos del trabajo, nuevas formas de control y trabajadores ciborg',by:'HM Palermo, N Radetich, L Reygadas - 2020 - redalyc.org',file:'redalyc.org',after:'saved',s:'saved'}];
+const mark={add:'+',saving:'<span>◌</span>',saved:'✓',nopdf:'✓',check:'!',trash:'↺',wait:'…'};
+const label={add:'Save to Qipu',saving:'Saving to Qipu',saved:'In your library: open it in Qipu',nopdf:'In your library, without its PDF: open it in Qipu',check:'Saved: check the details in Qipu',trash:'In Qipu’s trash: restore it',wait:'Waiting for Qipu to open'};
+const pill=(s,i)=>`<span class="qb" data-s="${s}"><button class="m" data-i="${i}" aria-hidden="true" tabindex="-1">${mark[s]}</button><button data-i="${i}" aria-label="${label[s]}" title="${label[s]}">Qipu</button>${s==='saved'||s==='check'?`<button class="f" data-pdf="${i}" title="Open the PDF in Qipu">PDF</button>`:''}</span>`;
+const pick=`<div class="half"><label>Project<select id="project"><option>None</option><option>Thesis: oil work</option><option>Masculinities seminar</option></select></label><label>Tags<input id="tags" placeholder="Add a tag"></label></div>`;
+const card={
+ saved:h=>`<span class="k">Saved in Qipu</span><h4>${h.t}</h4><div>The PDF is in your Drive too.</div>${pick}`,
+ nopdf:h=>`<span class="k">Saved in Qipu</span><h4>${h.t}</h4><div class="line w">The site asked to sign in, so the PDF wasn’t saved. Open it yourself, then press Qipu’s button there.</div>${pick}`,
+ check:h=>`<span class="k">Saved in Qipu, with its PDF</span><h4>${h.t}</h4><div class="line w">The details come only from the search results and may have mistakes. Check them when you can.</div>${pick}`,
+ wait:h=>`<span class="k">Opening Qipu in a tab behind this one…</span><h4>${h.t}</h4><div>It is kept in the browser until Qipu has it.</div>`};
+const scenes={
+ results:{url:'scholar.google.com/scholar?q=hernan+palermo',say:'Each result gets a button in the same place. The last one was already in the library, so it says so. The three others end differently: try them.'},
+ article:{url:'scielo.org.mx/article/machos-que-se-la-bancan',say:'On an article’s page, the toolbar button reads the details the journal publishes. You check them, then save.'},
+ webpage:{url:'example.org/noticias/asamblea-petrolera',say:'A page without citation details is saved as a source, Web page, with its link and today’s date. The PDF print of the page comes in a later version.'},
+ closed:{url:'scholar.google.com/scholar?q=hernan+palermo',say:'Press + Qipu: the extension never writes to your library itself. It hands the reference to Qipu, opening it if needed.'}};
+let now='results',timers=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const count=()=>{const n=now==='closed'?hits.filter(h=>h.s==='wait').length:0;$('badge').hidden=!n;$('badge').textContent=n};
+const list=()=>{$('site').innerHTML=`<div class="find">hernan palermo</div>`+hits.map((h,i)=>`<div class="hit"><div><b class="t">${h.kind} ${h.t}</b><div class="by">${h.by}</div><div class="x">☆ Save &nbsp; Cite &nbsp; Cited by &nbsp; Related articles</div></div><div class="side"><div class="file">[PDF] ${h.file}</div>${pill(h.s,i)}</div></div>`).join('');count()};
+const show=(i)=>{const h=hits[i];$('card').innerHTML=card[h.s](h)+`<div class="acts"><button data-undo="${i}">Undo</button>${h.s==='wait'?'':'<button data-close>Open in Qipu</button>'}<button data-close>Close</button></div>`;$('card').hidden=false};
+const save=i=>{const h=hits[i];if(h.s!=='add'){if(h.s!=='saving')show(i);return}
+ if(now==='closed'){h.s='wait';list();show(i);later(()=>{h.s=h.after;list();show(i)},2600);return}
+ h.s='saving';list();later(()=>{h.s=h.after;list();show(i)},900)};
+const article=()=>`<span class="k">Bibliography · Article</span>
+ <label>Title<textarea id="title" rows="3">Machos que se la bancan: masculinidad y disciplina fabril en la industria petrolera argentina</textarea></label>
+ <label>Authors<input id="authors" value="Palermo, Hernán M."></label>
+ <div class="two"><label>Year<input id="year" value="2015"></label><label>Journal<input id="journal" value="Desacatos"></label></div>
+ <label class="line"><input type="checkbox" id="pdf" checked><span>Save the PDF too</span></label>${pick}
+ <div class="acts"><button class="go" data-done>Save to Qipu</button><button data-hide>Cancel</button></div>`;
+const web=()=>`<span class="k s">Source · Web page</span>
+ <label>Title<textarea id="title" rows="2">Asamblea de trabajadores petroleros en Comodoro Rivadavia</textarea></label>
+ <div class="half"><label>Site<input id="site-name" value="Example Noticias"></label><label>Date accessed<input id="accessed" value="28 Dec 2026"></label></div>
+ <label>Save as<select id="as"><option>Source: web page</option><option>Source: social media post</option><option>Bibliography</option></select></label>
+ <label class="line"><input type="checkbox" id="print" disabled><span>Keep a PDF print of the page (later version)</span></label>${pick}
+ <div class="acts"><button class="go" data-done>Save to Qipu</button><button data-hide>Cancel</button></div>`;
+const go=s=>{now=scenes[s]?s:'results';timers.forEach(clearTimeout);timers=[];hits.forEach((h,i)=>h.s=i===3?'saved':'add');
+ $('card').hidden=true;$('address').textContent=scenes[now].url;$('say').textContent=scenes[now].say;
+ document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===now));
+ const page=now==='article'||now==='webpage';$('pop').hidden=!page;count();
+ if(!page)return list();
+ $('pop').innerHTML=now==='article'?article():web();
+ $('site').innerHTML=now==='article'
+ ?`<div class="article"><small>Desacatos, 2015</small><h3>Machos que se la bancan: masculinidad y disciplina fabril en la industria petrolera argentina</h3><p>Hernán M. Palermo</p><p><b>Resumen</b></p><p>En la ciudad de Comodoro Rivadavia, Argentina, es un secreto a voces que en los espacios laborales de los petroleros tienen lugar prácticas habituales y cotidianas entre hombres…</p><p style="color:#1a0dab">Descargar PDF</p></div>`
+ :`<div class="article"><small>Example Noticias (invented page)</small><h3>Asamblea de trabajadores petroleros en Comodoro Rivadavia</h3><p>Una nota inventada para este ejemplo. La página no publica autor, revista ni DOI, así que Qipu la propone como fuente.</p></div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go){history.replaceState(null,'','#'+d.go);go(d.go)}
+ else if(d.pdf)show(+d.pdf);
+ else if(d.i&&b.closest('#site'))save(+d.i);
+ else if(d.undo){hits[d.undo].s='add';timers.forEach(clearTimeout);$('card').hidden=true;list()}
+ else if('close' in d)$('card').hidden=true;
+ else if('hide' in d)$('pop').hidden=true;
+ else if('done' in d)$('pop').innerHTML=`<span class="k ${now==='webpage'?'s':''}">Saved in Qipu</span><h4>${now==='article'?hits[2].t:'Asamblea de trabajadores petroleros en Comodoro Rivadavia'}</h4><div class="acts"><button class="go" data-hide>Open in Qipu</button><button data-again>Undo</button></div>`;
+ else if('again' in d)go(now);
+ else if(b.id==='tool'){if(now==='article'||now==='webpage')$('pop').hidden=!$('pop').hidden;
+  else{$('pop').hidden=!$('pop').hidden;$('pop').innerHTML=`<h4>4 results on this page</h4><div>Save them one by one with + Qipu. On an article’s own page, this button shows its details.</div><div class="acts"><button data-hide>Close</button></div>`}}});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+$('states').innerHTML=[['add','Not in your library. One click saves it.'],['saving','On its way.'],['saved','In your library. Qipu opens the item; PDF opens the reader.'],['nopdf','In your library, without a PDF.'],['check','Saved, but the details need a look.'],['trash','In Qipu’s trash. One click restores it, so there is never a second copy.'],['wait','Kept in the browser until Qipu opens.']].map(([s,t])=>`<div>${pill(s,-1)}<span>${t}</span></div>`).join('');
+go(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
