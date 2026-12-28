@@ -5,10 +5,14 @@
 import { C } from '@/lib/tokens';
 import { itemHref } from '@/lib/itemHref';
 import { findKnown, fingerprints } from '@/lib/extension/known';
-import type { Answers, Ask, Outcome } from '@/lib/extension/protocol';
+import type { Answers, Ask, Outcome, PdfOutcome } from '@/lib/extension/protocol';
+import { queue } from '@/lib/queue';
+import { fetchPdf, pdfFromTab, readArticle } from './fetchPdf';
+import { dropAllFiles, dropFile, getFile, putFile, tidyFiles } from './files';
 import { detailsOf } from './hit';
-import { learn, withTrash, type Kept, type Waiting } from './marks';
-import { CLOSED, LOCALE, OUTCOMES, readKept, readOutcomes, type News, type Replies, type Request } from './messages';
+import { aliasOf, learn, pdfDone, withTrash, type Kept, type PdfJob, type Waiting } from './marks';
+import { CLOSED, LOCALE, OUTCOMES, PDF_OUTCOMES, readKept, readOutcomes, readPdfOutcomes, type News, type PdfPlan, type Replies, type Request, type ToBridge } from './messages';
+import { mayFetch } from './permission';
 import { LIBRARY, SITE } from './site';
 import { isScholarList } from './sites/scholar';
 
@@ -16,15 +20,6 @@ const OPENED = 'openedTab';
 const HELLO_MS = 1_500;
 const OUTCOMES_KEPT = 20;
 
-/** Runs what it is given one after another. */
-function queue() {
-  let last: Promise<unknown> = Promise.resolve();
-  return <T>(work: () => Promise<T>): Promise<T> => {
-    const next = last.then(work, work);
-    last = next.catch(() => undefined);
-    return next;
-  };
-}
 /** Changes to what is kept: two at once would lose one. Apart from delivering, which can take a while. */
 const storing = queue();
 const delivering = queue();
@@ -48,8 +43,8 @@ async function showCount(n: number): Promise<void> {
 // ── Talking to Qipu's tab ────────────────────────────────────────────────────
 
 /** Asks one tab. The script on it may be missing: the extension was installed after the page opened. */
-async function ask<A extends Ask>(tabId: number, a: A, within?: number): Promise<Answers[A['do']]> {
-  const send = () => chrome.tabs.sendMessage(tabId, { ask: a, within });
+async function ask<A extends Ask>(tabId: number, a: A, within?: number, file?: string): Promise<Answers[A['do']]> {
+  const send = () => chrome.tabs.sendMessage(tabId, { ask: a, within, file } satisfies ToBridge);
   let reply: { answer: Answers[A['do']] } | { error: string };
   try {
     reply = await send();
@@ -87,7 +82,9 @@ async function readyTab(): Promise<number | null> {
 /** Hands over everything that is waiting. Safe to call at any time: Qipu saves each capture once. */
 const deliver = () =>
   delivering(async () => {
-    if (!(await readKept()).waiting.length) return;
+    const { waiting, pdfs } = await readKept();
+    for (const job of pdfs) if (!job.got) void fetchJob(job); // left half done when the browser stopped this script
+    if (!waiting.length && !pdfs.some((p) => p.got && p.itemId)) return;
     const tab = await readyTab();
     if (tab === null) return openBehind();
     for (const w of (await readKept()).waiting) {
@@ -104,12 +101,113 @@ const deliver = () =>
       await change(
         (kept) => {
           if (outcome.state !== 'failed') return { ...learn(kept, w, outcome, fingerprints(capture)) };
-          return outcome.retry ? {} : { waiting: kept.waiting.filter((x) => x.id !== w.id) };
+          return outcome.retry ? {} : { waiting: kept.waiting.filter((x) => x.id !== w.id), pdfs: kept.pdfs.filter((x) => x.id !== w.id) };
         },
         async () => ({ [OUTCOMES]: [...(await readOutcomes()).filter(([id]) => id !== w.id), [w.id, outcome]].slice(-OUTCOMES_KEPT) }),
       );
     }
+    for (const job of (await readKept()).pdfs) if (job.got && job.itemId) await handOver(tab, job, job.itemId);
   });
+
+// ── PDFs ─────────────────────────────────────────────────────────────────────
+
+const PART_BYTES = 6 * 1024 * 1024;
+const ATTACH_MS = 10 * 60_000; // a scanned book, on a slow connection
+const MOST_TRIES = 4;
+
+/** The browser stops this script after half a minute without news; a large file takes longer. */
+async function awake<T>(work: Promise<T>): Promise<T> {
+  const timer = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000);
+  try {
+    return await work;
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+const base64 = (part: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve((r.result as string).split(',')[1] ?? '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(part);
+  });
+
+async function endPdf(job: PdfJob, outcome: PdfOutcome): Promise<void> {
+  await change(
+    (kept) => {
+      const now = kept.pdfs.find((p) => p.id === job.id) ?? job;
+      return pdfDone(kept, now, outcome, now.urls.map((url) => fingerprints({ type: '', title: '', csl: { URL: url } })).flat());
+    },
+    async () => ({ [PDF_OUTCOMES]: [...(await readPdfOutcomes()).filter(([id]) => id !== job.id), [job.id, outcome]].slice(-OUTCOMES_KEPT) }),
+  );
+  await dropFile(job.id);
+}
+
+/** Being fetched by this very script: another call for the same one does nothing. */
+const fetching = new Set<string>();
+
+/** `insist`: the person asked for this PDF, so the browser's permission may be asked for again. */
+async function fetchJob(job: PdfJob, { tabId, insist = false }: { tabId?: number; insist?: boolean } = {}): Promise<void> {
+  if (fetching.has(job.id)) return;
+  fetching.add(job.id);
+  try {
+    if (job.tries >= MOST_TRIES) return await endPdf(job, { state: 'failed', why: 'site' });
+    await change(({ pdfs }) => ({ pdfs: pdfs.map((p) => (p.id === job.id ? { ...p, tries: p.tries + 1 } : p)) }));
+    await awake(
+      (async () => {
+        let file = tabId === undefined ? null : await pdfFromTab(tabId, job.urls);
+        if (!file) {
+          if (!(await mayFetch(insist))) return endPdf(job, { state: 'failed', why: 'permission' });
+          file = await fetchPdf(job.urls);
+        }
+        if (!file) return endPdf(job, { state: 'failed', why: 'site' });
+        await putFile(job.id, file);
+        await change(({ pdfs }) => ({ pdfs: pdfs.map((p) => (p.id === job.id ? { ...p, got: true } : p)) }));
+      })(),
+    );
+  } catch (e) {
+    await endPdf(job, { state: 'failed', why: 'error', error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    fetching.delete(job.id);
+  }
+  void deliver();
+}
+
+/** Gives Qipu a PDF for its reference. If Qipu's tab closes meanwhile, it is still kept. */
+async function handOver(tab: number, job: PdfJob, itemId: string): Promise<void> {
+  const file = await getFile(job.id);
+  if (!file) return endPdf(job, { state: 'failed', why: 'site' });
+  try {
+    const outcome = await awake(
+      (async () => {
+        for (let at = 0; at < file.size; at += PART_BYTES) {
+          const part: ToBridge = { file: job.id, first: at === 0, part: await base64(file.slice(at, at + PART_BYTES)) };
+          if (!(await chrome.tabs.sendMessage(tab, part))) throw new Error(CLOSED);
+        }
+        return ask(tab, { do: 'attach', itemId }, ATTACH_MS, job.id);
+      })(),
+    );
+    // Without Drive it stays here, for the next time Qipu opens; the person is told now.
+    if (outcome.state === 'failed' && outcome.why === 'drive')
+      return await change(
+        () => ({}),
+        async () => ({ [PDF_OUTCOMES]: [...(await readPdfOutcomes()).filter(([id]) => id !== job.id), [job.id, outcome]].slice(-OUTCOMES_KEPT) }),
+      );
+    await endPdf(job, outcome);
+  } catch {
+    // Still kept.
+  }
+}
+
+/** Starts a PDF. Written down first, so it is not lost if the browser closes. */
+async function startPdf(id: string, plan: PdfPlan, itemId?: string): Promise<void> {
+  const job: PdfJob = { id, itemId, urls: plan.urls, got: !!plan.file, tries: 0 };
+  if (!job.got) fetching.add(id); // nobody else starts it between writing it down and fetching it
+  await change(({ pdfs }) => ({ pdfs: [...pdfs.filter((p) => p.id !== id), job] }));
+  fetching.delete(id);
+  if (!job.got) void fetchJob(job, { tabId: plan.tabId, insist: !!itemId });
+}
 
 /** Opens Qipu in a tab behind the page being read, unless it is already on its way. */
 async function openBehind(): Promise<void> {
@@ -142,30 +240,49 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
   switch (r.do) {
     case 'context': {
       const tab = await readyTab();
+      const kept = await readKept();
+      const keys = fingerprints(r.keys);
+      const itemId = aliasOf(keys, kept.aliases);
       if (tab !== null) {
-        const library = await ask(tab, { do: 'context', keys: r.keys });
+        const library = await ask(tab, { do: 'context', keys: r.keys, itemId });
         return { same: library.same, library };
       }
-      const known = findKnown((await readKept()).known, fingerprints(r.keys));
-      return { same: known ? { itemId: known.id, title: r.keys.title, inTrash: known.trash } : null, library: null };
+      const known = kept.known.find((k) => k.id === itemId) ?? findKnown(kept.known, keys);
+      return { same: known ? { itemId: known.id, title: r.keys.title, inTrash: known.trash, hasPdf: known.pdf } : null, library: null };
     }
     case 'save':
+      if (r.pdf) await startPdf(r.capture.id, r.pdf);
       await keep(r.capture);
       void deliver();
       return null;
     case 'capture': {
-      const { check, ...found } = await detailsOf(r.hit);
+      // The first time, asked before anything else: the article's page also gives better details.
+      const may = !!r.hit.url && (await awake(mayFetch(false)));
+      const { check, pdf, ...found } = await awake(detailsOf(r.hit, may ? readArticle : undefined));
+      const urls = [...new Set([r.hit.pdf, pdf].filter((u): u is string => !!u))];
+      if (may && urls.length) await startPdf(r.id, { urls });
       await keep({ id: r.id, ...found, projectIds: [], tags: [], anyway: false, from: r.keys, check });
       const open = (await readyTab()) !== null;
       void deliver();
-      return { title: found.title, open };
+      return { title: found.title, open, urls: may ? [] : urls };
     }
+    case 'addPdf':
+      await startPdf(r.id, r.pdf, r.itemId);
+      if (r.pdf.file) void deliver();
+      return null;
+    case 'openPdf': {
+      const file = (await pdfFromTab(r.tabId, [r.url])) ?? (/^https?:/.test(r.url) && (await awake(mayFetch(true))) ? await awake(fetchPdf([r.url])) : null);
+      if (file) await putFile(r.id, file);
+      return !!file;
+    }
+    case 'allow':
+      return awake(mayFetch(true));
     case 'retry':
       void deliver();
       return null;
     case 'undo':
       await ask(await openTab(), r);
-      await change(({ known }) => ({ known: withTrash(known, r.itemId, true) }));
+      await change(({ known, pdfs }) => ({ known: withTrash(known, r.itemId, true), pdfs: pdfs.filter((p) => p.itemId !== r.itemId) }));
       return null;
     case 'restore':
       await ask(await openTab(), r);
@@ -196,13 +313,14 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
 /** Who may ask: the extension's own window, and its buttons on the lists it knows (which only hand over a result). */
 function mayAsk(sender: chrome.runtime.MessageSender, r: Request): boolean {
   if (!sender.tab || sender.url?.startsWith(chrome.runtime.getURL(''))) return true;
-  return r.do !== 'save' && !!sender.url && isScholarList(sender.url);
+  return r.do !== 'save' && r.do !== 'openPdf' && !!sender.url && isScholarList(sender.url);
 }
 
 function hear({ news }: News): void {
   if ('erased' in news)
     void storing(async () => {
       await chrome.storage.local.clear();
+      await dropAllFiles();
       await showCount(0);
     });
   else if ('known' in news) void change(({ check }) => ({ known: news.known, check: check.filter((id) => news.known.some((k) => k.id === id)) }));
@@ -224,6 +342,12 @@ chrome.runtime.onMessage.addListener((message: Request | News, sender, reply) =>
   return true; // the reply comes later
 });
 
-chrome.runtime.onStartup.addListener(() => void readKept().then(({ waiting }) => showCount(waiting.length)));
+chrome.runtime.onStartup.addListener(
+  () =>
+    void readKept().then(async ({ waiting, pdfs }) => {
+      await showCount(waiting.length);
+      await tidyFiles(new Set(pdfs.map((p) => p.id)));
+    }),
+);
 // Just installed or updated: Qipu's open tabs get the script, and say what the library has.
 chrome.runtime.onInstalled.addListener(() => void readyTab());

@@ -10,7 +10,7 @@ import { BIBLIOGRAPHY_TYPES, type CslData, type CslDate, type CslName } from '@/
 import type { Known } from './known';
 
 /** Goes with every message, so a later Qipu can tell an older extension apart. Raise it when what they say changes. */
-export const EXTENSION_PROTOCOL = 2;
+export const EXTENSION_PROTOCOL = 3;
 
 /** A reference read on a page, on its way to the library. */
 export interface Capture {
@@ -32,6 +32,7 @@ export interface Same {
   itemId: string;
   title: string;
   inTrash: boolean;
+  hasPdf: boolean;
 }
 
 export type Outcome =
@@ -39,6 +40,21 @@ export type Outcome =
   | ({ state: 'already' } & Same)
   /** `retry`: it could not be saved now and is kept; otherwise what arrived made no sense and is dropped. */
   | { state: 'failed'; error: string; retry: boolean };
+
+/** What became of a reference's PDF. */
+export type PdfOutcome =
+  /** `other`: it says another DOI or ISBN than the reference's. */
+  | { state: 'attached'; other: boolean }
+  | {
+      state: 'failed';
+      /**
+       * `site`: the site gave no PDF. `permission`: the browser doesn't let the extension fetch it.
+       * `drive`: Qipu has no Google Drive or no folder yet, so it is kept for later. `gone`: the
+       * reference is not there any more. `error`: anything else.
+       */
+      why: 'site' | 'permission' | 'drive' | 'gone' | 'error';
+      error?: string;
+    };
 
 /** What the window shows from the library while Qipu is open. Asked each time, never kept. */
 export interface LibraryContext {
@@ -51,8 +67,11 @@ export interface LibraryContext {
 export type Ask =
   /** Is Qipu there, signed in and with its library loaded? */
   | { do: 'hello' }
-  | { do: 'context'; keys: CaptureKeys }
+  /** `itemId`: the item the extension believes it is. */
+  | { do: 'context'; keys: CaptureKeys; itemId?: string }
   | { do: 'save'; capture: Capture }
+  /** Only for a reference without a PDF. `pdf` is put in by the script on Qipu's page. */
+  | { do: 'attach'; itemId: string; pdf?: ArrayBuffer }
   /** Only for what the extension saved: it goes to Qipu's trash. */
   | { do: 'undo'; itemId: string }
   /** The projects and tags of something the extension just saved, in place of the ones it has. */
@@ -66,6 +85,7 @@ export interface Answers {
   hello: { locale: string };
   context: LibraryContext;
   save: Outcome;
+  attach: PdfOutcome;
   undo: null;
   arrange: null;
   restore: null;

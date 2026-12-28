@@ -58,7 +58,7 @@ describe.each(layers)('saving what the extension hands over, in %s', (_, open) =
   it('says it is already there, also in the trash, and adds it anyway when asked', async () => {
     const data = await open();
     const { item } = await receive(data, savedList(), machos());
-    expect((await receive(data, savedList(), machos({ id: uuid(2) }))).outcome).toEqual({ state: 'already', itemId: item!.id, title: item!.title, inTrash: false });
+    expect((await receive(data, savedList(), machos({ id: uuid(2) }))).outcome).toEqual({ state: 'already', itemId: item!.id, title: item!.title, inTrash: false, hasPdf: false });
     await data.trashItems([item!.id]);
     expect((await receive(data, savedList(), machos({ id: uuid(3) }))).outcome).toMatchObject({ state: 'already', inTrash: true });
     expect((await receive(data, savedList(), machos({ id: uuid(4), anyway: true }))).outcome.state).toBe('saved');

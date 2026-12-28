@@ -2,12 +2,14 @@
 // result, always in the same place, and says what each one is in the library.
 
 import { fingerprints } from '@/lib/extension/known';
-import { makeCard, h } from './card';
+import { makeCard } from './card';
+import { h } from './dom';
 import { hitKeys, type Hit } from './hit';
 import { addFonts, BUTTON_CSS } from './listStyle';
 import { paint } from './look';
 import { markOf, NOTHING, type Kept, type Mark } from './marks';
-import { KEPT_KEYS, OUTCOMES, readKept, readOutcomes, request, type Outcomes } from './messages';
+import { KEPT_KEYS, OUTCOMES, PDF_OUTCOMES, readKept, readOutcomes, readPdfOutcomes, request, type Outcomes, type PdfOutcomes } from './messages';
+import type { PdfState } from './pdfState';
 import { hitOf, isScholarList, placeIn, rawOf, resultsOn } from './sites/scholar';
 import { loadWords } from './words';
 
@@ -29,6 +31,8 @@ async function start() {
   };
   /** The captures made on this page: what to do when Qipu answers. */
   const pending = new Map<string, () => void>();
+  /** Where the PDF of each may be, when it isn't being fetched. */
+  const urlsOf = new Map<string, string[]>();
 
   async function hear(list: Outcomes) {
     if (!list.some(([id]) => pending.has(id))) return;
@@ -39,9 +43,21 @@ async function start() {
       const again = outcome.state === 'failed' && outcome.retry;
       if (!again) pending.delete(id);
       done();
-      card.outcome(outcome, outcome.state === 'saved' && kept.check.includes(outcome.itemId), () => void request({ do: 'retry' }).catch(card.problem));
+      const ended = (await readPdfOutcomes()).find(([x]) => x === id)?.[1];
+      const pdf: PdfState = kept.pdfs.some((p) => p.id === id) ? { state: 'coming' } : (ended ?? { state: 'none', urls: urlsOf.get(id) ?? [] });
+      card.outcome(id, outcome, outcome.state === 'saved' && kept.check.includes(outcome.itemId), pdf, {
+        onRetry: () => void request({ do: 'retry' }).catch(card.problem),
+        onFetch: () => {
+          if (outcome.state === 'failed') return;
+          card.pdf(id, { state: 'coming' });
+          request({ do: 'addPdf', id, itemId: outcome.itemId, pdf: { urls: urlsOf.get(id) ?? [] } }).catch(card.problem);
+        },
+      });
     }
   }
+  const hearPdfs = (list: PdfOutcomes) => {
+    for (const [id, pdf] of list) card.pdf(id, pdf);
+  };
 
   function addButton(result: HTMLElement, hit: Hit) {
     const keys = fingerprints(hitKeys(hit));
@@ -50,17 +66,19 @@ async function start() {
     // The sites are always light, so the button is too.
     paint(host, false);
     const sign = h('span');
-    const button = h('button', { type: 'button' }, h('span', { className: 'mark' }, sign), h('span', { className: 'name' }, 'Qipu'), h('span', { className: 'pdf' }, 'PDF'));
+    const pdf = h('span', { className: 'pdf' }, 'PDF');
+    const button = h('button', { type: 'button' }, h('span', { className: 'mark' }, sign), h('span', { className: 'name' }, 'Qipu'), pdf);
     host.attachShadow({ mode: 'closed' }).append(h('style', { textContent: BUTTON_CSS }), button);
     placeIn(result).append(host);
 
     const draw = () => {
-      const mark = saving ? 'saving' : markOf(keys, kept).mark;
+      const { mark, coming } = saving ? { mark: 'saving' as const, coming: false } : markOf(keys, kept);
       button.dataset.mark = mark;
       sign.textContent = SIGNS[mark];
       button.title = t.mark[mark];
       button.setAttribute('aria-label', `${t.mark[mark]}: ${hit.title}`);
-      (button.lastChild as HTMLElement).hidden = mark !== 'saved';
+      pdf.hidden = mark !== 'saved' && !coming;
+      pdf.classList.toggle('coming', !!coming);
     };
     buttons.push(draw);
 
@@ -76,7 +94,8 @@ async function start() {
       };
       pending.set(id, done);
       try {
-        const { title, open } = await request({ do: 'capture', id, hit, keys });
+        const { title, open, urls } = await request({ do: 'capture', id, hit, keys });
+        urlsOf.set(id, urls);
         if (!pending.has(id)) return;
         if (!open) {
           saving = false;
@@ -118,6 +137,7 @@ async function start() {
     if (area !== 'local') return;
     if (KEPT_KEYS.some((k) => changes[k])) void refresh();
     if (changes[OUTCOMES]) void hear((changes[OUTCOMES].newValue ?? []) as Outcomes);
+    if (changes[PDF_OUTCOMES]) hearPdfs((changes[PDF_OUTCOMES].newValue ?? []) as PdfOutcomes);
   });
   // Back to this page with the browser's button: what changed meanwhile was not heard.
   window.addEventListener('pageshow', (e) => {

@@ -14,6 +14,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [data-mark=check] .mark { color: var(--ink); background: var(--review-doubt); box-shadow: inset -1px 0 var(--review-doubt-line); }
 [data-mark=check] { border-color: var(--review-doubt-line); }
 [data-mark=trash] .mark, [data-mark=wait] .mark { color: var(--accent); background: var(--paper); border-right: 1px solid var(--dust); }
+/* Its PDF is on its way. */
+.pdf.coming { animation: fade 1.6s ease-in-out infinite; }
 [data-mark=saving] { cursor: default; }
 /* A drawn ring: a character is as big and as centred as each computer's font makes it. */
 [data-mark=saving] .mark { display: grid; place-items: center; }
@@ -33,6 +35,7 @@ p { margin: 0 0 8px; }
 h2 { margin: 0 0 8px; font: 500 19px/1.2 'EB Garamond', Georgia, serif; overflow-wrap: anywhere; }
 .kind { font: 500 13px/1.4 'IBM Plex Mono', monospace; color: var(--accent); }
 .quiet { color: var(--sage); font-size: 14px; }
+.doubt, .quiet { margin: 0 0 8px; }
 .doubt { padding: 9px 10px; background: var(--review-doubt); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--review-doubt-line); }
 .half { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 label { font: 12px/1.3 'IBM Plex Mono', monospace; color: var(--stone); }

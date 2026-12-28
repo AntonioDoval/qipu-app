@@ -2,10 +2,13 @@
 // data come last, because they shorten names and carry reading mistakes (docs/ui-spec.md §11, *Where
 // the details come from*).
 
+import { draftToInput } from '@/components/details/detailsDraft';
 import type { CslData, CslName } from '@/data/types';
 import type { CaptureKeys } from '@/lib/extension/protocol';
 import { foldText } from '@/lib/format';
 import { lookupDetails, lookupGoogleBook, lookupIdentifier, overlap, type Candidate } from '@/lib/lookup';
+import type { RawPage } from './grab';
+import { complete, readPage } from './pageDetails';
 
 /** What a list shows of one result. */
 export interface Hit {
@@ -21,6 +24,8 @@ export interface Hit {
   doi?: string;
   isbn?: string;
   googleBook?: string;
+  /** The file the list offers. */
+  pdf?: string;
 }
 
 /** As the list shows it. */
@@ -57,10 +62,26 @@ export function agrees(hit: Hit, c: Candidate): boolean {
 export interface Found extends CaptureKeys {
   /** Only what the list shows: it may have mistakes. */
   check: boolean;
+  /** Where the article's page says its PDF is. */
+  pdf?: string;
 }
 
-/** The result's details, from the catalogues if they know it. Asks nothing of the list's own site. */
-export async function detailsOf(hit: Hit, f: typeof fetch = fetch): Promise<Found> {
+/**
+ * The result's details: from the article's own page (`read`, when the browser lets the extension fetch
+ * it), or else from the catalogues. Asks nothing of the list's own site.
+ */
+export async function detailsOf(hit: Hit, read?: (url: string) => Promise<RawPage | null>, f: typeof fetch = fetch): Promise<Found> {
+  const raw = read && hit.url && !hit.googleBook && hit.url !== hit.pdf ? await read(hit.url) : null;
+  const page = raw && readPage(raw);
+  if (page?.found === 'tags' && sameTitle(hit, page.draft.title, 0.5)) {
+    const [known] = await lookupIdentifier({ doi: page.doi, isbn: page.isbn }, f);
+    const { type, title, csl } = draftToInput(known ? complete(page, known) : page.draft, { csl: {} });
+    return { type, title, csl, check: !csl.author && !csl.editor, pdf: page.pdf };
+  }
+  return fromCatalogues(page?.found === 'identifier' && !hit.doi ? { ...hit, doi: page.doi } : hit, f);
+}
+
+async function fromCatalogues(hit: Hit, f: typeof fetch): Promise<Found> {
   const own = hitKeys(hit);
   const from = (c: Candidate): Found => ({ type: c.type, title: c.title, csl: { ...c.csl, ...(hit.url ? { URL: hit.url } : {}) }, check: false });
 

@@ -1954,7 +1954,7 @@
     "button": "Guardar en Qipu",
     "reading": "Leyendo esta página…",
     "cannotRead": "El navegador no deja que Qipu lea esta página. Probá en la página de un artículo.",
-    "pdf": "Esto es un PDF. Por ahora, abrí la página del artículo y tocá ahí el botón de Qipu.",
+    "pdf": "El navegador no deja que Qipu lea este PDF. Descargalo y agregalo en Qipu con + Agregar.",
     "noDetails": "Esta página no dice qué obra es. Quedan puestos su título y su enlace: completá el resto a mano.",
     "lookingUp": "Buscando más datos…",
     "onePerLine": "Uno por línea: Apellido, Nombre",
@@ -1988,6 +1988,30 @@
     "checkDetails": "Los datos salen solo de esta lista y pueden tener errores o faltantes. Revisalos cuando puedas.",
     "restored": "Restaurada de la papelera de Qipu",
     "needsQipu": "Para esto Qipu tiene que estar abierto y con la sesión iniciada. Abrilo y probá de nuevo.",
-    "reloadPage": "La extensión de Qipu se actualizó. Recargá esta página para seguir usándola."
+    "reloadPage": "La extensión de Qipu se actualizó. Recargá esta página para seguir usándola.",
+    "pdfToo": "Guardar también el PDF",
+    "withThisPdf": "Este PDF también se guarda.",
+    "readingPdf": "Leyendo este PDF…",
+    "pdfNoDetails": "No se encontró nada seguro sobre este PDF. Revisá los datos y completalos.",
+    "addPdf": "Agregarle el PDF",
+    "pdfState": {
+      "coming": "Trayendo su PDF…",
+      "attached": "Con su PDF, que también está en tu Drive.",
+      "other": "Con su PDF, pero dice otro DOI o ISBN que la referencia. Revisá que sea el correcto.",
+      "site": "El sitio no dio el PDF: puede que te pida iniciar sesión. Abrilo vos y tocá ahí el botón de Qipu.",
+      "permission": "Sin su PDF: el navegador no deja que la extensión lo traiga.",
+      "drive": "El PDF queda en el navegador: Qipu necesita tu Google Drive conectado (Configuración), y ahí lo toma.",
+      "gone": "El PDF no se agregó: la referencia ya no está en tu biblioteca, o ya tiene un archivo.",
+      "error": "No se pudo agregar el PDF: {error}"
+    },
+    "fetchPdfs": "Traer los PDF…",
+    "allow": {
+      "title": "¿Guardar también los PDF?",
+      "why": "Para guardar un artículo con su PDF, la extensión de Qipu tiene que traerlo del sitio de la revista. También lee ahí la página del artículo, para tener mejores datos.",
+      "browserSays": "El navegador va a pedir permiso para “leer y modificar todos tus datos en todos los sitios web”: no tiene un permiso más chico para esto. Qipu lo usa solo para lo que guardás, cuando lo guardás.",
+      "later": "Podés cambiar de idea después con el botón de Qipu, en una página de Google Scholar.",
+      "yes": "Traer también los PDF",
+      "no": "Solo las referencias"
+    }
   }
 }

@@ -2,7 +2,7 @@
 // ExtensionBridge.tsx): passes on what each says, and decides nothing.
 
 import { EXTENSION_PROTOCOL, isFromQipu, type Ask, type ToQipu } from '@/lib/extension/protocol';
-import type { News } from './messages';
+import type { News, ToBridge } from './messages';
 
 declare global {
   interface Window {
@@ -34,7 +34,17 @@ if (!window.qipuBridge) {
     if (chrome.runtime?.id) void chrome.runtime.sendMessage({ news: m } satisfies News).catch(() => undefined);
   });
 
-  chrome.runtime.onMessage.addListener((message: { ask: Ask; within?: number }, _sender, reply) => {
+  /** Files on their way to Qipu, in parts: a message can't be as large as a book. */
+  const files = new Map<string, Uint8Array<ArrayBuffer>[]>();
+
+  chrome.runtime.onMessage.addListener((message: ToBridge, _sender, reply) => {
+    if ('part' in message) {
+      const parts = message.first ? [] : files.get(message.file);
+      parts?.push(Uint8Array.from(atob(message.part), (c) => c.charCodeAt(0)));
+      if (parts) files.set(message.file, parts);
+      reply(!!parts);
+      return;
+    }
     const n = crypto.randomUUID();
     const timer = setTimeout(() => done({ error: 'no-answer' }), message.within ?? GIVE_UP_MS);
     const done = (r: { answer: unknown } | { error: string }) => {
@@ -43,7 +53,13 @@ if (!window.qipuBridge) {
       reply(r);
     };
     waiting.set(n, done);
-    say(n, message.ask);
+    const { ask, file } = message;
+    if (!file || ask.do !== 'attach') say(n, ask);
+    else
+      void new Blob(files.get(file) ?? []).arrayBuffer().then((pdf) => {
+        files.delete(file);
+        say(n, { ...ask, pdf });
+      });
     return true; // the reply comes later
   });
 

@@ -3,20 +3,14 @@
 
 import type { LibraryContext, Outcome } from '@/lib/extension/protocol';
 import { tagLabel } from '@/lib/tags';
+import { h, type Child } from './dom';
 import { CARD_CSS } from './listStyle';
 import { paintAsBrowser } from './look';
 import { CLOSED, request, type Request } from './messages';
+import { sayPdf, type PdfState } from './pdfState';
 import { fill, type Words } from './words';
 
 const GOES_AFTER_MS = 10_000;
-
-type Child = Node | string | false | null | undefined;
-/** Text goes in as text, never as HTML: titles come from other people's pages. */
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...children.filter((c): c is Node | string => !!c));
-  return el;
-}
 
 export function makeCard(words: Words) {
   const t = words.extension;
@@ -48,7 +42,10 @@ export function makeCard(words: Words) {
     if (e.key === 'Escape') close();
   });
 
+  /** The line about the PDF of what the card shows now, and which one it is. */
+  let pdfLine: { id: string; el: HTMLElement; onFetch: () => void } | null = null;
   const put = (stay: boolean, ...children: Child[]) => {
+    pdfLine = null;
     stays = stay;
     box.replaceChildren(...children.filter((c): c is Node | string => !!c));
     countdown();
@@ -78,8 +75,24 @@ export function makeCard(words: Words) {
     return h('div', { className: 'half' }, h('label', {}, t.project, project), h('label', {}, t.tags, tags), h('datalist', { id: 'known-tags' }, ...library.tags.map((p) => h('option', { value: tagLabel(p) }))));
   }
 
+  function drawPdf(pdf: PdfState) {
+    if (!pdfLine) return;
+    const { el, onFetch } = pdfLine;
+    const { text, doubt } = sayPdf(t, pdf);
+    el.className = doubt ? 'doubt' : 'quiet';
+    el.replaceChildren(text);
+    if ((pdf.state === 'none' && pdf.urls.length) || (pdf.state === 'failed' && pdf.why === 'permission')) el.append(' ', button(t.fetchPdfs, onFetch));
+    // It stays while there is something to wait for, or to read.
+    stays = pdf.state === 'coming' || doubt;
+    countdown();
+  }
+
   return {
     problem,
+    /** News of a PDF: only if the card is still about it. */
+    pdf(id: string, pdf: PdfState) {
+      if (pdfLine?.id === id) drawPdf(pdf);
+    },
     close,
     /** Qipu is closed, or slow to answer. */
     waiting(title: string, signIn: boolean) {
@@ -94,21 +107,32 @@ export function makeCard(words: Words) {
     restored(title: string) {
       put(false, h('p', { className: 'kind' }, `✓ ${t.restored}`), h('h2', {}, title), h('div', { className: 'acts' }, closeButton()));
     },
-    outcome(o: Outcome, check: boolean, onRetry: () => void) {
+    /** `id`: the capture's. `onFetch`: the person wants its PDF after all. */
+    outcome(id: string, o: Outcome, check: boolean, pdf: PdfState, { onRetry, onFetch }: { onRetry: () => void; onFetch: () => void }) {
       if (o.state === 'failed')
         return put(true, h('p', { className: 'doubt' }, fill(t.failed, { error: o.error })), h('div', { className: 'acts' }, button(words.common.retry, onRetry, true), closeButton()));
-      if (o.state === 'already')
-        return put(
+      const line = h('p');
+      const showPdf = () => {
+        pdfLine = { id, el: line, onFetch };
+        drawPdf(pdf);
+      };
+      if (o.state === 'already') {
+        put(
           false,
           h('p', {}, fill(o.inTrash ? words.newReference.sameInTrash : words.newReference.sameInLibrary, { title: o.title })),
+          !o.hasPdf && !o.inTrash && line,
           h('div', { className: 'acts' }, button(o.inTrash ? words.newReference.restore : words.newReference.openIt, () => open(o.itemId, o.inTrash), true), closeButton()),
         );
+        if (!o.hasPdf && !o.inTrash) showPdf();
+        return;
+      }
       const place = h('div');
       put(
         false,
         h('p', { className: 'kind' }, `✓ ${t.saved}`),
         h('h2', {}, o.title),
-        h('p', { className: check ? 'doubt' : 'quiet' }, check ? t.checkDetails : t.noPdf),
+        check && h('p', { className: 'doubt' }, t.checkDetails),
+        line,
         place,
         h(
           'div',
@@ -118,6 +142,7 @@ export function makeCard(words: Words) {
           closeButton(),
         ),
       );
+      showPdf();
       void request({ do: 'context', keys: { type: 'article-journal', title: '', csl: {} } }).then(
         ({ library }) => library && place.append(arrange(o.itemId, library)),
         () => undefined,

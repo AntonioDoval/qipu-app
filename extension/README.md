@@ -1,6 +1,6 @@
 # Qipu's browser extension
 
-Saves the reference on the page you are reading to your Qipu library. What it does and why: `docs/ui-spec.md` §11, *Browser extension*.
+Saves the reference on the page you are reading, with its PDF when it can, to your Qipu library. What it does and why: `docs/ui-spec.md` §11, *Browser extension*.
 
 ## Build
 
@@ -24,5 +24,7 @@ After building a new version, press the round arrow on Qipu's card in `chrome://
 window (`popup.tsx`) → background (`background.ts`: keeps each capture until Qipu confirms it) → script on Qipu's page (`bridge.ts`) → `src/components/extension/ExtensionBridge.tsx`, which saves it through the data layer.
 
 The + Qipu buttons: `list.ts` runs on the lists it knows (`sites/scholar.ts`), and asks the background in the same way. What each button says comes from what the extension keeps (`marks.ts`), so it also works with Qipu closed.
+
+PDFs: `fetchPdf.ts` gets them (from inside the page, or with the browser's permission, `permission.ts`), `files.ts` keeps them until Qipu takes them, in parts, through `bridge.ts`.
 
 The extension holds no Google or Supabase keys. What the two sides say to each other is in `src/lib/extension/protocol.ts`; when it changes, raise `EXTENSION_PROTOCOL` there.

@@ -12,18 +12,21 @@ export interface RawPage {
   metas: [string, string][];
 }
 
-export function grab(): RawPage {
+/** `doc`, `url`: a page that was fetched instead of opened (offscreen.ts). */
+export function grab(doc: Document = document, url: string = location.href): RawPage {
   const metas: [string, string][] = [];
-  for (const m of document.querySelectorAll('meta[content]')) {
+  for (const m of doc.querySelectorAll('meta[content]')) {
     const name = m.getAttribute('name') ?? m.getAttribute('property');
     if (name && metas.length < 2000) metas.push([name, (m.getAttribute('content') ?? '').slice(0, 20_000)]);
   }
+  // As it is written: in a page that was fetched, ".href" would count from the extension's own address.
+  const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute('href');
   return {
-    url: location.href,
-    title: document.title,
-    lang: document.documentElement.lang,
-    contentType: document.contentType,
-    canonical: document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? '',
+    url,
+    title: doc.title,
+    lang: doc.documentElement.lang,
+    contentType: doc.contentType,
+    canonical: canonical && URL.canParse(canonical, url) ? new URL(canonical, url).href : '',
     metas,
   };
 }

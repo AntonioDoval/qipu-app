@@ -1,16 +1,29 @@
 // What the extension's own parts say to each other. (With Qipu: src/lib/extension/protocol.ts.)
 
-import type { Capture, CaptureKeys, FromQipu, LibraryContext, Outcome, Same } from '@/lib/extension/protocol';
+import type { Ask, Capture, CaptureKeys, FromQipu, LibraryContext, Outcome, PdfOutcome, Same } from '@/lib/extension/protocol';
 import type { Hit } from './hit';
 import { NOTHING, type Kept } from './marks';
+
+/** Where a PDF may be: in the file of this number (openPdf), or at these addresses, better from this tab. */
+export interface PdfPlan {
+  file?: boolean;
+  urls: string[];
+  tabId?: number;
+}
 
 /** From the window, or from the buttons in a list, to the background. */
 export type Request =
   | { do: 'context'; keys: CaptureKeys }
   /** Kept at once; how it went arrives in storage (OUTCOMES). Only from the window. */
-  | { do: 'save'; capture: Capture }
+  | { do: 'save'; capture: Capture; pdf?: PdfPlan }
   /** The same for a result of a list, once its details are looked up. `keys`: its fingerprints. */
   | { do: 'capture'; id: string; hit: Hit; keys: string[] }
+  /** The PDF of a reference that has none. `id`: a new number, to follow it. */
+  | { do: 'addPdf'; id: string; itemId: string; pdf: PdfPlan }
+  /** Fetches the PDF open in a tab and keeps it under this number (files.ts). Only from the window. */
+  | { do: 'openPdf'; id: string; tabId: number; url: string }
+  /** Ask for the browser's permission to fetch PDFs. */
+  | { do: 'allow' }
   /** Hand over again what is waiting. */
   | { do: 'retry' }
   | { do: 'undo'; itemId: string }
@@ -25,7 +38,12 @@ export interface Replies {
   context: { same: Same | null; library: LibraryContext | null };
   save: null;
   /** `open`: Qipu is open, so it is a matter of moments. */
-  capture: { title: string; open: boolean };
+  /** `urls`: where its PDF may be, when it isn't being fetched. */
+  capture: { title: string; open: boolean; urls: string[] };
+  addPdf: null;
+  /** Whether there was one. */
+  openPdf: boolean;
+  allow: boolean;
   retry: null;
   undo: null;
   arrange: null;
@@ -37,6 +55,9 @@ export interface Replies {
 /** The error when something needs Qipu open. */
 export const CLOSED = 'closed';
 
+/** From the background to the script on Qipu's page: a question (with a file sent before, for "attach"), or a part of a file. */
+export type ToBridge = { ask: Ask; within?: number; file?: string } | { file: string; first: boolean; part: string };
+
 /** From the script on Qipu's page to the background, when Qipu speaks first. */
 export interface News {
   news: Exclude<FromQipu, { n: string }>;
@@ -46,10 +67,14 @@ export interface News {
 export const OUTCOMES = 'outcomes';
 export const LOCALE = 'locale';
 export type Outcomes = [captureId: string, outcome: Outcome][];
+export const PDF_OUTCOMES = 'pdfOutcomes';
+export type PdfOutcomes = [jobId: string, outcome: PdfOutcome][];
 
 export const KEPT_KEYS = Object.keys(NOTHING) as (keyof Kept)[];
 export const readKept = async (): Promise<Kept> => ({ ...NOTHING, ...(await chrome.storage.local.get(KEPT_KEYS)) });
 export const readOutcomes = async (): Promise<Outcomes> => ((await chrome.storage.local.get(OUTCOMES))[OUTCOMES] ?? []) as Outcomes;
+
+export const readPdfOutcomes = async (): Promise<PdfOutcomes> => ((await chrome.storage.local.get(PDF_OUTCOMES))[PDF_OUTCOMES] ?? []) as PdfOutcomes;
 
 export async function request<R extends Request>(r: R): Promise<Replies[R['do']]> {
   const reply: { ok: true; value: Replies[R['do']] } | { ok: false; error: string } = await chrome.runtime.sendMessage(r);

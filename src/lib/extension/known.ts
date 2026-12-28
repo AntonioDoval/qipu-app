@@ -39,6 +39,8 @@ export function workKeys(what: CaptureKeys, onlyLink = false): string[] {
   return keys;
 }
 
+export const hasPdf = (item: Item): boolean => item.contentSource === 'drive_pdf' && !!item.drive;
+
 export const itemKeys = (item: Item): string[] => (item.kind === 'note' ? [] : workKeys(item, item.kind === 'source'));
 
 const hasDoi = (keys: string[]) => keys.some((k) => k.startsWith('d:'));
@@ -81,7 +83,7 @@ export const fingerprints = (what: CaptureKeys): string[] => workKeys(what).map(
 export function knownList(library: Item[], trash: Item[]): Known[] {
   const entry =
     (inTrash: boolean) =>
-    (i: Item): Known => ({ id: i.id, pdf: i.contentSource === 'drive_pdf' && !!i.drive, trash: inTrash, keys: itemKeys(i).map(fingerprint) });
+    (i: Item): Known => ({ id: i.id, pdf: hasPdf(i), trash: inTrash, keys: itemKeys(i).map(fingerprint) });
   const listed = (i: Item) => i.kind === 'bibliography' || (i.kind === 'source' && WEB_SOURCE_TYPES.includes(i.type));
   return [...library.filter(listed).map(entry(false)), ...trash.filter(listed).map(entry(true))].filter((k) => k.keys.length);
 }

@@ -1954,7 +1954,7 @@
     "button": "Save to Qipu",
     "reading": "Reading this page…",
     "cannotRead": "The browser doesn’t let Qipu read this page. Try it on an article’s page.",
-    "pdf": "This is a PDF. For now, open the article’s own page and press Qipu’s button there.",
+    "pdf": "The browser doesn’t let Qipu read this PDF. Download it and add it in Qipu with + Add.",
     "noDetails": "This page doesn’t say what work it is. Its title and link are filled in: complete the rest by hand.",
     "lookingUp": "Looking up more details…",
     "onePerLine": "One per line: Surname, Name",
@@ -1988,6 +1988,30 @@
     "checkDetails": "The details come only from this list and may have mistakes or gaps. Check them when you can.",
     "restored": "Restored from Qipu’s trash",
     "needsQipu": "This needs Qipu open and signed in. Open it, then try again.",
-    "reloadPage": "Qipu’s extension was updated. Reload this page to keep using it."
+    "reloadPage": "Qipu’s extension was updated. Reload this page to keep using it.",
+    "pdfToo": "Save the PDF too",
+    "withThisPdf": "This PDF is saved too.",
+    "readingPdf": "Reading this PDF…",
+    "pdfNoDetails": "Nothing sure was found about this PDF. Check the details and complete them.",
+    "addPdf": "Add its PDF",
+    "pdfState": {
+      "coming": "Fetching its PDF…",
+      "attached": "With its PDF, which is also in your Drive.",
+      "other": "With its PDF, but it says another DOI or ISBN than the reference. Check that it is the right one.",
+      "site": "The site didn’t give the PDF: it may ask you to sign in. Open it yourself, then press Qipu’s button there.",
+      "permission": "Without its PDF: the browser doesn’t let the extension fetch it.",
+      "drive": "The PDF is kept in the browser: Qipu needs your Google Drive connected (Settings), and will take it then.",
+      "gone": "The PDF was not added: the reference is no longer in your library, or already has a file.",
+      "error": "The PDF could not be added: {error}"
+    },
+    "fetchPdfs": "Fetch PDFs…",
+    "allow": {
+      "title": "Save the PDFs too?",
+      "why": "To save an article with its PDF, Qipu’s extension has to fetch it from the journal’s site. It also reads the article’s page there, for better details.",
+      "browserSays": "The browser will ask to let it “read and change all your data on all websites”: it has no smaller permission for this. Qipu uses it only for what you save, when you save it.",
+      "later": "You can change your mind later with Qipu’s button, on a Google Scholar page.",
+      "yes": "Fetch PDFs too",
+      "no": "Only references"
+    }
   }
 }

@@ -13,6 +13,8 @@ export interface RawHit {
   href: string;
   /** "HM Palermo, N Radetich - Desacatos, 2015 - scielo.org.mx" */
   byline: string;
+  /** The link in the right column: "[PDF] scielo.org.mx". */
+  side?: { kind: string; href: string };
 }
 
 export const isScholarList = (address: string) => {
@@ -33,7 +35,8 @@ export function rawOf(result: HTMLElement): RawHit {
     copy.querySelectorAll('.gs_ctc, .gs_ctu').forEach((e) => e.remove());
     title = copy.textContent ?? '';
   }
-  return { kinds, title, href: link?.href ?? '', byline: result.querySelector('.gs_a')!.textContent ?? '' };
+  const file = result.querySelector<HTMLAnchorElement>('.gs_ggs a[href]');
+  return { kinds, title, href: link?.href ?? '', byline: result.querySelector('.gs_a')!.textContent ?? '', ...(file ? { side: { kind: file.textContent ?? '', href: file.href } } : {}) };
 }
 
 /** The right column, under the [PDF] link; made when the result has no link there. */
@@ -80,6 +83,7 @@ export function hitOf(raw: RawHit): Hit | null {
   const dated = /^(?:(.*?),?\s+)?((?:1[4-9]|20)\d\d)$/.exec(middle);
   const container = dated ? (dated[1] ?? '') : middle;
   const whole = container && !/…|\.\.\./.test(container) && container !== site ? container.replace(/,$/, '') : '';
+  const file = raw.side && /\[\s*PDF\s*\]/i.test(raw.side.kind) ? address(raw.side.href).url : /\[\s*PDF\s*\]/i.test(raw.kinds) ? url : '';
   const isBook = /\[\s*(?:BOOK|LIBRO|LIVRO|B)\s*\]/i.test(raw.kinds);
   return {
     type: isBook ? 'book' : 'article-journal',
@@ -92,5 +96,6 @@ export function hitOf(raw: RawHit): Hit | null {
     doi,
     isbn: isbn || undefined,
     googleBook,
+    pdf: file || undefined,
   };
 }

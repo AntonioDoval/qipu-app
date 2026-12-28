@@ -15,6 +15,8 @@ export interface PageDetails {
   /** To look up what the page doesn't say. */
   doi?: string;
   isbn?: string;
+  /** Where the page says its PDF is. */
+  pdf?: string;
 }
 
 /** Tags in HTML and entities written twice ("&amp;aacute;") out; spaces in order. */
@@ -118,6 +120,9 @@ export function readPage(raw: RawPage): PageDetails {
   // A lone Dublin Core title is on many ordinary pages: a work also has an author, a journal or a number.
   const isWork = !!title && (byName.has('citation_title') || byName.has('bepress_citation_title') || authors.length > 0 || !!doi);
 
+  const there = one('citation_pdf_url', 'bepress_citation_pdf_url', 'eprints.document_url');
+  const pdf = there && URL.canParse(there, raw.url) && /^https?:$/.test(new URL(there, raw.url).protocol) ? new URL(there, raw.url).href : undefined;
+
   const draft = draftForIdentifier({ kind: 'empty' });
   const set = (field: CslField, value: string | undefined) => {
     if (value) draft.fields[field] = value;
@@ -129,7 +134,7 @@ export function readPage(raw: RawPage): PageDetails {
   if (!isWork) {
     draft.title = plain(one('og:title') || raw.title);
     if (isbn && !doi) draft.type = 'book';
-    return { draft, found: doi || isbn ? 'identifier' : 'none', doi, isbn: isbn || undefined };
+    return { draft, found: doi || isbn ? 'identifier' : 'none', doi, isbn: isbn || undefined, pdf };
   }
 
   const type = typeOf(one);
@@ -161,7 +166,7 @@ export function readPage(raw: RawPage): PageDetails {
   set('language', one('citation_language', 'dc.language', 'dcterms.language') || raw.lang);
   set('abstract', one('citation_abstract', 'dc.description.abstract', 'dcterms.abstract', 'dc.description', 'eprints.abstract'));
   set('keyword', [...new Set(all('citation_keywords', 'citation_keyword').flatMap((k) => k.split(/\s*[;,]\s*/)).filter(Boolean))].join(', '));
-  return { draft, found: 'tags', doi, isbn: isbn || undefined };
+  return { draft, found: 'tags', doi, isbn: isbn || undefined, pdf };
 }
 
 /**

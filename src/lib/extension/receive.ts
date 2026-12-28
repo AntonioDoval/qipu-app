@@ -3,7 +3,7 @@
 
 import type { Item, Project, QipuData } from '@/data';
 import { toTagPath } from '@/lib/tags';
-import { findByKeys, itemKeys, workKeys } from './known';
+import { findByKeys, hasPdf, itemKeys, workKeys } from './known';
 import type { Capture, CaptureKeys, Outcome, Same } from './protocol';
 
 /** The item that is this same work, or undefined (known.ts says when two are the same). */
@@ -13,8 +13,9 @@ export const findCaptured = (items: Item[], what: CaptureKeys): Item | undefined
 export function findSame(library: Item[], trash: Item[], what: CaptureKeys): Same | null {
   const here = findCaptured(library, what);
   const item = here ?? findCaptured(trash, what);
-  return item ? { itemId: item.id, title: item.title, inTrash: !here } : null;
+  return item ? sameAs(item, !here) : null;
 }
+export const sameAs = (item: Item, inTrash: boolean): Same => ({ itemId: item.id, title: item.title, inTrash, hasPdf: hasPdf(item) });
 
 /** The captures already saved, by number (kept in this browser, so a repeated one is not saved again). */
 export interface Saved {

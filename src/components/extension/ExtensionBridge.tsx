@@ -5,15 +5,17 @@
 // read on somebody else's page, so it is cleaned first (lib/extension/protocol.ts).
 
 import { useEffect, useRef, useState } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { itemHref } from '@/lib/itemHref';
 import { cleanCapture, cleanKeys, isToQipu, words, type Answers, type Ask } from '@/lib/extension/protocol';
+import { attachCaptured } from '@/lib/extension/attachPdf';
 import { knownList } from '@/lib/extension/known';
-import { arrange, findSame, projectNames, receive, type Saved } from '@/lib/extension/receive';
+import { arrange, findSame, projectNames, receive, sameAs, type Saved } from '@/lib/extension/receive';
 import { tellExtension } from '@/lib/extension/tell';
+import { queue } from '@/lib/queue';
 
 /** [capture, item] of the last ones saved: only their numbers. */
 const SAVED_KEY = 'qipu.captures';
@@ -44,30 +46,27 @@ export function ExtensionBridge() {
   const lib = useLibrary();
   const nav = useNavigation();
   const locale = useLocale();
+  const textFolderName = useTranslations('storage')('textFolder');
   const ready = lib.status === 'ready';
   /** An extension is installed, and wants to know what the library has. */
   const [followed, setFollowed] = useState(0);
   const sent = useRef('');
   /** The trash, and the library's items when it was read. */
   const trash = useRef<{ of: string; items: Item[] }>({ of: '-', items: [] });
-  const now = useRef({ lib, nav, locale });
+  const now = useRef({ lib, nav, locale, textFolderName });
   useEffect(() => {
-    now.current = { lib, nav, locale };
+    now.current = { lib, nav, locale, textFolderName };
   });
 
   useEffect(() => {
     if (!ready) return;
 
     // One at a time: two captures of the same work, one after the other, see each other.
-    let last: Promise<unknown> = Promise.resolve();
-    const inTurn = <T,>(work: () => Promise<T>): Promise<T> => {
-      const next = last.then(work, work);
-      last = next.catch(() => undefined);
-      return next;
-    };
+    const inTurn = queue();
+    const attaching = queue();
 
     const answer = async (ask: Ask): Promise<Answers[Ask['do']]> => {
-      const { lib, nav, locale } = now.current;
+      const { lib, nav, locale, textFolderName } = now.current;
       const data = getData();
       switch (ask.do) {
         case 'hello':
@@ -75,7 +74,8 @@ export function ExtensionBridge() {
         case 'context': {
           const keys = cleanKeys(ask.keys);
           const trash = keys ? await data.listItems({ trash: true }) : [];
-          return { same: keys && findSame(lib.items, trash, keys), projects: projectNames(lib.projects), tags: lib.tags.map((t) => t.path).sort() };
+          const believed = ask.itemId ? lib.itemById(ask.itemId) : undefined;
+          return { same: believed ? sameAs(believed, false) : keys && findSame(lib.items, trash, keys), projects: projectNames(lib.projects), tags: lib.tags.map((t) => t.path).sort() };
         }
         case 'save': {
           const capture = cleanCapture(ask.capture);
@@ -92,6 +92,10 @@ export function ExtensionBridge() {
             return { state: 'failed', error: e instanceof Error ? e.message : String(e), retry: true };
           }
         }
+        case 'attach':
+          if (!(ask.pdf instanceof ArrayBuffer)) return { state: 'failed', why: 'site' };
+          // One at a time too: large books, and the same one handed over twice.
+          return lib.track(attaching(() => attachCaptured(data, ask.itemId, ask.pdf!, textFolderName, lib.upsertItem)));
         case 'undo':
           // Only what the extension itself saved: nothing else can be sent to the trash from outside.
           if (!saved.has(ask.itemId)) throw new Error('This item was not saved by the extension.');

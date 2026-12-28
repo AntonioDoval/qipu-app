@@ -36,6 +36,13 @@ describe('reading an article page', () => {
     expect(draft.fields).toEqual({ 'container-title': 'Desacatos', issue: '47', page: '100-115', ISSN: '1607-050X', language: 'es', URL: 'https://example.org/article/47' });
   });
 
+  it('says where the PDF is, only when it is a web address', () => {
+    const pdf = (address: string) => readPage(page([['citation_title', 'T'], ['citation_pdf_url', address]])).pdf;
+    expect(pdf('/download/1')).toBe('https://example.org/download/1');
+    expect(pdf('javascript:alert(1)')).toBeUndefined();
+    expect(readPage(page([['citation_title', 'T']])).pdf).toBeUndefined();
+  });
+
   it('OJS: Dublin Core and Highwire together, entities written twice', () => {
     const { draft, doi } = readPage(
       page([
