@@ -58,11 +58,22 @@ export function fileAddress(tab: string): string {
   return URL.canParse(plain) ? plain : tab;
 }
 
-/** What DSpace's catalogue answers, as if it were the tags of a page. */
+/** Where DSpace 7's catalogue has the item of a page ("/items/4e61…"), with its files. */
+export const dspaceItem = (path: string): string | null => {
+  const id = new RegExp(`^/(?:items|entities/publication)/(${ID})(?:/|$)`, 'i').exec(path)?.[1];
+  return id ? `/server/api/core/items/${id}?embed=bundles/bitstreams` : null;
+};
+
+/** What DSpace's catalogue answers, about a file or an item, as if it were the tags of a page. */
 export function fromDspace(answer: unknown, origin: string): RawPage | null {
-  type Item = { handle?: string; metadata?: Record<string, { value?: unknown }[]> };
-  const item = (answer as { _embedded?: { bundle?: { _embedded?: { item?: Item } } } } | null)?._embedded?.bundle?._embedded?.item;
+  type File = { uuid?: string; name?: string };
+  type Bundle = { name?: string; _embedded?: { bitstreams?: { _embedded?: { bitstreams?: File[] } } } };
+  type Item = { handle?: string; metadata?: Record<string, { value?: unknown }[]>; _embedded?: { bundles?: { _embedded?: { bundles?: Bundle[] } } } };
+  const said = answer as (Item & { _embedded?: { bundle?: { _embedded?: { item?: Item } } } }) | null;
+  const item = said?._embedded?.bundle?._embedded?.item ?? said;
   if (!item?.metadata) return null;
+  const files = item._embedded?.bundles?._embedded?.bundles?.find((b) => b.name === 'ORIGINAL')?._embedded?.bitstreams?._embedded?.bitstreams;
+  const file = files?.find((f) => f.uuid && /\.pdf$/i.test(f.name ?? ''));
   const same: Record<string, string> = {
     'dc.journal.title': 'citation_journal_title',
     'dc.relation.journal': 'citation_journal_title',
@@ -80,6 +91,7 @@ export function fromDspace(answer: unknown, origin: string): RawPage | null {
       return doi ? [['citation_doi', decodeURIComponent(doi)]] : [[same[name] ?? name, value]];
     }),
   );
+  if (file) metas.push(['citation_pdf_url', `${origin}/server/api/core/bitstreams/${file.uuid}/content`]);
   const url = item.handle ? `${origin}/handle/${item.handle}` : origin;
   return { url, title: '', lang: '', contentType: 'text/html', canonical: url, metas, links: [], coins: '', empty: false };
 }

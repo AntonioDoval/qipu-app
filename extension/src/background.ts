@@ -12,10 +12,10 @@ import { fetchPdf, readArticle, readHome } from './fetchPdf';
 import { dropAllFiles, dropFile, getFile, putFile, tidyFiles } from './files';
 import { detailsOf } from './hit';
 import { aliasOf, learn, pdfDone, withTrash, type Kept, type PdfJob, type Waiting } from './marks';
-import { CLOSED, LOCALE, OUTCOMES, PDF_OUTCOMES, readKept, readOutcomes, readPdfOutcomes, type News, type PdfPlan, type Replies, type Request, type ToBridge } from './messages';
+import { CLOSED, LISTS, LOCALE, OUTCOMES, PDF_OUTCOMES, readKept, readOutcomes, readPdfOutcomes, type Lists, type News, type PdfPlan, type Replies, type Request, type ToBridge } from './messages';
 import { hasPermission, mayFetch } from './permission';
 import { LIBRARY, SITE } from './site';
-import { isScholarList } from './sites/scholar';
+import { isKnownList } from './sites/known';
 
 const OPENED = 'openedTab';
 const HELLO_MS = 1_500;
@@ -236,15 +236,15 @@ async function openTab(): Promise<number> {
   return tab;
 }
 
-async function answer(r: Request): Promise<Replies[Request['do']]> {
+async function answer(r: Request, tab?: chrome.tabs.Tab): Promise<Replies[Request['do']]> {
   switch (r.do) {
     case 'context': {
-      const tab = await readyTab();
+      const qipu = await readyTab();
       const kept = await readKept();
       const keys = fingerprints(r.keys);
       const itemId = aliasOf(keys, kept.aliases);
-      if (tab !== null) {
-        const library = await ask(tab, { do: 'context', keys: r.keys, itemId });
+      if (qipu !== null) {
+        const library = await ask(qipu, { do: 'context', keys: r.keys, itemId });
         return { same: library.same, library };
       }
       const known = kept.known.find((k) => k.id === itemId) ?? findKnown(kept.known, keys);
@@ -256,11 +256,14 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
       void deliver();
       return null;
     case 'capture': {
-      // The first time, asked before anything else: the article's page also gives better details.
-      const may = !!r.hit.url && (await awake(mayFetch(false)));
-      const { check, pdfs = [], ...found } = await awake(detailsOf(r.hit, may ? readArticle : undefined));
+      // Where the person asked for the buttons, the site's own files can be fetched. Elsewhere, the
+      // first time, asked before anything else: the article's page also gives better details.
+      const here = !!tab && (await askedFor(tab));
+      const may = here || (!!r.hit.url && (await awake(mayFetch(false))));
+      const read = r.page ? async () => r.page! : may ? readArticle : undefined;
+      const { check, pdfs = [], ...found } = await awake(detailsOf(r.hit, read));
       const urls = [...new Set([r.hit.pdf, ...pdfs].filter((u): u is string => !!u))];
-      if (may && urls.length) await startPdf(r.id, { urls });
+      if (may && urls.length) await startPdf(r.id, { urls, tabId: tab?.id });
       await keep({ id: r.id, ...found, projectIds: [], tags: [], anyway: false, from: r.keys, check });
       const open = (await readyTab()) !== null;
       void deliver();
@@ -278,14 +281,14 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
     case 'readHome':
       return awake(readHome(r.url, r.tabId, hasPermission));
     case 'find': {
-      let tab = await readyTab();
-      if (tab === null) await openBehind();
-      for (let waited = 0; tab === null && waited < OPENING_MS; waited += 700) {
+      let qipu = await readyTab();
+      if (qipu === null) await openBehind();
+      for (let waited = 0; qipu === null && waited < OPENING_MS; waited += 700) {
         await new Promise((resolve) => setTimeout(resolve, 700));
-        tab = await readyTab();
+        qipu = await readyTab();
       }
-      if (tab === null) throw new Error(CLOSED);
-      return ask(tab, r);
+      if (qipu === null) throw new Error(CLOSED);
+      return ask(qipu, r);
     }
     case 'allow':
       return awake(mayFetch(true));
@@ -303,19 +306,19 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
     case 'arrange':
       return ask(await openTab(), r);
     case 'open': {
-      const tab = await readyTab();
-      if (tab === null) await chrome.tabs.create({ url: SITE + itemHref(r.itemId) });
+      const qipu = await readyTab();
+      if (qipu === null) await chrome.tabs.create({ url: SITE + itemHref(r.itemId) });
       else {
-        await ask(tab, r);
-        await show(await chrome.tabs.get(tab));
+        await ask(qipu, r);
+        await show(await chrome.tabs.get(qipu));
       }
       // Now they see its details.
       await change(({ check }) => (check.includes(r.itemId) ? { check: check.filter((x) => x !== r.itemId) } : {}));
       return null;
     }
     case 'show': {
-      const [tab] = await qipuTabs();
-      if (tab) await show(tab);
+      const [qipu] = await qipuTabs();
+      if (qipu) await show(qipu);
       else await chrome.tabs.create({ url: LIBRARY });
       return null;
     }
@@ -324,10 +327,17 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
 
 const ONLY_WINDOW: Request['do'][] = ['save', 'openPdf', 'readHome', 'find'];
 
-/** Who may ask: the extension's own window, and its buttons on the lists it knows (which only hand over a result). */
-function mayAsk(sender: chrome.runtime.MessageSender, r: Request): boolean {
+/** The person asked for the buttons on this tab, and it is still on the same site. */
+async function askedFor(tab: chrome.tabs.Tab): Promise<boolean> {
+  const lists = ((await chrome.storage.session.get(LISTS))[LISTS] ?? {}) as Lists;
+  return !!tab.url && lists[tab.id!] === new URL(tab.url).origin;
+}
+
+/** Who may ask: the extension's own window, and its buttons on a list (which only hand over a result). */
+async function mayAsk(sender: chrome.runtime.MessageSender, r: Request): Promise<boolean> {
   if (!sender.tab || sender.url?.startsWith(chrome.runtime.getURL(''))) return true;
-  return !ONLY_WINDOW.includes(r.do) && !!sender.url && isScholarList(sender.url);
+  if (ONLY_WINDOW.includes(r.do) || !sender.url) return false;
+  return isKnownList(sender.url) || askedFor({ ...sender.tab, url: sender.url });
 }
 
 function hear({ news }: News): void {
@@ -348,8 +358,12 @@ chrome.runtime.onMessage.addListener((message: Request | News, sender, reply) =>
     if (sender.origin === SITE) hear(message);
     return;
   }
-  if (!mayAsk(sender, message)) return;
-  answer(message).then(
+  const work = mayAsk(sender, message).then((may) => {
+    if (!may) throw new Error('not from here');
+    // A page that belongs to the extension (the permission's window) has a tab, but isn't a list.
+    return answer(message, sender.url?.startsWith('http') ? { ...sender.tab!, url: sender.url } : undefined);
+  });
+  work.then(
     (value) => reply({ ok: true, value }),
     (e: unknown) => reply({ ok: false, error: e instanceof Error ? e.message : String(e) }),
   );

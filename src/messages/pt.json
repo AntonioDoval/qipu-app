@@ -1976,6 +1976,8 @@
     "staging": "Versão de teste: salva em {site}",
     "keptHere": "Fica no navegador até o Qipu recebê-la.",
     "onResults": "Nesta página, clique em + Qipu ao lado do resultado que quiser. Na página de um artigo, este botão mostra os detalhes dele.",
+    "listed": "Esta página tem uma lista de obras ({count}). Cada uma tem agora um botão + Qipu: clique no da que você quer salvar.",
+    "pageItself": "Salvar a própria página",
     "mark": {
       "add": "Salvar no Qipu",
       "saving": "Salvando no Qipu",

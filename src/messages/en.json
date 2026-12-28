@@ -1976,6 +1976,8 @@
     "staging": "Test version: saves to {site}",
     "keptHere": "It is kept in the browser until Qipu has it.",
     "onResults": "On this page, press + Qipu next to the result you want. On an article’s own page, this button shows its details.",
+    "listed": "This page has a list of works ({count}). Each one now has a + Qipu button: press the one you want to save.",
+    "pageItself": "Save the page itself",
     "mark": {
       "add": "Save to Qipu",
       "saving": "Saving to Qipu",

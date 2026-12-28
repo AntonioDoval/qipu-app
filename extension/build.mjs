@@ -13,7 +13,7 @@ const out = path.join(here, 'dist');
 
 // Production (https://qipu.com.ar) once `main` has components/extension/ExtensionBridge.tsx.
 const site = process.argv.includes('--local') ? 'http://localhost:3000' : 'https://develop--qipu-app.netlify.app';
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 
 // Google Scholar has an address per country, and Chrome takes no "scholar.google.*". One left out only
 // misses the buttons.
@@ -22,6 +22,11 @@ const SCHOLAR = [
   ...'at be ca ch co.uk com.au cz de dk fi fr gr hu ie it nl no pl ro ru se'.split(' '),
   ...'co.id co.il co.in co.jp co.kr co.nz co.th co.za com.eg com.hk com.my com.ph com.pk com.sg com.tr com.tw com.ua com.vn'.split(' '),
 ].map((end) => `https://scholar.google.${end}/scholar*`);
+
+// The other sites whose lists get their buttons by themselves.
+const LISTS = Object.values(JSON.parse(await readFile(path.join(here, 'src/sites/known.json'), 'utf8')))
+  .flat()
+  .map((host) => `*://${host}/*`);
 
 await rm(out, { recursive: true, force: true });
 await mkdir(path.join(out, 'fonts'), { recursive: true });
@@ -68,10 +73,11 @@ await writeFile(
       optional_host_permissions: ['https://*/*', 'http://*/*'],
       content_scripts: [
         { matches: [`${site}/*`], js: ['bridge.js'], run_at: 'document_start' },
-        { matches: SCHOLAR, js: ['list.js'], run_at: 'document_end' },
+        { matches: [...SCHOLAR, ...LISTS], js: ['list.js'], run_at: 'document_end' },
       ],
-      // Only those pages may load them, and only the fonts.
-      web_accessible_resources: [{ resources: ['fonts/*.woff2'], matches: SCHOLAR.map((m) => m.replace('/scholar*', '/*')), use_dynamic_url: true }],
+      // Only the fonts, for the buttons on any list. Their address changes each time, so no site can use it to
+      // find out who has the extension.
+      web_accessible_resources: [{ resources: ['fonts/*.woff2'], matches: ['https://*/*', 'http://*/*'], use_dynamic_url: true }],
     },
     null,
     2,

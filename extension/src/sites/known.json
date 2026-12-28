@@ -1,0 +1,27 @@
+{
+  "scielo": [
+    "search.scielo.org",
+    "www.scielo.org.mx",
+    "www.scielo.org.ar",
+    "www.scielo.br",
+    "www.scielo.cl",
+    "scielo.cl",
+    "www.scielo.org.co",
+    "www.scielo.org.pe",
+    "www.scielo.edu.uy",
+    "www.scielo.org.bo",
+    "scielo.iics.una.py",
+    "scielo.senescyt.gob.ec",
+    "www.scielo.sa.cr",
+    "scielo.sld.cu",
+    "ve.scielo.org",
+    "scielo.isciii.es",
+    "scielo.pt",
+    "scielo.org.za"
+  ],
+  "others": [
+    "www.redalyc.org",
+    "dialnet.unirioja.es",
+    "www.jstor.org"
+  ]
+}

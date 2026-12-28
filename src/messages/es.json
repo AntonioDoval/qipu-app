@@ -1976,6 +1976,8 @@
     "staging": "Versión de prueba: guarda en {site}",
     "keptHere": "Queda en el navegador hasta que Qipu la tenga.",
     "onResults": "En esta página, tocá + Qipu al lado del resultado que quieras. En la página de un artículo, este botón muestra sus datos.",
+    "listed": "Esta página tiene una lista de obras ({count}). Al lado de cada una hay ahora un botón + Qipu: tocá el de la que quieras guardar.",
+    "pageItself": "Guardar la página misma",
     "mark": {
       "add": "Guardar en Qipu",
       "saving": "Guardando en Qipu",

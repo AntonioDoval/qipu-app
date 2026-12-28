@@ -24,6 +24,8 @@ export interface Hit {
   doi?: string;
   isbn?: string;
   googleBook?: string;
+  /** Its address is surely this work's, so its page is too, even when it has the title in another language. */
+  own?: boolean;
   /** The file the list offers. */
   pdf?: string;
 }
@@ -41,7 +43,7 @@ export function hitKeys(hit: Hit): CaptureKeys {
 }
 
 /** Is this what the list shows? Lists often leave the subtitle out. */
-const sameTitle = (hit: Hit, title: string, least: number) => Math.max(overlap(hit.title, title), hit.cut ? 0 : overlap(title, hit.title)) >= least;
+const sameTitle = (hit: Hit, title: string, least: number) => hit.own || Math.max(overlap(hit.title, title), hit.cut ? 0 : overlap(title, hit.title)) >= least;
 
 /** A work found by its title has to agree in everything the list shows: many reviews are called as the book they review. */
 export function agrees(hit: Hit, c: Candidate): boolean {

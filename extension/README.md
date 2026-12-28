@@ -23,7 +23,7 @@ After building a new version, press the round arrow on Qipu's card in `chrome://
 
 window (`popup.tsx`) → background (`background.ts`: keeps each capture until Qipu confirms it) → script on Qipu's page (`bridge.ts`) → `src/components/extension/ExtensionBridge.tsx`, which saves it through the data layer.
 
-The + Qipu buttons: `list.ts` runs on the lists it knows (`sites/scholar.ts`), and asks the background in the same way. What each button says comes from what the extension keeps (`marks.ts`), so it also works with Qipu closed.
+The + Qipu buttons: `list.ts` runs by itself on Google Scholar (`sites/scholar.ts`) and the sites in `sites/known.json`, and on any other page when the window finds a list there (`sites/works.ts`, by the addresses of the articles). It asks the background in the same way. What each button says comes from what the extension keeps (`marks.ts`), so it also works with Qipu closed.
 
 PDFs: `fetchPdf.ts` gets them (from inside the page, or with the browser's permission, `permission.ts`), `files.ts` keeps them until Qipu takes them, in parts, through `bridge.ts`.
 

@@ -14,7 +14,7 @@ import { getFile } from './files';
 import { grab, type RawPage } from './grab';
 import { fileAddress } from './homePage';
 import { paintAsBrowser } from './look';
-import { CLOSED, OUTCOMES, PDF_OUTCOMES, readOutcomes, readPdfOutcomes, request, type Outcomes, type PdfOutcomes, type PdfPlan } from './messages';
+import { CLOSED, COUNT, LISTS, OUTCOMES, PDF_OUTCOMES, readOutcomes, readPdfOutcomes, request, type Lists, type Outcomes, type PdfOutcomes, type PdfPlan } from './messages';
 import { complete, readPage } from './pageDetails';
 import { sayPdf, type PdfState } from './pdfState';
 import { hasPermission } from './permission';
@@ -28,6 +28,8 @@ const SAY_SIGN_IN_MS = 12_000;
 type View =
   | { at: 'reading' }
   | { at: 'readingPdf' }
+  /** The page lists several works, and each has its button now. */
+  | { at: 'list'; count: number }
   | { at: 'cannot'; why: 'cannotRead' | 'pdf' | 'onResults' }
   | { at: 'form' }
   /** `opening`: Qipu was closed. */
@@ -71,6 +73,19 @@ async function readTab(): Promise<{ tabId: number; url: string; raw: RawPage | n
   }
 }
 
+/** On a list of works, puts a + Qipu button beside each one. How many: 0 when it isn't a list. */
+async function showButtons(tabId: number, url: string): Promise<number> {
+  try {
+    const lists = ((await chrome.storage.session.get(LISTS))[LISTS] ?? {}) as Lists;
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['list.js'] });
+    const count: number = (await chrome.tabs.sendMessage(tabId, COUNT)) ?? 0;
+    if (count) await chrome.storage.session.set({ [LISTS]: { ...lists, [tabId]: new URL(url).origin } });
+    return count;
+  } catch {
+    return 0;
+  }
+}
+
 function Popup({ words }: { words: Words }) {
   const t = words.extension;
   const [view, setView] = useState<View>({ at: 'reading' });
@@ -93,6 +108,8 @@ function Popup({ words }: { words: Words }) {
   const [withPdf, setWithPdf] = useState(false);
   const [details, setDetails] = useState(false);
   const [mayFetch, setMayFetch] = useState(true);
+  /** On a list: to save the page itself after all. */
+  const [asPage, setAsPage] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -170,8 +187,15 @@ function Popup({ words }: { words: Words }) {
       if (pdf !== 'no' && page?.found !== 'tags' && (await readPdf(tabId, url, pdf === 'yes'))) return;
       if (!alive) return;
       if (!raw || !page || pdf === 'yes') return setView({ at: 'cannot', why: pdf === 'yes' ? 'pdf' : 'cannotRead' });
-      if (page.pdfs.length) setPlan({ urls: page.pdfs, tabId });
-      await readArticle(raw);
+      const save = () => {
+        if (page.pdfs.length) setPlan({ urls: page.pdfs, tabId });
+        void readArticle(raw);
+      };
+      const count = page.found === 'tags' ? 0 : await showButtons(tabId, url);
+      if (!alive) return;
+      if (!count) return save();
+      setAsPage(() => save);
+      setView({ at: 'list', count });
     })();
     return () => {
       alive = false;
@@ -240,6 +264,14 @@ function Popup({ words }: { words: Words }) {
     <main>
       {view.at === 'reading' && <p role="status">{t.reading}</p>}
       {view.at === 'readingPdf' && <p role="status">{t.readingPdf}</p>}
+      {view.at === 'list' && (
+        <div role="status">
+          <p>{fill(t.listed, { count: String(view.count) })}</p>
+          <div className="acts">
+            <button onClick={() => asPage?.()}>{t.pageItself}</button>
+          </div>
+        </div>
+      )}
       {view.at === 'cannot' && <p role="status">{t[view.why]}</p>}
       {view.at === 'cannot' && view.why === 'onResults' && !mayFetch && (
         <div className="acts">

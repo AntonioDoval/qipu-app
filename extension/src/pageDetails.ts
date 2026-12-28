@@ -74,7 +74,7 @@ function addressOf(raw: RawPage): string {
     try {
       const url = new URL(href);
       if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-      for (const k of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(k)) url.searchParams.delete(k);
+      for (const k of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$|ilang$)/i.test(k)) url.searchParams.delete(k);
       if (!/^#[/!]/.test(url.hash)) url.hash = '';
       return url;
     } catch {

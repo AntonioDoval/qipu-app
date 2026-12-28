@@ -6,6 +6,7 @@ import { isPdf } from '@/lib/extension/isPdf';
 import type { RawPage } from './grab';
 import { fromDspace, homeOf, scieloHome } from './homePage';
 import { readPage } from './pageDetails';
+import { decode } from './readHere';
 
 const PAGE_MS = 12_000;
 const FILE_MS = 180_000;
@@ -33,17 +34,7 @@ async function get(url: string, ms: number): Promise<Got> {
   }
 }
 
-/** The page's text in its own alphabet: many older journals don't use UTF-8. */
-async function textOf({ type, body }: Got): Promise<string> {
-  const bytes = await body.arrayBuffer();
-  const start = new TextDecoder('latin1').decode(bytes.slice(0, 2048));
-  const charset = /charset=["']?([\w-]+)/i.exec(type)?.[1] ?? /<meta[^>]+charset=["']?([\w-]+)/i.exec(start)?.[1] ?? 'utf-8';
-  try {
-    return new TextDecoder(charset).decode(bytes);
-  } catch {
-    return new TextDecoder().decode(bytes);
-  }
-}
+const textOf = async ({ type, body }: Got) => decode(await body.arrayBuffer(), type);
 
 /** Only a document can read a page, and the background is not one: offscreen.ts does it. */
 let opening: Promise<void> | null = null;

@@ -76,6 +76,8 @@ describe('the details of a result', () => {
     // A page about something else (a sign-in, the whole issue), or none at all.
     expect(await detailsOf(read({}), page('Número completo'), byTitle())).toMatchObject({ check: true });
     expect(await detailsOf(read({}), async () => null, byTitle(work()))).toMatchObject({ check: false });
+    // Its own address: the title may be in another language.
+    expect(await detailsOf({ ...read({}), own: true }, page('Tough guys who can take it'), byTitle())).toMatchObject({ check: false, title: 'Tough guys who can take it' });
   });
   it('take a book from Google Books, by its number there', async () => {
     const hit = read({ kinds: '[LIBRO]', title: 'Cadenas de oro negro', byline: 'HM Palermo - 2012 - books.google.com', href: 'https://books.google.com/books?id=AbC' });

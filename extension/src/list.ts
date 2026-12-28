@@ -1,5 +1,6 @@
-// Runs on the lists of results Qipu knows (for now, Google Scholar): puts a + Qipu button in each
-// result, always in the same place, and says what each one is in the library.
+// Puts a + Qipu button in each result of a list, always in the same place, and says what each one is
+// in the library. Runs by itself on the sites of sites/known.ts, and on any other page when the person
+// asks for it with Qipu's toolbar button (popup.tsx).
 
 import { fingerprints } from '@/lib/extension/known';
 import { makeCard } from './card';
@@ -8,9 +9,12 @@ import { hitKeys, type Hit } from './hit';
 import { addFonts, BUTTON_CSS } from './listStyle';
 import { paint } from './look';
 import { markOf, NOTHING, type Kept, type Mark } from './marks';
-import { KEPT_KEYS, OUTCOMES, PDF_OUTCOMES, readKept, readOutcomes, readPdfOutcomes, request, type Outcomes, type PdfOutcomes } from './messages';
+import { COUNT, KEPT_KEYS, OUTCOMES, PDF_OUTCOMES, readKept, readOutcomes, readPdfOutcomes, request, type Outcomes, type PdfOutcomes } from './messages';
 import type { PdfState } from './pdfState';
+import { readHere } from './readHere';
+import { isKnownSite } from './sites/known';
 import { hitOf, isScholarList, placeIn, rawOf, resultsOn } from './sites/scholar';
+import { placeUnder, resultsIn } from './sites/works';
 import { loadWords } from './words';
 
 /** After this long without an answer, Qipu is probably asking the person to sign in. */
@@ -18,16 +22,33 @@ const SAY_SIGN_IN_MS = 12_000;
 
 const SIGNS: Record<Mark, string> = { add: '+', saving: '', saved: '✓', nopdf: '✓', check: '!', trash: '↺', wait: '…' };
 
+/** One result: the block it is in, and how to put its button there. */
+interface Place {
+  key: string;
+  el: Element;
+  hit: Hit;
+  put: (host: HTMLElement) => void;
+}
+
+const onScholar = isScholarList(location.href);
+const places = (): Place[] =>
+  onScholar
+    ? resultsOn(document).flatMap((el, n) => {
+        const hit = hitOf(rawOf(el));
+        return hit ? [{ key: String(n), el, hit, put: (host) => placeIn(el).append(host) }] : [];
+      })
+    : resultsIn(document, location.href, isKnownSite(location.href) ? 1 : 2).map((r) => ({ ...r, put: (host) => placeUnder(r, host) }));
+
 async function start() {
   const { words } = await loadWords();
   const t = words.extension;
   addFonts();
   const card = makeCard(words);
   let kept: Kept = NOTHING;
-  const buttons: (() => void)[] = [];
+  let buttons: { place: Place; host: HTMLElement; draw: () => void }[] = [];
   const refresh = async () => {
     kept = await readKept();
-    for (const draw of buttons) draw();
+    for (const { draw } of buttons) draw();
   };
   /** The captures made on this page: what to do when Qipu answers. */
   const pending = new Map<string, () => void>();
@@ -59,7 +80,8 @@ async function start() {
     for (const [id, pdf] of list) card.pdf(id, pdf);
   };
 
-  function addButton(result: HTMLElement, hit: Hit) {
+  function addButton(place: Place) {
+    const { hit } = place;
     const keys = fingerprints(hitKeys(hit));
     let saving = false;
     const host = h('div');
@@ -69,7 +91,7 @@ async function start() {
     const pdf = h('span', { className: 'pdf' }, 'PDF');
     const button = h('button', { type: 'button' }, h('span', { className: 'mark' }, sign), h('span', { className: 'name' }, 'Qipu'), pdf);
     host.attachShadow({ mode: 'closed' }).append(h('style', { textContent: BUTTON_CSS }), button);
-    placeIn(result).append(host);
+    place.put(host);
 
     const draw = () => {
       const { mark, coming } = saving ? { mark: 'saving' as const, coming: false } : markOf(keys, kept);
@@ -80,7 +102,7 @@ async function start() {
       pdf.hidden = mark !== 'saved' && !coming;
       pdf.classList.toggle('coming', !!coming);
     };
-    buttons.push(draw);
+    buttons.push({ place, host, draw });
 
     async function save() {
       saving = true;
@@ -94,7 +116,7 @@ async function start() {
       };
       pending.set(id, done);
       try {
-        const { title, open, urls } = await request({ do: 'capture', id, hit, keys });
+        const { title, open, urls } = await request({ do: 'capture', id, hit, keys, page: (!onScholar && (await readHere(hit.url))) || undefined });
         urlsOf.set(id, urls);
         if (!pending.has(id)) return;
         if (!open) {
@@ -128,11 +150,26 @@ async function start() {
     draw();
   }
 
-  for (const result of resultsOn(document)) {
-    const hit = hitOf(rawOf(result));
-    if (hit) addButton(result, hit);
-  }
+  /** Many lists are drawn by scripts: results arrive late, and others take their place without a new page. */
+  const look = () => {
+    const now = places();
+    buttons = buttons.filter(({ place, host }) => {
+      const still = host.isConnected && now.some((p) => p.key === place.key && p.el.contains(host));
+      if (!still) host.remove();
+      return still;
+    });
+    for (const p of now) if (!buttons.some(({ place }) => place.key === p.key)) addButton(p);
+    return now.length;
+  };
+  look();
   await refresh();
+  if (!onScholar) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(look, 500);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (KEPT_KEYS.some((k) => changes[k])) void refresh();
@@ -145,4 +182,20 @@ async function start() {
   });
 }
 
-if (isScholarList(location.href)) void start();
+// Put in the page twice (it runs here by itself, and the person asks for it): only the first one counts.
+const once = globalThis as { qipuList?: boolean };
+if (!once.qipuList) {
+  once.qipuList = true;
+  let started = false;
+  const begin = () => {
+    if (!started) void start();
+    started = true;
+  };
+  if (onScholar || isKnownSite(location.href)) begin();
+  chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
+    if (sender.id !== chrome.runtime.id || message !== COUNT) return;
+    const { length } = places();
+    if (length) begin();
+    reply(length);
+  });
+}

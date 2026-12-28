@@ -18,7 +18,8 @@ export type Request =
   /** Kept at once; how it went arrives in storage (OUTCOMES). Only from the window. */
   | { do: 'save'; capture: Capture; pdf?: PdfPlan }
   /** The same for a result of a list, once its details are looked up. `keys`: its fingerprints. */
-  | { do: 'capture'; id: string; hit: Hit; keys: string[] }
+  /** `page`: its own page, when it could be read from the list's site. */
+  | { do: 'capture'; id: string; hit: Hit; keys: string[]; page?: RawPage }
   /** The PDF of a reference that has none. `id`: a new number, to follow it. */
   | { do: 'addPdf'; id: string; itemId: string; pdf: PdfPlan }
   /** Fetches the PDF open in a tab and keeps it under this number (files.ts). Only from the window. */
@@ -59,6 +60,12 @@ export interface Replies {
   open: null;
   show: null;
 }
+
+/** chrome.storage.session: the tabs where the person asked for the buttons, and the site they were on. */
+export const LISTS = 'lists';
+export type Lists = Record<number, string>;
+/** From the window to the script with the buttons: how many works does this page list? */
+export const COUNT = 'qipu:count';
 
 /** The error when something needs Qipu open. */
 export const CLOSED = 'closed';
