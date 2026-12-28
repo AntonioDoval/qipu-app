@@ -18,6 +18,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test
+      - run: npm run extension
       - run: npm run build
         env:
           # Placeholders: the build only needs the variables to exist.

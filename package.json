@@ -9,11 +9,12 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run extension && npm run build",
     "test": "vitest run",
     "preview:sample": "NEXT_PUBLIC_QIPU_SAMPLE=1 next dev",
     "postinstall": "node scripts/copy-pdf-worker.mjs",
-    "speed-test": "node scripts/speed-test/serve.mjs"
+    "speed-test": "node scripts/speed-test/serve.mjs",
+    "extension": "node extension/build.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",
@@ -44,10 +45,12 @@
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@types/chrome": "0.3.10",
     "@types/d3-force": "3.0.10",
     "@types/node": "20.19.25",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "postcss": "8.5.34",

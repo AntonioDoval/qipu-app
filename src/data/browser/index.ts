@@ -1,6 +1,7 @@
 // Opens the library kept in this browser, for the app (see ../index.ts and docs/browser-data-plan.md).
 
 import { createClient } from '@/lib/supabase/client';
+import { tellExtension } from '@/lib/extension/tell';
 import type { QipuData } from '../repository';
 import { DataError } from '../types';
 import type { Remote } from './client';
@@ -61,7 +62,10 @@ function startWorker(userId: string): Send {
   let broken: EngineResult | null = null;
   w.onmessage = ({ data }: MessageEvent<{ n: number; result: EngineResult } | { erased: true }>) => {
     // Erased when signing out: whatever this tab shows is no longer here, so it goes to the front page.
-    if ('erased' in data) return void setTimeout(() => window.location.replace('/'), 100);
+    if ('erased' in data) {
+      tellExtension({ from: 'qipu', erased: true });
+      return void setTimeout(() => window.location.replace('/'), 100);
+    }
     waiting.get(data.n)?.(data.result);
     waiting.delete(data.n);
   };

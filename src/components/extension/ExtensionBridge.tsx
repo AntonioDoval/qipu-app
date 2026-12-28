@@ -1,0 +1,119 @@
+'use client';
+
+// Qipu's end of the browser extension (docs/ui-spec.md §11, *Browser extension*): answers what the
+// extension's script on this page asks, once the library has loaded. Shows nothing. What arrives was
+// read on somebody else's page, so it is cleaned first (lib/extension/protocol.ts).
+
+import { useEffect, useRef } from 'react';
+import { useLocale } from 'next-intl';
+import { getData } from '@/data';
+import { useLibrary } from '@/components/library/LibraryProvider';
+import { useNavigation } from '@/components/shell/NavigationProvider';
+import { itemHref } from '@/lib/itemHref';
+import { cleanCapture, cleanKeys, isToQipu, type Answers, type Ask } from '@/lib/extension/protocol';
+import { findSame, projectNames, receive, type Saved } from '@/lib/extension/receive';
+import { tellExtension } from '@/lib/extension/tell';
+
+/** [capture, item] of the last ones saved: only their numbers. */
+const SAVED_KEY = 'qipu.captures';
+const KEPT = 200;
+
+function readSaved(): [string, string][] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+const saved: Saved = {
+  get: (captureId) => readSaved().find(([c]) => c === captureId)?.[1],
+  has: (itemId) => readSaved().some(([, i]) => i === itemId),
+  set: (captureId, itemId) => {
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify([...readSaved(), [captureId, itemId]].slice(-KEPT)));
+    } catch {
+      // Storage off: a capture sent twice is still caught as "already in your library".
+    }
+  },
+};
+
+export function ExtensionBridge() {
+  const lib = useLibrary();
+  const nav = useNavigation();
+  const locale = useLocale();
+  const ready = lib.status === 'ready';
+  const now = useRef({ lib, nav, locale });
+  useEffect(() => {
+    now.current = { lib, nav, locale };
+  });
+
+  useEffect(() => {
+    if (!ready) return;
+
+    // One at a time: two captures of the same work, one after the other, see each other.
+    let last: Promise<unknown> = Promise.resolve();
+    const inTurn = <T,>(work: () => Promise<T>): Promise<T> => {
+      const next = last.then(work, work);
+      last = next.catch(() => undefined);
+      return next;
+    };
+
+    const answer = async (ask: Ask): Promise<Answers[Ask['do']]> => {
+      const { lib, nav, locale } = now.current;
+      const data = getData();
+      switch (ask.do) {
+        case 'hello':
+          return { locale };
+        case 'context': {
+          const keys = cleanKeys(ask.keys);
+          const trash = keys ? await data.listItems({ trash: true }) : [];
+          return { same: keys && findSame(lib.items, trash, keys), projects: projectNames(lib.projects), tags: lib.tags.map((t) => t.path).sort() };
+        }
+        case 'save': {
+          const capture = cleanCapture(ask.capture);
+          if (!capture) return { state: 'failed', error: 'Qipu did not understand what the extension sent.', retry: false };
+          try {
+            const { outcome, item } = await lib.track(inTurn(() => receive(data, saved, capture)));
+            if (item) {
+              lib.upsertItem(item);
+              if (capture.projectIds.length) void lib.reloadProjects();
+              if (capture.tags.length) void lib.reloadTags();
+            }
+            return outcome;
+          } catch (e) {
+            return { state: 'failed', error: e instanceof Error ? e.message : String(e), retry: true };
+          }
+        }
+        case 'undo':
+          // Only what the extension itself saved: nothing else can be sent to the trash from outside.
+          if (!saved.has(ask.itemId)) throw new Error('This item was not saved by the extension.');
+          await lib.track(data.trashItems([ask.itemId]));
+          lib.dropItems([ask.itemId]);
+          return null;
+        case 'open':
+          if (ask.restore) {
+            await data.restoreItems([ask.itemId]);
+            await lib.reload();
+          }
+          nav.go(itemHref(ask.itemId));
+          return null;
+      }
+    };
+
+    const onMessage = (e: MessageEvent<unknown>) => {
+      if (e.source !== window || e.origin !== window.location.origin || !isToQipu(e.data)) return;
+      const { n, ask } = e.data;
+      answer(ask).then(
+        (a) => tellExtension({ from: 'qipu', n, answer: a }),
+        (err: unknown) => tellExtension({ from: 'qipu', n, error: err instanceof Error ? err.message : String(err) }),
+      );
+    };
+    window.addEventListener('message', onMessage);
+    tellExtension({ from: 'qipu', ready: true, locale: now.current.locale });
+    return () => window.removeEventListener('message', onMessage);
+  }, [ready]);
+
+  return null;
+}

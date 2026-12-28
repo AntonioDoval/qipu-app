@@ -1,0 +1,72 @@
+// Builds the browser extension into extension/dist: the folder that Chrome loads.
+//   npm run extension            works with staging (develop--qipu-app.netlify.app)
+//   npm run extension -- --local works with Qipu running on this computer (http://localhost:3000)
+
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.dirname(here);
+const out = path.join(here, 'dist');
+
+// Production (https://qipu.com.ar) once `main` has components/extension/ExtensionBridge.tsx.
+const site = process.argv.includes('--local') ? 'http://localhost:3000' : 'https://develop--qipu-app.netlify.app';
+const VERSION = '0.1.0';
+
+await rm(out, { recursive: true, force: true });
+await mkdir(path.join(out, 'fonts'), { recursive: true });
+
+const result = await build({
+  absWorkingDir: root,
+  entryPoints: { popup: 'extension/src/popup.tsx', background: 'extension/src/background.ts', bridge: 'extension/src/bridge.ts' },
+  outdir: out,
+  bundle: true,
+  minify: true,
+  format: 'iife',
+  target: 'chrome120',
+  jsx: 'automatic',
+  alias: { '@': path.join(root, 'src') },
+  define: { __QIPU_SITE__: JSON.stringify(site), 'process.env.NODE_ENV': '"production"' },
+  legalComments: 'none',
+  metafile: true,
+});
+
+const icons = Object.fromEntries([16, 32, 48, 128].map((n) => [n, `icons/${n}.png`]));
+await writeFile(
+  path.join(out, 'manifest.json'),
+  JSON.stringify(
+    {
+      manifest_version: 3,
+      name: site.startsWith('http:') ? 'Qipu (local)' : 'Qipu',
+      description: '__MSG_about__',
+      default_locale: 'es',
+      version: VERSION,
+      minimum_chrome_version: '121',
+      icons,
+      action: { default_popup: 'popup.html', default_icon: icons, default_title: '__MSG_button__' },
+      background: { service_worker: 'background.js' },
+      // activeTab: only the page where the person presses the button, and only then.
+      permissions: ['activeTab', 'scripting', 'storage'],
+      host_permissions: [`${site}/*`],
+      content_scripts: [{ matches: [`${site}/*`], js: ['bridge.js'], run_at: 'document_start' }],
+    },
+    null,
+    2,
+  ),
+);
+
+// Chrome's own names for the languages: Brazilian Portuguese is pt_BR.
+for (const [locale, folder] of [['es', 'es'], ['en', 'en'], ['pt', 'pt_BR']]) {
+  const { extension } = JSON.parse(await readFile(path.join(root, 'src/messages', `${locale}.json`), 'utf8'));
+  await mkdir(path.join(out, '_locales', folder), { recursive: true });
+  await writeFile(path.join(out, '_locales', folder, 'messages.json'), JSON.stringify({ about: { message: extension.about }, button: { message: extension.button } }));
+}
+
+for (const f of ['popup.html', 'popup.css', 'icons']) await cp(path.join(here, f), path.join(out, f), { recursive: true });
+await cp(path.join(here, 'fonts'), path.join(out, 'fonts'), { recursive: true });
+for (const f of ['eb-garamond.woff2', 'eb-garamond-OFL.txt', 'ibm-plex-mono-400.woff2', 'ibm-plex-mono-500.woff2', 'ibm-plex-mono-OFL.txt']) await cp(path.join(root, 'src/app/fonts', f), path.join(out, 'fonts', f));
+
+for (const [file, { bytes }] of Object.entries(result.metafile.outputs)) console.log(`${path.basename(file)}  ${Math.round(bytes / 1024)} KB`);
+console.log(`Qipu's extension ${VERSION}, for ${site}: extension/dist`);

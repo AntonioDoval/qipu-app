@@ -14,6 +14,7 @@ import { ResumeSignOut } from '@/components/backup/SignOutDialog';
 import { PhoneBar } from '@/components/phone/PhoneBar';
 import { PhoneHeader } from '@/components/phone/PhoneHeader';
 import { useVisibleArea } from '@/components/phone/useVisibleArea';
+import { ExtensionBridge } from '@/components/extension/ExtensionBridge';
 import { BROWSER_LIBRARY } from '@/lib/libraryMode';
 import { JumpBox } from './JumpBox';
 import { useOpenItemId } from './useScreen';
@@ -57,6 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       {narrow && inLibrary && <PhoneBar />}
       <JumpBox />
+      <ExtensionBridge />
       {BROWSER_LIBRARY && <ResumeSignOut />}
     </div>
   );

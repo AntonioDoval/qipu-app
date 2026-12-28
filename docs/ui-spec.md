@@ -800,7 +800,7 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
   - Interpretation is written in an ordinary text note linked to the figure.
 
 ### Browser extension (Paperpile-style capture)
-**Planned 2026-12-28; nothing built yet.** Mockup: `docs/design/mockup-extension.html` (sample pages; this section wins where they differ). It comes before the desktop version. Points marked * are proposals the user has not decided yet (listed under *To decide*).
+**Planned 2026-12-28; step 1 built the same day** (first version, on `develop`; tried in Chromium with made-up pages, not yet on real journals or with a signed-in library). Mockup: `docs/design/mockup-extension.html` (sample pages; this section wins where they differ). It comes before the desktop version. Points marked * are proposals the user has seen in the mockup and may still change (listed under *To decide*).
 
 **What it does.** Saves what the person is looking at in the browser to their Qipu library, with its PDF when it can. Two ways in:
 
@@ -857,23 +857,28 @@ Pages are read only when shown, and more is asked of a site only on a click, for
 - **Qipu distrusts what arrives:** only its own addresses take part, everything is treated as plain text (never as HTML), links must be `http` or `https`, and a file must really be a PDF.
 - The privacy page (`/privacy`) gets a paragraph on the extension before others use it.
 
-**Code.** Same repository, in `extension/`, sharing `src/lib` (links, lookup, citations), `src/lib/tokens.ts` and the messages in the three languages. One small reader per site, written by us, each tested against a saved sample of the page: sites change, and the test sample tells what broke. `netlify.toml` must skip the build when a push changes only `extension/`. Built for Chrome first (the same one works in Edge and Brave); Firefox later; Safari needs Apple's tools and a paid developer account.
+**Code.** Same repository, in `extension/` (`extension/README.md` says how it is built and installed): `grab.ts` and `pageDetails.ts` read the page, `popup.tsx` is the window, `background.ts` keeps what is saved and finds Qipu's tab, `bridge.ts` runs on Qipu's page. Qipu's side is `src/components/extension/ExtensionBridge.tsx` and `src/lib/extension/` (what they say to each other, the cleaning, the saving; tested). It shares `src/lib` (links, lookup, citations), `src/lib/tokens.ts` and the messages in the three languages. One small reader per site, written by us, each tested against a saved sample of the page: sites change, and the test sample tells what broke. `netlify.toml` skips the build when a push changes only `extension/`. Built for Chrome first (the same one works in Edge and Brave); Firefox later; Safari needs Apple's tools and a paid developer account.
 
 **In steps.** Each ends with something to try:
-1. **The way in, and the toolbar button:** on an article's page, check the details and save the reference (no PDF yet). *Already in your library* works.
+1. **The way in, and the toolbar button** (**built 2026-12-28**): on an article's page, check the details and save the reference (no PDF yet). *Already in your library* works.
+   - **The window:** title, authors (one per line, *Surname, Name*), type, date and the type's fields, as in *New reference*; project and tags when Qipu is open (when it is closed there is nobody to ask, and a line says it will open). *Already in your library* is shown instead of the form. A page without details gets its title and link; a PDF open in the browser waits for step 3. It follows the browser's light or dark theme, and Qipu's language.
+   - **Until step 2** the extension keeps no list of the library: whether a work is already there is asked from Qipu while it is open, and otherwise found out on saving.
+   - **The same work** means: the same DOI; the same ISBN, between whole books; the same link; or the same title and year, unless both have a DOI and they differ.
+   - *Undo* only works on what the extension itself saved.
+   - **Signed out:** Qipu's tab waits on the front page, the window offers *Go to Qipu* after 12 seconds, and what was kept is saved on signing in.
+   - **Which Qipu:** the extension works with one address, set when it is built: staging (`develop--qipu-app.netlify.app`). It moves to `qipu.com.ar` once `main` has the receiving side.
 2. **+ Qipu on Google Scholar**, with all its states and the card.
 3. **PDFs:** from article pages, Google Scholar and a PDF open in the browser.
-4. **More sites with + Qipu**, one at a time*: SciELO, Redalyc, JSTOR, Dialnet.
+4. **More sites with + Qipu**, only where the button is missed after using it on Google Scholar for a while (decided 2026-12-28; SciELO, Redalyc, JSTOR and Dialnet were the first ideas). Saving from an article's page works on them without this.
 5. **Web pages and posts** as sources, then their **PDF print**. *The uncertain part:* the known way for an extension to print a page to PDF uses the browser's debugging permission, which shows a warning bar in every window. To be tried before deciding; the fallback is what is done now (Print → Save as PDF).
 6. **Sharing it** with the friends who test: the Chrome Web Store (a one-time registration fee), unlisted. Until then it is installed by hand from a folder.
 
 **To decide**
 - One click saves from a list of results (proposed), or a window comes first.
 - Qipu closed: open it in a tab behind (proposed), or wait with a number on the toolbar button until the person opens it.
-- Which sites come after Google Scholar, and in what order.
 - The PDF permission: asked for the first time it is needed (proposed), or on installing.
 
-**To check while building step 1:** that a Qipu tab in the background saves reliably, and the PDF download from journals' sites (some refuse anything that isn't a person clicking).
+**To check:** real journals' pages; saving from a tab in the background with the real library and Drive; and, for step 3, the PDF download from journals' sites (some refuse anything that isn't a person clicking).
 
 **Later**
 - With the desktop app, the extension talks to a small local connection inside Qipu.
