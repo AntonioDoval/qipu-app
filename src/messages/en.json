@@ -1973,6 +1973,21 @@
     "openInQipu": "Open in Qipu",
     "undone": "It is in Qipu’s trash.",
     "failed": "It couldn’t be saved: {error}",
-    "staging": "Test version: saves to {site}"
+    "staging": "Test version: saves to {site}",
+    "keptHere": "It is kept in the browser until Qipu has it.",
+    "onResults": "On this page, press + Qipu next to the result you want. On an article’s own page, this button shows its details.",
+    "mark": {
+      "add": "Save to Qipu",
+      "saving": "Saving to Qipu",
+      "saved": "In your library, with its PDF: open it in Qipu",
+      "nopdf": "In your library, without its PDF: open it in Qipu",
+      "check": "Saved. Its details need a look: open it in Qipu",
+      "trash": "In Qipu’s trash: restore it",
+      "wait": "Waiting for Qipu to open"
+    },
+    "checkDetails": "The details come only from this list and may have mistakes or gaps. Check them when you can.",
+    "restored": "Restored from Qipu’s trash",
+    "needsQipu": "This needs Qipu open and signed in. Open it, then try again.",
+    "reloadPage": "Qipu’s extension was updated. Reload this page to keep using it."
   }
 }

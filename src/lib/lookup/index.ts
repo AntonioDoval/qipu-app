@@ -211,16 +211,12 @@ async function byIsbnOpenLibrary(f: Fetch, isbn: string): Promise<{ title: strin
 }
 
 interface GoogleVolume {
-  volumeInfo?: { title?: string; subtitle?: string; authors?: string[]; publisher?: string; publishedDate?: string; language?: string };
+  volumeInfo?: { industryIdentifiers?: { type?: string; identifier?: string }[]; title?: string; subtitle?: string; authors?: string[]; publisher?: string; publishedDate?: string; language?: string };
 }
 
-async function byIsbnGoogle(f: Fetch, isbn: string): Promise<{ title: string; type: string; csl: CslData } | null> {
-  const data = await getJson<{ items?: GoogleVolume[] }>(
-    f,
-    `https://www.googleapis.com/books/v1/volumes?${new URLSearchParams({ q: `isbn:${isbn.replace(/[-\s]/g, '')}` })}`,
-  );
-  const v = data?.items?.[0]?.volumeInfo;
+function fromGoogle(v: GoogleVolume['volumeInfo'], isbn?: string): { title: string; type: string; csl: CslData } | null {
   if (!v?.title) return null;
+  const own = (type: string) => v.industryIdentifiers?.find((x) => x.type === type)?.identifier;
   return {
     title: v.subtitle ? `${v.title}: ${v.subtitle}` : v.title,
     type: 'book',
@@ -228,10 +224,18 @@ async function byIsbnGoogle(f: Fetch, isbn: string): Promise<{ title: string; ty
       author: v.authors?.map(splitName),
       issued: yearDate(v.publishedDate),
       publisher: v.publisher,
-      ISBN: isbn,
+      ISBN: isbn ?? own('ISBN_13') ?? own('ISBN_10'),
       language: v.language,
     }),
   };
+}
+
+async function byIsbnGoogle(f: Fetch, isbn: string): Promise<{ title: string; type: string; csl: CslData } | null> {
+  const data = await getJson<{ items?: GoogleVolume[] }>(
+    f,
+    `https://www.googleapis.com/books/v1/volumes?${new URLSearchParams({ q: `isbn:${isbn.replace(/[-\s]/g, '')}` })}`,
+  );
+  return fromGoogle(data?.items?.[0]?.volumeInfo, isbn);
 }
 
 // ── All together ─────────────────────────────────────────────────────────────
@@ -308,4 +312,11 @@ export async function lookupIdentifier(keys: { doi?: string; isbn?: string }, f:
     f,
   );
   return found.filter((c) => c.source !== 'pdf').map((c) => ({ ...c, confidence: 'high' }));
+}
+
+/** A book by its number in Google Books: the "id" of a books.google.com address. */
+export async function lookupGoogleBook(id: string, f: Fetch = fetch): Promise<Candidate | null> {
+  const data = await getJson<GoogleVolume>(f, `https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(id)}`);
+  const found = fromGoogle(data?.volumeInfo);
+  return found && { ...found, source: 'googlebooks', confidence: 'high' };
 }

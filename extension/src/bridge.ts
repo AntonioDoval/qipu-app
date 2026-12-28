@@ -18,6 +18,9 @@ if (!window.qipuBridge) {
   window.qipuBridge = true;
   const waiting = new Map<string, (reply: { answer: unknown } | { error: string }) => void>();
 
+  const say = (n: string, ask: Ask) => window.postMessage({ to: 'qipu', v: EXTENSION_PROTOCOL, n, ask } satisfies ToQipu, location.origin);
+  const follow = () => say(crypto.randomUUID(), { do: 'follow' });
+
   window.addEventListener('message', (e: MessageEvent<unknown>) => {
     if (e.source !== window || e.origin !== location.origin || !isFromQipu(e.data)) return;
     const m = e.data;
@@ -25,6 +28,8 @@ if (!window.qipuBridge) {
       waiting.get(m.n)?.('error' in m ? { error: String(m.error) } : { answer: m.answer });
       return;
     }
+    // Loaded: from now on it says what the library has, for the ✓ in the lists.
+    if ('ready' in m) follow();
     // The extension may have been updated or removed since this page was opened.
     if (chrome.runtime?.id) void chrome.runtime.sendMessage({ news: m } satisfies News).catch(() => undefined);
   });
@@ -38,7 +43,10 @@ if (!window.qipuBridge) {
       reply(r);
     };
     waiting.set(n, done);
-    window.postMessage({ to: 'qipu', v: EXTENSION_PROTOCOL, n, ask: message.ask } satisfies ToQipu, location.origin);
+    say(n, message.ask);
     return true; // the reply comes later
   });
+
+  // Qipu may have loaded before this script.
+  follow();
 }

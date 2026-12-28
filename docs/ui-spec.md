@@ -800,7 +800,7 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
   - Interpretation is written in an ordinary text note linked to the figure.
 
 ### Browser extension (Paperpile-style capture)
-**Planned 2026-12-28; step 1 built the same day** (first version, on `develop`; tried in Chromium with made-up pages, not yet on real journals or with a signed-in library). Mockup: `docs/design/mockup-extension.html` (sample pages; this section wins where they differ). It comes before the desktop version. Points marked * are proposals the user has seen in the mockup and may still change (listed under *To decide*).
+**Planned 2026-12-28; steps 1 and 2 built the same day** (first version, on `develop`; the user found that step 1 seems good; step 2 tried in Chromium with a drawn Google Scholar page, not yet on the real one). Mockup: `docs/design/mockup-extension.html` (sample pages; this section wins where they differ). It comes before the desktop version. Points marked * are proposals the user has seen in the mockup and may still change (listed under *To decide*).
 
 **What it does.** Saves what the person is looking at in the browser to their Qipu library, with its PDF when it can. Two ways in:
 
@@ -815,9 +815,9 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
 |---|---|---|
 | **+** Qipu | Not in the library | Saves it* |
 | **◌** Qipu | Being saved | Nothing |
-| **✓** Qipu · PDF | In the library, with its PDF | *Qipu* opens the item; *PDF* opens the reader |
+| **✓** Qipu · PDF | In the library, with its PDF | Opens the item, in the reader (one button: Qipu opens an item with its PDF in view) |
 | **✓** Qipu | In the library, without a PDF | Opens the item |
-| **!** Qipu (yellow) | Saved, but the details may have mistakes | Opens the item's details |
+| **!** Qipu (yellow) | Saved, but the details may have mistakes | Opens the item, with its details at the side; that takes the **!** away |
 | **↺** Qipu | In Qipu's trash | Restores it (never a second copy) |
 | **…** Qipu | Kept in the browser until Qipu opens | Shows the card |
 
@@ -831,12 +831,12 @@ The general picture and the phases are in `docs/overview.md` §5. Not built; in 
 - **A page without them:** *Source → Web page*, with title, site, link and date accessed; it can be changed to *Social media post* or *Bibliography* (the types of *New kinds of sources*, above).
 - **A PDF open in the browser:** saved as a new item, or attached to the reference it belongs to, when Qipu finds it.
 - **Already in the library:** says so instead of the form, with **Open it** / **Add anyway**, or **Restore** in the Trash, as in + Add.
-- **On a list of results:** says how many it found and points at their buttons.
+- **On a list of results:** says to use the button next to each result.
 
 **Where the details come from**, best first:
 1. The citation tags that the article's own page publishes for search engines (`citation_title`, `citation_author`, `citation_doi`, `citation_pdf_url`…; also Dublin Core).
 2. The DOI or ISBN, through the lookups Qipu already has (CrossRef, OpenLibrary, Google Books; `src/lib/lookup`).
-3. The title, looked up in CrossRef, taken only when title, author and year agree.
+3. The title, looked up in CrossRef, taken only when title, author and year agree (a year of difference is accepted: online and printed), and a book is not taken for an article, nor the reverse: many reviews are called as the book they review. A link to Google Books gives that very book.
 4. What the result itself shows. It is saved marked **!**, because search results shorten names and carry reading mistakes ("PRODUCCION OE LA MASCULINIDAD").
 
 Pages are read only when shown, and more is asked of a site only on a click, for that one result: Google Scholar blocks people who seem to be robots.
@@ -857,28 +857,32 @@ Pages are read only when shown, and more is asked of a site only on a click, for
 - **Qipu distrusts what arrives:** only its own addresses take part, everything is treated as plain text (never as HTML), links must be `http` or `https`, and a file must really be a PDF.
 - The privacy page (`/privacy`) gets a paragraph on the extension before others use it.
 
-**Code.** Same repository, in `extension/` (`extension/README.md` says how it is built and installed): `grab.ts` and `pageDetails.ts` read the page, `popup.tsx` is the window, `background.ts` keeps what is saved and finds Qipu's tab, `bridge.ts` runs on Qipu's page. Qipu's side is `src/components/extension/ExtensionBridge.tsx` and `src/lib/extension/` (what they say to each other, the cleaning, the saving; tested). It shares `src/lib` (links, lookup, citations), `src/lib/tokens.ts` and the messages in the three languages. One small reader per site, written by us, each tested against a saved sample of the page: sites change, and the test sample tells what broke. `netlify.toml` skips the build when a push changes only `extension/`. Built for Chrome first (the same one works in Edge and Brave); Firefox later; Safari needs Apple's tools and a paid developer account.
+**Code.** Same repository, in `extension/` (`extension/README.md` says how it is built and installed): `grab.ts` and `pageDetails.ts` read the page, `popup.tsx` is the window, `background.ts` keeps what is saved and finds Qipu's tab, `bridge.ts` runs on Qipu's page; `list.ts` puts the buttons in a list (`sites/scholar.ts` reads the page, `hit.ts` finds the details, `marks.ts` says what each button shows, `card.ts` is the card). Qipu's side is `src/components/extension/ExtensionBridge.tsx` and `src/lib/extension/` (what they say to each other, the cleaning, the saving; tested). It shares `src/lib` (links, lookup, citations), `src/lib/tokens.ts` and the messages in the three languages. One small reader per site, written by us, each tested with samples of what the page shows: sites change, and only that reader has to. `netlify.toml` skips the build when a push changes only `extension/`. Built for Chrome first (the same one works in Edge and Brave); Firefox later; Safari needs Apple's tools and a paid developer account.
 
 **In steps.** Each ends with something to try:
 1. **The way in, and the toolbar button** (**built 2026-12-28**): on an article's page, check the details and save the reference (no PDF yet). *Already in your library* works.
    - **The window:** title, authors (one per line, *Surname, Name*), type, date and the type's fields, as in *New reference*; project and tags when Qipu is open (when it is closed there is nobody to ask, and a line says it will open). *Already in your library* is shown instead of the form. A page without details gets its title and link; a PDF open in the browser waits for step 3. It follows the browser's light or dark theme, and Qipu's language.
-   - **Until step 2** the extension keeps no list of the library: whether a work is already there is asked from Qipu while it is open, and otherwise found out on saving.
    - **The same work** means: the same DOI; the same ISBN, between whole books; the same link; or the same title and year, unless both have a DOI and they differ.
    - *Undo* only works on what the extension itself saved.
    - **Signed out:** Qipu's tab waits on the front page, the window offers *Go to Qipu* after 12 seconds, and what was kept is saved on signing in.
    - **Which Qipu:** the extension works with one address, set when it is built: staging (`develop--qipu-app.netlify.app`). It moves to `qipu.com.ar` once `main` has the receiving side.
-2. **+ Qipu on Google Scholar**, with all its states and the card.
+2. **+ Qipu on Google Scholar** (**built 2026-12-28**), with all its states and the card.
+   - Only on lists of results (`/scholar`: searches, *Cited by*, *Related articles*), in 62 of its addresses (it has one per country). Not yet on authors' profiles.
+   - **The article's own page is not read yet**: that needs the browser's permission of step 3. Until then the details come from an address with a DOI or a Google Books number, from CrossRef by title, or from the list (**!**). So works that CrossRef doesn't have are saved with initials (*Palermo, H. M.*); half a journal's name is never kept.
+   - **The list of what the library has** (`src/lib/extension/known.ts`) is sent by Qipu when it opens and each time the library changes. The extension also remembers which result became which item, because catalogues and lists may write a title differently.
+   - The card goes away after 10 seconds, but not while the person is on it. The button is always drawn light, like the sites; the card follows the browser's theme.
+   - Undoing, restoring and choosing project and tags need Qipu open; if it isn't, the card says so.
 3. **PDFs:** from article pages, Google Scholar and a PDF open in the browser.
 4. **More sites with + Qipu**, only where the button is missed after using it on Google Scholar for a while (decided 2026-12-28; SciELO, Redalyc, JSTOR and Dialnet were the first ideas). Saving from an article's page works on them without this.
 5. **Web pages and posts** as sources, then their **PDF print**. *The uncertain part:* the known way for an extension to print a page to PDF uses the browser's debugging permission, which shows a warning bar in every window. To be tried before deciding; the fallback is what is done now (Print → Save as PDF).
 6. **Sharing it** with the friends who test: the Chrome Web Store (a one-time registration fee), unlisted. Until then it is installed by hand from a folder.
 
 **To decide**
-- One click saves from a list of results (proposed), or a window comes first.
-- Qipu closed: open it in a tab behind (proposed), or wait with a number on the toolbar button until the person opens it.
+- One click saves from a list of results (built so), or a window comes first.
+- Qipu closed: open it in a tab behind (built so), or wait with a number on the toolbar button until the person opens it.
 - The PDF permission: asked for the first time it is needed (proposed), or on installing.
 
-**To check:** real journals' pages; saving from a tab in the background with the real library and Drive; and, for step 3, the PDF download from journals' sites (some refuse anything that isn't a person clicking).
+**To check:** the real Google Scholar; saving from a tab in the background with the real library and Drive; and, for step 3, the PDF download from journals' sites (some refuse anything that isn't a person clicking).
 
 **Later**
 - With the desktop app, the extension talks to a small local connection inside Qipu.

@@ -4,14 +4,15 @@
 // extension's script on this page asks, once the library has loaded. Shows nothing. What arrives was
 // read on somebody else's page, so it is cleaned first (lib/extension/protocol.ts).
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { getData } from '@/data';
+import { getData, type Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { itemHref } from '@/lib/itemHref';
-import { cleanCapture, cleanKeys, isToQipu, type Answers, type Ask } from '@/lib/extension/protocol';
-import { findSame, projectNames, receive, type Saved } from '@/lib/extension/receive';
+import { cleanCapture, cleanKeys, isToQipu, words, type Answers, type Ask } from '@/lib/extension/protocol';
+import { knownList } from '@/lib/extension/known';
+import { arrange, findSame, projectNames, receive, type Saved } from '@/lib/extension/receive';
 import { tellExtension } from '@/lib/extension/tell';
 
 /** [capture, item] of the last ones saved: only their numbers. */
@@ -44,6 +45,11 @@ export function ExtensionBridge() {
   const nav = useNavigation();
   const locale = useLocale();
   const ready = lib.status === 'ready';
+  /** An extension is installed, and wants to know what the library has. */
+  const [followed, setFollowed] = useState(0);
+  const sent = useRef('');
+  /** The trash, and the library's items when it was read. */
+  const trash = useRef<{ of: string; items: Item[] }>({ of: '-', items: [] });
   const now = useRef({ lib, nav, locale });
   useEffect(() => {
     now.current = { lib, nav, locale };
@@ -92,6 +98,23 @@ export function ExtensionBridge() {
           await lib.track(data.trashItems([ask.itemId]));
           lib.dropItems([ask.itemId]);
           return null;
+        case 'arrange':
+          if (!saved.has(ask.itemId)) throw new Error('This item was not saved by the extension.');
+          await lib.track(arrange(data, ask.itemId, { projectIds: words(ask.projectIds), tags: words(ask.tags) }));
+          void lib.reloadProjects();
+          void lib.reloadTags();
+          return null;
+        case 'follow':
+          // Asked again: it may have forgotten what it had.
+          sent.current = '';
+          trash.current.of = '-';
+          setFollowed((n) => n + 1);
+          return null;
+        case 'restore':
+          trash.current.of = '-';
+          await data.restoreItems([ask.itemId]);
+          await lib.reload();
+          return null;
         case 'open':
           if (ask.restore) {
             await data.restoreItems([ask.itemId]);
@@ -114,6 +137,32 @@ export function ExtensionBridge() {
     tellExtension({ from: 'qipu', ready: true, locale: now.current.locale });
     return () => window.removeEventListener('message', onMessage);
   }, [ready]);
+
+  // The list for the ✓: sent a moment after the library changes, and only when it says something new.
+  const { items } = lib;
+  useEffect(() => {
+    if (!ready || !followed) return;
+    let alive = true;
+    const timer = setTimeout(async () => {
+      try {
+        // Something can only have gone in or out of the trash if the library's items are others.
+        const ids = items.map((i) => i.id).sort().join();
+        if (trash.current.of !== ids) trash.current = { of: ids, items: await getData().listItems({ trash: true }) };
+        if (!alive) return;
+        const known = knownList(items, trash.current.items);
+        const text = JSON.stringify(known);
+        if (text === sent.current) return;
+        sent.current = text;
+        tellExtension({ from: 'qipu', known });
+      } catch (e) {
+        console.error('Qipu: the browser extension could not be told what the library has.', e);
+      }
+    }, 600);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [ready, followed, items]);
 
   return null;
 }

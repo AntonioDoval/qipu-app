@@ -1973,6 +1973,21 @@
     "openInQipu": "Abrir no Qipu",
     "undone": "Está na lixeira do Qipu.",
     "failed": "Não foi possível salvar: {error}",
-    "staging": "Versão de teste: salva em {site}"
+    "staging": "Versão de teste: salva em {site}",
+    "keptHere": "Fica no navegador até o Qipu recebê-la.",
+    "onResults": "Nesta página, clique em + Qipu ao lado do resultado que quiser. Na página de um artigo, este botão mostra os detalhes dele.",
+    "mark": {
+      "add": "Salvar no Qipu",
+      "saving": "Salvando no Qipu",
+      "saved": "Na sua biblioteca, com o PDF: abrir no Qipu",
+      "nopdf": "Na sua biblioteca, sem o PDF: abrir no Qipu",
+      "check": "Salva. Convém conferir os detalhes: abrir no Qipu",
+      "trash": "Na lixeira do Qipu: restaurar",
+      "wait": "Esperando o Qipu abrir"
+    },
+    "checkDetails": "Os detalhes vêm só desta lista e podem ter erros ou lacunas. Confira-os quando puder.",
+    "restored": "Restaurada da lixeira do Qipu",
+    "needsQipu": "Para isso o Qipu precisa estar aberto e com a sessão iniciada. Abra-o e tente de novo.",
+    "reloadPage": "A extensão do Qipu foi atualizada. Recarregue esta página para continuar a usá-la."
   }
 }

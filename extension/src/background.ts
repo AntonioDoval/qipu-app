@@ -4,15 +4,17 @@
 
 import { C } from '@/lib/tokens';
 import { itemHref } from '@/lib/itemHref';
-import type { Answers, Ask, Capture, Outcome } from '@/lib/extension/protocol';
-import { LOCALE, OUTCOMES, WAITING, type News, type Outcomes, type Replies, type Request } from './messages';
+import { findKnown, fingerprints } from '@/lib/extension/known';
+import type { Answers, Ask, Outcome } from '@/lib/extension/protocol';
+import { detailsOf } from './hit';
+import { learn, withTrash, type Kept, type Waiting } from './marks';
+import { CLOSED, LOCALE, OUTCOMES, readKept, readOutcomes, type News, type Replies, type Request } from './messages';
 import { LIBRARY, SITE } from './site';
+import { isScholarList } from './sites/scholar';
 
 const OPENED = 'openedTab';
 const HELLO_MS = 1_500;
 const OUTCOMES_KEPT = 20;
-
-const read = async <T>(key: string, fallback: T): Promise<T> => ((await chrome.storage.local.get(key))[key] as T | undefined) ?? fallback;
 
 /** Runs what it is given one after another. */
 function queue() {
@@ -27,14 +29,16 @@ function queue() {
 const storing = queue();
 const delivering = queue();
 
-const waitingNow = () => read<Capture[]>(WAITING, []);
-
-const changeWaiting = (change: (list: Capture[]) => Capture[]) =>
+/** Changes what is kept (marks.ts); `also` is written at the same time. */
+const change = (work: (kept: Kept) => Partial<Kept>, also: () => Promise<Record<string, unknown>> = async () => ({})) =>
   storing(async () => {
-    const list = change(await waitingNow());
-    await chrome.storage.local.set({ [WAITING]: list });
-    await showCount(list.length);
+    const kept = await readKept();
+    const changed = work(kept);
+    await chrome.storage.local.set({ ...changed, ...(await also()) });
+    if (changed.waiting) await showCount(changed.waiting.length);
   });
+const keep = (w: Waiting) => change(({ waiting }) => ({ waiting: [...waiting.filter((x) => x.id !== w.id), w] }));
+
 async function showCount(n: number): Promise<void> {
   await chrome.action.setBadgeBackgroundColor({ color: C.accent });
   await chrome.action.setBadgeTextColor({ color: C.paper });
@@ -83,20 +87,27 @@ async function readyTab(): Promise<number | null> {
 /** Hands over everything that is waiting. Safe to call at any time: Qipu saves each capture once. */
 const deliver = () =>
   delivering(async () => {
-    if (!(await waitingNow()).length) return;
+    if (!(await readKept()).waiting.length) return;
     const tab = await readyTab();
     if (tab === null) return openBehind();
-    for (const capture of await waitingNow()) {
+    for (const w of (await readKept()).waiting) {
+      const capture: Waiting = { ...w };
+      // The extension's own business.
+      delete capture.from;
+      delete capture.check;
       let outcome: Outcome;
       try {
         outcome = await ask(tab, { do: 'save', capture });
       } catch {
         return; // the tab was closed or reloaded: it is still waiting, for the next time
       }
-      const outcomes = await read<Outcomes>(OUTCOMES, []);
-      await chrome.storage.local.set({ [OUTCOMES]: [...outcomes.filter(([id]) => id !== capture.id), [capture.id, outcome]].slice(-OUTCOMES_KEPT) });
-      if (outcome.state === 'failed' && outcome.retry) continue;
-      await changeWaiting((list) => list.filter((c) => c.id !== capture.id));
+      await change(
+        (kept) => {
+          if (outcome.state !== 'failed') return { ...learn(kept, w, outcome, fingerprints(capture)) };
+          return outcome.retry ? {} : { waiting: kept.waiting.filter((x) => x.id !== w.id) };
+        },
+        async () => ({ [OUTCOMES]: [...(await readOutcomes()).filter(([id]) => id !== w.id), [w.id, outcome]].slice(-OUTCOMES_KEPT) }),
+      );
     }
   });
 
@@ -119,23 +130,49 @@ async function show(tab: chrome.tabs.Tab): Promise<void> {
   await chrome.windows.update(tab.windowId, { focused: true });
 }
 
-// ── What the window asks ─────────────────────────────────────────────────────
+// ── What the window and the buttons ask ──────────────────────────────────────
+
+async function openTab(): Promise<number> {
+  const tab = await readyTab();
+  if (tab === null) throw new Error(CLOSED);
+  return tab;
+}
 
 async function answer(r: Request): Promise<Replies[Request['do']]> {
   switch (r.do) {
     case 'context': {
       const tab = await readyTab();
-      return tab === null ? null : ask(tab, { do: 'context', keys: r.keys });
+      if (tab !== null) {
+        const library = await ask(tab, { do: 'context', keys: r.keys });
+        return { same: library.same, library };
+      }
+      const known = findKnown((await readKept()).known, fingerprints(r.keys));
+      return { same: known ? { itemId: known.id, title: r.keys.title, inTrash: known.trash } : null, library: null };
     }
     case 'save':
-      await changeWaiting((list) => [...list.filter((c) => c.id !== r.capture.id), r.capture]);
+      await keep(r.capture);
       void deliver();
       return null;
-    case 'undo': {
-      const tab = await readyTab();
-      if (tab === null) throw new Error('closed');
-      return ask(tab, r);
+    case 'capture': {
+      const { check, ...found } = await detailsOf(r.hit);
+      await keep({ id: r.id, ...found, projectIds: [], tags: [], anyway: false, from: r.keys, check });
+      const open = (await readyTab()) !== null;
+      void deliver();
+      return { title: found.title, open };
     }
+    case 'retry':
+      void deliver();
+      return null;
+    case 'undo':
+      await ask(await openTab(), r);
+      await change(({ known }) => ({ known: withTrash(known, r.itemId, true) }));
+      return null;
+    case 'restore':
+      await ask(await openTab(), r);
+      await change(({ known }) => ({ known: withTrash(known, r.itemId, false) }));
+      return null;
+    case 'arrange':
+      return ask(await openTab(), r);
     case 'open': {
       const tab = await readyTab();
       if (tab === null) await chrome.tabs.create({ url: SITE + itemHref(r.itemId) });
@@ -143,6 +180,8 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
         await ask(tab, r);
         await show(await chrome.tabs.get(tab));
       }
+      // Now they see its details.
+      await change(({ check }) => (check.includes(r.itemId) ? { check: check.filter((x) => x !== r.itemId) } : {}));
       return null;
     }
     case 'show': {
@@ -154,20 +193,30 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
   }
 }
 
+/** Who may ask: the extension's own window, and its buttons on the lists it knows (which only hand over a result). */
+function mayAsk(sender: chrome.runtime.MessageSender, r: Request): boolean {
+  if (!sender.tab || sender.url?.startsWith(chrome.runtime.getURL(''))) return true;
+  return r.do !== 'save' && !!sender.url && isScholarList(sender.url);
+}
+
+function hear({ news }: News): void {
+  if ('erased' in news)
+    void storing(async () => {
+      await chrome.storage.local.clear();
+      await showCount(0);
+    });
+  else if ('known' in news) void change(({ check }) => ({ known: news.known, check: check.filter((id) => news.known.some((k) => k.id === id)) }));
+  else void chrome.storage.local.set({ [LOCALE]: news.locale }).then(deliver);
+}
+
 chrome.runtime.onMessage.addListener((message: Request | News, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return;
   if ('news' in message) {
     // Only from Qipu's own page.
-    if (sender.origin !== SITE) return;
-    if ('erased' in message.news) void storing(async () => {
-      await chrome.storage.local.clear();
-      await showCount(0);
-    });
-    else void chrome.storage.local.set({ [LOCALE]: message.news.locale }).then(deliver);
+    if (sender.origin === SITE) hear(message);
     return;
   }
-  // The rest is asked by the extension's own window, never by a page.
-  if (sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
+  if (!mayAsk(sender, message)) return;
   answer(message).then(
     (value) => reply({ ok: true, value }),
     (e: unknown) => reply({ ok: false, error: e instanceof Error ? e.message : String(e) }),
@@ -175,4 +224,6 @@ chrome.runtime.onMessage.addListener((message: Request | News, sender, reply) =>
   return true; // the reply comes later
 });
 
-chrome.runtime.onStartup.addListener(() => void waitingNow().then((list) => showCount(list.length)));
+chrome.runtime.onStartup.addListener(() => void readKept().then(({ waiting }) => showCount(waiting.length)));
+// Just installed or updated: Qipu's open tabs get the script, and say what the library has.
+chrome.runtime.onInstalled.addListener(() => void readyTab());

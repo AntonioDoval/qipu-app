@@ -13,14 +13,22 @@ const out = path.join(here, 'dist');
 
 // Production (https://qipu.com.ar) once `main` has components/extension/ExtensionBridge.tsx.
 const site = process.argv.includes('--local') ? 'http://localhost:3000' : 'https://develop--qipu-app.netlify.app';
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
+
+// Google Scholar has an address per country, and Chrome takes no "scholar.google.*". One left out only
+// misses the buttons.
+const SCHOLAR = [
+  ...'com com.ar com.bo com.br com.co com.cu com.do com.ec com.gt com.mx com.ni com.pa com.pe com.pr com.py com.sv com.uy cl co.cr co.ve es hn pt'.split(' '),
+  ...'at be ca ch co.uk com.au cz de dk fi fr gr hu ie it nl no pl ro ru se'.split(' '),
+  ...'co.id co.il co.in co.jp co.kr co.nz co.th co.za com.eg com.hk com.my com.ph com.pk com.sg com.tr com.tw com.ua com.vn'.split(' '),
+].map((end) => `https://scholar.google.${end}/scholar*`);
 
 await rm(out, { recursive: true, force: true });
 await mkdir(path.join(out, 'fonts'), { recursive: true });
 
 const result = await build({
   absWorkingDir: root,
-  entryPoints: { popup: 'extension/src/popup.tsx', background: 'extension/src/background.ts', bridge: 'extension/src/bridge.ts' },
+  entryPoints: { popup: 'extension/src/popup.tsx', background: 'extension/src/background.ts', bridge: 'extension/src/bridge.ts', list: 'extension/src/list.ts' },
   outdir: out,
   bundle: true,
   minify: true,
@@ -50,7 +58,12 @@ await writeFile(
       // activeTab: only the page where the person presses the button, and only then.
       permissions: ['activeTab', 'scripting', 'storage'],
       host_permissions: [`${site}/*`],
-      content_scripts: [{ matches: [`${site}/*`], js: ['bridge.js'], run_at: 'document_start' }],
+      content_scripts: [
+        { matches: [`${site}/*`], js: ['bridge.js'], run_at: 'document_start' },
+        { matches: SCHOLAR, js: ['list.js'], run_at: 'document_end' },
+      ],
+      // Only those pages may load them, and only the fonts.
+      web_accessible_resources: [{ resources: ['fonts/*.woff2'], matches: SCHOLAR.map((m) => m.replace('/scholar*', '/*')), use_dynamic_url: true }],
     },
     null,
     2,

@@ -7,9 +7,10 @@
 
 import { CSL_FIELDS } from '@/components/details/detailsDraft';
 import { BIBLIOGRAPHY_TYPES, type CslData, type CslDate, type CslName } from '@/data/types';
+import type { Known } from './known';
 
 /** Goes with every message, so a later Qipu can tell an older extension apart. Raise it when what they say changes. */
-export const EXTENSION_PROTOCOL = 1;
+export const EXTENSION_PROTOCOL = 2;
 
 /** A reference read on a page, on its way to the library. */
 export interface Capture {
@@ -54,14 +55,22 @@ export type Ask =
   | { do: 'save'; capture: Capture }
   /** Only for what the extension saved: it goes to Qipu's trash. */
   | { do: 'undo'; itemId: string }
-  | { do: 'open'; itemId: string; restore: boolean };
+  /** The projects and tags of something the extension just saved, in place of the ones it has. */
+  | { do: 'arrange'; itemId: string; projectIds: string[]; tags: string[] }
+  | { do: 'restore'; itemId: string }
+  | { do: 'open'; itemId: string; restore: boolean }
+  /** Send the list of what the library has (known.ts), now and each time it changes. */
+  | { do: 'follow' };
 
 export interface Answers {
   hello: { locale: string };
   context: LibraryContext;
   save: Outcome;
   undo: null;
+  arrange: null;
+  restore: null;
   open: null;
+  follow: null;
 }
 
 export interface ToQipu {
@@ -75,6 +84,7 @@ export type FromQipu =
   | { from: 'qipu'; n: string; error: string }
   /** The library has just loaded: what was waiting can be sent. */
   | { from: 'qipu'; ready: true; locale: string }
+  | { from: 'qipu'; known: Known[] }
   /** The library was erased from this browser: the extension forgets what it kept, too. */
   | { from: 'qipu'; erased: true };
 
@@ -152,7 +162,7 @@ export function cleanKeys(x: unknown): CaptureKeys | null {
   return { type, title: text(x.title), csl };
 }
 
-const words = (x: unknown): string[] => (Array.isArray(x) ? x.slice(0, 100).map((t) => text(t, 200)).filter(Boolean) : []);
+export const words = (x: unknown): string[] => (Array.isArray(x) ? x.slice(0, 100).map((t) => text(t, 200)).filter(Boolean) : []);
 
 /** What arrived, made safe; null when it is not a reference (no number, or no title). */
 export function cleanCapture(x: unknown): Capture | null {

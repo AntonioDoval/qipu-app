@@ -2,34 +2,12 @@
 // data layer). No React here, so it is tested (receive.test.ts) on Qipu's own data layers.
 
 import type { Item, Project, QipuData } from '@/data';
-import { deriveFromCsl } from '@/data/derive';
-import { foldText } from '@/lib/format';
-import { sameLink } from '@/lib/links';
-import { cleanDoi, isbn13 } from '@/lib/lookup/identify';
 import { toTagPath } from '@/lib/tags';
+import { findByKeys, itemKeys, workKeys } from './known';
 import type { Capture, CaptureKeys, Outcome, Same } from './protocol';
 
-const doiOf = (doi: string | undefined) => (doi ? (cleanDoi(doi) ?? doi).toLowerCase() : '');
-const isbnsOf = (isbn: string | undefined) => (isbn ?? '').split(/[,;]|\s{2,}/).filter((x) => x.trim()).map(isbn13);
-
-/**
- * The item that is this same work, or undefined: the same DOI; the same ISBN, between whole books (a
- * chapter carries its book's); the same page; or the same title and year, unless both have a DOI.
- * Web pages and posts saved as sources count by their link.
- */
-export function findCaptured(items: Item[], what: CaptureKeys): Item | undefined {
-  const doi = doiOf(what.csl.DOI);
-  const isbns = what.type === 'book' ? isbnsOf(what.csl.ISBN) : [];
-  const title = foldText(what.title);
-  const year = deriveFromCsl(what.csl).year;
-  const works = items.filter((i) => i.kind === 'bibliography');
-  return (
-    works.find((i) => doi && doiOf(i.csl.DOI) === doi) ??
-    works.find((i) => i.type === 'book' && isbnsOf(i.csl.ISBN).some((x) => isbns.includes(x))) ??
-    items.find((i) => i.kind !== 'note' && !(doi && i.csl.DOI) && sameLink(i.csl.URL, what.csl.URL)) ??
-    works.find((i) => title && !(doi && i.csl.DOI) && foldText(i.title) === title && i.year === year)
-  );
-}
+/** The item that is this same work, or undefined (known.ts says when two are the same). */
+export const findCaptured = (items: Item[], what: CaptureKeys): Item | undefined => findByKeys(items, itemKeys, workKeys(what));
 
 /** In the library, or else in its trash. */
 export function findSame(library: Item[], trash: Item[], what: CaptureKeys): Same | null {
@@ -63,17 +41,18 @@ export async function receive(data: Data, saved: Saved, capture: Capture): Promi
   saved.set(capture.id, item.id);
   // The reference is safe: a project or a tag that fails doesn't make it look unsaved.
   try {
-    if (capture.projectIds.length) {
-      const known = new Set((await data.listProjects()).map((p) => p.id));
-      const ids = capture.projectIds.filter((id) => known.has(id));
-      if (ids.length) await data.setItemProjects(item.id, ids);
-    }
-    const tags = [...new Set(capture.tags.map(toTagPath).filter((t): t is string => t !== null))];
-    if (tags.length) await data.setItemTags(item.id, tags);
+    if (capture.projectIds.length || capture.tags.length) await arrange(data, item.id, capture);
   } catch (e) {
     console.error('Qipu: the reference was saved, but not its project or tags.', e);
   }
   return { outcome: { state: 'saved', itemId: item.id, title: item.title }, item };
+}
+
+/** Its projects and tags, in place of the ones it has. */
+export async function arrange(data: Data, itemId: string, { projectIds, tags }: Pick<Capture, 'projectIds' | 'tags'>): Promise<void> {
+  const known = new Set((await data.listProjects()).map((p) => p.id));
+  await data.setItemProjects(itemId, projectIds.filter((id) => known.has(id)));
+  await data.setItemTags(itemId, [...new Set(tags.map(toTagPath).filter((t): t is string => t !== null))]);
 }
 
 /** The projects to choose from, each with its parents ("Thesis / Chapter 2"), in alphabetical order. */

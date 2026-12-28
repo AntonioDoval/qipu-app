@@ -8,11 +8,12 @@ import { BIBLIOGRAPHY_TYPES } from '@/data/types';
 import type { LibraryContext, Outcome, Same } from '@/lib/extension/protocol';
 import { lookupIdentifier } from '@/lib/lookup';
 import { tagLabel } from '@/lib/tags';
-import { C, C_DARK, cssVar, type ColorToken } from '@/lib/tokens';
 import { grab } from './grab';
-import { OUTCOMES, request, type Outcomes } from './messages';
+import { paintAsBrowser } from './look';
+import { OUTCOMES, readOutcomes, request, type Outcomes } from './messages';
 import { complete, readPage } from './pageDetails';
 import { SITE } from './site';
+import { isScholarList } from './sites/scholar';
 import { fill, loadWords, type Words } from './words';
 
 /** After this long without an answer, Qipu is probably asking the person to sign in. */
@@ -20,7 +21,7 @@ const SAY_SIGN_IN_MS = 12_000;
 
 type View =
   | { at: 'reading' }
-  | { at: 'cannot'; why: 'cannotRead' | 'pdf' }
+  | { at: 'cannot'; why: 'cannotRead' | 'pdf' | 'onResults' }
   | { at: 'form' }
   /** `opening`: Qipu was closed. */
   | { at: 'sending'; opening: boolean }
@@ -59,6 +60,7 @@ function Popup({ words }: { words: Words }) {
   const [notice, setNotice] = useState<'noDetails' | 'lookingUp' | null>(null);
   /** undefined: not known yet; null: Qipu is closed. */
   const [library, setLibrary] = useState<LibraryContext | null | undefined>(undefined);
+  const [same, setSame] = useState<Same | null>(null);
   const [project, setProject] = useState('');
   const [tags, setTags] = useState('');
   const [anyway, setAnyway] = useState(false);
@@ -76,13 +78,16 @@ function Popup({ words }: { words: Words }) {
     };
     const ask = async (d: DetailsDraft) => {
       const known = await request({ do: 'context', keys: toKeys(d, d.authors.map(authorLine).join('\n')) }).catch(() => null);
-      if (alive) setLibrary(known);
+      if (!alive) return;
+      setLibrary(known?.library ?? null);
+      setSame(known?.same ?? null);
     };
     void (async () => {
       const raw = await readTab();
       if (!alive) return;
       if (raw === null) return setView({ at: 'cannot', why: 'cannotRead' });
       if (raw === 'pdf' || raw.contentType === 'application/pdf') return setView({ at: 'cannot', why: 'pdf' });
+      if (isScholarList(raw.url)) return setView({ at: 'cannot', why: 'onResults' });
       const page = readPage(raw);
       put(page.draft);
       setView({ at: 'form' });
@@ -131,7 +136,7 @@ function Popup({ words }: { words: Words }) {
     setAnyway(always);
     setSlow(false);
     // Forget how an earlier try went, before listening for this one.
-    const before = ((await chrome.storage.local.get(OUTCOMES))[OUTCOMES] ?? []) as Outcomes;
+    const before = await readOutcomes();
     await chrome.storage.local.set({ [OUTCOMES]: before.filter(([id]) => id !== captureId) });
     setView({ at: 'sending', opening: !library });
     await attempt(
@@ -143,12 +148,12 @@ function Popup({ words }: { words: Words }) {
   };
   const open = (itemId: string, restore = false) => attempt(request({ do: 'open', itemId, restore }).then(() => window.close()));
 
-  const already = (same: Same, addAnyway: () => void) => (
+  const already = (it: Same, addAnyway: () => void) => (
     <div className="line doubt" role="status">
-      <span>{fill(same.inTrash ? words.newReference.sameInTrash : words.newReference.sameInLibrary, { title: same.title })}</span>
+      <span>{fill(it.inTrash ? words.newReference.sameInTrash : words.newReference.sameInLibrary, { title: it.title })}</span>
       <div className="acts">
-        <button className="go" onClick={() => void open(same.itemId, same.inTrash)}>
-          {same.inTrash ? words.newReference.restore : words.newReference.openIt}
+        <button className="go" onClick={() => void open(it.itemId, it.inTrash)}>
+          {it.inTrash ? words.newReference.restore : words.newReference.openIt}
         </button>
         <button onClick={addAnyway}>{words.newReference.addAnyway}</button>
       </div>
@@ -166,8 +171,8 @@ function Popup({ words }: { words: Words }) {
       {view.at === 'cannot' && <p role="status">{t[view.why]}</p>}
 
       {/* Already in the library: says so instead of the form, unless the person wants it anyway. */}
-      {view.at === 'form' && library?.same && !anyway && already(library.same, () => setAnyway(true))}
-      {view.at === 'form' && draft && (anyway || !library?.same) && (
+      {view.at === 'form' && same && !anyway && already(same, () => setAnyway(true))}
+      {view.at === 'form' && draft && (anyway || !same) && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -315,19 +320,7 @@ function Saved({ words, outcome, onOpen, onUndo }: { words: Words; outcome: { it
   );
 }
 
-/** Qipu's colours, light or dark as the browser is. */
-function paint() {
-  const dark = matchMedia('(prefers-color-scheme: dark)');
-  const apply = () => {
-    const colors: Record<ColorToken, string> = dark.matches ? C_DARK : C;
-    for (const token of Object.keys(colors) as ColorToken[]) document.documentElement.style.setProperty(cssVar(token), colors[token]);
-    document.documentElement.style.colorScheme = dark.matches ? 'dark' : 'light';
-  };
-  apply();
-  dark.addEventListener('change', apply);
-}
-
-paint();
+paintAsBrowser(document.documentElement);
 void loadWords().then(({ locale, words }) => {
   document.documentElement.lang = locale;
   createRoot(document.getElementById('root')!).render(<Popup words={words} />);

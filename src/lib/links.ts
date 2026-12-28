@@ -1,7 +1,7 @@
 // One link check, the same everywhere (spec §11, *New kinds of sources*): before Qipu asks
 // "already in your library?" for a web address, both addresses are tidied, so the same page never
 // becomes two items. + Add (a plain web page) and canvases (a pasted address) use it; the browser
-// extension will too.
+// extension does too.
 
 /** Query parameters that only say where a visit came from (ads, newsletters, shares), never which page it is. */
 const TRACKING = new Set([
