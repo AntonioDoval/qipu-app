@@ -10,7 +10,7 @@ import { BIBLIOGRAPHY_TYPES, type CslData, type CslDate, type CslName } from '@/
 import type { Known } from './known';
 
 /** Goes with every message, so a later Qipu can tell an older extension apart. Raise it when what they say changes. */
-export const EXTENSION_PROTOCOL = 3;
+export const EXTENSION_PROTOCOL = 4;
 
 /** A reference read on a page, on its way to the library. */
 export interface Capture {
@@ -67,11 +67,23 @@ export interface LibraryContext {
   tags: string[];
 }
 
+/** One of the library's references, to choose from. */
+export interface FoundItem {
+  itemId: string;
+  title: string;
+  /** "Mayer, 2002". */
+  by: string;
+  /** It has its file: it can't take another. */
+  hasFile: boolean;
+}
+
 export type Ask =
   /** Is Qipu there, signed in and with its library loaded? */
   | { do: 'hello' }
   /** `itemId`: the item the extension believes it is. */
   | { do: 'context'; keys: CaptureKeys; itemId?: string }
+  /** The references with these words, or with none, the ones a PDF of this work may belong to (find.ts). */
+  | { do: 'find'; text: string; keys: CaptureKeys | null }
   | { do: 'save'; capture: Capture }
   /** Only for a reference without a PDF. `pdf` is put in by the script on Qipu's page. */
   | { do: 'attach'; itemId: string; pdf?: ArrayBuffer }
@@ -87,6 +99,7 @@ export type Ask =
 export interface Answers {
   hello: { locale: string };
   context: LibraryContext;
+  find: FoundItem[];
   save: Outcome;
   attach: PdfOutcome;
   undo: null;

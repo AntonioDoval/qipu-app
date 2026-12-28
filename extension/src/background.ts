@@ -7,12 +7,12 @@ import { itemHref } from '@/lib/itemHref';
 import { findKnown, fingerprints } from '@/lib/extension/known';
 import type { Answers, Ask, Outcome, PdfOutcome } from '@/lib/extension/protocol';
 import { queue } from '@/lib/queue';
-import { fetchPdf, readArticle } from './fetchPdf';
+import { fetchPdf, readArticle, readHome } from './fetchPdf';
 import { dropAllFiles, dropFile, getFile, putFile, tidyFiles } from './files';
 import { detailsOf } from './hit';
 import { aliasOf, learn, pdfDone, withTrash, type Kept, type PdfJob, type Waiting } from './marks';
 import { CLOSED, LOCALE, OUTCOMES, PDF_OUTCOMES, readKept, readOutcomes, readPdfOutcomes, type News, type PdfPlan, type Replies, type Request, type ToBridge } from './messages';
-import { mayFetch } from './permission';
+import { hasPermission, mayFetch } from './permission';
 import { LIBRARY, SITE } from './site';
 import { isScholarList } from './sites/scholar';
 
@@ -224,6 +224,9 @@ async function show(tab: chrome.tabs.Tab): Promise<void> {
   await chrome.windows.update(tab.windowId, { focused: true });
 }
 
+/** How long Qipu may take to open. After that, it is probably asking the person to sign in. */
+const OPENING_MS = 25_000;
+
 // ── What the window and the buttons ask ──────────────────────────────────────
 
 async function openTab(): Promise<number> {
@@ -267,9 +270,21 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
       if (r.pdf.file) void deliver();
       return null;
     case 'openPdf': {
-      const got = await awake(fetchPdf([r.url], () => mayFetch(true), r.tabId));
+      const got = await awake(fetchPdf([r.url], r.sure ? () => mayFetch(true) : hasPermission, r.tabId));
       if ('file' in got) await putFile(r.id, got.file);
       return 'file' in got;
+    }
+    case 'readHome':
+      return awake(readHome(r.url, r.tabId, hasPermission));
+    case 'find': {
+      let tab = await readyTab();
+      if (tab === null) await openBehind();
+      for (let waited = 0; tab === null && waited < OPENING_MS; waited += 700) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        tab = await readyTab();
+      }
+      if (tab === null) throw new Error(CLOSED);
+      return ask(tab, r);
     }
     case 'allow':
       return awake(mayFetch(true));
@@ -306,10 +321,12 @@ async function answer(r: Request): Promise<Replies[Request['do']]> {
   }
 }
 
+const ONLY_WINDOW: Request['do'][] = ['save', 'openPdf', 'readHome', 'find'];
+
 /** Who may ask: the extension's own window, and its buttons on the lists it knows (which only hand over a result). */
 function mayAsk(sender: chrome.runtime.MessageSender, r: Request): boolean {
   if (!sender.tab || sender.url?.startsWith(chrome.runtime.getURL(''))) return true;
-  return r.do !== 'save' && r.do !== 'openPdf' && !!sender.url && isScholarList(sender.url);
+  return !ONLY_WINDOW.includes(r.do) && !!sender.url && isScholarList(sender.url);
 }
 
 function hear({ news }: News): void {

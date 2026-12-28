@@ -1,6 +1,7 @@
 // What the extension's own parts say to each other. (With Qipu: src/lib/extension/protocol.ts.)
 
-import type { Ask, Capture, CaptureKeys, FromQipu, LibraryContext, Outcome, PdfOutcome, Same } from '@/lib/extension/protocol';
+import type { Ask, Capture, CaptureKeys, FoundItem, FromQipu, LibraryContext, Outcome, PdfOutcome, Same } from '@/lib/extension/protocol';
+import type { RawPage } from './grab';
 import type { Hit } from './hit';
 import { NOTHING, type Kept } from './marks';
 
@@ -21,7 +22,12 @@ export type Request =
   /** The PDF of a reference that has none. `id`: a new number, to follow it. */
   | { do: 'addPdf'; id: string; itemId: string; pdf: PdfPlan }
   /** Fetches the PDF open in a tab and keeps it under this number (files.ts). Only from the window. */
-  | { do: 'openPdf'; id: string; tabId: number; url: string }
+  /** `sure`: it is a PDF, so the browser's permission may be asked for. */
+  | { do: 'openPdf'; id: string; tabId: number; url: string; sure: boolean }
+  /** The article's own page, from its PDF's address (homePage.ts). Only from the window. */
+  | { do: 'readHome'; tabId: number; url: string }
+  /** Opens Qipu behind, if it is closed. Only from the window. */
+  | { do: 'find'; text: string; keys: CaptureKeys }
   /** Ask for the browser's permission to fetch PDFs. */
   | { do: 'allow' }
   /** Hand over again what is waiting. */
@@ -43,6 +49,8 @@ export interface Replies {
   addPdf: null;
   /** Whether there was one. */
   openPdf: boolean;
+  readHome: RawPage | null;
+  find: FoundItem[];
   allow: boolean;
   retry: null;
   undo: null;

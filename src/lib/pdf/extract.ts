@@ -47,12 +47,20 @@ export function itemsToText(items: (TextItem | TextMarkedContent)[]): string {
 export function guessTitle(items: (TextItem | TextMarkedContent)[]): string | null {
   const texts = items.filter(isText).filter((i) => i.str.trim().length > 0);
   const size = (i: TextItem) => Math.abs(i.height) || Math.hypot(i.transform[2], i.transform[3]);
-  const biggest = Math.max(0, ...texts.map(size));
+  // The large first letter of the text is not the title.
+  const biggest = Math.max(0, ...texts.filter((i) => i.str.trim().length >= 3).map(size));
   if (biggest === 0) return null;
   const title = texts
-    .filter((i) => size(i) >= biggest * 0.9)
-    .map((i) => i.str)
-    .join(' ')
+    .filter((i) => size(i) >= biggest * 0.9 && size(i) <= biggest * 2)
+    .map((i, n, all) => {
+      // "M" + "é" + "XICO": pieces of a word, one right after the other.
+      const last = all[n - 1];
+      const joined = !!last && Math.abs(last.transform[5] - i.transform[5]) < 1 && Math.abs(i.transform[4] - last.transform[4] - last.width) < size(i) * 0.1;
+      return (joined ? '' : ' ') + i.str;
+    })
+    .join('')
+    // The marks of its footnotes.
+    .replace(/\*+/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   return title.length >= 3 ? title.slice(0, 300) : null;

@@ -13,7 +13,7 @@ const out = path.join(here, 'dist');
 
 // Production (https://qipu.com.ar) once `main` has components/extension/ExtensionBridge.tsx.
 const site = process.argv.includes('--local') ? 'http://localhost:3000' : 'https://develop--qipu-app.netlify.app';
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 
 // Google Scholar has an address per country, and Chrome takes no "scholar.google.*". One left out only
 // misses the buttons.

@@ -21,6 +21,8 @@ export interface RawPage {
   links: RawLink[];
   /** What reference managers are told by a hidden mark ("COinS"), when it is about one work. */
   coins: string;
+  /** Hardly any text: it may be showing a file. */
+  empty: boolean;
 }
 
 /** `doc`, `url`: a page that was fetched instead of opened (offscreen.ts). */
@@ -49,5 +51,6 @@ export function grab(doc: Document = document, url: string = location.href): Raw
     metas,
     links,
     coins: coins.length === 1 ? (coins[0]!.getAttribute('title') ?? '').slice(0, 20_000) : '',
+    empty: (doc.body?.textContent ?? '').replace(/\s+/g, '').length < 100,
   };
 }

@@ -12,6 +12,7 @@ import { useNavigation } from '@/components/shell/NavigationProvider';
 import { itemHref } from '@/lib/itemHref';
 import { cleanCapture, cleanKeys, isToQipu, words, type Answers, type Ask } from '@/lib/extension/protocol';
 import { attachCaptured } from '@/lib/extension/attachPdf';
+import { findItems } from '@/lib/extension/find';
 import { knownList } from '@/lib/extension/known';
 import { arrange, findSame, projectNames, receive, sameAs, type Saved } from '@/lib/extension/receive';
 import { tellExtension } from '@/lib/extension/tell';
@@ -77,6 +78,8 @@ export function ExtensionBridge() {
           const believed = ask.itemId ? lib.itemById(ask.itemId) : undefined;
           return { same: believed ? sameAs(believed, false) : keys && findSame(lib.items, trash, keys), projects: projectNames(lib.projects), tags: lib.tags.map((t) => t.path).sort() };
         }
+        case 'find':
+          return findItems(lib.items, String(ask.text).slice(0, 200), ask.keys && cleanKeys(ask.keys));
         case 'save': {
           const capture = cleanCapture(ask.capture);
           if (!capture) return { state: 'failed', error: 'Qipu did not understand what the extension sent.', retry: false };

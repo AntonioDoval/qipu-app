@@ -3,15 +3,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { applyKeepingTyped, draftForIdentifier, draftToInput, fieldLabel, fieldsFor, type CslField, type DetailsDraft, type PersonDraft } from '@/components/details/detailsDraft';
-import { BIBLIOGRAPHY_TYPES } from '@/data/types';
+import { applyKeepingTyped, draftForIdentifier, draftToInput, type DetailsDraft, type PersonDraft } from '@/components/details/detailsDraft';
+import { deriveFromCsl } from '@/data/derive';
 import type { LibraryContext, Outcome, Same } from '@/lib/extension/protocol';
 import { lookupDetails, lookupIdentifier } from '@/lib/lookup';
-import { tagLabel } from '@/lib/tags';
+import { authorsShort, foldText } from '@/lib/format';
+import { ChooseItem } from './ChooseItem';
+import { Details, Place } from './Details';
 import { getFile } from './files';
 import { grab, type RawPage } from './grab';
+import { fileAddress } from './homePage';
 import { paintAsBrowser } from './look';
-import { OUTCOMES, PDF_OUTCOMES, readOutcomes, readPdfOutcomes, request, type Outcomes, type PdfOutcomes, type PdfPlan } from './messages';
+import { CLOSED, OUTCOMES, PDF_OUTCOMES, readOutcomes, readPdfOutcomes, request, type Outcomes, type PdfOutcomes, type PdfPlan } from './messages';
 import { complete, readPage } from './pageDetails';
 import { sayPdf, type PdfState } from './pdfState';
 import { hasPermission } from './permission';
@@ -30,8 +33,10 @@ type View =
   /** `opening`: Qipu was closed. */
   | { at: 'sending'; opening: boolean }
   | { at: 'outcome'; outcome: Outcome }
+  /** To which item does the PDF go? */
+  | { at: 'choose' }
   /** Only the PDF was missing. */
-  | { at: 'pdf'; same: Same }
+  | { at: 'pdf'; same: Pick<Same, 'itemId' | 'title'> }
   | { at: 'undone' };
 
 const authorLine = (p: PersonDraft) => [p.family, p.given].filter(Boolean).join(', ');
@@ -45,18 +50,24 @@ const toKeys = (draft: DetailsDraft, authors: string) => {
   return { type, title, csl };
 };
 
-/** What the person's page says. Only the tab where they pressed the button can be read, and only then. */
-async function readTab(): Promise<{ tabId: number; url: string; raw: RawPage | null; isPdf: boolean } | null> {
+/**
+ * What the person's page says. Only the tab where they pressed the button can be read, and only then.
+ * `pdf`: 'yes', or 'maybe': not every viewer says it is showing one, so what looks like it is tried.
+ */
+async function readTab(): Promise<{ tabId: number; url: string; raw: RawPage | null; pdf: 'yes' | 'maybe' | 'no' } | null> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) return null;
-  const url = tab.url ?? '';
+  const named = (url: string) => /^https?:\/\/[^?#]*\.pdf($|[?#])/i.test(url);
+  const url = fileAddress(tab.url ?? '');
   try {
     const [run] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: grab, args: [] });
     const raw = run?.result ?? null;
-    return { tabId: tab.id, url: raw?.url ?? url, raw, isPdf: raw?.contentType === 'application/pdf' };
+    if (!raw) return { tabId: tab.id, url, raw, pdf: named(url) ? 'yes' : 'no' };
+    const pdf = raw.contentType === 'application/pdf' ? 'yes' : raw.empty || named(raw.url) || /\.pdf$/i.test(raw.title.trim()) ? 'maybe' : 'no';
+    return { tabId: tab.id, url: raw.url, raw, pdf };
   } catch {
-    // The browser's own pages, its store, and some PDFs.
-    return { tabId: tab.id, url, raw: null, isPdf: /^https?:.*\.pdf($|[?#])/i.test(url) };
+    // The browser's own pages, its store, and some PDF viewers.
+    return { tabId: tab.id, url, raw: null, pdf: named(url) || (url !== tab.url && /^https?:/.test(url)) ? 'yes' : 'no' };
   }
 }
 
@@ -79,7 +90,8 @@ function Popup({ words }: { words: Words }) {
   const [captureId] = useState(() => crypto.randomUUID());
   /** The page's PDF: at an address, or already here (the tab is a PDF). */
   const [plan, setPlan] = useState<PdfPlan | null>(null);
-  const [withPdf, setWithPdf] = useState(true);
+  const [withPdf, setWithPdf] = useState(false);
+  const [details, setDetails] = useState(false);
   const [mayFetch, setMayFetch] = useState(true);
 
   useEffect(() => {
@@ -88,47 +100,22 @@ function Popup({ words }: { words: Words }) {
       setDraft(d);
       setAuthors(d.authors.map(authorLine).join('\n'));
     };
-    const ask = async (d: DetailsDraft) => {
-      const known = await request({ do: 'context', keys: toKeys(d, d.authors.map(authorLine).join('\n')) }).catch(() => null);
+    /** `pdf`: the address of the PDF in the tab, which a reference may be waiting for. */
+    const ask = async (d: DetailsDraft, pdf?: string) => {
+      const context = (keys: ReturnType<typeof toKeys>) => request({ do: 'context', keys }).catch(() => null);
+      let known = await context(toKeys(d, d.authors.map(authorLine).join('\n')));
+      if (pdf && !known?.same) known = (await context({ type: d.type, title: '', csl: { URL: pdf } })) ?? known;
       if (!alive) return;
       setLibrary(known?.library ?? null);
       setSame(known?.same ?? null);
     };
-    /** The tab is a PDF: it is brought here, and its first pages say what it is. */
-    const readPdf = async (tabId: number, url: string) => {
-      setView({ at: 'readingPdf' });
-      const file = (await request({ do: 'openPdf', id: captureId, tabId, url }).catch(() => false)) && (await getFile(captureId));
-      if (!alive) return;
-      if (!file) return setView({ at: 'cannot', why: 'pdf' });
-      setPlan({ file: true, urls: [url] });
-      const { cluesOf } = await import('./readPdf');
-      const clues = await cluesOf(file, url).catch(() => null);
-      const found = clues ? await lookupDetails(clues) : [];
-      if (!alive) return;
-      const sure = found.find((c) => c.source !== 'pdf' && c.confidence !== 'low');
-      const best = sure ?? found.find((c) => c.source === 'pdf');
-      const empty = draftForIdentifier({ kind: 'empty' });
-      empty.fields.URL = url;
-      const full = best ? applyKeepingTyped(empty, best) : empty;
-      put(full);
-      setNotice(sure ? null : 'pdfNoDetails');
-      setView({ at: 'form' });
-      void ask(full);
-    };
-    void (async () => {
-      const tab = await readTab();
-      const allowed = await hasPermission();
-      if (!alive) return;
-      setMayFetch(allowed);
-      if (tab?.isPdf) return readPdf(tab.tabId, tab.url);
-      if (!tab?.raw) return setView({ at: 'cannot', why: 'cannotRead' });
-      const { raw } = tab;
-      if (isScholarList(raw.url)) return setView({ at: 'cannot', why: 'onResults' });
+
+    /** The page says what it is, in its tags or with a number to look up. */
+    const readArticle = async (raw: RawPage, pdf?: string) => {
       const page = readPage(raw);
-      if (page.pdfs.length) setPlan({ urls: page.pdfs, tabId: tab.tabId });
       put(page.draft);
       setView({ at: 'form' });
-      void ask(page.draft);
+      void ask(page.draft, pdf);
       if (page.found === 'none') return setNotice('noDetails');
       setNotice('lookingUp');
       const [found] = await lookupIdentifier({ doi: page.doi, isbn: page.isbn });
@@ -138,7 +125,53 @@ function Popup({ words }: { words: Words }) {
       const full = complete(page, found);
       put(full);
       // With its title and year it may turn out to be in the library.
-      if (page.found === 'identifier') void ask(full);
+      if (page.found === 'identifier') void ask(full, pdf);
+    };
+
+    /** The tab is a PDF: it is brought here. What it is, its article's page says; if not, its first pages. */
+    const readPdf = async (tabId: number, url: string, sure: boolean): Promise<boolean> => {
+      setView({ at: 'readingPdf' });
+      const home = request({ do: 'readHome', tabId, url }).catch(() => null);
+      const file = (await request({ do: 'openPdf', id: captureId, tabId, url, sure }).catch(() => false)) && (await getFile(captureId));
+      if (!alive) return true;
+      if (!file) return false;
+      setPlan({ file: true, urls: [url] });
+      const article = await home;
+      if (!alive) return true;
+      if (article && readPage(article).found === 'tags') {
+        await readArticle(article, url);
+        return true;
+      }
+      const { cluesOf } = await import('./readPdf');
+      const clues = await cluesOf(file, url).catch(() => null);
+      const found = clues ? await lookupDetails(clues) : [];
+      if (!alive) return true;
+      const good = found.find((c) => c.source !== 'pdf' && c.confidence !== 'low');
+      const best = good ?? found.find((c) => c.source === 'pdf');
+      const empty = draftForIdentifier({ kind: 'empty' });
+      empty.fields.URL = url;
+      const full = best ? applyKeepingTyped(empty, best) : empty;
+      put(full);
+      setNotice(good ? null : 'pdfNoDetails');
+      setView({ at: 'form' });
+      void ask(full, url);
+      return true;
+    };
+
+    void (async () => {
+      const tab = await readTab();
+      const allowed = await hasPermission();
+      if (!alive) return;
+      setMayFetch(allowed);
+      if (!tab) return setView({ at: 'cannot', why: 'cannotRead' });
+      const { raw, tabId, url, pdf } = tab;
+      if (raw && isScholarList(raw.url)) return setView({ at: 'cannot', why: 'onResults' });
+      const page = raw && readPage(raw);
+      if (pdf !== 'no' && page?.found !== 'tags' && (await readPdf(tabId, url, pdf === 'yes'))) return;
+      if (!alive) return;
+      if (!raw || !page || pdf === 'yes') return setView({ at: 'cannot', why: pdf === 'yes' ? 'pdf' : 'cannotRead' });
+      if (page.pdfs.length) setPlan({ urls: page.pdfs, tabId });
+      await readArticle(raw);
     })();
     return () => {
       alive = false;
@@ -150,7 +183,13 @@ function Popup({ words }: { words: Words }) {
     if (view.at !== 'sending') return;
     const look = (list: unknown) => {
       const mine = (list as Outcomes | undefined)?.find(([id]) => id === captureId);
-      if (mine) setView({ at: 'outcome', outcome: mine[1] });
+      if (!mine) return;
+      const [, outcome] = mine;
+      if (outcome.state !== 'already') return setView({ at: 'outcome', outcome });
+      // Its PDF is already on its way there (marks.ts, `learn`).
+      if (withPdf && !outcome.hasPdf && !outcome.inTrash) return setView({ at: 'pdf', same: outcome });
+      setSame(outcome);
+      setView({ at: 'form' });
     };
     const onChange = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area === 'local' && changes[OUTCOMES]) look(changes[OUTCOMES].newValue);
@@ -161,16 +200,17 @@ function Popup({ words }: { words: Words }) {
       chrome.storage.onChanged.removeListener(onChange);
       clearTimeout(timer);
     };
-  }, [view.at, captureId]);
+  }, [view.at, captureId, withPdf]);
 
   const attempt = (work: Promise<unknown>) => {
     setError(null);
     return work.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   };
 
-  const save = async (always = anyway) => {
+  const save = async (pdf = withPdf, always = anyway) => {
     if (!draft?.title.trim()) return;
     setAnyway(always);
+    setWithPdf(pdf);
     setSlow(false);
     // Forget how an earlier try went, before listening for this one.
     const before = await readOutcomes();
@@ -179,39 +219,22 @@ function Popup({ words }: { words: Words }) {
     await attempt(
       request({
         do: 'save',
-        capture: { id: captureId, ...toKeys(draft, authors), projectIds: project ? [project] : [], tags: tags.split(',').map((x) => x.trim()).filter(Boolean), anyway: always },
-        ...(plan && withPdf ? { pdf: plan } : {}),
+        capture: { id: captureId, ...toKeys(draft, authors), projectIds: project ? [project] : [], tags: tagsOf(tags), anyway: always },
+        ...(plan && pdf ? { pdf: plan } : {}),
       }),
     );
   };
   const goTo = (itemId: string, restore = false) => attempt(request({ do: 'open', itemId, restore }).then(() => window.close()));
 
-  const already = (it: Same, addAnyway: () => void) => (
-    <div className="line doubt" role="status">
-      <span>{fill(it.inTrash ? words.newReference.sameInTrash : words.newReference.sameInLibrary, { title: it.title })}</span>
-      <div className="acts">
-        <button className="go" onClick={() => void goTo(it.itemId, it.inTrash)}>
-          {it.inTrash ? words.newReference.restore : words.newReference.openIt}
-        </button>
-        {plan && !it.hasPdf && !it.inTrash && (
-          <button
-            onClick={() => {
-              setView({ at: 'pdf', same: it });
-              void attempt(request({ do: 'addPdf', id: captureId, itemId: it.itemId, pdf: plan }));
-            }}
-          >
-            {t.addPdf}
-          </button>
-        )}
-        <button onClick={addAnyway}>{words.newReference.addAnyway}</button>
-      </div>
-    </div>
-  );
-
-  const change = (d: DetailsDraft) => {
-    wrote.current = true;
-    setDraft(d);
+  const addPdf = (to: Pick<Same, 'itemId' | 'title'>) => {
+    if (!plan) return;
+    setView({ at: 'pdf', same: to });
+    void attempt(request({ do: 'addPdf', id: captureId, itemId: to.itemId, pdf: plan }));
   };
+  const what = draft && toKeys(draft, authors);
+  const by = what && [authorsShort(what.csl), deriveFromCsl(what.csl).year, what.csl['container-title']].filter(Boolean).join(' · ');
+  const needsTitle = !draft?.title.trim();
+  const lacksPdf = !!plan && !!same && !same.hasPdf && !same.inTrash;
 
   return (
     <main>
@@ -224,103 +247,68 @@ function Popup({ words }: { words: Words }) {
         </div>
       )}
 
-      {/* Already in the library: says so instead of the form, unless the person wants it anyway. */}
-      {view.at === 'form' && same && !anyway && already(same, () => setAnyway(true))}
-      {view.at === 'form' && draft && (anyway || !same) && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
+      {view.at === 'form' && draft && (
+        <>
+          {/* Already in the library: that goes first. */}
+          {same && (
+            <div className="line doubt" role="status">
+              <span>{fill(same.inTrash ? words.newReference.sameInTrash : words.newReference.sameInLibrary, { title: same.title || draft.title })}</span>
+              <div className="acts">
+                {lacksPdf && (
+                  <button className="go" onClick={() => addPdf(same)}>
+                    {t.addPdf}
+                  </button>
+                )}
+                <button className={lacksPdf ? '' : 'go'} onClick={() => void goTo(same.itemId, same.inTrash)}>
+                  {same.inTrash ? words.newReference.restore : words.newReference.openIt}
+                </button>
+              </div>
+            </div>
+          )}
+          {foldText(same?.title ?? '') !== foldText(draft.title) && <h1>{draft.title}</h1>}
+          {by && <p className="by">{by}</p>}
           {notice && (
             <p className={notice === 'lookingUp' ? 'quiet' : 'line'} role="status">
               {t[notice]}
             </p>
           )}
-          <label>
-            {words.form.title}
-            <textarea className="title" rows={2} required value={draft.title} onChange={(e) => change({ ...draft, title: e.target.value.replace(/\n/g, ' ') })} />
-          </label>
-          <label>
-            {words.form.authors}
-            <textarea
-              rows={Math.min(4, Math.max(1, authors.split('\n').length))}
-              placeholder={t.onePerLine}
-              title={t.onePerLine}
-              value={authors}
-              onChange={(e) => {
+          <button className="more" aria-expanded={details || needsTitle} onClick={() => setDetails(!details)}>
+            <span aria-hidden="true">{details || needsTitle ? '▾' : '▸'}</span> {details || needsTitle ? t.hideDetails : t.details}
+          </button>
+          {(details || needsTitle) && (
+            <Details
+              words={words}
+              draft={draft}
+              authors={authors}
+              onDraft={(d) => {
                 wrote.current = true;
-                setAuthors(e.target.value);
+                // Typing the title in keeps the details open.
+                setDetails(true);
+                setDraft(d);
+              }}
+              onAuthors={(text) => {
+                wrote.current = true;
+                setAuthors(text);
               }}
             />
-          </label>
-          <div className="fields">
-            <label className="half">
-              {words.form.type}
-              <select value={draft.type} onChange={(e) => change({ ...draft, type: e.target.value })}>
-                {BIBLIOGRAPHY_TYPES.map((k) => (
-                  <option key={k} value={k}>
-                    {words.types[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="half">
-              {words.form.date}
-              <input value={draft.date} onChange={(e) => change({ ...draft, date: e.target.value })} />
-            </label>
-            {fieldsFor(draft)
-              .filter((f): f is CslField => f !== 'editor' && f !== 'accessed')
-              .map((f) => (
-                <label key={f} className={['volume', 'issue', 'page'].includes(f) && draft.type === 'article-journal' ? 'third' : ['publisher', 'publisher-place', 'edition'].includes(f) ? 'half' : ''}>
-                  {words.form.fields[fieldLabel(draft.type, f) as keyof Words['form']['fields']]}
-                  <input value={draft.fields[f] ?? ''} onChange={(e) => change({ ...draft, fields: { ...draft.fields, [f]: e.target.value } })} />
-                </label>
-              ))}
-            {library && (
-              <>
-                <label className="half">
-                  {t.project}
-                  <select value={project} onChange={(e) => setProject(e.target.value)}>
-                    <option value="">{t.noProject}</option>
-                    {library.projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="half">
-                  {t.tags}
-                  <input value={tags} list="known-tags" placeholder={t.tagsHint} onChange={(e) => setTags(e.target.value)} />
-                  <datalist id="known-tags">
-                    {library.tags.map((p) => (
-                      <option key={p} value={tagLabel(p)} />
-                    ))}
-                  </datalist>
-                </label>
-              </>
-            )}
-          </div>
-          {plan?.file && <p className="quiet">{t.withThisPdf}</p>}
-          {plan && !plan.file && (
-            <label className="tick">
-              <input type="checkbox" checked={withPdf} onChange={(e) => setWithPdf(e.target.checked)} />
-              {t.pdfToo}
-            </label>
           )}
+          {(details || needsTitle) && library && <Place words={words} library={library} project={project} tags={tags} onProject={setProject} onTags={setTags} />}
           {library === null && <p className="quiet">{t.closed}</p>}
+          {same && <p className="quiet">{t.asNew}</p>}
           <div className="acts">
-            <button className="go" type="submit" disabled={!draft.title.trim()}>
-              {t.button}
+            <button className={same ? '' : 'go'} disabled={needsTitle} onClick={() => void save(!!plan, !!same)}>
+              {plan ? t.addWithPdf : t.addIt}
             </button>
-            <button type="button" onClick={() => window.close()}>
-              {words.common.cancel}
-            </button>
+            {plan && (
+              <button disabled={needsTitle} onClick={() => void save(false, !!same)}>
+                {t.addWithoutPdf}
+              </button>
+            )}
+            {plan && <button onClick={() => setView({ at: 'choose' })}>{t.addToItem}</button>}
           </div>
-        </form>
+        </>
       )}
+      {view.at === 'choose' && what && <ChooseItem words={words} what={what} open={!!library} onBack={() => setView({ at: 'form' })} onChoose={addPdf} />}
 
       {view.at === 'sending' && (
         <div role="status">
@@ -340,7 +328,6 @@ function Popup({ words }: { words: Words }) {
         </div>
       )}
 
-      {view.at === 'outcome' && view.outcome.state === 'already' && already(view.outcome, () => void save(true))}
       {view.at === 'outcome' && view.outcome.state === 'failed' && (
         <div className="line doubt" role="alert">
           <span>{fill(t.failed, { error: view.outcome.error })}</span>
@@ -351,7 +338,7 @@ function Popup({ words }: { words: Words }) {
           </div>
         </div>
       )}
-      {view.at === 'outcome' && view.outcome.state === 'saved' && <Saved words={words} outcome={view.outcome} pdf={plan && withPdf ? captureId : null} onOpen={goTo} onUndo={(id) => attempt(request({ do: 'undo', itemId: id }).then(() => setView({ at: 'undone' })))} />}
+      {view.at === 'outcome' && view.outcome.state === 'saved' && <Saved words={words} outcome={view.outcome} pdf={plan && withPdf ? captureId : null} first={{ project, tags }} onOpen={goTo} onUndo={(id) => attempt(request({ do: 'undo', itemId: id }).then(() => setView({ at: 'undone' })))} />}
       {view.at === 'pdf' && (
         <div role="status">
           <h1>{view.same.title}</h1>
@@ -404,19 +391,61 @@ function PdfLine({ words, id }: { words: Words; id: string | null }) {
   );
 }
 
-/** `pdf`: the number of its PDF, if it has one on its way. */
-function Saved({ words, outcome, pdf, onOpen, onUndo }: { words: Words; pdf: string | null; outcome: { itemId: string; title: string }; onOpen: (id: string) => void; onUndo: (id: string) => void }) {
+const tagsOf = (text: string) => text.split(',').map((x) => x.trim()).filter(Boolean);
+
+/** `pdf`: the number of its PDF, if it has one on its way. `first`: the project and tags it was saved with. */
+function Saved({ words, outcome, pdf, first, onOpen, onUndo }: { words: Words; pdf: string | null; outcome: { itemId: string; title: string }; first: { project: string; tags: string }; onOpen: (id: string) => void; onUndo: (id: string) => void }) {
   const t = words.extension;
+  const { itemId, title } = outcome;
+  const [library, setLibrary] = useState<LibraryContext | null>(null);
+  const [project, setProject] = useState(first.project);
+  const [tags, setTags] = useState(first.tags);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    // Qipu may have been closed before.
+    request({ do: 'context', keys: { type: 'article-journal', title: '', csl: {} } }).then((c) => setLibrary(c.library), () => undefined);
+  }, []);
+  const sent = useRef(JSON.stringify([first.project, tagsOf(first.tags)]));
+  const arrange = (toProject: string, withTags: string) => {
+    const now = JSON.stringify([toProject, tagsOf(withTags)]);
+    if (now === sent.current) return;
+    sent.current = now;
+    request({ do: 'arrange', itemId, projectIds: toProject ? [toProject] : [], tags: tagsOf(withTags) }).then(
+      () => setError(''),
+      (e: unknown) => setError(e instanceof Error && e.message !== CLOSED ? e.message : t.needsQipu),
+    );
+  };
+  // Closing the window right after typing a tag keeps it.
+  useEffect(() => {
+    const last = () => arrange(project, tags);
+    window.addEventListener('pagehide', last);
+    return () => window.removeEventListener('pagehide', last);
+  });
   return (
     <div role="status">
       <p className="done">✓ {t.saved}</p>
-      <h1>{outcome.title}</h1>
+      <h1>{title}</h1>
       <PdfLine words={words} id={pdf} />
+      {library && (
+        <Place
+          words={words}
+          library={library}
+          project={project}
+          tags={tags}
+          onProject={(p) => {
+            setProject(p);
+            arrange(p, tags);
+          }}
+          onTags={setTags}
+          onDone={() => arrange(project, tags)}
+        />
+      )}
+      {error && <p className="error">{error}</p>}
       <div className="acts">
-        <button className="go" onClick={() => onOpen(outcome.itemId)}>
+        <button className="go" onClick={() => onOpen(itemId)}>
           {t.openInQipu}
         </button>
-        <button onClick={() => onUndo(outcome.itemId)}>{words.common.undo}</button>
+        <button onClick={() => onUndo(itemId)}>{words.common.undo}</button>
       </div>
     </div>
   );

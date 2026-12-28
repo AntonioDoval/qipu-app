@@ -68,7 +68,7 @@ describe('the details of a result', () => {
   });
   it('come first from the article’s own page, when the browser lets it be read', async () => {
     const page = (title: string, over: [string, string][] = []) => async (url: string) => ({
-      url, title: '', lang: 'es', contentType: 'text/html', canonical: '', links: [], coins: '',
+      url, title: '', lang: 'es', contentType: 'text/html', canonical: '', links: [], coins: '', empty: false,
       metas: [['citation_title', title], ['citation_author', 'Palermo, Hernán M.'], ['citation_journal_title', 'Desacatos'], ['citation_date', '2015'], ['citation_volume', '47'], ...over] as [string, string][],
     });
     const found = await detailsOf(read({}), page('Machos que se la bancan: masculinidad y disciplina fabril', [['citation_pdf_url', '/pdf/a.pdf']]), byTitle());

@@ -14,6 +14,7 @@ const page = (metas: [string, string][], over: Partial<RawPage> = {}): RawPage =
   metas,
   links: [],
   coins: '',
+  empty: false,
   ...over,
 });
 

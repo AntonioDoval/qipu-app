@@ -4,6 +4,7 @@
 
 import { isPdf } from '@/lib/extension/isPdf';
 import type { RawPage } from './grab';
+import { fromDspace, homeOf, scieloHome } from './homePage';
 import { readPage } from './pageDetails';
 
 const PAGE_MS = 12_000;
@@ -133,4 +134,22 @@ export async function fetchPdf(urls: string[], may: () => Promise<boolean>, tabI
     error ||= answerOf(got);
   }
   return { why: allowed === false ? 'permission' : 'site', error, url: urls[0] };
+}
+
+/** The article's own page, from the address of its PDF, open in this tab. `may`: without asking. */
+export async function readHome(pdf: string, tabId: number, may: () => Promise<boolean>): Promise<RawPage | null> {
+  const read = async (url: string) => {
+    const got = await getFromTab(tabId, url);
+    return (!got || !isFine(got)) && (await may()) ? get(url, PAGE_MS) : got;
+  };
+  const home = homeOf(pdf) ?? (await scieloHome(pdf, async (url) => (await (await read(url))?.body.text()) ?? ''));
+  if (!home) return null;
+  const got = await read(home);
+  if (!got || !isFine(got)) return null;
+  if (!/json/i.test(got.type)) return pageFrom(got);
+  try {
+    return fromDspace(JSON.parse(await got.body.text()), new URL(home).origin);
+  } catch {
+    return null;
+  }
 }

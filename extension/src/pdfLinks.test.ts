@@ -3,7 +3,7 @@ import type { RawLink } from './grab';
 import { pdfLinks } from './pdfLinks';
 
 const on = (url: string, links: [href: string, text?: string, frame?: boolean][], said: string[] = []) =>
-  pdfLinks({ url, title: '', lang: '', contentType: 'text/html', canonical: '', metas: [], coins: '', links: links.map(([href, text = '', frame = false]): RawLink => ({ href, text, frame })) }, said);
+  pdfLinks({ url, title: '', lang: '', contentType: 'text/html', canonical: '', metas: [], coins: '', empty: false, links: links.map(([href, text = '', frame = false]): RawLink => ({ href, text, frame })) }, said);
 
 describe('where a page’s PDF is', () => {
   it('what the page says goes first, and its own button after it', () => {
