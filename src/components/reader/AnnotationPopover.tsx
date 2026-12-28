@@ -188,7 +188,7 @@ export function AnnotationPopover(props: {
               key={n.id}
               type="button"
               onClick={() => props.onOpenNote(n.id)}
-              className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-[12.5px] hover:bg-softer"
+              className="font-body flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-[12.5px] hover:bg-softer"
             >
               <NoteIcon size={12} className="shrink-0 text-kind-note" />
               <span className="truncate">{n.title}</span>

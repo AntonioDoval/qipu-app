@@ -70,7 +70,7 @@ export function SearchPick(props: {
               disabled={props.busy}
               onClick={() => choose(i)}
               onMouseEnter={() => setIndex(i)}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] max-md:py-2.5 max-md:text-[16px] ${i === index ? 'bg-softer' : ''}`}
+              className={`font-body flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] max-md:py-2.5 max-md:text-[16px] ${i === index ? 'bg-softer' : ''}`}
             >
               <span className="shrink-0 text-sage">{props.icon}</span>
               <span className="truncate">{o.label}</span>
@@ -85,7 +85,7 @@ export function SearchPick(props: {
               disabled={props.busy}
               onClick={() => choose(matches.length)}
               onMouseEnter={() => setIndex(matches.length)}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] max-md:py-2.5 max-md:text-[16px] text-accent ${index === matches.length ? 'bg-softer' : ''}`}
+              className={`font-body flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] max-md:py-2.5 max-md:text-[16px] text-accent ${index === matches.length ? 'bg-softer' : ''}`}
             >
               <Plus size={13} className="shrink-0" />
               <span className="truncate">{props.createLabel?.(text.trim())}</span>

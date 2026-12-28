@@ -853,7 +853,7 @@ export function Reader({ item }: { item: Item }) {
                     aria-pressed={filter === slot}
                     onClick={() => setFilter(filter === slot ? null : slot)}
                     title={p.name ?? t('colorN', { n: i + 1 })}
-                    className="flex items-center gap-1 rounded-full border border-dust px-1.5 py-0.5 text-[11.5px] text-sage aria-pressed:border-accent2 aria-pressed:text-ink"
+                    className="font-body flex items-center gap-1 rounded-full border border-dust px-1.5 py-0.5 text-[11.5px] text-sage aria-pressed:border-accent2 aria-pressed:text-ink"
                   >
                     <span className="h-3 w-3 rounded-full" style={{ background: p.color }} />
                     {p.name ? <span className="max-w-[80px] truncate">{p.name}</span> : null}
@@ -907,7 +907,7 @@ export function Reader({ item }: { item: Item }) {
                         <span className="mt-0.5">{c.icon}</span>
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate">{c.label}</span>
-                          <span className="text-[11.5px] text-stone">{c.hint}</span>
+                          <span className="font-body text-[11.5px] text-stone">{c.hint}</span>
                         </span>
                       </button>
                     ))}
@@ -987,7 +987,7 @@ export function Reader({ item }: { item: Item }) {
                             select(a);
                             if (narrow) closeSheet();
                           }}
-                          className={`pr-5 max-md:pr-9 text-left text-[12.5px] ${expanded.has(a.id) ? 'whitespace-pre-line' : 'line-clamp-4'}`}
+                          className={`font-body pr-5 max-md:pr-9 text-left text-[12.5px] ${expanded.has(a.id) ? 'whitespace-pre-line' : 'line-clamp-4'}`}
                         >
                           {a.kind === 'highlight' ? (
                             a.text
@@ -1019,7 +1019,7 @@ export function Reader({ item }: { item: Item }) {
                               type="button"
                               onClick={() => setExpanded((set) => toggleIn(set, a.id))}
                               aria-expanded={expanded.has(a.id)}
-                              className="ml-auto flex items-center gap-0.5 font-sans text-[11.5px] text-accent hover:underline"
+                              className="ml-auto flex items-center gap-0.5 text-[11.5px] text-accent hover:underline"
                             >
                               {expanded.has(a.id) ? t('showLess') : t('showMore')}
                               <ChevronDown size={12} className={expanded.has(a.id) ? 'rotate-180' : ''} />
@@ -1115,7 +1115,7 @@ export function Reader({ item }: { item: Item }) {
                     type="button"
                     onClick={() => goToHit(i)}
                     aria-current={i === hitIndex || undefined}
-                    className="mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
+                    className="font-body mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
                   >
                     …{h.before}
                     <mark className="rounded-sm bg-soft px-0.5 text-ink">{h.match}</mark>

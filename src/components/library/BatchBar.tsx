@@ -239,7 +239,7 @@ export function BatchBar({
               <div className="flex flex-col">
                 <button type="button" disabled={busy || exportable.length === 0} className={option} onClick={choose(close, () => void copyReferences())}>
                   <span className="text-[13px]">{t('copyReferences')}</span>
-                  <span className="text-[12px] text-sage">{t('copyReferencesHint')}</span>
+                  <span className="font-body text-[12px] text-sage">{t('copyReferencesHint')}</span>
                 </button>
                 <button
                   type="button"
@@ -249,21 +249,21 @@ export function BatchBar({
                   onClick={choose(close, () => void files.run(items, false))}
                 >
                   <span className="text-[13px]">{annotatable ? `${t('downloadFiles')}: ${tDownload('original').toLowerCase()}` : t('downloadFiles')}</span>
-                  <span className="text-[12px] text-sage">{tDownload('originalHint')}</span>
+                  <span className="font-body text-[12px] text-sage">{tDownload('originalHint')}</span>
                 </button>
                 {annotatable && (
                   <button type="button" disabled={files.busy} className={option} onClick={choose(close, () => void files.run(items, true))}>
                     <span className="text-[13px]">{`${t('downloadFiles')}: ${tDownload('annotated').toLowerCase()}`}</span>
-                    <span className="text-[12px] text-sage">{tDownload('annotatedHint')}</span>
+                    <span className="font-body text-[12px] text-sage">{tDownload('annotatedHint')}</span>
                   </button>
                 )}
                 <button type="button" disabled={exportable.length === 0} className={option} onClick={choose(close, exportBib)}>
                   <span className="text-[13px]">{t('exportBibtex')}</span>
-                  <span className="text-[12px] text-sage">{t('bibtexHint')}</span>
+                  <span className="font-body text-[12px] text-sage">{t('bibtexHint')}</span>
                 </button>
                 <button type="button" disabled={exportable.length === 0} className={option} onClick={choose(close, exportRis)}>
                   <span className="text-[13px]">{t('exportRis')}</span>
-                  <span className="text-[12px] text-sage">{t('risHint')}</span>
+                  <span className="font-body text-[12px] text-sage">{t('risHint')}</span>
                 </button>
               </div>
             )}

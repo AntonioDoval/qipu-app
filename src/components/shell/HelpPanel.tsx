@@ -82,7 +82,7 @@ export function HelpPanel({ onLeave }: { onLeave: () => void }) {
           href="/guide"
           target="_blank"
           rel="noopener"
-          className="flex w-fit items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1.5 text-[13px] text-ink hover:border-stone"
+          className="font-ui flex w-fit items-center gap-1.5 rounded-md border border-dust bg-surface px-3 py-1.5 text-[13px] text-ink hover:border-stone"
         >
           {t('guideOpen')} <OpenExternalIcon size={14} className="text-sage" />
         </a>

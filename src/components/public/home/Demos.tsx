@@ -43,7 +43,7 @@ function AppBar({ item }: { item?: { kind: ItemKind; type: string; name: string 
       <span className="font-display text-[16px] font-semibold">Qipu</span>
       {item && (
         <>
-          <span className="ml-1 flex shrink-0 items-center gap-1 rounded-md border border-dust bg-surface px-2 py-0.5 text-[12px]">
+          <span className="ml-1 flex shrink-0 items-center gap-1 rounded-md border border-dust bg-surface px-2 py-0.5 font-ui text-[12px]">
             <ArrowLeft size={12} />
             <span className="hidden sm:inline">{t('library')}</span>
           </span>
@@ -99,7 +99,7 @@ export function LibraryDemo() {
           <span className="font-display text-[17px] font-semibold">{t('library')}</span>
           <span className="text-[12px] text-stone">{t('items', { count: rows.length })}</span>
         </span>
-        <span className="flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[12.5px] text-paper">
+        <span className="flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 font-ui text-[12.5px] text-paper">
           <Plus size={13} /> {t('add')}
         </span>
       </div>
@@ -109,7 +109,7 @@ export function LibraryDemo() {
           <span className="qh-type text-[13px]">{t('query')}</span>
           <span className="qh-caret -ml-1.5 h-4 w-px bg-ink" />
         </span>
-        <span className="hidden items-center gap-1 rounded-md border border-dust bg-surface px-2 py-1.5 text-[12.5px] sm:flex">
+        <span className="hidden items-center gap-1 rounded-md border border-dust bg-surface px-2 py-1.5 font-ui text-[12.5px] sm:flex">
           <SlidersHorizontal size={13} /> {t('filter')}
         </span>
         <Columns3 size={15} className="hidden text-sage sm:block" />
@@ -130,8 +130,8 @@ export function LibraryDemo() {
               <ItemGlyph kind={r.kind} type={r.type} size={13} />
               <span className="truncate">{tt(r.type)}</span>
             </span>
-            <span className="truncate">{r.title}</span>
-            <span className="hidden truncate text-sage sm:block">{r.author}</span>
+            <span className="truncate font-display font-medium">{r.title}</span>
+            <span className="hidden truncate font-display text-sage sm:block">{r.author}</span>
             <span className="flex items-center gap-1 text-stone">
               {r.pdf && <PdfIcon size={12} />}
               {r.marks && <Highlighter size={12} />}
@@ -162,7 +162,7 @@ export function ReaderDemo() {
           <p className="mt-1 font-display text-[17px] font-semibold leading-snug">{t('fieldnotes')}</p>
           <p className="mt-0.5 text-[12px] text-sage">2026-03-14</p>
           <div className="my-3 h-px bg-sand" />
-          <p className="text-[13.5px] leading-[1.7]">
+          <p className="font-text text-[13.5px] leading-[1.7]">
             {t('readerP2a')}{' '}
             {t.rich('quoted', {
               text: t('quote'),
@@ -187,7 +187,7 @@ export function ReaderDemo() {
             <Tag>{t('tagWork')}</Tag>
             <Tag>{t('tagTime')}</Tag>
           </div>
-          <span className="flex items-center gap-1.5 rounded-md bg-accent px-2 py-1 text-paper">
+          <span className="flex items-center gap-1.5 rounded-md bg-accent px-2 py-1 font-ui text-paper">
             <Highlighter size={12} />
             {t('makeNote')}
           </span>
@@ -223,10 +223,10 @@ export function NoteDemo() {
         <p className="mt-1 flex items-center gap-1 text-[12.5px] text-stone">
           <ChevronRight size={12} /> {t('properties')}
         </p>
-        <p className="mt-3 text-[13.5px] leading-[1.7]">
+        <p className="mt-3 font-text text-[13.5px] leading-[1.7]">
           {t('noteP1')} <span className="qh-in-1 text-accent">(Arendt 1958)</span>. {t('noteP2')}
         </p>
-        <blockquote className="mt-2 border-l-2 border-dust pl-3 text-[13.5px] leading-[1.65]">
+        <blockquote className="mt-2 border-l-2 border-dust pl-3 font-text text-[13.5px] leading-[1.65]">
           {t.rich('quoted', {
             text: t('quote'),
             hl: (c) => (
@@ -237,7 +237,7 @@ export function NoteDemo() {
           })}{' '}
           <span className="qh-in-2 text-accent">(M. 2026, p. 2)</span>
         </blockquote>
-        <p className="mt-3 text-[13.5px] leading-[1.7]">
+        <p className="mt-3 font-text text-[13.5px] leading-[1.7]">
           <span className="text-accent underline decoration-dust underline-offset-2">{t('matrixTitle')}</span>{' '}
           <span className="qh-in-3 inline-flex gap-1">
             <Tag>#{t('tagWork')}</Tag>

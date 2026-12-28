@@ -58,7 +58,7 @@ export function GraphOptionsCard({ options, onChange }: { options: GraphOptionsS
                   <span className="text-stone">
                     {lib.unreadReferences > 0 ? t('refScanUnread', { count: lib.unreadReferences }) : t('refScanUpToDate', { count: lib.references.filter((r) => r.citedItemId && r.status !== 'rejected').length })}
                   </span>
-                  <span className="flex gap-3">
+                  <span className="flex flex-wrap gap-x-3 [&>button]:whitespace-nowrap">
                     <button type="button" onClick={() => setAsking('new')} disabled={lib.unreadReferences === 0} className="text-accent hover:underline disabled:cursor-default disabled:text-stone disabled:no-underline">
                       {t('refScanFind')}
                     </button>

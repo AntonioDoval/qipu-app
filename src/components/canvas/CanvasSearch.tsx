@@ -105,7 +105,7 @@ export function CanvasSearch({ inputRef, ...props }: { board: CanvasData; onShow
                 type="button"
                 onClick={() => goToHit(i)}
                 aria-current={i === current || undefined}
-                className="mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
+                className="font-body mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
               >
                 {h.before && '…'}
                 {h.before}

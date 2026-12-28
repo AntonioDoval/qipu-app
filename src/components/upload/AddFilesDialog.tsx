@@ -86,7 +86,7 @@ export function AddFilesDialog(props: {
         >
           <Upload size={26} className="text-sage" />
           <span className="text-[14px] font-medium">{t(narrow ? 'phoneTitle' : 'deviceTitle')}</span>
-          <span className="text-[12.5px] text-sage">{t(narrow ? (props.kind === 'bibliography' ? 'phoneHint' : 'phoneHintImages') : props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
+          <span className="font-body text-[12.5px] text-sage">{t(narrow ? (props.kind === 'bibliography' ? 'phoneHint' : 'phoneHintImages') : props.kind === 'bibliography' ? 'deviceHint' : 'deviceHintImages')}</span>
         </button>
         {/* The other ways in, as squares side by side. */}
         <ChoiceCards>

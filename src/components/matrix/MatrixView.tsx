@@ -421,7 +421,7 @@ export function MatrixView({ id }: { id: string }) {
                   className="flex flex-col items-start px-3 py-1.5 text-left hover:bg-softer"
                 >
                   <span>{t(as === 'md' ? 'downloadMd' : 'downloadCsv')}</span>
-                  <span className="text-[11.5px] text-stone">{t(as === 'md' ? 'downloadMdHint' : 'downloadCsvHint')}</span>
+                  <span className="font-body text-[11.5px] text-stone">{t(as === 'md' ? 'downloadMdHint' : 'downloadCsvHint')}</span>
                 </button>
               ))}
             </div>
@@ -445,7 +445,7 @@ export function MatrixView({ id }: { id: string }) {
           )}
           <OtherVersionNotice item={note} className="mb-2 max-w-[720px]" />
           {settings.textToo && <TextHereNotice />}
-          <div className="grid max-w-[720px] font-display text-[30px] font-medium leading-tight tracking-tight">
+          <div className="grid max-w-[720px] font-display text-[30px] font-medium leading-[1.45] tracking-tight">
             <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre-wrap break-words">
               {(title || tNote('untitled')) + ' '}
             </span>
@@ -637,7 +637,7 @@ function MatrixCell(props: { passages: SearchPassage[]; colors: string[]; commen
             className="mt-2 w-full resize-y rounded-md border border-accent2 bg-surface px-2 py-1 text-[12.5px] italic outline-none"
           />
         ) : (
-          <button type="button" onClick={startEditing} title={t('editComment')} className="mt-2 block w-full rounded-md bg-cream px-2 py-1 text-left text-[12.5px] italic hover:bg-sand">
+          <button type="button" onClick={startEditing} title={t('editComment')} className="font-body mt-2 block w-full rounded-md bg-cream px-2 py-1 text-left text-[12.5px] italic hover:bg-sand">
             {props.comment}
           </button>
         ))}
@@ -895,7 +895,7 @@ function AddColumn(props: { settings: MatrixSettings; rows: Item[]; onSettings: 
                       onSettings(addSearchColumn(settings, tagSearch(path)).settings);
                     }}
                     title={t('addThisColumn', { tag: tagLabel(path) })}
-                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-dust px-2 py-px text-[12px] hover:border-accent2 hover:bg-softer"
+                    className="font-body inline-flex items-center gap-1 rounded-full border border-dashed border-dust px-2 py-px text-[12px] hover:border-accent2 hover:bg-softer"
                   >
                     <Plus size={10} /> {tagLabel(path)} <span className="text-stone">{n}</span>
                   </button>

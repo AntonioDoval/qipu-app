@@ -2,22 +2,24 @@
 // Never hardcode colors in components: use Tailwind classes (bg-paper, text-ink, border-dust…),
 // which are generated from these values, or import C for inline styles.
 
+// The look chosen on 2026-12-28 (docs/ui-spec.md §10): a white page, neutral greys, near-black ink and
+// an ultramarine accent. stone, the lightest grey for text, still reads on cream (≥ 4.5:1).
 export const C = {
-  paper:   '#faf8f4',
-  cream:   '#f0ebdd',
-  sand:    '#e8e2d5',
-  dust:    '#d8cfba',
-  stone:   '#a89b85',
-  sage:    '#7a7060',
-  ink:     '#1a1a1a',
-  accent:  '#4a5b78',
-  accent2: '#6b7d99',
-  soft:    '#e6ebf3',
-  softer:  '#eef2f8',
+  paper:   '#ffffff',
+  cream:   '#f6f6f5',
+  sand:    '#ebebe9',
+  dust:    '#d8d8d5',
+  stone:   '#6f6f6c',
+  sage:    '#545451',
+  ink:     '#161616',
+  accent:  '#2f37a8',
+  accent2: '#6a70c8',
+  soft:    '#e8e9f8',
+  softer:  '#f4f4fc',
   surface: '#ffffff',
-  danger:  '#a4462f',
+  danger:  '#b3203a',
   // the veil that dims the page behind a dialog (used see-through: bg-scrim/30)
-  scrim:   '#1a1a1a',
+  scrim:   '#161616',
   // one color per kind of item (decided 2026-12-16): lighter blue, leaf green, dark grape.
   // They differ in lightness as well as hue, so they stay apart with colour blindness
   // (red–green and blue–yellow). Each reads as an icon on paper, white and a selected row
@@ -46,19 +48,19 @@ export type ColorToken = keyof typeof C;
  * pasted-text pages stay light in the dark theme (decided 2026-12-16): they keep the light values.
  */
 export const C_DARK: Record<ColorToken, string> = {
-  paper:   '#1d1c1a',
-  cream:   '#262420',
-  sand:    '#2e2b26',
-  dust:    '#45403a',
-  stone:   '#857b6c',
-  sage:    '#a99f8e',
-  ink:     '#ece7dd',
-  accent:  '#8fa6cf',
-  accent2: '#7d93b8',
-  soft:    '#283244',
-  softer:  '#232a36',
-  surface: '#24221f',
-  danger:  '#e07a5f',
+  paper:   '#161616',
+  cream:   '#1e1e1e',
+  sand:    '#292929',
+  dust:    '#3d3d3c',
+  stone:   '#93938f',
+  sage:    '#b5b5b1',
+  ink:     '#f0f0ee',
+  accent:  '#a5abf5',
+  accent2: '#7f86d0',
+  soft:    '#2d3057',
+  softer:  '#22243a',
+  surface: '#1f1f1f',
+  danger:  '#f0788c',
   scrim:   '#000000',
   // same idea on dark: notes become the lightest (pale lilac) instead of the darkest
   kindBibliography: '#5a8be0',

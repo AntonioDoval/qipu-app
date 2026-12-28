@@ -6,6 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useNavigation } from '@/components/shell/NavigationProvider';
+import { ProjectChip } from '@/components/tags/ProjectChip';
 import { AttachIcon, BookIcon, DriveIcon, Loader2, NoteIcon, PdfIcon, Pencil, Plus, RotateCcw, TrashIcon } from '@/components/ui/icons';
 import { canAttachImage, canAttachPdf, getData, itemComment, postText, storedFileUrl, type CslName, type Item } from '@/data';
 import { useDriveSync } from '@/components/backup/DriveSyncProvider';
@@ -202,7 +203,7 @@ export function ItemDetails({
   // On a phone: the two things one does most, as big buttons; and tags and projects are added here,
   // since there is nothing to drag and no row to tick.
   const { narrow, setPanel } = useShell();
-  const bigButton = 'flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl text-[15px]';
+  const bigButton = 'font-ui flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl text-[15px]';
   // Icon-only buttons (Edit details, Download / Export): their name shows on hover.
   const iconClass = 'flex h-7 w-8 max-md:h-11 max-md:w-12 max-md:rounded-lg items-center justify-center rounded-md border border-dust bg-surface hover:border-stone disabled:opacity-40 aria-expanded:border-stone';
   // When it was made and changed: right below the buttons for a note, at the end for other items.
@@ -407,7 +408,7 @@ export function ItemDetails({
             more={(count) => t('more', { count })}
             render={(k) => (
               <span key={k} className="group/kw inline-flex items-center rounded-full border border-dust text-[11.5px] text-sage">
-                <button type="button" onClick={() => showKeyword(k)} title={t('keywordFilter', { keyword: k })} className="px-2 py-px hover:text-ink">
+                <button type="button" onClick={() => showKeyword(k)} title={t('keywordFilter', { keyword: k })} className="font-body px-2 py-px hover:text-ink">
                   {k}
                 </button>
                 {item.kind !== 'note' && !inTrash && (
@@ -436,14 +437,7 @@ export function ItemDetails({
             shown={6}
             more={(count) => t('more', { count })}
             render={(p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => ui.setProject(p.id)}
-                className="rounded-full bg-soft px-2 py-px text-[11.5px] text-accent hover:bg-softer"
-              >
-                {p.name}
-              </button>
+              <ProjectChip key={p.id} name={p.name} onClick={() => ui.setProject(p.id)} />
             )}
           />
         ) : (

@@ -327,7 +327,7 @@ export function NoteCitationsDialog({
           {cards.map((card) => (
             <li key={card.key} data-card={card.key} className={`rounded-lg border px-3 py-2 ${TONE[card.state]} ${open === card.key ? 'border-accent' : 'border-transparent'}`}>
               <div className="flex items-start gap-2">
-                <button type="button" onClick={() => show(card.key)} aria-expanded={open === card.key} className="min-w-0 flex-1 text-left">
+                <button type="button" onClick={() => show(card.key)} aria-expanded={open === card.key} className="font-body min-w-0 flex-1 text-left">
                   <p className="break-words text-[13.5px]">{card.citation.text}</p>
                   {open !== card.key && summary(card)}
                 </button>

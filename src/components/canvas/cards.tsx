@@ -128,7 +128,7 @@ function CardEditor(props: { text: string; placeholder: string; onText: (text: s
       onChange={(e) => props.onText(e.target.value)}
       onBlur={props.onDone}
       onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.blur()}
-      className="nodrag nowheel nopan h-full w-full resize-none bg-transparent px-3 py-2 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-stone"
+      className="nodrag nowheel nopan h-full w-full resize-none bg-transparent px-3 py-2 font-body text-[13.5px] leading-snug outline-none placeholder:text-stone"
     />
   );
 }

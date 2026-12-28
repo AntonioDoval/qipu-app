@@ -43,7 +43,7 @@ export function DownloadButton({ items, className, align = 'left' }: { items: It
             }}
           >
             <span className="text-[13px]">{t('original')}</span>
-            <span className="text-[12px] text-sage">{t('originalHint')}</span>
+            <span className="font-body text-[12px] text-sage">{t('originalHint')}</span>
           </button>
           <button
             type="button"
@@ -55,7 +55,7 @@ export function DownloadButton({ items, className, align = 'left' }: { items: It
             }}
           >
             <span className="text-[13px]">{t('annotated')}</span>
-            <span className="text-[12px] text-sage">{t('annotatedHint')}</span>
+            <span className="font-body text-[12px] text-sage">{t('annotatedHint')}</span>
           </button>
         </div>
       )}

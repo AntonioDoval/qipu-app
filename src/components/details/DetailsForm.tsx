@@ -115,7 +115,7 @@ export function DetailsForm(props: {
           onChange(applyCandidate(draft, c));
           setApplied(c);
         }}
-        className="flex items-start gap-2 rounded-md border border-transparent bg-surface px-2.5 py-1.5 text-left text-[13px] hover:border-dust"
+        className="font-body flex items-start gap-2 rounded-md border border-transparent bg-surface px-2.5 py-1.5 text-left text-[13px] hover:border-dust"
       >
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 font-medium">{c.title || '—'}</span>

@@ -32,7 +32,7 @@ function AuthorName({ form, alone, children, className = '' }: { form: string; a
         ui.setAuthor(author?.name ?? form, alone);
         if (alone) nav.go('/library');
       }}
-      className={`text-left hover:text-accent hover:underline hover:underline-offset-2 ${on ? 'font-medium text-accent' : ''} ${className}`}
+      className={`text-left [font-family:inherit] hover:text-accent hover:underline hover:underline-offset-2 ${on ? 'font-medium text-accent' : ''} ${className}`}
     >
       {children}
     </button>
@@ -64,7 +64,7 @@ export function AuthorsCell({ item, plain }: { item: Item; plain?: boolean }) {
       {people.length > 2 && (
         // Clicks here must not select or open the row.
         <span className="shrink-0" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-          <Popover button={() => 'et al.'} buttonLabel={t('all')} title={t('all')} buttonClassName="hover:text-accent hover:underline hover:underline-offset-2" panelClassName="w-60 p-1">
+          <Popover button={() => 'et al.'} buttonLabel={t('all')} title={t('all')} buttonClassName="[font-family:inherit] hover:text-accent hover:underline hover:underline-offset-2" panelClassName="w-60 p-1">
             {(close) => (
               <ul className="flex max-h-64 flex-col overflow-y-auto">
                 {people.map((n, i) => {
@@ -77,7 +77,7 @@ export function AuthorsCell({ item, plain }: { item: Item; plain?: boolean }) {
                           close();
                           ui.setAuthor(author?.name ?? authorForm(n));
                         }}
-                        className="flex w-full items-baseline gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-softer"
+                        className="font-body flex w-full items-baseline gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-softer"
                       >
                         <span className="min-w-0 flex-1 break-words">{author?.label ?? authorForm(n)}</span>
                         <span className="shrink-0 font-mono text-[11px] text-stone">{author?.itemIds.size}</span>

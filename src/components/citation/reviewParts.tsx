@@ -72,7 +72,7 @@ export function ItemSearch({ items, onPick }: { items: Item[]; onPick: (item: It
     <div className="flex flex-col gap-1">
       <input autoFocus className={INPUT} placeholder={t('citationsSearch')} aria-label={t('citationsSearch')} value={query} onChange={(e) => setQuery(e.target.value)} />
       {found.map((m) => (
-        <button key={m.id} type="button" onClick={() => onPick(m)} className="truncate rounded-md bg-surface px-2.5 py-1 text-left text-[12.5px] hover:bg-soft">
+        <button key={m.id} type="button" onClick={() => onPick(m)} className="font-body truncate rounded-md bg-surface px-2.5 py-1 text-left text-[12.5px] hover:bg-soft">
           {m.title} {m.year ? `(${m.year})` : ''}
         </button>
       ))}

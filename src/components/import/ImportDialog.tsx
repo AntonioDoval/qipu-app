@@ -367,10 +367,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                         <div key={p} className="flex flex-wrap items-center gap-2 text-[12.5px]">
                           <span className="font-medium">{p}</span>
                           <span className="flex gap-0.5 rounded-md bg-sand p-0.5">
-                            <button type="button" aria-pressed={!oneName} onClick={() => setFolderNames(toggleTo(folderNames, p, false))} className="rounded px-2 py-0.5 text-sage aria-pressed:bg-surface aria-pressed:text-ink">
+                            <button type="button" aria-pressed={!oneName} onClick={() => setFolderNames(toggleTo(folderNames, p, false))} className="font-body rounded px-2 py-0.5 text-sage aria-pressed:bg-surface aria-pressed:text-ink">
                               {t('slashSub', { parent: p.slice(0, p.lastIndexOf('/')), child: p.slice(p.lastIndexOf('/') + 1) })}
                             </button>
-                            <button type="button" aria-pressed={oneName} onClick={() => setFolderNames(toggleTo(folderNames, p, true))} className="rounded px-2 py-0.5 text-sage aria-pressed:bg-surface aria-pressed:text-ink">
+                            <button type="button" aria-pressed={oneName} onClick={() => setFolderNames(toggleTo(folderNames, p, true))} className="font-body rounded px-2 py-0.5 text-sage aria-pressed:bg-surface aria-pressed:text-ink">
                               {t('slashName')}
                             </button>
                           </span>
@@ -408,7 +408,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                           ? t('findRest', { count: wantedIds.length - foundCount })
                           : t('findAllFound')}
                   </span>
-                  <span className="text-[12.5px] text-sage">{t('findHint', { batch: FIND_BATCH })}</span>
+                  <span className="font-body text-[12.5px] text-sage">{t('findHint', { batch: FIND_BATCH })}</span>
                 </span>
               </button>
               {(foundCount > 0 || searched) && (
@@ -598,7 +598,7 @@ function SourceButton(props: { icon: React.ReactNode; label: string; hint: strin
       <span className="mt-0.5 text-sage">{props.icon}</span>
       <span className="flex flex-col gap-0.5">
         <span className="text-[14px] font-medium">{props.label}</span>
-        <span className="text-[12.5px] text-sage">{props.hint}</span>
+        <span className="font-body text-[12.5px] text-sage">{props.hint}</span>
       </span>
     </button>
   );
@@ -635,7 +635,7 @@ function Row(props: { checked?: boolean; onToggle?: () => void; onOpen?: () => v
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         {props.onOpen ? (
-          <button type="button" onClick={props.onOpen} title={t('openDetails')} className="truncate text-left text-[13px] hover:text-accent hover:underline">
+          <button type="button" onClick={props.onOpen} title={t('openDetails')} className="font-body truncate text-left text-[13px] hover:text-accent hover:underline">
             {props.title || '—'}
             {props.edited && <span className="ml-1.5 font-mono text-[10.5px] uppercase tracking-wider text-kind-source">{t('edited')}</span>}
           </button>

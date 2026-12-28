@@ -100,7 +100,7 @@ export async function GuidePage({ blocks }: { blocks: GuideBlock[] }) {
   return (
     <PublicFrame>
       <div className="flex gap-12 pb-20 pt-10 md:pt-14">
-        <article className="flex min-w-0 max-w-[680px] flex-1 flex-col gap-4">
+        <article className="font-text flex min-w-0 max-w-[680px] flex-1 flex-col gap-4">
           {blocks.map((block, i) => (
             <Block key={i} block={block} />
           ))}

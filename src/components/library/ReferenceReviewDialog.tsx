@@ -381,7 +381,7 @@ export function ReferenceReviewDialog({ item, onClose }: { item: Item; onClose: 
                       onClose();
                       nav.go(itemHref(item.id, { page: page }));
                     }}
-                    className="font-body text-[12px] normal-case tracking-normal text-accent hover:underline"
+                    className="font-ui text-[12px] normal-case tracking-normal text-accent hover:underline"
                   >
                     {t('reviewOpenReader')}
                   </button>
@@ -411,7 +411,7 @@ export function ReferenceReviewDialog({ item, onClose }: { item: Item; onClose: 
               return (
                 <li key={c.key} data-card={c.key} className={`rounded-lg border px-3 py-2 ${TONE[c.state]} ${isOpen ? 'border-accent' : 'border-transparent'}`}>
                   <div className="flex items-start gap-2">
-                    <button type="button" onClick={() => show(c.key)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left">
+                    <button type="button" onClick={() => show(c.key)} aria-expanded={isOpen} className="font-body min-w-0 flex-1 text-left">
                       <p className="line-clamp-2 break-words text-[13.5px]">{title}</p>
                       <p className="text-[12px] text-sage">{t('reviewPages', { count: c.pages.length, pages: c.pages.join(', ') })}</p>
                       {!isOpen && c.state !== 'ready' && (

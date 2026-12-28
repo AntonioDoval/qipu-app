@@ -54,7 +54,7 @@ export function ItemCard({ item, title, children }: { item: Item; title?: string
 /** The same card for something that is not an item (a highlight a note quotes). */
 export function ButtonCard({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={`flex items-start gap-2 px-2 py-1 text-left ${card}`}>
+    <button type="button" onClick={onClick} className={`font-body flex items-start gap-2 px-2 py-1 text-left ${card}`}>
       {children}
     </button>
   );

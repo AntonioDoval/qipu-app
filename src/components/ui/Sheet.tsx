@@ -82,7 +82,7 @@ export function Sheet(props: {
         >
           <span aria-hidden className="h-1 w-[38px] self-center rounded-full bg-dust" />
           <div className="flex items-center">
-            <h2 id={titleId} className={props.hideTitle ? 'sr-only' : 'min-w-0 flex-1 truncate font-display text-[21px] font-semibold tracking-tight'}>
+            <h2 id={titleId} className={props.hideTitle ? 'sr-only' : 'min-w-0 flex-1 truncate font-display text-[21px] leading-[1.45] font-semibold tracking-tight'}>
               {props.title}
             </h2>
             <button type="button" onClick={onClose} aria-label={t('close')} className="-mr-3 ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-sage">

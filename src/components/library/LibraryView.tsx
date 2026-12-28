@@ -868,7 +868,7 @@ function MenuItem(props: { icon: React.ReactNode; label: string; hint?: string; 
       <span className="mt-0.5">{props.icon}</span>
       <span className="flex flex-col">
         {props.label}
-        {props.hint && <span className="text-[11.5px] text-stone">{props.hint}</span>}
+        {props.hint && <span className="font-body text-[11.5px] text-stone">{props.hint}</span>}
       </span>
     </button>
   );
@@ -960,12 +960,12 @@ function Row(props: {
     title: (
       <td key="title" className={`qipu-col-title ${cell}`} title={item.title}>
         {props.trash ? (
-          <span className={`${clamp} font-medium leading-snug`}>{item.title}</span>
+          <span className={`${clamp} font-display font-medium leading-snug`}>{item.title}</span>
         ) : (
           <Link
             href={itemHref(item.id)}
             onClick={(e) => e.stopPropagation()}
-            className={`${clamp} font-medium leading-snug hover:text-accent hover:underline hover:underline-offset-2`}
+            className={`${clamp} font-display font-medium leading-snug hover:text-accent hover:underline hover:underline-offset-2`}
           >
             {item.title}
           </Link>
@@ -982,7 +982,7 @@ function Row(props: {
       </td>
     ),
     authors: (
-      <td key="authors" className={`qipu-col-authors ${cell} ${small} leading-snug`}>
+      <td key="authors" className={`qipu-col-authors ${cell} ${small} font-display leading-snug`}>
         <AuthorsCell item={item} plain={props.trash} />
       </td>
     ),
@@ -1144,7 +1144,7 @@ function TrashFolderLink() {
       alive = false;
     };
   }, []);
-  const look = 'flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px]';
+  const look = 'font-ui flex items-center gap-1.5 rounded-md border border-dust bg-surface px-2.5 py-[3px] text-[12.5px]';
   return folder ? (
     <a href={storedFolderUrl(folder)} target="_blank" rel="noreferrer" className={`${look} hover:border-stone`}>
       <OpenExternalIcon size={13} /> {t('openTrashFolder')}

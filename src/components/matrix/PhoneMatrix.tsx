@@ -46,7 +46,7 @@ export function PhoneMatrix(props: {
                 role="tab"
                 aria-selected={c === column}
                 onClick={() => setPicked(c)}
-                className="h-11 max-w-[70vw] shrink-0 truncate rounded-[10px] border border-dust bg-surface px-4 text-[15px] aria-selected:border-accent aria-selected:bg-soft aria-selected:font-semibold aria-selected:text-accent"
+                className="font-body h-11 max-w-[70vw] shrink-0 truncate rounded-[10px] border border-dust bg-surface px-4 text-[15px] aria-selected:border-accent aria-selected:bg-soft aria-selected:font-semibold aria-selected:text-accent"
               >
                 {columnLabel(settings, c, t('unnamedSearch'))}
               </button>

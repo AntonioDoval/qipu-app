@@ -142,7 +142,7 @@ export function CompareVersions({ noteId, copyId, onClose }: { noteId: string; c
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             <p className="mb-4 text-[13px] leading-snug text-sage">{isText ? t('hint') : sameWords ? t('sameWords') : t('boardHint')}</p>
-            <div className="flex flex-col gap-3 text-[14px] leading-relaxed">
+            <div className="flex flex-col gap-3 font-text text-[14px] leading-relaxed">
               {parts.map((p, i) => ('same' in p ? <Same key={i} lines={p.same} /> : <Difference key={i} part={p} names={names!} ticks={isText ? (ticked[i] ?? { mine: true, theirs: true }) : null} onTick={(next) => setTicked((all) => ({ ...all, [i]: next }))} />))}
             </div>
             {!isText && (

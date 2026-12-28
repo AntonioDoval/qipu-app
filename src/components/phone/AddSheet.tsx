@@ -58,7 +58,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] leading-snug">{t(`ways.${name}`)}</span>
-                <span className="block text-[13.5px] leading-snug text-sage">{t(`ways.${name}Hint`)}</span>
+                <span className="font-body block text-[13.5px] leading-snug text-sage">{t(`ways.${name}Hint`)}</span>
               </span>
             </button>
           ))}

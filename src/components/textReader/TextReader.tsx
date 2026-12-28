@@ -168,7 +168,7 @@ export function TextReader({ item }: { item: Item }) {
             <span className="text-stone" title={t('fromDocsHint')}>
               {doc === null ? <span className="text-danger">{t('docGone')}</span> : changed ? <span className="text-accent">{t('changedInDocs')}</span> : t('fromDocs', { date: dayFormat.format(new Date(link.modifiedTime)) })}
             </span>
-            <a href={docsUrl(link.fileId)} target="_blank" rel="noreferrer" aria-label={t('openInDocs')} className="flex items-center gap-1 max-md:justify-center max-md:min-w-11 rounded px-1.5 py-0.5 text-sage hover:bg-sand hover:text-ink">
+            <a href={docsUrl(link.fileId)} target="_blank" rel="noreferrer" aria-label={t('openInDocs')} className="font-ui flex items-center gap-1 max-md:justify-center max-md:min-w-11 rounded px-1.5 py-0.5 text-sage hover:bg-sand hover:text-ink">
               <OpenExternalIcon size={narrow ? 21 : 13} /> {!narrow && t('openInDocs')}
             </a>
             <button
@@ -190,7 +190,7 @@ export function TextReader({ item }: { item: Item }) {
         <article
           ref={page}
           data-theme="light"
-          className="mx-auto w-full max-w-[44em] bg-surface px-[clamp(1.25rem,6vw,4.5em)] py-[clamp(1.5rem,6vw,4em)] font-body leading-[1.7] text-ink max-md:min-h-full md:shadow-md"
+          className="mx-auto w-full max-w-[44em] bg-surface px-[clamp(1.25rem,6vw,4.5em)] py-[clamp(1.5rem,6vw,4em)] font-text leading-[1.7] text-ink max-md:min-h-full md:shadow-md"
           style={{ fontSize: `${(narrow ? 17.5 : 16) * zoom}px` }}
         >
           <header className="mb-[2em] border-b border-sand pb-[1.2em]">

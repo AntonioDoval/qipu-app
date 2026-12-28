@@ -6,6 +6,7 @@
 
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useLocale, useTranslations } from 'next-intl';
+import { ProjectChip } from '@/components/tags/ProjectChip';
 import { CalendarClock, ChevronDown, Fingerprint, FolderClosed } from '@/components/ui/icons';
 import type { Item } from '@/data';
 import { useLibrary } from '@/components/library/LibraryProvider';
@@ -62,17 +63,7 @@ export function NoteProperties({ note }: { note: Item }) {
               'projects',
               <span className="flex flex-wrap gap-1">
                 {projects.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      ui.setProject(p.id);
-                      nav.go('/library');
-                    }}
-                    className="rounded-full bg-soft px-2 py-px text-[12px] text-accent hover:bg-softer"
-                  >
-                    {p.name}
-                  </button>
+                  <ProjectChip key={p.id} name={p.name} onClick={() => (ui.setProject(p.id), nav.go('/library'))} />
                 ))}
               </span>,
             )}

@@ -37,7 +37,7 @@ export function NewCardDialog(props: {
             >
               <span className="text-accent">{c.icon}</span>
               <span className="text-[13.5px] font-medium text-ink">{c.label}</span>
-              <span className="text-[11.5px] leading-snug text-sage">{c.hint}</span>
+              <span className="font-body text-[11.5px] leading-snug text-sage">{c.hint}</span>
             </button>
           ))}
         </div>

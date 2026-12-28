@@ -119,7 +119,7 @@ export function NoteExport({ note, className, align = 'left' }: { note: Item; cl
               }}
             >
               <span className="text-[13px]">{t(to === 'md' ? 'exportMd' : to === 'word' ? 'exportWord' : 'exportDocs')}</span>
-              <span className="text-[12px] text-sage">{t(to === 'md' ? 'exportMdHint' : to === 'word' ? 'exportWordHint' : 'exportDocsHint')}</span>
+              <span className="font-body text-[12px] text-sage">{t(to === 'md' ? 'exportMdHint' : to === 'word' ? 'exportWordHint' : 'exportDocsHint')}</span>
             </button>
           ))}
         </div>

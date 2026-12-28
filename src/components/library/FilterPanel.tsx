@@ -196,7 +196,7 @@ function YearInput({ value, onChange, label }: { value: number | null; onChange:
       onKeyDown={(e) => e.key === 'Enter' && commit()}
       aria-label={label}
       placeholder={label}
-      className="w-[4.2rem] rounded-md border border-dust bg-surface px-1.5 py-0.5 font-mono text-[12px] outline-none placeholder:font-sans placeholder:text-stone focus:border-accent2"
+      className="w-[4.2rem] rounded-md border border-dust bg-surface px-1.5 py-0.5 font-mono text-[12px] outline-none placeholder:font-body placeholder:text-stone focus:border-accent2"
     />
   );
 }

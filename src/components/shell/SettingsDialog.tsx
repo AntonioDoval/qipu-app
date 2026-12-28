@@ -68,7 +68,7 @@ export function SettingsDialog({ profile, onClose }: { profile: Profile | null; 
         <div className="flex h-[min(36rem,74vh)] min-h-0 flex-col sm:flex-row">
           <nav
             aria-label={t('title')}
-            className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-dust p-2 sm:w-48 sm:flex-col sm:border-b-0 sm:border-r"
+            className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-dust p-2 sm:w-52 sm:flex-col sm:border-b-0 sm:border-r"
           >
             {SECTIONS.map((s) => (
               <button

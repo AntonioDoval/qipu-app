@@ -15,7 +15,7 @@ export function ChoiceCard(props: { icon: React.ReactNode; label: string; hint: 
     >
       <span className="shrink-0">{props.icon}</span>
       <span className="text-[14px] font-medium leading-tight">{props.label}</span>
-      <span className="text-[12px] leading-snug text-sage">{props.hint}</span>
+      <span className="font-body text-[12px] leading-snug text-sage">{props.hint}</span>
     </button>
   );
 }

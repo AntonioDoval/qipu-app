@@ -128,7 +128,7 @@ export function NotePicker(props: {
             // Only a real mouse move chooses (the panel may open under a still pointer).
             onMouseMove={() => i !== props.active && props.onHover(i)}
             onClick={() => props.onChoose(o)}
-            className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] aria-selected:bg-soft"
+            className="font-body flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] aria-selected:bg-soft"
           >
             {o.kind === 'item' && (
               <>

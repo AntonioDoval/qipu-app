@@ -227,7 +227,7 @@ function Choice(props: { icon: React.ReactNode; label: string; hint?: string; on
       <span className="mt-0.5">{props.icon}</span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{props.label}</span>
-        {props.hint && <span className="text-[11.5px] text-stone">{props.hint}</span>}
+        {props.hint && <span className="font-body text-[11.5px] text-stone">{props.hint}</span>}
       </span>
     </button>
   );

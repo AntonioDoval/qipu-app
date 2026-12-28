@@ -165,7 +165,7 @@ export function RestoreDialog({ onBack, onClose }: { onBack: () => void; onClose
               ))}
             </fieldset>
           )}
-          <label className={`flex w-fit cursor-pointer items-center gap-1.5 text-[13px] text-accent hover:underline ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+          <label className={`font-ui flex w-fit cursor-pointer items-center gap-1.5 text-[13px] text-accent hover:underline ${busy ? 'pointer-events-none opacity-60' : ''}`}>
             <Upload size={13} /> {t('fromFile')}
             <input
               type="file"

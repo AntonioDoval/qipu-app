@@ -81,7 +81,7 @@ export function UploadDialog(props: {
                   type="button"
                   onClick={() => props.onSelect(u.key)}
                   aria-current={u.key === entry?.key}
-                  className="flex w-full flex-col gap-0.5 border-b border-sand px-4 py-2.5 text-left hover:bg-softer aria-[current=true]:bg-soft"
+                  className="font-body flex w-full flex-col gap-0.5 border-b border-sand px-4 py-2.5 text-left hover:bg-softer aria-[current=true]:bg-soft"
                 >
                   <span className="flex items-center gap-1.5 text-[13px] font-medium">
                     {u.saved && <Check size={13} className="shrink-0 text-kind-source" />}
@@ -177,7 +177,7 @@ function KindChoice(props: { icon: React.ReactNode; label: string; hint: string;
     >
       {props.icon}
       <span className="text-[15px] font-medium">{props.label}</span>
-      <span className="text-[12.5px] text-sage">{props.hint}</span>
+      <span className="font-body text-[12.5px] text-sage">{props.hint}</span>
     </button>
   );
 }

@@ -324,7 +324,7 @@ export function Sidebar() {
   );
 }
 
-const rowClass = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left text-[12.5px] text-ink hover:bg-sand max-md:min-h-11 max-md:text-[15.5px]';
+const rowClass = 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[3px] text-left font-body text-[12.5px] text-ink hover:bg-sand max-md:min-h-11 max-md:text-[15.5px]';
 
 /** No filter or search on: the library as a whole. */
 function isWholeLibrary(q: LibraryQuery): boolean {

@@ -51,7 +51,7 @@ function Blocks({ list }: { list: Block[] }) {
           case 'h': {
             const Tag = `h${Math.min(b.level + 1, 6)}` as 'h2';
             return (
-              <Tag key={i} className={`mb-[0.5em] mt-[1.3em] font-display font-medium leading-snug ${HEADING[b.level]} ${b.level >= 4 ? 'italic' : ''}`}>
+              <Tag key={i} className={`mb-[0.5em] mt-[1.3em] [font-family:inherit] font-semibold leading-snug ${HEADING[b.level]} ${b.level >= 4 ? 'italic' : ''}`}>
                 <Inlines list={b.c} />
               </Tag>
             );

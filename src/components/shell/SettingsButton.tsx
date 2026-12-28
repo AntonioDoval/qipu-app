@@ -37,7 +37,7 @@ export function SettingsButton({ compact }: { compact?: boolean } = {}) {
         title={t('open')}
         aria-label={compact ? t('open') : undefined}
         data-tour={compact ? 'settings' : undefined}
-        className={compact ? '-mr-1.5 grid size-11 shrink-0 place-items-center rounded-lg' : 'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-[13px] text-ink hover:bg-sand'}
+        className={compact ? '-mr-1.5 grid size-11 shrink-0 place-items-center rounded-lg' : 'flex w-full min-w-0 items-center font-body gap-2 rounded-md px-2 py-1 text-[13px] text-ink hover:bg-sand'}
       >
         <Avatar name={name} url={profile?.avatarUrl ?? null} size={compact ? 32 : 22} />
         {!compact && <span className="min-w-0 truncate">{profile ? firstName(profile) : t('title')}</span>}

@@ -285,8 +285,8 @@ function ContinueReading() {
     <Link href={itemHref(last.item.id)} className="mx-5 mb-1 mt-3.5 flex items-center gap-3.5 rounded-xl bg-soft px-3.5 py-3">
       <KindIcon kind={last.item.kind} type={last.item.type} size={24} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] text-accent">{last.page ? t('continuePage', { page: last.page }) : t('continue')}</span>
-        <span className="block truncate text-[16px]">{last.item.title}</span>
+        <span className="block font-ui text-[13px] text-accent">{last.page ? t('continuePage', { page: last.page }) : t('continue')}</span>
+        <span className="block truncate font-display text-[16px] font-medium">{last.item.title}</span>
       </span>
       <ChevronRight size={20} className="shrink-0 text-accent" />
     </Link>
@@ -311,9 +311,9 @@ function PhoneRow({ item, result, readerWord, colors }: { item: Item; result?: I
     <>
       <KindIcon kind={item.kind} type={item.type} size={22} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="line-clamp-2 text-[16px] leading-[21px]">{item.title}</span>
-        <span className="flex items-center gap-2 text-[13px] leading-[18px] text-sage">
-          <span className="truncate">{second.filter(Boolean).join(', ')}</span>
+        <span className="line-clamp-2 font-display text-[16px] font-medium leading-[24px]">{item.title}</span>
+        <span className="flex items-center gap-2 text-[13px] leading-[19px] text-sage">
+          <span className={`truncate ${authors ? 'font-display' : ''}`}>{second.filter(Boolean).join(', ')}</span>
           {marks > 0 && (
             <span className="flex shrink-0 items-center gap-0.5" aria-label={t('annotationsCount', { count: marks })}>
               <Highlighter size={14} />
@@ -324,7 +324,7 @@ function PhoneRow({ item, result, readerWord, colors }: { item: Item; result?: I
       </span>
     </>
   );
-  const main = 'flex min-w-0 flex-1 items-center gap-3.5 py-[11px] text-left';
+  const main = 'flex min-w-0 flex-1 items-center gap-3.5 py-[11px] text-left font-body';
   return (
     <li className="border-b border-sand">
       <div className="flex items-center">

@@ -101,7 +101,7 @@ const PageText = memo(function PageText(props: { page: PageOfText; label: string
       {page.text.length === 0 && <p className="py-2 text-[15px] italic text-sage">{t('noTextHere')}</p>}
       {page.text.map((p, i) =>
         p.kind === 'heading' ? (
-          <h2 key={i} data-paragraph={i} className="mb-2 mt-5 font-display text-[1.2em] font-semibold leading-snug">
+          <h2 key={i} data-paragraph={i} className="mb-2 mt-5 font-text text-[1.2em] font-semibold leading-snug">
             {words(parts[i])}
           </h2>
         ) : (
@@ -229,7 +229,7 @@ export function PdfTextView(props: {
   const button = 'grid size-11 place-items-center rounded-lg disabled:opacity-30';
   return (
     <div className="absolute inset-0 z-10 bg-surface">
-      <div ref={box} onScroll={onScroll} onClick={onClick} className="h-full overflow-y-auto overscroll-contain px-6 pb-16" style={{ fontSize: SIZES[step], lineHeight: 1.65 }}>
+      <div ref={box} onScroll={onScroll} onClick={onClick} className="h-full overflow-y-auto overscroll-contain px-6 pb-16 font-text" style={{ fontSize: SIZES[step], lineHeight: 1.65 }}>
         {(read[0]?.page ?? 1) > 1 && (
           <button type="button" onClick={() => void load(read[0].page - 1, true)} className="mt-4 h-11 text-[15px] text-accent">
             {t('previousPage')}

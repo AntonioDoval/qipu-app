@@ -38,7 +38,7 @@ export function PhoneHeader() {
     return (
       <header className="qipu-safe-top shrink-0 bg-cream">
         <div className="flex h-14 items-center gap-2.5 px-5">
-          <h1 className="flex-1 truncate font-display text-[27px] font-semibold tracking-tight">{sidebarOpen ? tPhone('browse') : 'Qipu'}</h1>
+          <h1 className="flex-1 truncate font-display text-[27px] leading-[1.45] font-semibold tracking-tight">{sidebarOpen ? tPhone('browse') : 'Qipu'}</h1>
           <DriveStateLine only="state" />
           <SettingsButton compact />
         </div>

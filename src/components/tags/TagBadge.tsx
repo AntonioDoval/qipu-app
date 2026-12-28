@@ -31,7 +31,7 @@ export function TagBadge(props: {
 }) {
   const style = props.color ? { background: props.color, color: readableOn(props.color) } : undefined;
   const cls = [
-    'inline-flex min-w-0 max-w-full items-center truncate whitespace-nowrap rounded-full px-2 leading-snug',
+    'inline-flex min-w-0 max-w-full items-center truncate whitespace-nowrap rounded-full px-2 font-body leading-snug',
     props.size === 'md' ? 'py-[2px] text-[12px]' : 'py-px text-[0.85em]',
     props.color ? 'hover:brightness-95' : 'bg-sand text-ink hover:bg-dust',
     props.active ? 'ring-2 ring-accent2 ring-offset-1 ring-offset-paper' : '',
@@ -41,7 +41,7 @@ export function TagBadge(props: {
   if (props.onRemove) {
     return (
       <span title={tagLabel(props.path)} className={`${cls} gap-0.5 pr-1`} style={style}>
-        <button type="button" onClick={props.onClick} className="truncate">
+        <button type="button" onClick={props.onClick} className="truncate font-body">
           {text}
         </button>
         <button type="button" onClick={props.onRemove} aria-label={props.removeLabel} title={props.removeLabel} className="grid h-4 w-4 shrink-0 place-items-center rounded-full opacity-60 hover:opacity-100">

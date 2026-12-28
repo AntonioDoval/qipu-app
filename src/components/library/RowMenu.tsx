@@ -50,7 +50,7 @@ export function RowMenu(props: {
                     <Pencil size={14} /> {t('editDetails')}
                   </button>
                 )}
-                <Link href={itemHref(item.id)} role="menuitem" className={entry} onClick={close}>
+                <Link href={itemHref(item.id)} role="menuitem" className={`${entry} font-ui`} onClick={close}>
                   <OpenExternalIcon size={14} /> {t('open')}
                 </Link>
                 {canProcess && (

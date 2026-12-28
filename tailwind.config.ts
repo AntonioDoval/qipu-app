@@ -28,8 +28,11 @@ const config: Config = {
       animation: { 'toast-in': 'toast-in 180ms ease-out', 'wait-in': 'wait-in 150ms ease-out 300ms both', 'sheet-in': 'sheet-in 180ms ease-out', breathe: 'breathe 2.4s ease-in-out infinite' },
       fontFamily: {
         display: ['var(--font-display)', 'Georgia', 'serif'],
-        body: ['var(--font-body)', 'Georgia', 'serif'],
+        // What each is for: src/app/Document.tsx.
+        body: ['var(--font-body)', 'Arial Narrow', 'system-ui', 'sans-serif'],
+        text: ['var(--font-text)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-mono)', 'ui-monospace', 'Menlo', 'monospace'],
+        ui: ['var(--font-ui)', 'ui-monospace', 'Menlo', 'monospace'],
       },
     },
   },

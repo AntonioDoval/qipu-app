@@ -524,6 +524,20 @@ The first plan (agreed 2026-11-26) is done: database and data layer, library, up
 
 ## 10. Foundations (agreed in the review of 2026-11-25)
 
+### The look: colours and fonts (decided and built 2026-12-28; replaces the cream page, slate accent, Fraunces and Lora)
+Academic but modern: a printed page, with the tools around it.
+- **Colours ("Print" and ultramarine):** a white page, neutral greys for bars and panels, near-black text, and **one accent, ultramarine** (`#2f37a8`; `#a5abf5` in the dark theme), for main buttons, links, what is selected and what is in use. The dark theme uses the same greys the other way round. Item, tag, highlight and canvas colours are not part of this and did not change.
+- **The buttons that show and hide the side panels stay grey**, open or closed.
+- **Four fonts, each with a job** (`src/app/Document.tsx` sets them; the Tailwind class is in brackets):
+  - **EB Garamond** (`font-display`): the name Qipu; titles of pages, windows and items (a note's, matrix's or canvas's own title too); titles **and authors** in the library's list. Drawn 18% bigger than its nominal size, because its letters are small.
+  - **IBM Plex Mono**: menus and buttons (`font-ui`, at 93%, because it is wide) and small labels (`font-mono`): column names, item types, field names, counts, dates in the list.
+  - **Asap Condensed** (`font-body`, the default): everything else in the interface: tags, projects, item cards, *Mentions*, the values in Info, helper sentences, the graph's names, and every box one writes in (search, comments, forms, canvas cards).
+  - **Asap** (`font-text`): long reading and writing: the text of notes **with its headings**, pasted texts, the phone's *Text* view, the guide and the privacy page.
+- Every `<button>` starts in the button font (`globals.css`). One that shows **content** (a tag, an item, a result, an author) says `font-body` or `font-display`; a link that looks like a button says `font-ui`.
+- The fonts are served with the app, never asked from Google on a visit. All four are open (SIL Open Font License).
+- **Projects are not tags:** where an item's projects are listed (Info tab, a note's properties), each is a **folder icon in a grey outline with square corners** (`ProjectChip`); tags are round and filled.
+- **No logo yet.** When there is one, its colour will be a reddish orange, kept for the logo.
+
 ### Icons and colors (decided 2026-12-08; icons changed 2026-12-16)
 - **One icon family (Tabler), in two styles** (decided 2026-12-16, replaces Lucide): **filled** for things and places (kinds and types of item, Library, projects, trash, tags, settings, the empty-library inbox) and **outline**, at one line weight, for actions and controls (buttons, arrows, menus, the reader's and the editor's tools). Two exceptions: **highlights** are filled (the library's annotations mark, the reader's Annotations list, the import buttons), and **Google Drive** and **PDF** are outline (Drive's logo; a page with lines). All in `src/components/ui/icons.tsx`: screens import icons only from there, so changing an icon or the family is a one-file change.
 - **A general icon per kind, and an icon per type** (decided 2026-12-16, replaces "one icon per kind" of 2026-12-09), everywhere an item is shown (library, top bar, details, links, menus). The general icon is used for the kind buttons (filters, Add, upload) and for types without their own icon: bibliography types that only come in through imports (newspaper article, web page, film…) and the source types the person adds.

@@ -59,12 +59,12 @@ export function TopBar() {
       {openId && (
         <div className="ml-4 flex min-w-0 items-center gap-2 md:ml-6">
           {trail.previous ? (
-            <button type="button" onClick={trail.back} title={previous ? t('backTo', { name: shortLabel(previous) }) : undefined} className={button}>
+            <button type="button" onClick={trail.back} title={previous ? t('backTo', { name: shortLabel(previous) }) : undefined} className={`${button} font-ui`}>
               <ArrowLeft size={15} />
               {t('back')}
             </button>
           ) : (
-            <Link href="/library" prefetch className={button}>
+            <Link href="/library" prefetch className={`${button} font-ui`}>
               <ArrowLeft size={15} />
               {t('backToLibrary')}
             </Link>
@@ -123,7 +123,7 @@ function ToggleButton(props: { label: string; pressed: boolean; onClick: () => v
       aria-pressed={props.pressed}
       aria-label={props.label}
       title={props.label}
-      className="relative grid h-8 w-8 shrink-0 place-items-center rounded-md text-sage hover:bg-sand hover:text-ink aria-pressed:text-accent"
+      className="relative grid h-8 w-8 shrink-0 place-items-center rounded-md text-sage hover:bg-sand hover:text-ink"
     >
       {props.children}
     </button>

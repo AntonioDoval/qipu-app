@@ -61,11 +61,11 @@ export function HomePage({ failed }: { failed?: boolean }) {
           <div>
             <h1
               ref={bigName}
-              className="font-display text-[96px] font-semibold leading-[0.95] tracking-tight sm:text-[128px] md:text-[150px]"
+              className="font-display text-[96px] font-semibold leading-[1.2] tracking-tight sm:text-[128px] md:text-[150px]"
             >
               Qipu
             </h1>
-            <p className="mt-5 font-display text-[30px] sm:mt-7 font-medium leading-tight tracking-tight sm:text-[38px]">{t('title')}</p>
+            <p className="mt-5 font-display text-[30px] sm:mt-9 font-medium leading-tight tracking-tight sm:text-[38px]">{t('title')}</p>
           </div>
           <p className="max-w-[520px] text-[17px] leading-relaxed text-sage">{t('lead')}</p>
           <div className="flex flex-col items-start gap-3">
@@ -73,7 +73,7 @@ export function HomePage({ failed }: { failed?: boolean }) {
               <GoogleButton label={tAuth('signInWithGoogle')} loading={loading} onClick={() => void signIn()} />
               <span
                 aria-disabled="true"
-                className="inline-flex h-11 cursor-default items-center gap-2 rounded-full border border-dust px-4 text-[14px] text-sage"
+                className="inline-flex h-11 cursor-default font-ui items-center gap-2 rounded-full border border-dust px-4 text-[14px] text-sage"
               >
                 <DesktopIcon size={17} />
                 {t('desktopButton')}
@@ -147,7 +147,7 @@ export function HomePage({ failed }: { failed?: boolean }) {
                 <span
                   key={os}
                   aria-disabled="true"
-                  className="inline-flex h-11 cursor-default items-center rounded-full border border-dust bg-paper px-5 text-[14px] text-stone"
+                  className="inline-flex h-11 cursor-default font-ui items-center rounded-full border border-dust bg-paper px-5 text-[14px] text-stone"
                 >
                   {t(`desktopFor.${os}`)}
                 </span>
@@ -157,7 +157,7 @@ export function HomePage({ failed }: { failed?: boolean }) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center justify-center bg-cream/80 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
-              <span className="rounded-full bg-ink px-5 py-2.5 text-[15px] text-paper shadow-lg">{t('try.desktopSoon')}</span>
+              <span className="rounded-full bg-ink font-ui px-5 py-2.5 text-[15px] text-paper shadow-lg">{t('try.desktopSoon')}</span>
             </div>
             <span className="sr-only">{t('try.desktopSoon')}</span>
           </div>

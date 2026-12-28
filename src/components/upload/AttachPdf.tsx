@@ -81,7 +81,7 @@ export function AttachPdfArea(props: { onChosen: (file: File | DrivePick) => voi
       >
         <AttachIcon size={22} className="pointer-events-none text-sage" />
         <span className="pointer-events-none text-[14px] font-medium">{t(props.images ? 'dropTitleImage' : 'dropTitle')}</span>
-        <span className="pointer-events-none flex items-center gap-1 text-[12.5px] text-sage">
+        <span className="font-body pointer-events-none flex items-center gap-1 text-[12.5px] text-sage">
           <Upload size={13} /> {t('dropHint')}
         </span>
       </button>

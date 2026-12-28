@@ -265,7 +265,7 @@ export function CanvasView({ id }: { id: string }) {
         aria-invalid={titleTaken || undefined}
         placeholder={tNote('untitled')}
         maxLength={1000}
-        className="w-full max-w-[720px] bg-transparent font-display text-[24px] font-medium leading-tight tracking-tight outline-none placeholder:text-stone"
+        className="w-full max-w-[720px] bg-transparent font-display text-[24px] font-medium leading-[1.55] tracking-tight outline-none placeholder:text-stone"
       />
       {titleTaken && (
         <p role="alert" className="text-[12.5px] text-danger">

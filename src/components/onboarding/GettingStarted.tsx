@@ -28,7 +28,7 @@ export function GettingStarted() {
         </h2>
         <p className="mb-3 mt-2 text-[13px] leading-snug text-ink/80">{t('allDoneText')}</p>
         <div className="flex flex-wrap gap-1">
-          <a href="/guide" target="_blank" rel="noopener" className="rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone">
+          <a href="/guide" target="_blank" rel="noopener" className="font-ui rounded-md border border-dust bg-surface px-3 py-1 text-[13px] hover:border-stone">
             {t('openGuide')}
           </a>
           <button type="button" onClick={hideList} className="rounded-md px-2 py-1 text-[13px] text-sage hover:text-ink">
@@ -77,7 +77,7 @@ export function GettingStarted() {
                   goToStep(step);
                 }}
                 aria-current={step === current ? 'step' : undefined}
-                className="group relative flex w-full items-start gap-2.5 py-[5px] pl-4 pr-3 text-left hover:bg-sand"
+                className="font-body group relative flex w-full items-start gap-2.5 py-[5px] pl-4 pr-3 text-left hover:bg-sand"
               >
                 <Knot done={isDone} current={step === current} />
                 <span className="flex min-w-0 flex-col">

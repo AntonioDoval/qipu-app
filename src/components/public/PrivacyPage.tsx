@@ -40,7 +40,7 @@ export function PrivacyPage() {
 
   return (
     <PublicFrame>
-      <article className="flex max-w-[680px] flex-col gap-10 pb-16 pt-10 md:pt-16">
+      <article className="font-text flex max-w-[680px] flex-col gap-10 pb-16 pt-10 md:pt-16">
         <header className="flex flex-col gap-4">
           <h1 className="font-display text-[38px] font-medium leading-tight tracking-tight">{t('title')}</h1>
           <p className="font-mono text-[11px] uppercase tracking-wider text-stone">{t('updated', { date: updated })}</p>

@@ -566,7 +566,7 @@ export function NoteEditor({ id }: { id: string }) {
                       if (narrow) setPanel(false);
                     }}
                     aria-current={i === current || undefined}
-                    className="mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
+                    className="font-body mb-1 w-full rounded-md border-l-2 border-dust px-2 py-1.5 text-left text-[12.5px] leading-snug text-sage hover:bg-softer aria-[current]:border-accent2 aria-[current]:bg-soft aria-[current]:text-ink"
                   >
                     …{h.before}
                     <mark className={`rounded-sm px-0.5 ${i === current ? 'bg-accent2 text-paper' : 'bg-soft text-ink'}`}>{h.match}</mark>
@@ -646,7 +646,7 @@ export function NoteEditor({ id }: { id: string }) {
           <OtherVersionNotice item={note} className="mb-2" />
           {/* The title wraps onto as many lines as it needs: the textarea sits on top of an
               invisible copy of its text, which gives it its height. */}
-          <div className="grid font-display text-[30px] font-medium leading-tight tracking-tight">
+          <div className="grid font-display text-[30px] font-medium leading-[1.45] tracking-tight">
             <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre-wrap break-words">
               {(title || t('untitled')) + ' '}
             </span>

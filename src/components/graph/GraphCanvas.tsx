@@ -167,7 +167,7 @@ export function GraphCanvas({
       // once zoomed in. Ink text with a halo in the paper color, so they read on both themes.
       const ink = css('--ink');
       const halo = css('--paper');
-      ctx.font = `500 ${13 / view.k}px sans-serif`;
+      ctx.font = `500 ${13 / view.k}px ${getComputedStyle(document.body).fontFamily}`;
       ctx.textAlign = 'center';
       ctx.lineJoin = 'round';
       ctx.lineWidth = 4 / view.k;

@@ -172,7 +172,7 @@ export function CitationCard(props: {
                     if (current !== f) write(withForm({ ...cluster, items: cluster.items.map((p, k) => ({ ...p, suffix: places[k].trim() })) }, f));
                     props.onClose();
                   }}
-                  className="rounded-md border border-dust px-2 py-0.5 text-[12px] hover:border-stone aria-checked:border-accent2 aria-checked:bg-soft"
+                  className="font-body rounded-md border border-dust px-2 py-0.5 text-[12px] hover:border-stone aria-checked:border-accent2 aria-checked:bg-soft"
                 >
                   {examples[i] ? richText(examples[i]!.html) : t(`citationForm_${f}`)}
                 </button>
