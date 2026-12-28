@@ -1,11 +1,12 @@
 'use client';
 
 // A centered dialog over a dimmed page. The ✕ in the corner, Escape or clicking outside closes it
-// (unless busy).
+// (unless busy). The one opened last is on top (see Window).
 
-import { useEffect, useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from './icons';
+import { useInSheet, useWindowEscape, Window } from './Window';
 
 export function Modal(props: {
   title: string;
@@ -17,24 +18,20 @@ export function Modal(props: {
   width?: string;
   /** The body handles its own padding and scrolling. */
   bare?: boolean;
-  /** Stacking layer, for a dialog opened on top of another one. */
-  layer?: 'z-[90]' | 'z-[95]';
 }) {
   const titleId = useId();
   const tCommon = useTranslations('common');
   const { onClose, busy } = props;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, busy]);
+  const box = useRef<HTMLDivElement>(null);
+  const inSheet = useInSheet();
+  useWindowEscape(box, onClose, busy);
 
   return (
-    <div
-      className={`fixed inset-0 ${props.layer ?? 'z-[90]'} flex items-start justify-center overflow-y-auto bg-scrim/30 px-4 pb-6 pt-[8vh]`}
+    <Window
+      className="inset-0 flex items-start justify-center overflow-y-auto bg-scrim/30 px-4 pb-6 pt-[8vh]"
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`flex max-h-[86vh] w-full flex-col ${props.width ?? 'max-w-[480px]'} rounded-xl border border-dust bg-paper shadow-2xl`}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`${inSheet ? 'qipu-larger ' : ''}flex max-h-[86vh] w-full flex-col ${props.width ?? 'max-w-[480px]'} rounded-xl border border-dust bg-paper shadow-2xl`}>
         <div className="flex items-center gap-3 border-b border-dust py-2.5 pl-5 pr-2.5">
           <h2 id={titleId} className="min-w-0 flex-1 py-1 font-display text-[19px] font-medium">
             {props.title}
@@ -57,6 +54,6 @@ export function Modal(props: {
         )}
         {props.footer && <div className="flex justify-end gap-2 border-t border-dust px-5 py-3">{props.footer}</div>}
       </div>
-    </div>
+    </Window>
   );
 }

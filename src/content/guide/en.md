@@ -228,7 +228,8 @@ Open Qipu in your phone's browser, at the same address, and it takes the phone's
 - **Comment.** Tap the speech bubble, then the place on the page. Comments show in **Page** and in the list of annotations (the highlighter), not in **Text**.
 - **Write.** The buttons for headings, bold, lists, citations, tags and links are above the keyboard. The camera button puts a photo in the note. While you write, the top bar hides to leave more room for the text; close the keyboard to bring it back. If the note can't be saved, it stays and tells you.
 - **Take a photo.** With **+ → Take a photo**, a page, a sign or an object is saved as an image, among your sources.
-- **Details.** **⋯** beside a text in the list, or **ⓘ** when it is open.
+- **Details.** **⋯** beside a text in the list, or **ⓘ** at the bottom right when it is open.
+- **Settings.** Your picture, at the top right, in the library and in any open text.
 - **Matrices and canvases** can be looked at but not changed. A matrix shows one column at a time; on a canvas, tap a card to open its text. To start or change them, or to import a library, use a computer.
 
 ## Settings

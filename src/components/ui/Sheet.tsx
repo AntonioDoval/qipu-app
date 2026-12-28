@@ -5,9 +5,9 @@
 // It stays above the phone's keyboard (see phone/useVisibleArea.ts).
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { X } from './icons';
+import { InSheet, useWindowEscape, Window } from './Window';
 
 /** Pulled down this far, it closes. */
 const CLOSE_AFTER = 90;
@@ -38,14 +38,7 @@ export function Sheet(props: {
     box.current?.focus({ preventScroll: true });
     return () => before?.focus?.({ preventScroll: true });
   }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // A dialog opened from the sheet takes Escape first.
-      if (e.key === 'Escape' && !document.querySelector('[aria-modal="true"]:not([data-sheet])')) onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useWindowEscape(box, onClose);
 
   const letGo = () => {
     if (from.current === null) return;
@@ -54,18 +47,16 @@ export function Sheet(props: {
     setPulled(0);
   };
 
-  return createPortal(
-    <div className="qipu-visible-area fixed inset-x-0 z-[60] flex flex-col justify-end">
+  return (
+    <Window className="qipu-visible-area inset-x-0 flex flex-col justify-end">
       <button type="button" tabIndex={-1} aria-hidden onClick={onClose} className="absolute inset-0 cursor-default bg-scrim/40" />
       <section
         ref={box}
         role="dialog"
         aria-modal="true"
-        data-sheet
         data-tour={props.tour}
         aria-labelledby={titleId}
         tabIndex={-1}
-        // Only while pulling: a transform left on would hold in place the dialogs opened from here.
         style={pulled ? { transform: `translateY(${pulled}px)` } : undefined}
         className={`relative flex max-h-[92%] flex-col rounded-t-[18px] bg-paper text-ink shadow-2xl outline-none focus-visible:outline-none motion-safe:animate-sheet-in ${props.tall ? 'h-[92%]' : ''}`}
       >
@@ -90,10 +81,9 @@ export function Sheet(props: {
             </button>
           </div>
         </div>
-        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${props.footer ? 'pb-4' : 'qipu-safe-bottom'}`}>{props.children}</div>
+        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${props.footer ? 'pb-4' : 'qipu-safe-bottom'}`}><InSheet.Provider value>{props.children}</InSheet.Provider></div>
         {props.footer && <div className="qipu-safe-bottom shrink-0 border-t border-sand px-5 pt-3">{props.footer}</div>}
       </section>
-    </div>,
-    document.body,
+    </Window>
   );
 }

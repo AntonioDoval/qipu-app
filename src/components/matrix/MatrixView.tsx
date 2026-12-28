@@ -24,6 +24,7 @@ import { OtherVersionNotice } from '@/components/note/OtherVersionNotice';
 import { TextHereNotice } from '@/components/library/TextHereNotice';
 import { annotationTop } from '@/components/reader/geometry';
 import { usePalette } from '@/components/reader/usePalette';
+import { PhoneItemBar } from '@/components/phone/DetailsButton';
 import { KindIcon } from '@/components/shell/KindIcon';
 import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
@@ -362,6 +363,7 @@ export function MatrixView({ id }: { id: string }) {
         <OtherVersionNotice item={note} className="mx-5 mt-3" />
         {settings.textToo && <TextHereNotice className="px-5 pt-3" />}
         <PhoneMatrix title={title || tNote('untitled')} settings={settings} rows={visible} cells={cells} colors={colors} searching={!pages} textError={textError} />
+        <PhoneItemBar />
       </ViewWithPanel>
     );
   const rowsButton = <RowsButton settings={settings} rows={rows} onRows={patchRows} />;

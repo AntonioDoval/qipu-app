@@ -18,8 +18,6 @@ export function DetailsScreen(props: {
   notice?: React.ReactNode;
   /** Several items: their list, on the left. */
   list?: React.ReactNode;
-  /** Opened on top of another dialog (e.g. the import's review). */
-  layer?: 'z-[90]' | 'z-[95]';
   /** The form, and anything that goes with it (a pasted text, an error). */
   children: React.ReactNode;
 }) {
@@ -28,7 +26,6 @@ export function DetailsScreen(props: {
       title={props.title}
       onClose={props.onClose}
       busy={props.busy}
-      layer={props.layer}
       width={props.list ? 'max-w-[960px]' : 'max-w-[680px]'}
       bare
       footer={props.footer}

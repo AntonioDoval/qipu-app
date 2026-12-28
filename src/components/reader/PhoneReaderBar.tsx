@@ -1,12 +1,13 @@
 'use client';
 
 // The bar at the foot of the reader on a phone. It changes with what one is doing: reading (Page or
-// Text, search, comment, annotations), with text selected (the colors, copy, comment), placing a
+// Text, search, comment, annotations, ⓘ details), with text selected (the colors, copy, comment), placing a
 // comment, continuing a highlight, or going through the results of a search. Its buttons are icons
 // only (2026-12-25); their names are kept for screen readers.
 
 import { useTranslations } from 'next-intl';
 import { ChevronDown, ChevronUp, Copy, Highlighter, Link2, MessageSquare, PageIcon, Search, Type, X } from '@/components/ui/icons';
+import { DetailsButton } from '@/components/phone/DetailsButton';
 import type { ColorSlot, PaletteSlot } from '@/data';
 
 const square = 'grid size-11 shrink-0 place-items-center rounded-lg';
@@ -20,6 +21,7 @@ export function PhoneReaderBar(props: {
   onSearch: (() => void) | null;
   onComment: () => void;
   onAnnotations: () => void;
+  onDetails: () => void;
   annotationCount: number;
   /** Text selected. */
   palette: PaletteSlot[];
@@ -158,6 +160,7 @@ export function PhoneReaderBar(props: {
             {props.annotationCount > 0 && <span className="absolute -right-3.5 -top-1 font-mono text-[10.5px] text-accent">{props.annotationCount}</span>}
           </span>
         </button>
+        <DetailsButton onOpen={props.onDetails} className={tool} />
       </div>
     </nav>
   );

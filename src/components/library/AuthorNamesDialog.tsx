@@ -168,7 +168,6 @@ export function AuthorNamesDialog({ author, onClose }: { author: string | null; 
       onClose={onClose}
       busy={saving}
       width="max-w-[640px]"
-      layer="z-[95]"
       footer={
         <>
           <button type="button" onClick={onClose} disabled={saving} className="rounded-md px-3 py-1.5 text-[13.5px] text-sage hover:bg-sand">

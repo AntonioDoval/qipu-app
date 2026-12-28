@@ -262,7 +262,7 @@ function JumpDialog({ onClose, onImport, onSettings }: { onClose: () => void; on
   const activeId = entries[index] ? `jump-${index}` : undefined;
 
   return (
-    <Modal title={t('title')} onClose={close} bare width="max-w-[600px]" layer="z-[95]">
+    <Modal title={t('title')} onClose={close} bare width="max-w-[600px]">
       <div className="flex items-center gap-2 border-b border-dust px-4 py-2.5">
         <Search size={17} className="shrink-0 text-sage" />
         <input

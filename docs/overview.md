@@ -224,7 +224,7 @@ A board of **cards** joined by **arrows**, for thinking with space (concept maps
 
 ### 4.10 On a phone — **Built** (2026-12-23, first version, on `develop`; not yet tried on a real phone)
 Screens up to 767 px wide get their own frame (`components/phone`); everything else is the same app, the same data layer and the same address. For reading, searching and capturing away from the desk.
-- **Frame:** a header (in the library, whether the work is in Drive and Settings; in an open item, ←, its short name, the page or whether it is saved, and ⓘ), and in the library a bar with **Library · + Add · Browse** (projects, tags, trash). The bars' buttons are icons only (2026-12-25). Panels come up as **sheets** from the bottom.
+- **Frame:** a header (in the library, whether the work is in Drive and Settings; in an open item, ←, its short name, the page or whether it is saved, and Settings in the same place), in the library a bar with **Library · + Add · Browse** (projects, tags, trash), and in an open item its own bar, always with ⓘ (details) at its right end (2026-12-28). The bars' buttons are icons only (2026-12-25). Panels come up as **sheets** from the bottom; a window opened from one goes on top of it (`components/ui/Window.tsx`).
 - **An empty library** fills itself from Drive when another of the person's devices left it there (4.8); otherwise it offers the last backup.
 - **Library:** search with its scopes, kinds as tabs, one *Filter* sheet with the order, *Continue reading*, and ⋯ for an item's details.
 - **+ Add:** text note, take a photo (an image source), PDF or image, paste text, DOI / ISBN / link. Importing a library, and new matrices and canvases, stay on the computer.

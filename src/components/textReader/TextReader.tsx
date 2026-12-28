@@ -12,6 +12,7 @@ import type { GoogleDocInfo, Item } from '@/data/types';
 import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useTypeLabel } from '@/components/library/labels';
+import { DetailsButton } from '@/components/phone/DetailsButton';
 import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useToast } from '@/components/ui/Toaster';
@@ -183,6 +184,7 @@ export function TextReader({ item }: { item: Item }) {
             </button>
           </span>
         )}
+        {narrow && <DetailsButton size={22} className={`grid place-items-center rounded-lg active:bg-sand ${link ? '' : 'ml-auto'}`} />}
       </div>
 
       {/* The page: white in the dark theme too, like a PDF page (decided 2026-12-16) */}

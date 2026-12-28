@@ -5,6 +5,7 @@
 // fit and shifts sideways when needed.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { isOutside } from './Window';
 
 const MARGIN = 8;
 
@@ -59,7 +60,7 @@ export function Popover(props: {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      if (box.current && isOutside(box.current, e.target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('mousedown', onDown);

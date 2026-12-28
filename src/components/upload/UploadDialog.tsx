@@ -147,7 +147,6 @@ export function UploadDialog(props: {
     </DetailsScreen>
     {asking && (
       <Modal
-        layer="z-[95]"
         title={t('leaveTitle', { count: pending })}
         onClose={() => setAsking(false)}
         footer={

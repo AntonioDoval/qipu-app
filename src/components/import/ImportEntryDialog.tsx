@@ -42,7 +42,6 @@ export function ImportEntryDialog({ entry, onUse, onClose }: { entry: BibEntry; 
     <DetailsScreen
       title={t('detailsTitle')}
       onClose={onClose}
-      layer="z-[95]"
       notice={t('detailsNote')}
       footer={
         <>

@@ -6,7 +6,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useLibrary } from '@/components/library/LibraryProvider';
+import { PhoneItemBar } from '@/components/phone/DetailsButton';
 import { KindIcon } from '@/components/shell/KindIcon';
+import { useShell } from '@/components/shell/ShellProvider';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { AttachPdfArea } from '@/components/upload/AttachPdf';
@@ -19,12 +21,13 @@ export function ItemPlaceholder({ id }: { id: string }) {
   const tAttach = useTranslations('attach');
   const { status, itemById } = useLibrary();
   const uploads = useUploads();
+  const { narrow } = useShell();
   const item = itemById(id);
   const attachable = !!item && canAttachPdf(item);
 
   return (
     <ViewWithPanel panelLabel={t('details')} panel={item ? <ItemDetails item={item} inTrash={!!item.deletedAt} showOpen={false} /> : null}>
-      <div className="mx-auto mt-16 flex max-w-lg flex-col items-center gap-3 px-6 text-center">
+      <div className="mx-auto mt-16 flex max-w-lg flex-col items-center gap-3 px-6 text-center max-md:mt-0 max-md:min-h-0 max-md:w-full max-md:flex-1 max-md:overflow-y-auto max-md:pt-16">
         {item ? (
           <>
             <KindIcon kind={item.kind} type={item.type} size={28} />
@@ -50,6 +53,7 @@ export function ItemPlaceholder({ id }: { id: string }) {
           status === 'ready' && <p className="text-[14px] text-sage">{t('notFound')}</p>
         )}
       </div>
+      {narrow && item && <PhoneItemBar />}
     </ViewWithPanel>
   );
 }

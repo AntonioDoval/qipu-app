@@ -11,6 +11,7 @@
 
 import '@xyflow/react/dist/base.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PhoneItemBar } from '@/components/phone/DetailsButton';
 import { useNavigation } from '@/components/shell/NavigationProvider';
 import { useTranslations } from 'next-intl';
 import {
@@ -512,23 +513,25 @@ export function Board(props: {
         >
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} />
         </ReactFlow>
-        {readOnly && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-3 px-3.5 pb-[max(24px,env(safe-area-inset-bottom))]">
-            <p className="flex-1 rounded-lg bg-paper/90 px-3 py-2 text-[13.5px] leading-snug text-sage">{tPhone('canvasHint')}</p>
-            <button
-              type="button"
-              onClick={() => void flow.fitView({ padding: 0.1, maxZoom: 1, duration: 200 })}
-              aria-label={t('fit')}
-              className="pointer-events-auto grid size-12 shrink-0 place-items-center rounded-xl border border-dust bg-surface shadow-sm"
-            >
-              <FitView size={21} />
-            </button>
-          </div>
-        )}
         {!nodes.length && !readOnly && (
           <p className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto max-w-sm px-6 text-center text-[13.5px] text-sage">{t('empty')}</p>
         )}
       </div>
+      {readOnly && (
+        <PhoneItemBar>
+          <div className="flex items-center gap-1">
+            <p className="flex-1 text-[13.5px] leading-snug text-sage">{tPhone('canvasHint')}</p>
+            <button
+              type="button"
+              onClick={() => void flow.fitView({ padding: 0.1, maxZoom: 1, duration: 200 })}
+              aria-label={t('fit')}
+              className="grid size-11 shrink-0 place-items-center rounded-lg active:bg-sand"
+            >
+              <FitView size={24} />
+            </button>
+          </div>
+        </PhoneItemBar>
+      )}
       {newCardAt && (
         <NewCardDialog
           onClose={() => setNewCardAt(null)}

@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { useShell } from '@/components/shell/ShellProvider';
 import { Sheet } from '@/components/ui/Sheet';
+import { isOutside } from '@/components/ui/Window';
 
 export function FloatingPanel(props: {
   anchor: DOMRect;
@@ -25,7 +26,7 @@ export function FloatingPanel(props: {
   useEffect(() => {
     if (compact || asSheet) return;
     const onDown = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) onClose();
+      if (box.current && isOutside(box.current, e.target)) onClose();
     };
     // Wait a tick, so the click that opened it does not close it.
     const timer = setTimeout(() => document.addEventListener('mousedown', onDown), 0);

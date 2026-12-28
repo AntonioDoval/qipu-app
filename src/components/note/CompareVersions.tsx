@@ -101,7 +101,6 @@ export function CompareVersions({ noteId, copyId, onClose }: { noteId: string; c
       onClose={onClose}
       busy={busy}
       width="max-w-[980px]"
-      layer="z-[95]"
       bare
       footer={
         versions && (

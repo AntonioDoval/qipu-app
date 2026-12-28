@@ -17,6 +17,7 @@ import { useLibrary } from '@/components/library/LibraryProvider';
 import { ItemDetails } from '@/components/library/ItemDetails';
 import { useFind } from '@/components/shell/useFind';
 import { useShell } from '@/components/shell/ShellProvider';
+import { PhoneItemBar } from '@/components/phone/DetailsButton';
 import { usePhoneSubtitle } from '@/components/phone/subtitle';
 import { ViewWithPanel } from '@/components/shell/ViewWithPanel';
 import { useNewNote } from '@/components/note/useNewNote';
@@ -752,7 +753,8 @@ export function Reader({ item }: { item: Item }) {
           setDrawSlot(slot);
         }
       }
-      if (e.key === 'Escape') {
+      // Not when it closed a window opened over the page.
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         setTool('select');
         setContinuing(null);
         closeOpen();
@@ -785,7 +787,7 @@ export function Reader({ item }: { item: Item }) {
     return annWords.every((w) => hay.includes(w));
   });
 
-  // On a phone, the bar's buttons open the sheet at their tab; ⓘ, in the header, at Info.
+  // On a phone, the bar's buttons open the sheet at their tab.
   const openSheet = (at: Tab) => {
     setTab(at);
     setPanel(true);
@@ -1330,6 +1332,7 @@ export function Reader({ item }: { item: Item }) {
         )}
       </div>
 
+      {narrow && !(item.drive && data && !loadError) && <PhoneItemBar />}
       {narrow && item.drive && data && !loadError && (
         <PhoneReaderBar
           onHeld={(held) => {
@@ -1346,6 +1349,7 @@ export function Reader({ item }: { item: Item }) {
             setTool('comment');
           }}
           onAnnotations={() => openSheet('annotations')}
+          onDetails={() => openSheet('info')}
           annotationCount={annotations.length}
           palette={palette}
           onColor={(slot) => void create(slot)}

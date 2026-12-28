@@ -228,7 +228,8 @@ Abrí Qipu en el navegador del teléfono, en la misma dirección, y toma la form
 - **Comentar.** Tocá el globo y después el lugar de la página. Los comentarios se ven en **Página** y en la lista de anotaciones (el resaltador), no en **Texto**.
 - **Escribir.** Los botones de títulos, negrita, listas, citas, etiquetas y enlaces están arriba del teclado. El botón de la cámara pone una foto en la nota. Mientras escribís, la barra de arriba se esconde para dejarle más lugar al texto; cerrá el teclado para que vuelva. Si la nota no se puede guardar, se queda y te avisa.
 - **Sacar una foto.** Con **+ → Sacar una foto**, una página, un cartel o un objeto queda guardado como imagen, entre tus fuentes.
-- **Detalles.** **⋯** al lado de un texto en la lista, o **ⓘ** cuando está abierto.
+- **Detalles.** **⋯** al lado de un texto en la lista, o **ⓘ**, abajo a la derecha, cuando está abierto.
+- **Configuración.** Tu foto, arriba a la derecha, en la biblioteca y en cualquier texto abierto.
 - **Las matrices y las pizarras** se pueden mirar pero no cambiar. Una matriz muestra una columna por vez; en una pizarra, tocá una tarjeta para abrir su texto. Para empezarlas o cambiarlas, o para importar una biblioteca, usá una computadora.
 
 ## Configuración
